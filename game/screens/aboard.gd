@@ -1,8 +1,8 @@
 extends Screen
-## Aboard a ship (art direction v2): the workshop above with the crew who've
-## signed on standing about, then the ship's own instruments: a route plate
-## showing where she's bound and how far along, the duty roster, the log,
-## and your station. The berth wage is paid when the ship arrives.
+## Aboard a ship (art direction v2): the workshop above, then the ship's own
+## instruments: a route plate showing where she's bound, how far along and
+## how fast (x1 = her robots alone), the duty roster (robots on every seat
+## but yours), the log, and your station. The fare is paid when she arrives.
 
 var route: RoutePlate
 var stations: StationStrip
@@ -70,40 +70,33 @@ func _refresh() -> void:
 	route.ship = sh.name
 	route.from = World.port_name(vt.from)
 	route.to = World.port_name(vt.to)
-	route.wage = roundi(float(sh.wage) * (vt.arrive - maxi(vt.depart, Game.joined_at(_ship, _voyage))) / 60.0)
+	route.wage = Game.fare_due(_ship, _voyage)
+	var w := World.ship_at(_ship, t)
 	if t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
 		route.progress = 0.0
 		ashore.visible = true
 	else:
-		route.status = "Underway. %s to go." % Fmt.dur(vt.arrive - t)
-		route.progress = float(t - vt.depart) / (vt.arrive - vt.depart)
+		route.status = "Underway, %s. ~%s to go." % [Fmt.speed(float(w.speed)), Fmt.dur(vt.arrive - t)]
+		route.progress = float(w.progress)
 		ashore.visible = false
 	route.queue_redraw()
 	var crew := Game.crew_for(_ship, _voyage)
 	var aboard := 0
 	for c in crew:
-		if c.who != "":
+		if c.you:
 			aboard += 1
 	if aboard != _crew_shown:
 		_crew_shown = aboard
 		var subs := {}
 		var cols := {}
-		var rng := RandomNumberGenerator.new()
-		# workshop floor, the bench, and the upper deck by the bunks
-		var spots := [[Vector2i(66, 91), -1], [Vector2i(98, 91), 1], [Vector2i(30, -10), 1]]
-		var k := 0
 		for c in crew:
-			var who: String = "You" if c.you else (c.who if c.who != "" else "Open")
-			# a station with several slots shows you, else the first filled
-			if not subs.has(c.station) or c.you or (subs[c.station] == "Open" and c.who != ""):
+			# robots work every seat no hand holds (no robot figures yet:
+			# waiting on robot art)
+			var who: String = "You" if c.you else "Robot"
+			if not subs.has(c.station) or c.you:
 				subs[c.station] = who
-				cols[c.station] = Pal.GOLD if c.you else (Pal.BONE if c.who != "" else Pal.STEEL)
-			if c.npc and c.who != "" and k < spots.size() and not room.has_meta("crew_" + c.who):
-				rng.seed = hash(c.who)
-				room.add_figure(spots[k][0], Crew.random_look(rng), spots[k][1])
-				room.set_meta("crew_" + c.who, true)
-				k += 1
+				cols[c.station] = Pal.GOLD if c.you else Pal.STEEL
 		for st in StationStrip.ORDER:
 			if not subs.has(st):
 				subs[st] = "None"

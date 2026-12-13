@@ -130,6 +130,8 @@ func test_join_underway_takes_an_open_berth_and_pays_from_joining() -> void:
 	assert_true(g.location().kind == "port", "ashore once she docks")
 	var wage := g.credits() - before
 	var sh: Dictionary = World.SHIPS[found.ship]
-	assert_true(wage <= roundi(float(sh.wage) * int(found.left) / 60.0) + 1, "wage counts only time aboard")
+	# a ship that has only just cast off rounds to the full fare, so compare
+	# against the offer (fare for the distance left), not strictly below fare
+	assert_true(absi(wage - int(found.wage)) <= 1 and wage <= int(sh.fare), "fare counts only the distance aboard")
 	assert_true(wage > 0, "some wage paid")
 	g.free()

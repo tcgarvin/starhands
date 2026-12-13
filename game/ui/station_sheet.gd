@@ -3,7 +3,7 @@ extends Control
 ## A duty station up close: what the work is, your grade, and places you can
 ## do it right now. Nobody waits to play: at port there are dockside shifts
 ## on the ships at the dock, and anywhere there are ships underway with the
-## berth open; a shuttle runs you out and you start straight away.
+## berth open; you teleport aboard and start straight away.
 ## Tap outside the panel, or CLOSE, to dismiss.
 
 signal closed
@@ -124,7 +124,7 @@ func _join(o: Dictionary) -> void:
 		return
 	var r := Game.join_underway(o.ship, int(o.voyage), station)
 	if r.ok:
-		Router.go("electrical", {"context": {"kind": "aboard", "ship": o.ship}, "shuttle": true})
+		Router.go("electrical", {"context": {"kind": "aboard", "ship": o.ship}, "teleport": true})
 	else:
 		board.note = r.why
 		board.queue_redraw()

@@ -1,7 +1,9 @@
 extends Screen
 ## The shift report (art direction v2): back in the workshop, lights on, and
-## the shift chit printed out on a strip of paper: what you did, wages and
-## the rested bonus, and your grade. A stamp says how it went.
+## the shift chit printed out on a strip of paper. It leads with what your
+## shift did for the ship (Tim, 13 Dec): how much sooner she'll dock, the
+## station's output and her speed before and after. Then wages, the rested
+## bonus and your grade. A stamp says how it went.
 
 func build() -> void:
 	var r: Dictionary = params.get("result", {})
@@ -81,11 +83,12 @@ class Chit extends Control:
 			_text(f, r.get("why", "Something went wrong."), 7, y, Pal.WINE)
 			return
 		var head: String = "Panel restored!" if r.cleared else "Panel %d%% lit." % roundi(100 * r.lit)
-		_text(f, head, 7, y, ink)
-		y += 10
 		if r.chain >= 2:
-			_text(f, "Best chain: %d in a row." % r.chain, 7, y, faint)
-		y += 13
+			head += " Chain of %d." % r.chain
+		_text(f, head, 7, y, ink)
+		y += 11
+		y = _ship_block(f, r.get("ship", {}), y, w)
+		y += 2
 		y = _row(f, "Wages", "%d CR" % r.base, y, w, ink)
 		if r.bonus > 0:
 			y = _row(f, "Rested bonus", "%d CR" % r.bonus, y, w, ink)
@@ -93,7 +96,7 @@ class Chit extends Control:
 			y = _row(f, "Rested bonus", "rest a while", y, w, faint)
 		draw_rect(Rect2(w - 50, y - 2, 43, 1), ink)
 		y = _row(f, "Total", "%d CR" % (r.base + r.bonus), y + 1, w, ink)
-		y += 4
+		y += 1
 		var g := "Grade %d" % r.grade_after
 		if r.grade_after > r.grade_before:
 			g += ", up from %d" % r.grade_before
@@ -113,6 +116,30 @@ class Chit extends Control:
 		# knock a few pixels out of the stamp so it reads as ink
 		for p in [Vector2(sx + 3, sy + 5), Vector2(sx + sw - 6, sy + 8), Vector2(sx + sw / 2, sy + 2), Vector2(sx + 7, sy + 10)]:
 			draw_rect(Rect2(p, Vector2(1, 1)), Pal.BONE)
+
+	## What the shift did for the ship: a headline and two before/after rows.
+	func _ship_block(f: Font, m: Dictionary, y: int, w: int) -> int:
+		if not m.get("applied", false):
+			_text(f, m.get("why", "Nothing for the ship this time."), 7, y, Pal.STEEL)
+			return y + 33
+		var saved := int(m.saved)
+		var head := ""
+		if m.docked:
+			head = "CHARGED HER FOR CASTING OFF"
+		elif saved >= 1:
+			head = "BROUGHT HER IN ~%s SOONER" % Fmt.dur(saved).to_upper()
+		else:
+			head = "KEPT HER HUMMING"
+		_text(f, head, 7, y, Pal.RUST)
+		y += 11
+		var st: String = World.STATIONS[m.station].name
+		var lv := "%s > %s" % [Fmt.pct(m.level_before), Fmt.pct(m.level_after)]
+		if m.capped:
+			lv = "%s, FULL" % Fmt.pct(m.level_after)
+		y = _row(f, st, lv, y, w, Pal.SOOT)
+		var sp := "%s > %s" % [Fmt.speed(m.speed_before), Fmt.speed(m.speed_after)]
+		y = _row(f, "Speed at cast-off" if m.docked else "Speed", sp, y, w, Pal.SOOT)
+		return y
 
 	func _text(f: Font, t: String, x: int, y: int, c: Color) -> void:
 		draw_string(f, Vector2(x, y + PixelFont.ASCENT), t, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 6, PixelFont.SIZE, c)

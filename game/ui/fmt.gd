@@ -11,6 +11,14 @@ static func dur(seconds: int) -> String:
 		return "%dm" % m
 	return "%dh %02dm" % [m / 60, m % 60]
 
+## A ship's speed against her robots alone: "x1.0", "x3.4".
+static func speed(mult: float) -> String:
+	return "x%.1f" % mult
+
+## A 0..1 station level as a percentage.
+static func pct(v: float) -> String:
+	return "%d%%" % roundi(100.0 * v)
+
 static func cr(n: int) -> String:
 	var s := str(absi(n))
 	var out := ""

@@ -11,7 +11,7 @@ static func berths_and_arrivals(port: String, t: int) -> Array:
 			continue
 		var open := 0
 		for cr in p.crew:
-			if cr.who == "":
+			if cr.robot and World.STATIONS[cr.station].open:
 				open += 1
 		out.append({"title": World.SHIPS[p.ship].name, "right": "%d CR" % p.pay, "lamp": true,
 			"id": "berth:%s:%d" % [p.ship, int(p.voyage)],
@@ -36,7 +36,7 @@ static func crews_hiring(port: String, t: int) -> Array:
 		if p.kind == "berth":
 			var st := ""
 			for cr in p.crew:
-				if cr.who == "" and World.STATIONS[cr.station].open:
+				if cr.robot and World.STATIONS[cr.station].open:
 					st = World.STATIONS[cr.station].name
 					break
 			out.append({"title": "%s: %s" % [World.SHIPS[p.ship].name, st], "lamp": true,

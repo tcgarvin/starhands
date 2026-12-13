@@ -29,41 +29,45 @@ const STATIONS := {
 	"engine": {"name": "Engine", "puzzle": "", "open": false},
 }
 
-## Ships run a two-port shuttle: dwell at A, fly to B, dwell, fly back.
-## leg and dwell are in seconds; phase offsets the timetable. wage is the
-## berth wage per minute in flight; rate multiplies shift pay aboard; grade
-## is the Electrical grade a ship asks of a hand who joins underway.
+## Ships run a two-port route: dwell at A, fly to B, dwell, fly back.
+## leg is the crossing in seconds with only her robots working (x1); hands
+## make her faster (ShipStats). dwell is in seconds; phase offsets the
+## timetable. fare is the berth pay for a whole leg (paid by the share of
+## the distance you were aboard for, so a fast ship never pays less); rate
+## multiplies shift pay aboard; grade is the Electrical grade a ship asks of
+## a hand who joins underway. slots are seats: one hand per seat, and the
+## ship's robot works any seat no hand holds.
 const SHIPS := {
 	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly",
-		"route": ["brassmoor", "kettle"], "leg": 1200, "dwell": 900, "phase": 0,
-		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5, "rate": 1.0, "grade": 1},
+		"route": ["brassmoor", "kettle"], "leg": 4800, "dwell": 900, "phase": 0,
+		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
 	"tern": {"name": "Grey Tern", "hull": "courier", "owner": "npc:okafor",
-		"route": ["kettle", "brassmoor"], "leg": 720, "dwell": 600, "phase": 500,
-		"slots": ["electrical", "helm"], "wage": 2.0, "rate": 1.2, "grade": 3},
+		"route": ["kettle", "brassmoor"], "leg": 2880, "dwell": 600, "phase": 500,
+		"slots": ["electrical", "helm"], "fare": 24, "rate": 1.2, "grade": 3},
 	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp",
-		"route": ["brassmoor", "kettle"], "leg": 1800, "dwell": 1200, "phase": 1300,
-		"slots": ["electrical", "cargo", "engine"], "wage": 1.25, "rate": 1.0, "grade": 1},
+		"route": ["brassmoor", "kettle"], "leg": 7200, "dwell": 1200, "phase": 1300,
+		"slots": ["electrical", "cargo", "engine"], "fare": 38, "rate": 1.0, "grade": 1},
 	"lantern": {"name": "Lantern", "hull": "hauler", "owner": "npc:vey",
-		"route": ["kettle", "brassmoor"], "leg": 1500, "dwell": 900, "phase": 2100,
-		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5, "rate": 1.1, "grade": 2},
+		"route": ["kettle", "brassmoor"], "leg": 6000, "dwell": 900, "phase": 2100,
+		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 38, "rate": 1.1, "grade": 2},
 	"wick": {"name": "Slow Wick", "hull": "barge", "owner": "npc:hollis",
-		"route": ["brassmoor", "kettle"], "leg": 2400, "dwell": 1200, "phase": 3000,
-		"slots": ["electrical", "cargo", "cargo", "engine"], "wage": 1.0, "rate": 0.9, "grade": 1},
+		"route": ["brassmoor", "kettle"], "leg": 9600, "dwell": 1200, "phase": 3000,
+		"slots": ["electrical", "cargo", "cargo", "engine"], "fare": 40, "rate": 0.9, "grade": 1},
 	"dart": {"name": "Paper Dart", "hull": "skiff", "owner": "npc:imre",
-		"route": ["kettle", "brassmoor"], "leg": 600, "dwell": 900, "phase": 800,
-		"slots": ["electrical", "helm"], "wage": 2.5, "rate": 1.3, "grade": 4},
+		"route": ["kettle", "brassmoor"], "leg": 2400, "dwell": 900, "phase": 800,
+		"slots": ["electrical", "helm"], "fare": 25, "rate": 1.3, "grade": 4},
 	"magpie": {"name": "Magpie", "hull": "salvager", "owner": "npc:quill",
-		"route": ["brassmoor", "kettle"], "leg": 2700, "dwell": 900, "phase": 400,
-		"slots": ["electrical", "cargo", "engine"], "wage": 1.25, "rate": 1.05, "grade": 1},
+		"route": ["brassmoor", "kettle"], "leg": 10800, "dwell": 900, "phase": 400,
+		"slots": ["electrical", "cargo", "engine"], "fare": 56, "rate": 1.05, "grade": 1},
 	"hearth": {"name": "Hearthstone", "hull": "liner", "owner": "npc:adaeze",
-		"route": ["kettle", "brassmoor"], "leg": 3600, "dwell": 1500, "phase": 1700,
-		"slots": ["electrical", "electrical", "helm", "engine"], "wage": 1.75, "rate": 1.15, "grade": 2},
+		"route": ["kettle", "brassmoor"], "leg": 14400, "dwell": 1500, "phase": 1700,
+		"slots": ["electrical", "electrical", "helm", "engine"], "fare": 105, "rate": 1.15, "grade": 2},
 	"thimble": {"name": "Thimble", "hull": "shuttle", "owner": "npc:bo",
-		"route": ["brassmoor", "kettle"], "leg": 900, "dwell": 600, "phase": 2500,
-		"slots": ["electrical", "helm"], "wage": 1.5, "rate": 1.0, "grade": 1},
+		"route": ["brassmoor", "kettle"], "leg": 3600, "dwell": 600, "phase": 2500,
+		"slots": ["electrical", "helm"], "fare": 23, "rate": 1.0, "grade": 1},
 	"auger": {"name": "Long Auger", "hull": "miner", "owner": "npc:sev",
-		"route": ["kettle", "brassmoor"], "leg": 4200, "dwell": 1200, "phase": 3300,
-		"slots": ["electrical", "cargo", "cargo", "engine"], "wage": 1.1, "rate": 1.25, "grade": 6},
+		"route": ["kettle", "brassmoor"], "leg": 16800, "dwell": 1200, "phase": 3300,
+		"slots": ["electrical", "cargo", "cargo", "engine"], "fare": 77, "rate": 1.25, "grade": 6},
 }
 
 ## Stations a hand can work. Only Electrical has a puzzle so far.
@@ -79,57 +83,128 @@ const NPC_HANDS := ["Oda", "Pip", "Marlow", "Jun", "Tess", "Bram", "Nell", "Kit"
 
 const TUG_PRICE := 7500
 
+## Runtime timetable state, set by the authority (GameService today, the
+## server later). Ships nobody has worked on run the closed-form robot
+## timetable. Per ship: {av, as: the voyage the timetable is anchored at and
+## its dwell start; ev: {voyage: [shift events]}; done: {voyage: times} for
+## worked voyages already folded into the anchor}.
+static var fleet := {}
+
+static func half(sh: Dictionary) -> int:
+	return int(sh.leg) + int(sh.dwell)
+
 static func cycle(ship: Dictionary) -> int:
-	return (ship.leg + ship.dwell) * 2
+	return half(ship) * 2
 
-## Where a ship is at galaxy time t:
-## {state: "docked"|"transit", at, from, to, voyage, depart, arrive, progress}
-## voyage = index of the next (or current) departure; it counts up forever.
-static func ship_at(id: String, t: int) -> Dictionary:
+static func events_for(id: String, voyage: int) -> Array:
+	return fleet.get(id, {}).get("ev", {}).get(str(voyage), [])
+
+static func _ev_keys(id: String, from_v: int) -> Array:
+	var out := []
+	for k in fleet.get(id, {}).get("ev", {}):
+		if int(k) >= from_v:
+			out.append(int(k))
+	out.sort()
+	return out
+
+## The anchor: [voyage, dwell_start]. Without runtime state, voyage 0.
+static func _anchor(id: String) -> Array:
+	var rt: Dictionary = fleet.get(id, {})
+	if rt.has("av"):
+		return [int(rt.av), int(rt["as"])]
+	return [0, EPOCH - int(SHIPS[id].phase)]
+
+## Seconds a voyage's leg takes, given its shift events.
+static func leg_secs(id: String, voyage: int, depart: int) -> int:
 	var sh: Dictionary = SHIPS[id]
-	var c := cycle(sh)
-	var since := t - EPOCH + int(sh.phase)
-	var n := floori(float(since) / c)
-	var into: int = since - n * c
-	var half: int = sh.leg + sh.dwell
-	var leg_i := 0 if into < half else 1
-	var in_leg := into - leg_i * half
-	var start := t - in_leg                 # start of this dwell
-	var voyage := n * 2 + leg_i
-	var a: String = sh.route[leg_i]
-	var b: String = sh.route[1 - leg_i]
-	var depart := start + int(sh.dwell)
-	var arrive := depart + int(sh.leg)
-	if in_leg < sh.dwell:
-		return {"state": "docked", "at": a, "from": a, "to": b, "voyage": voyage,
-			"depart": depart, "arrive": arrive, "progress": 0.0}
-	return {"state": "transit", "at": "", "from": a, "to": b, "voyage": voyage,
-		"depart": depart, "arrive": arrive, "progress": float(t - depart) / sh.leg}
+	var ev := events_for(id, voyage)
+	if ev.is_empty():
+		return int(sh.leg)
+	return ShipStats.leg_time(sh, ev, depart, float(sh.leg))
 
-## The departure/arrival times of a given voyage index.
+## Dwell start of voyage v, walking forward from the anchor (only worked
+## voyages need solving; robot stretches are jumped in one step).
+static func _dwell_start(id: String, v: int) -> int:
+	var sh: Dictionary = SHIPS[id]
+	var an := _anchor(id)
+	var u: int = an[0]
+	var s: int = an[1]
+	if v <= u:
+		return s - (u - v) * half(sh)
+	for k in _ev_keys(id, u):
+		if k >= v:
+			break
+		s += (k - u) * half(sh)
+		var dep: int = s + int(sh.dwell)
+		s = dep + leg_secs(id, k, dep)
+		u = k + 1
+	return s + (v - u) * half(sh)
+
+## The departure/arrival times of a given voyage index (arrive is the
+## estimate with no more work done).
 static func voyage_times(id: String, voyage: int) -> Dictionary:
 	var sh: Dictionary = SHIPS[id]
-	var half: int = sh.leg + sh.dwell
-	var dwell_start := EPOCH - int(sh.phase) + voyage * half
-	var depart := dwell_start + int(sh.dwell)
-	return {"dwell_start": dwell_start, "depart": depart, "arrive": depart + int(sh.leg),
-		"from": sh.route[voyage % 2], "to": sh.route[(voyage + 1) % 2]}
-
-## NPC crew for a voyage: for each slot, whether an NPC takes it and when
-## (seconds into the dwell). Deterministic per (ship, voyage).
-static func npc_crew(id: String, voyage: int) -> Array:
-	var sh: Dictionary = SHIPS[id]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s:%d" % [id, voyage])
-	var out := []
-	for i in sh.slots.size():
-		var roll := rng.randf()
-		# Electrical is always short-handed: fewer NPCs want the job
-		var takes := roll < (0.35 if sh.slots[i] == "electrical" else 0.6)
-		out.append({"slot": i, "station": sh.slots[i], "npc": takes,
-			"name": NPC_HANDS[rng.randi_range(0, NPC_HANDS.size() - 1)],
-			"at": rng.randi_range(0, int(sh.dwell * 0.9))})
+	var done: Dictionary = fleet.get(id, {}).get("done", {})
+	var out := {}
+	if done.has(str(voyage)):
+		out = done[str(voyage)].duplicate()
+	else:
+		var ds := _dwell_start(id, voyage)
+		var depart := ds + int(sh.dwell)
+		out = {"dwell_start": ds, "depart": depart, "arrive": depart + leg_secs(id, voyage, depart)}
+	out.from = sh.route[posmod(voyage, 2)]
+	out.to = sh.route[posmod(voyage + 1, 2)]
 	return out
+
+## Which voyage a ship is on (docked for, or flying) at galaxy time t.
+static func voyage_at(id: String, t: int) -> int:
+	var sh: Dictionary = SHIPS[id]
+	var hf := half(sh)
+	var an := _anchor(id)
+	var u: int = an[0]
+	var s: int = an[1]
+	if t < s:
+		return u + floori(float(t - s) / hf)
+	for k in _ev_keys(id, u):
+		var n := floori(float(t - s) / hf)
+		if u + n < k:
+			return u + n
+		s += (k - u) * hf
+		u = k
+		var dep: int = s + int(sh.dwell)
+		var end: int = dep + leg_secs(id, k, dep)
+		if t < end:
+			return k
+		s = end
+		u = k + 1
+	return u + floori(float(t - s) / hf)
+
+## Where a ship is at galaxy time t:
+## {state: "docked"|"transit", at, from, to, voyage, depart, arrive, progress,
+## speed (x1 = robots)}. voyage counts up forever.
+static func ship_at(id: String, t: int) -> Dictionary:
+	var sh: Dictionary = SHIPS[id]
+	var v := voyage_at(id, t)
+	var vt := voyage_times(id, v)
+	var ev := events_for(id, v)
+	var spd := ShipStats.speed(sh, ev, int(vt.depart), t) if not ev.is_empty() else 1.0
+	if t < vt.depart:
+		return {"state": "docked", "at": vt.from, "from": vt.from, "to": vt.to, "voyage": v,
+			"depart": vt.depart, "arrive": vt.arrive, "progress": 0.0, "speed": spd}
+	var prog := ShipStats.covered_by(sh, ev, int(vt.depart), t) / float(sh.leg) if not ev.is_empty() \
+		else float(t - vt.depart) / float(sh.leg)
+	return {"state": "transit", "at": "", "from": vt.from, "to": vt.to, "voyage": v,
+		"depart": vt.depart, "arrive": vt.arrive, "progress": clampf(prog, 0.0, 1.0), "speed": spd}
+
+## Share of a voyage's distance covered by time t (0 before departure).
+static func progress_at(id: String, voyage: int, t: int) -> float:
+	var sh: Dictionary = SHIPS[id]
+	var vt := voyage_times(id, voyage)
+	if t <= vt.depart:
+		return 0.0
+	if t >= vt.arrive:
+		return 1.0
+	return clampf(ShipStats.covered_by(sh, events_for(id, voyage), int(vt.depart), t) / float(sh.leg), 0.0, 1.0)
 
 static func ships_at_port(port: String, t: int) -> Array:
 	var out := []
@@ -143,20 +218,14 @@ static func port_name(id: String) -> String:
 	return PORTS[id].name if PORTS.has(id) else id.to_upper()
 
 ## Who's about a port at galaxy time t, by venue (no players yet: NPC hands).
-## Crews of ships at the dock stand at the Docks ("ships"); hands between
-## berths loaf in the social venue; traders fill the exchange ("trade").
+## Ships are crewed by robots, not people, so nobody stands about for them;
+## hands between berths loaf in the social venue, dockers work the Docks
+## ("ships"), traders fill the exchange ("trade").
 ## Deterministic per 15-minute window, so every client sees the same crowd.
 ## [{name, venue, ship ("" if none), seed (for their look)}]
 static func crowd(port: String, t: int) -> Array:
 	var out := []
 	var used := {}
-	for id in ships_at_port(port, t):
-		var w := ship_at(id, t)
-		var vt := voyage_times(id, int(w.voyage))
-		for c in npc_crew(id, int(w.voyage)):
-			if c.npc and t >= vt.dwell_start + int(c.at) and not used.has(c.name):
-				used[c.name] = true
-				out.append({"name": c.name, "venue": "ships", "ship": id, "seed": hash(c.name)})
 	var win := floori(float(t - EPOCH) / 900.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s:%d" % [port, win])

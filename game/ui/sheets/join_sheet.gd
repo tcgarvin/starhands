@@ -1,8 +1,8 @@
 class_name JoinSheet
 extends Sheet
 ## The terms before you join a ship underway: where she's bound, how long
-## she's in space, the berth asked, shift pay and the berth wage. A shuttle
-## runs you out the moment you agree.
+## she's in space, the berth asked, shift pay and the berth wage. You
+## teleport aboard the moment you agree and stand down her robot.
 
 signal joined
 
@@ -26,12 +26,12 @@ func build_body(a: Rect2) -> void:
 		{"title": "Shift ~%d CR, wage ~%d CR" % [int(pick.pay), int(pick.wage)], "colour": Pal.GOLD},
 	])
 	add_child(b)
-	var go := PixelButton.new("JOIN BY SHUTTLE", "primary")
+	var go := PixelButton.new("TELEPORT ABOARD", "primary")
 	go.position = Vector2(a.position.x, a.position.y + 53)
 	go.size = Vector2(a.size.x, 17)
 	go.pressed.connect(_join)
 	add_child(go)
-	text("Wage is paid when she docks.", Vector2(a.position.x + 2, a.position.y + 72), a.size.x, Pal.HAZE)
+	text("Fare for the rest of the leg, paid when she docks.", Vector2(a.position.x + 2, a.position.y + 72), a.size.x, Pal.HAZE)
 
 func _join() -> void:
 	if not Game.work_still_good(pick):
@@ -40,6 +40,6 @@ func _join() -> void:
 	var r := Game.join_underway(pick.ship, int(pick.voyage), pick.station)
 	if r.ok:
 		joined.emit()
-		Router.go("electrical", {"context": {"kind": "aboard", "ship": pick.ship}, "shuttle": true})
+		Router.go("electrical", {"context": {"kind": "aboard", "ship": pick.ship}, "teleport": true})
 	else:
 		close_sheet()

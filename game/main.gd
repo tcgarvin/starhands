@@ -4,7 +4,7 @@ extends Node2D
 ## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh,
 ## --demo (the Electrical screen plays itself), --sheet=<station> (open that
 ## station's sheet on the start screen), --join (with --screen=electrical:
-## shuttle out to a ship underway first), --at=<port> (put the hand ashore
+## teleport to a ship underway first), --at=<port> (put the hand ashore
 ## there), --venue=<social|ships|trade>, --open=<sheet> (goals, allwork,
 ## chart, comms, locker, fleet, join: open a venue sheet), --tap-band=<slot>, --arrive (ride a
 ## berth to the other port first, for the dispatch), --no-devbar.
@@ -73,7 +73,7 @@ func _ready() -> void:
 	if start == "electrical" and OS.get_cmdline_user_args().has("--join"):
 		for o in Game.station_offers("electrical").underway:
 			if o.ok and Game.join_underway(o.ship, int(o.voyage)).ok:
-				params = {"context": {"kind": "aboard", "ship": o.ship}, "shuttle": true}
+				params = {"context": {"kind": "aboard", "ship": o.ship}, "teleport": true}
 				break
 	if start == "":
 		Router.go_home()

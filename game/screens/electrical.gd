@@ -100,8 +100,8 @@ func _show_ready() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	var p := PixelPanel.new("THE POWER'S FAILING", true)
 	p.custom_minimum_size = Vector2(150, 0)
-	if params.get("shuttle", false):
-		p.add_child(label("The shuttle drops you aboard the %s. Her panel's waiting." % World.SHIPS[ctx.ship].name, Pal.GOLD))
+	if params.get("teleport", false):
+		p.add_child(label("You teleport aboard the %s and stand down her robot. Her panel's waiting." % World.SHIPS[ctx.ship].name, Pal.GOLD))
 	for line in ["Drag a row or column to push your module in. What falls out is your next.",
 			"Four alike touching light the sockets under them.",
 			"The clock eats charge while you think."]:
