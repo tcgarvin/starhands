@@ -237,3 +237,73 @@ Opening it reveals individual stations and workers. The compact mark can indicat
 I’d now draw **three ships before implementing the view system**. A tiny asymmetric tug, a broad industrial miner and an absurdly large passenger liner. Mock up all three distances at both 64 px and full height.
 
 If the tug feels intimate, the miner feels purposeful and the liner feels enormous, while I can find my electrical cabinet equally easily aboard all three, we’ve got the right design.
+## Codex round 3 (top-down NAV and SHIP, after Tim's answers)
+
+**I’d commit to top-down NAV and SHIP, side-on DECK.** This gives Spacehands two distinct pleasures: owning a beautiful, recognisable spaceship and working inside a wonderfully inhabited machine. Trying to reconcile those two geometrically was constraining both.
+
+The biggest opportunity is that **the exterior and interior can now share an exact silhouette.** Watching the roof come off your own ship could become a signature moment.
+
+## 1. What gets harder
+
+**Light.** Keep the v3 ten-o’clock key in all three views. Top-down hulls need substantial bevels, raised armour plates, recessed machinery, overlapping structures and cast shadows down-right. Give exposed room walls a visible 2–3 px thickness. Otherwise SHIP will look like a coloured floor plan. Keep the Spacehands 96 material ramps and warm working pools.
+
+**The room reacts.** Every puzzle should have three authored consequences driven by the same state. Electrical restores cabinet lamps and workshop lighting on DECK, illuminates successive sections of the electrical bay on SHIP, and brings banks of running lights alive on NAV. Engines could restore piston motion, turbine rotation and exhaust length respectively. These changes should read without consulting an instrument.
+
+**Crew.** I’d introduce a dedicated overhead crew vocabulary.
+
+| | Hand | Robot |
+|---|---|---|
+| Footprint | 5×6 px | 5×5 px |
+| Silhouette | Round head, shoulders, separate arms | Square housing, projecting clamps |
+| Identity | Hair/hat and actual workwear colours | Steel casing, bright horizontal lens |
+| Motion | Reaches, turns, shifts weight | Mechanical rotation, reciprocating tool |
+
+Give yourself a GOLD locator. Test everything in greyscale at 1×. At this size, recognising a worker’s role and whether they’re human matters more than recognising their face.
+
+Between shifts, show the hand still at the machine and the robot waiting alongside. After ten seconds idle, exchange their positions. That little simulation explains the employment model beautifully.
+
+**Engagements.** Reserve lateral space. A rock occupies the right edge, with a physical connection to the appropriate fitted equipment. An opposing ship appears alongside during combat. Slow or stop the background drift when appropriate. NAV shows the whole encounter; SHIP shows its relationship to the working rooms.
+
+**Finding your room.** Give every room a persistent identity, e.g. `Electrical 02`, a distinctive machine and a material accent shared with its DECK painting. Selecting its roster row highlights the room and opens its side-on workshop. Preserve that selection across distances. No invented correspondence between doors or furniture positions.
+
+**Transitions.** NAV → SHIP gets a four-to-six-frame mechanical roof withdrawal. SHIP → DECK briefly frames the selected room, then cuts to the painting. Avoid interpolating between projections or fractional pixel scales.
+
+## 2. Hull families
+
+I’d target **six families × four sizes = 24 authored hulls**, initially producing three families at two sizes.
+
+| Family | Defining silhouette |
+|---|---|
+| Foundry | Broad shoulders, blunt bow, enormous paired engine bells |
+| Prospector | Open forked bow, exposed spine, asymmetric industrial arms |
+| Merchant | Narrow central keel with detachable rectangular cargo pods |
+| Packet | Swept fins, needle nose, long uninterrupted fuselage |
+| Grandliner | Rounded bow, terraced oval decks, observation blisters |
+| Yardbuilt | Offset bridge, mismatched engines, exposed trusses and outriggers |
+
+At 180 px portrait width:
+
+| Size | NAV length | SHIP length |
+|---|---:|---:|
+| Skiff | 32 | 72 |
+| Cutter | 48 | 104 |
+| Frigate | 72 | 144 |
+| Capital | 104 | 192 |
+
+Cap normal SHIP beam around 116 px, leaving 32 px either side. Author a smaller exterior rendition from the same design. Preserve the family’s signature negative space at every size.
+
+Each hull supplies an interior mask with 16×16 px fitting cells, fixed structural elements and exterior attachment points. Electrical might occupy 1×1, engines 2×2, cargo 2×1. Larger installations combine cells into distinctive rooms. Empty fittings reveal plating, conduits and storage. Exterior pods and machinery should reflect actual fittings wherever visible.
+
+The Starbound-quality test is whether you’d want a particular ship **before learning its statistics**.
+
+## 3. Encounter sampling
+
+Have the server detect genuine crossings of voyage positions on a shared lane coordinate. For a rolling ten-minute crossing rate of *r* ships per minute, accept each crossing with probability `min(0.25, 0.12 / sqrt(r))`, using a stable hash of the two voyage IDs and crossing event. At 1, 10 and 100 crossings/minute that yields roughly 0.12, 0.38 and 1.2 candidates/minute. Enforce a further 180-second cooldown per observing ship, discard suppressed candidates, and display accepted encounters for 6–12 seconds. Everyone aboard sees the same actual fitted hull and livery. Overtakers move upward, slower ships slip downward, oncoming ships pass quickly downward using separately authored south-facing artwork. No synthetic encounters, backlog, counters or scanning.
+
+## 4. Where I’d push back
+
+- **NAV access.** Keep course and orders strictly captain/owner. I’d still let hands watch the exterior voyage. Otherwise most players aboard robot-captained ships rarely enjoy the most expensive ship artwork.
+- **Short puzzle windows.** Vertical ships fundamentally conflict with a 56 px-high window. Show a deliberate crop centred on the working bay, with the smaller one-line band. Never squash the whole plan into it.
+- **Capital ships.** Eventually SHIP needs a whole-hull locator and a readable selected section. Hundreds of individually drawn workers cannot survive the resolution.
+
+I’d prototype the forked Prospector first. If it looks desirable closed, understandable open, and unmistakably the same workplace when you enter Electrical, the architecture works.
