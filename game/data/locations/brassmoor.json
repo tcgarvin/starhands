@@ -1,0 +1,54 @@
+{
+	"name": "Brassmoor",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"SOOT",
+			"GUNMETAL"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "UMBER",
+			"light": "RUST",
+			"shade": "VOID",
+			"text": "BRASS"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "BRASS",
+			"light": "CREAM",
+			"shade": "RUST",
+			"text": "UMBER"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "SOOT",
+			"light": "GUNMETAL",
+			"shade": "VOID",
+			"text": "GUNMETAL"
+		}
+	},
+	"goods": {
+		"fuel": 14,
+		"rations": 6,
+		"parts": 42
+	},
+	"venues": {
+		"social": {
+			"name": "Noodle Bar",
+			"art": "brassmoor_noodles",
+			"size": "full"
+		},
+		"ships": {
+			"name": "Docks",
+			"art": "brassmoor_docks",
+			"size": "mixed"
+		},
+		"trade": {
+			"name": "Freight Exchange",
+			"art": "brassmoor_freight",
+			"size": "mixed"
+		}
+	}
+}

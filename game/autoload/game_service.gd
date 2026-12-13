@@ -23,9 +23,14 @@ const MIN_JOIN_LEFT := 300   # a ship this close to port takes no one on
 var save_path := "user://save.json"
 var persist := true
 var _state: Dictionary = {}
+## Dev: --mock-owner=N pretends you own N ships (1 or 4), for the Ships venue.
+var mock_owner := 0
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	for a in args:
+		if a.begins_with("--mock-owner="):
+			mock_owner = int(a.trim_prefix("--mock-owner="))
 	if "--no-save" in args:
 		persist = false
 	if "--fresh" in args or not persist:
@@ -57,7 +62,10 @@ func sign_on(player_name: String, look := {}) -> Dictionary:
 		n = "Hand"
 	_state["profile"] = {"name": n, "look": look, "joined": now()}
 	_state["location"] = {"kind": "port", "port": "brassmoor"}
+	_state["venue"] = "ships"
+	_state["visited"] = {"brassmoor": true}
 	_add_ledger("Savings", START_CREDITS)
+	_state["seen_t"] = now()
 	_log_player("Signed on at Brassmoor as a star hand.")
 	_commit()
 	return {"ok": true}
@@ -98,6 +106,11 @@ func settle() -> void:
 			_add_ledger("Berth wage, %s" % sh.name, wage, vt.arrive)
 			_log_ship(loc.ship, int(loc.voyage), "Arrived at %s. Paid off: %d CR." % [World.port_name(vt.to), wage], vt.arrive)
 			_state.location = {"kind": "port", "port": vt.to}
+			_state["venue"] = "ships"   # you arrive by ship: land at the docks
+			if not _state.has("visited"):
+				_state["visited"] = {}
+			_state.visited[vt.to] = true
+			_check_goals()
 			_state.berths.erase("%s:%d" % [loc.ship, int(loc.voyage)])
 			state_changed.emit()
 
@@ -276,6 +289,7 @@ func begin_shift(context: Dictionary) -> Dictionary:
 	var id := "S%d" % _state.shift_seq
 	var seed := hash("%s:%d:%d" % [_state.profile.name, _state.shift_seq, now()]) & 0x7fffffff
 	var station := "electrical"
+	_state["last_station"] = station
 	var grade := StationSkill.grade(float(_state.skills.get(station, 1.0)))
 	_state.fatigue.min = ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
 	_state.fatigue.t = now()
@@ -305,6 +319,7 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	var spare := float(s.pushes) / maxf(1, s.start_pushes)
 	var after := StationSkill.apply(before, s.cleared, s.lit_share(), spare)
 	_state.skills[sh.station] = after
+	_state["shifts_worked"] = int(_state.get("shifts_worked", 0)) + 1
 	var ship_name: String = World.SHIPS[sh.context.ship].name
 	_add_ledger("%s shift, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
 	if pay.bonus > 0:
@@ -352,6 +367,223 @@ func ship_log(ship: String, voyage: int) -> Array:
 func player_log() -> Array:
 	return _state.player_log.duplicate(true)
 
+# --- venues, work pick, goals, dispatch ------------------------------------------
+
+## The venue you were last in at a location ("social", "ships", "trade").
+func venue() -> String:
+	return str(_state.get("venue", "ships"))
+
+func set_venue(v: String) -> void:
+	if v != venue():
+		_state["venue"] = v
+		_commit()
+
+## Save a new look from the locker.
+func set_look(look: Dictionary) -> Dictionary:
+	if not has_profile():
+		return {"ok": false, "why": "Sign on first."}
+	_state.profile.look = Crew.normalize(look)
+	_commit()
+	return {"ok": true}
+
+## The one-tap WORK lever's pick: the best shift you can start right now.
+## Ranking: a dockside shift at the station you last worked, then dockside
+## at any other open station, then joining a ship underway (shown with its
+## terms first). Nothing: {kind: "none", due_ship, due_in} for the next
+## arrival. Pass the previous pick to keep it while it's still good, so the
+## lever doesn't flicker between ships.
+## {kind: "dockside"|"join"|"none", ship, voyage, station, pay, left, ...}
+func pick_work(prev := {}) -> Dictionary:
+	if not prev.is_empty() and work_still_good(prev):
+		return _refresh_pick(prev)
+	return best_work()
+
+func best_work() -> Dictionary:
+	var loc := location()
+	var t := now()
+	var last := str(_state.get("last_station", "electrical"))
+	var order := [last]
+	for st in World.STATIONS:
+		if st != last and World.STATIONS[st].open:
+			order.append(st)
+	if loc.kind == "port":
+		for st in order:
+			var best := {}
+			for d in station_offers(st).dockside:
+				if d.left >= MIN_DOCKSIDE_LEFT and (best.is_empty() or d.left > best.left):
+					best = d
+			if not best.is_empty():
+				return {"kind": "dockside", "ship": best.ship, "voyage": int(best.voyage), "station": st,
+					"pay": best.pay, "left": best.left}
+	for st in order:
+		for o in station_offers(st).underway:
+			if o.ok:
+				return {"kind": "join", "ship": o.ship, "voyage": int(o.voyage), "station": st,
+					"pay": o.pay, "wage": o.wage, "left": o.left, "to": o.to, "grade": o.grade}
+	var due := {"kind": "none", "due_ship": "", "due_in": 0}
+	var port: String = loc.get("port", "")
+	for id in World.SHIPS:
+		var w := World.ship_at(id, t)
+		if w.state == "transit" and w.to == port and (due.due_ship == "" or w.arrive - t < due.due_in):
+			due.due_ship = id
+			due.due_in = w.arrive - t
+	return due
+
+const MIN_DOCKSIDE_LEFT := 60   # a ship about to sail isn't offered for a shift
+
+## Is a pick still on offer (the lever re-checks this on tap)?
+func work_still_good(p: Dictionary) -> bool:
+	var t := now()
+	var loc := location()
+	match p.get("kind", ""):
+		"dockside":
+			var w := World.ship_at(p.ship, t)
+			return loc.kind == "port" and w.state == "docked" and w.at == loc.port \
+				and int(w.voyage) == int(p.voyage) and w.depart - t >= MIN_DOCKSIDE_LEFT / 2
+		"join":
+			for o in station_offers(p.station).underway:
+				if o.ship == p.ship and int(o.voyage) == int(p.voyage):
+					return o.ok
+			return false
+	return false
+
+func _refresh_pick(p: Dictionary) -> Dictionary:
+	var out := p.duplicate()
+	var t := now()
+	var w := World.ship_at(p.ship, t)
+	out.left = (w.depart - t) if p.kind == "dockside" else (w.arrive - t)
+	if p.kind == "join":
+		out.wage = roundi(float(World.SHIPS[p.ship].wage) * (w.arrive - t) / 60.0)
+	return out
+
+## Goals you can pin. One is pinned (the ticket on every venue); a goal
+## gets a DONE stamp when complete and is never swapped out automatically.
+const GOALS := ["tug", "grade3", "kettle", "shifts5"]
+
+func goals() -> Array:
+	var out := []
+	for id in GOALS:
+		out.append(goal(id))
+	return out
+
+func goal(id: String) -> Dictionary:
+	var g := {"id": id, "pinned": pinned_goal_id() == id, "progress": 0.0, "title": "", "sub": ""}
+	match id:
+		"tug":
+			g.title = "Save for your tug"
+			g.progress = float(credits()) / World.TUG_PRICE
+			g.sub = "%s of %s" % [Fmt.cr(credits()).trim_suffix(" CR"), Fmt.cr(World.TUG_PRICE)]
+		"grade3":
+			var r := skill("electrical")
+			g.title = "Reach Electrical grade 3"
+			g.progress = (r - 1.0) / 2.0
+			g.sub = "Grade %d now" % StationSkill.grade(r)
+		"kettle":
+			g.title = "Visit Kettle Reach"
+			g.progress = 1.0 if _state.get("visited", {}).has("kettle") else 0.0
+			g.sub = "Take a berth there"
+		"shifts5":
+			var n := int(_state.get("shifts_worked", 0))
+			g.title = "Work 5 shifts"
+			g.progress = n / 5.0
+			g.sub = "%d of 5" % mini(n, 5)
+	g.progress = clampf(g.progress, 0.0, 1.0)
+	g.done = _state.get("goals_done", {}).has(id) or g.progress >= 1.0
+	return g
+
+func pinned_goal_id() -> String:
+	return str(_state.get("pinned_goal", "tug"))
+
+func pinned_goal() -> Dictionary:
+	return goal(pinned_goal_id())
+
+func pin_goal(id: String) -> Dictionary:
+	if not id in GOALS:
+		return {"ok": false, "why": "No such goal."}
+	_state["pinned_goal"] = id
+	_commit()
+	return {"ok": true}
+
+## Completed goals stay done (the stamp sticks even if you spend the money).
+func _check_goals() -> void:
+	if not has_profile():
+		return
+	if not _state.has("goals_done"):
+		_state["goals_done"] = {}
+	for id in GOALS:
+		if not _state.goals_done.has(id):
+			var g := {"tug": float(credits()) >= World.TUG_PRICE,
+				"grade3": StationSkill.grade(skill("electrical")) >= 3,
+				"kettle": _state.get("visited", {}).has("kettle"),
+				"shifts5": int(_state.get("shifts_worked", 0)) >= 5}
+			if g[id]:
+				_state.goals_done[id] = now()
+
+## The one-time dispatch: what happened since you last looked (records
+## newer than the saved last-seen marker). {} when there's nothing new.
+## {headline, items: [[label, amount]], total}
+func dispatch() -> Dictionary:
+	if not has_profile():
+		return {}
+	var seen := int(_state.get("seen_t", 0))
+	var fresh: Array = _state.ledger.filter(func(e): return int(e.t) > seen)
+	var logs: Array = _state.player_log.filter(func(e): return int(e.t) > seen)
+	if fresh.is_empty() and logs.is_empty():
+		return {}
+	var arrived := false
+	var by := {}
+	var order := []
+	var total := 0
+	for e in fresh:
+		var what: String = e.what
+		if what.begins_with("Berth wage,"):
+			arrived = true
+		var src := what.get_slice(", ", 1) if what.contains(", ") else what
+		if not by.has(src):
+			by[src] = 0
+			order.append(src)
+		by[src] += int(e.amount)
+		total += int(e.amount)
+	var items := []
+	for k in order:
+		items.append([k, by[k]])
+	items.sort_custom(func(a, b): return a[1] > b[1])
+	var loc: Dictionary = _state.location
+	var head := "WHILE YOU WERE AWAY"
+	if arrived and loc.kind == "port":
+		head = "ARRIVED · " + World.port_name(loc.port).to_upper()
+	elif items.is_empty() and not logs.is_empty():
+		items.append([logs[-1].text, 0])
+	return {"headline": head, "items": items, "total": total}
+
+func mark_seen() -> void:
+	_state["seen_t"] = now()
+	_commit()
+
+## Ships you own. Real players own none yet; --mock-owner=1|4 fakes a fleet.
+## [{id, name, hull, status, docked, at}]
+func owned_ships() -> Array:
+	if mock_owner <= 0:
+		return []
+	var fleet := [
+		{"id": "own:rattlecan", "name": "Rattlecan", "hull": "tug", "status": "Docked at Brassmoor", "docked": true, "at": "brassmoor"},
+		{"id": "own:sparrow", "name": "Sparrow", "hull": "courier", "status": "Bound for Kettle Reach", "docked": false, "at": ""},
+		{"id": "own:old_meg", "name": "Old Meg", "hull": "freighter", "status": "Docked at Kettle Reach", "docked": true, "at": "kettle"},
+		{"id": "own:penny", "name": "Penny", "hull": "skiff", "status": "Bound for Brassmoor", "docked": false, "at": ""},
+	]
+	return fleet.slice(0, mini(mock_owner, fleet.size()))
+
+## Dev: put the hand ashore at a port (--at=kettle).
+func dev_place(port: String) -> void:
+	if not has_profile() or not World.PORTS.has(port):
+		return
+	_state.location = {"kind": "port", "port": port}
+	_state["venue"] = "ships"
+	if not _state.has("visited"):
+		_state["visited"] = {}
+	_state.visited[port] = true
+	_commit()
+
 # --- persistence -------------------------------------------------------------
 
 func load_or_new() -> void:
@@ -387,6 +619,7 @@ func _log_player(text: String) -> void:
 	_state.player_log.append({"t": now(), "text": text})
 
 func _commit() -> void:
+	_check_goals()
 	if persist:
 		var f := FileAccess.open(save_path, FileAccess.WRITE)
 		if f:

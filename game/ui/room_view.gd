@@ -25,7 +25,13 @@ var power := 1.0:
 		queue_redraw()
 var caption := ""
 var caption_right := ""
+## Dark plates behind the captions, for busy paintings.
+var caption_plate := false
+var plate_extra := 0      # widen the right plate (room for the goal ticket)
 var placeholder_h := 64
+## Pixels kept clear under the painting (a venue's button band, when the
+## painting doesn't reserve its own).
+var floor_gap := 0
 var _dark: Texture2D
 var _lit: Texture2D
 var _me: SpriteView
@@ -60,6 +66,18 @@ func setup(room_name: String, foot_pos: Vector2i, player_look: Dictionary) -> vo
 			_anim = j
 			_anim_tex = _load(room + "_anim")
 	_fg = _load(room + "_fg")
+	_finish_setup()
+
+## A room from a painting already in hand (venue paintings, placeholders).
+func setup_texture(tex: Texture2D, foot_pos: Vector2i, player_look: Dictionary) -> void:
+	room = ""
+	foot = foot_pos
+	look = player_look
+	_lit = tex
+	_dark = tex
+	_finish_setup()
+
+func _finish_setup() -> void:
 	if _lit:
 		_shade = _lit.get_image()
 	if _dark:
@@ -98,7 +116,11 @@ func art_width() -> int:
 ## Top-left of the main painting: centred, bottom-anchored. Paintings are
 ## wider than any phone (216) so they bleed off both edges.
 func _origin() -> Vector2i:
-	return Vector2i(floori((size.x - art_width()) / 2.0), int(size.y) - art_height())
+	return Vector2i(floori((size.x - art_width()) / 2.0), int(size.y) - floor_gap - art_height())
+
+## Top-left of the painting, for layers drawn over it (specks).
+func origin() -> Vector2i:
+	return _origin()
 
 ## Another person standing in the room (NPC crew, passers-by). Feet as
 ## for the player; facing 1 is right, -1 left.
@@ -136,6 +158,9 @@ func _place() -> void:
 		_me.position = Vector2(o + foot - Crew.ANCHOR)
 	for e in _extras:
 		e[0].position = Vector2(o + Vector2i(e[1]) - Crew.ANCHOR)
+	for c in get_children():
+		if c is Specks:
+			c.size = size
 	if _fg_layer:
 		_fg_layer.size = size
 		move_child(_fg_layer, -1)
@@ -207,11 +232,16 @@ func _draw() -> void:
 	var cy: int = sa.top
 	if caption != "":
 		var hf := HeadingFont.get_font()
+		if caption_plate:
+			var cw := hf.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x
+			draw_rect(Rect2(2, cy + 1, cw + 7, HeadingFont.ASCENT + 5), Pal.VOID)
 		draw_string(hf, Vector2(6, cy + 4 + HeadingFont.ASCENT), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.VOID)
 		draw_string(hf, Vector2(5, cy + 3 + HeadingFont.ASCENT), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.CREAM)
 	if caption_right != "":
 		var f := PixelFont.get_font()
 		var rw := f.get_string_size(caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		if caption_plate:
+			draw_rect(Rect2(size.x - 8 - rw - plate_extra, cy + 3, rw + 6 + plate_extra, PixelFont.ASCENT + 5), Pal.VOID)
 		draw_string(f, Vector2(size.x - 4 - rw, cy + 6 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.VOID)
 		draw_string(f, Vector2(size.x - 5 - rw, cy + 5 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 

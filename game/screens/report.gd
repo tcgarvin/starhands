@@ -5,6 +5,7 @@ extends Screen
 
 func build() -> void:
 	var r: Dictionary = params.get("result", {})
+	Game.mark_seen()   # the chit shows what you earned: no dispatch for it later
 	var vp := get_viewport_rect().size
 	var room := RoomView.new()
 	room.size = Vector2(vp.x, vp.y)

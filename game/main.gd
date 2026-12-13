@@ -4,7 +4,10 @@ extends Node2D
 ## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh,
 ## --demo (the Electrical screen plays itself), --sheet=<station> (open that
 ## station's sheet on the start screen), --join (with --screen=electrical:
-## shuttle out to a ship underway first).
+## shuttle out to a ship underway first), --at=<port> (put the hand ashore
+## there), --venue=<social|ships|trade>, --open=<sheet> (goals, allwork,
+## chart, comms, locker, fleet, join: open a venue sheet), --tap-band=<slot>, --arrive (ride a
+## berth to the other port first, for the dispatch), --no-devbar.
 
 const BACKDROPS := {"title": "hull", "port": "port"}
 
@@ -34,7 +37,8 @@ func _ready() -> void:
 	Router.screen_changed.connect(func(n): backdrop.style = BACKDROPS.get(n, "hull"))
 	screen_root.theme = UiTheme.get_theme()
 	Router.root = screen_root
-	if OS.is_debug_build():
+	var args := OS.get_cmdline_user_args()
+	if OS.is_debug_build() and not "--no-devbar" in args:
 		_add_dev_bar()
 	var start := ""
 	var sheet := ""
@@ -45,6 +49,22 @@ func _ready() -> void:
 			sheet = a.trim_prefix("--sheet=")
 	if start != "" and start != "title" and not Game.has_profile():
 		Game.sign_on("Tester", Crew.default_look())
+	var open_sheet := ""
+	var band_tap := ""
+	for a in args:
+		if a.begins_with("--at="):
+			Game.dev_place(a.trim_prefix("--at="))
+		if a.begins_with("--venue="):
+			Game.set_venue(a.trim_prefix("--venue="))
+		if a.begins_with("--open="):
+			open_sheet = a.trim_prefix("--open=")
+		if a.begins_with("--tap-band="):
+			band_tap = a.trim_prefix("--tap-band=")
+	if "--arrive" in args:
+		_board_any_ship()
+		var loc := Game.location()
+		if loc.kind == "ship":
+			Game.advance_time(World.voyage_times(loc.ship, int(loc.voyage)).arrive - Game.now() + 30)
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
 	var params := {}
@@ -62,6 +82,12 @@ func _ready() -> void:
 	if sheet != "":
 		await get_tree().process_frame
 		StationSheet.open_on(Router.current, sheet)
+	if open_sheet != "" and Router.current.has_method("open_sheet"):
+		await get_tree().process_frame
+		Router.current.open_sheet(open_sheet)
+	if band_tap != "" and Router.current.get("band") != null:
+		await get_tree().process_frame
+		Router.current.band.tap(band_tap)
 
 func _add_dev_bar() -> void:
 	var b := PixelButton.new("+1H", "ghost")

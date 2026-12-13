@@ -12,5 +12,6 @@
 Tests extend `TestCase` (`game/tests/test_case.gd`) and define `test_*` methods.
 The iOS Simulator does not work with Godot 4.8's stock export templates.
 
-Game user args (after `--`): `--screen=<name>` opens a screen (`title`, `ship`, `kit`), `--no-save` uses a throwaway state, `--fresh` ignores the save.
+Game user args (after `--`): `--screen=<name>` opens a screen (`title`, `port`, `aboard`, `kit`), `--no-save` uses a throwaway state, `--fresh` ignores the save.
+Location screens (docs/location-screens.md): `--venue=social|ships|trade`, `--at=kettle`, `--open=goals|allwork|chart|comms|locker|fleet|join`, `--tap-band=<slot>`, `--arrive` (ride a berth to the other port first), `--mock-owner=1|4`, `--no-devbar`.
 Debug builds show a `+1H` button bottom-right that advances game time by an hour.

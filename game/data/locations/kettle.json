@@ -1,0 +1,66 @@
+{
+	"name": "Kettle Reach",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"SOOT",
+			"OXIDE"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "OXIDE",
+			"light": "ENAMEL",
+			"shade": "VOID",
+			"text": "CELADON"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "SEAFOAM",
+			"light": "CELADON",
+			"shade": "OXIDE",
+			"text": "SOOT"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "SOOT",
+			"light": "GUNMETAL",
+			"shade": "VOID",
+			"text": "GUNMETAL"
+		}
+	},
+	"goods": {
+		"fuel": 11,
+		"rations": 9,
+		"parts": 55
+	},
+	"venues": {
+		"social": {
+			"name": "Cantina",
+			"art": "kettle_cantina",
+			"size": "full",
+			"placeholder": {
+				"src": "brassmoor_noodles",
+				"notes": "brassmoor_noodles",
+				"map": "cool",
+				"band": true
+			}
+		},
+		"ships": {
+			"name": "Fuel Dock",
+			"art": "kettle_dock",
+			"size": "mixed",
+			"placeholder": {
+				"src": "brassmoor_docks",
+				"notes": "brassmoor_docks",
+				"map": "cool",
+				"band": true
+			}
+		},
+		"trade": {
+			"name": "Market",
+			"dark": true,
+			"note": "No market at Kettle Reach"
+		}
+	}
+}

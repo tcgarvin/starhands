@@ -141,3 +141,53 @@ static func ships_at_port(port: String, t: int) -> Array:
 
 static func port_name(id: String) -> String:
 	return PORTS[id].name if PORTS.has(id) else id.to_upper()
+
+## Who's about a port at galaxy time t, by venue (no players yet: NPC hands).
+## Crews of ships at the dock stand at the Docks ("ships"); hands between
+## berths loaf in the social venue; traders fill the exchange ("trade").
+## Deterministic per 15-minute window, so every client sees the same crowd.
+## [{name, venue, ship ("" if none), seed (for their look)}]
+static func crowd(port: String, t: int) -> Array:
+	var out := []
+	var used := {}
+	for id in ships_at_port(port, t):
+		var w := ship_at(id, t)
+		var vt := voyage_times(id, int(w.voyage))
+		for c in npc_crew(id, int(w.voyage)):
+			if c.npc and t >= vt.dwell_start + int(c.at) and not used.has(c.name):
+				used[c.name] = true
+				out.append({"name": c.name, "venue": "ships", "ship": id, "seed": hash(c.name)})
+	var win := floori(float(t - EPOCH) / 900.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s:%d" % [port, win])
+	var hub: bool = PORTS.get(port, {}).get("kind", "") == "HUB"
+	var loafers := rng.randi_range(3, 7) if hub else rng.randi_range(1, 3)
+	var free := NPC_HANDS.filter(func(n): return not used.has(n))
+	for i in mini(loafers, free.size()):
+		var n: String = free[rng.randi_range(0, free.size() - 1)]
+		free.erase(n)
+		out.append({"name": n, "venue": "social", "ship": "", "seed": hash(n)})
+	# dock hands working the berths (anonymous: crowd specks at the docks)
+	for i in (rng.randi_range(5, 9) if hub else rng.randi_range(2, 4)):
+		out.append({"name": "Docker %d" % i, "venue": "ships", "ship": "", "seed": hash("dock:%s:%d:%d" % [port, win, i])})
+	var traders := rng.randi_range(9, 16) if hub else rng.randi_range(2, 5)
+	for i in traders:
+		out.append({"name": "Trader %d" % i, "venue": "trade", "ship": "", "seed": hash("%s:%d:%d" % [port, win, i])})
+	return out
+
+## Port traffic from the timetables: arrivals and departures at a port
+## between `since` and t, newest first. [{t, text}]
+static func port_traffic(port: String, t: int, since: int) -> Array:
+	var out := []
+	for id in SHIPS:
+		var w := ship_at(id, t)
+		for v in range(int(w.voyage) - 6, int(w.voyage) + 1):
+			var vt := voyage_times(id, v)
+			if vt.to == port and vt.arrive <= t and vt.arrive >= since:
+				out.append({"t": vt.arrive, "ship": SHIPS[id].name, "what": "Docked from %s" % port_name(vt.from),
+					"text": "%s docked from %s." % [SHIPS[id].name, port_name(vt.from)]})
+			if vt.from == port and vt.depart <= t and vt.depart >= since:
+				out.append({"t": vt.depart, "ship": SHIPS[id].name, "what": "Cast off for %s" % port_name(vt.to),
+					"text": "%s cast off for %s." % [SHIPS[id].name, port_name(vt.to)]})
+	out.sort_custom(func(a, b): return a.t > b.t)
+	return out

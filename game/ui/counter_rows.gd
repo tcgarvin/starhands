@@ -1,0 +1,62 @@
+class_name CounterRows
+extends RefCounted
+## Row data for the venue counters and sheets (RowsBoard rows), built from
+## the game service and the world. Pure: call again to update in place.
+
+## Open berths at the port, then ships due in, nearest first.
+static func berths_and_arrivals(port: String, t: int) -> Array:
+	var out := []
+	for p in Game.postings(port):
+		if p.kind != "berth":
+			continue
+		var open := 0
+		for cr in p.crew:
+			if cr.who == "":
+				open += 1
+		out.append({"title": World.SHIPS[p.ship].name, "right": "%d CR" % p.pay, "lamp": true,
+			"id": "berth:%s:%d" % [p.ship, int(p.voyage)],
+			"line": "To %s, %s, %d open" % [World.port_name(p.to), Fmt.dur(p.depart - t), open]})
+	if out.is_empty():
+		out.append({"text": "No berths open right now.", "colour": Pal.HAZE})
+	var due := []
+	for id in World.SHIPS:
+		var w := World.ship_at(id, t)
+		if w.state == "transit" and w.to == port:
+			due.append([w.arrive - t, id, w.from])
+	due.sort()
+	for d in due:
+		out.append({"title": World.SHIPS[d[1]].name, "colour": Pal.MIST,
+			"right": "due %s" % Fmt.dur(d[0]), "right_colour": Pal.MIST})
+	return out
+
+## Ships at the dock with an open berth: who's hiring.
+static func crews_hiring(port: String, t: int) -> Array:
+	var out := []
+	for p in Game.postings(port):
+		if p.kind == "berth":
+			var st := ""
+			for cr in p.crew:
+				if cr.who == "" and World.STATIONS[cr.station].open:
+					st = World.STATIONS[cr.station].name
+					break
+			out.append({"title": "%s: %s" % [World.SHIPS[p.ship].name, st], "lamp": true,
+				"id": "berth:%s:%d" % [p.ship, int(p.voyage)], "right": Fmt.dur(p.depart - t), "right_colour": Pal.HAZE})
+	return out
+
+## "You, Oda, Pip and 3 others": names in a venue, as short lines.
+static func people_lines(names: Array, width: int) -> Array:
+	var f := PixelFont.get_font()
+	var lines := [""]
+	for i in names.size():
+		var n: String = names[i]
+		var piece: String = n if i == 0 else ", " + n
+		var cand: String = lines[-1] + piece
+		if f.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x > width:
+			if lines.size() >= 2:
+				var rest := names.size() - i
+				lines[-1] += " +%d" % rest
+				break
+			lines.append(n)
+		else:
+			lines[-1] = cand
+	return lines
