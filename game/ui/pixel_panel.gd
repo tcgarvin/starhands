@@ -53,11 +53,18 @@ func _draw() -> void:
 	if brass:
 		_brass(w, h)
 	else:
-		# navy enamel: 1px light top-left, dark bottom-right, clipped corners
-		draw_rect(Rect2(1, 0, w - 2, h), border)
-		draw_rect(Rect2(0, 1, w, h - 2), border)
-		draw_rect(Rect2(1, 1, w - 2, h - 2), fill)
-		draw_rect(Rect2(1, 1, w - 2, 1), Pal.DUSK if fill == Pal.NIGHT else Pal.SLATE)
+		# navy enamel (v3 depth): 2px clipped corners, a lit top edge and a
+		# 1px underside so the panel sits proud of what's behind it
+		draw_rect(Rect2(2, 0, w - 4, h), border)
+		draw_rect(Rect2(1, 1, w - 2, h - 2), border)
+		draw_rect(Rect2(0, 2, w, h - 4), border)
+		draw_rect(Rect2(2, 1, w - 4, h - 3), fill)
+		draw_rect(Rect2(1, 2, w - 2, h - 5), fill)
+		draw_rect(Rect2(2, 0, w - 4, 1), Pal.STEEL if border == Pal.SLATE else border)
+		draw_rect(Rect2(2, 1, w - 4, 1), Pal.DUSK if fill == Pal.NIGHT else Pal.SLATE)
+		draw_rect(Rect2(2, h - 1, w - 4, 1), Pal.VOID)
+		draw_rect(Rect2(1, h - 2, 1, 1), Pal.VOID)
+		draw_rect(Rect2(w - 2, h - 2, 1, 1), Pal.VOID)
 	if title != "":
 		var font := PixelFont.get_font()
 		draw_string(font, Vector2(pad, pad + PixelFont.ASCENT), title, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, accent)
