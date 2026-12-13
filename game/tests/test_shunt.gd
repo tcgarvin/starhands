@@ -81,15 +81,19 @@ func test_skill_moves_slowly() -> void:
 	assert_eq(StationSkill.grade(r), 2, "a clearly easy shift moves a grade")
 	assert_eq(StationSkill.apply(1.0, false, 0.1, 0.0), 1.0, "never below 1")
 
-func test_art_maps_are_16x16() -> void:
-	for c in ShuntArt.COMPONENTS:
-		assert_eq(c.map.size(), 16, c.name)
-		for row in c.map:
-			assert_eq(row.length(), 16, "%s row '%s'" % [c.name, row])
+func test_art_maps_are_well_formed() -> void:
+	var all := ShuntArt.PARTS.duplicate()
 	for k in ShuntArt.SPECIALS:
-		assert_eq(ShuntArt.SPECIALS[k].size(), 16, k)
-		for row in ShuntArt.SPECIALS[k]:
-			assert_eq(row.length(), 16, "%s row" % k)
+		all.append(ShuntArt.SPECIALS[k])
+	for e in all:
+		assert_eq(e.map.size(), ShuntArt.COMP)
+		for row in e.map:
+			assert_eq(row.length(), ShuntArt.COMP)
+			for ch in row:
+				assert_true(ch == "." or e.key.has(ch), "char '%s' has a colour" % ch)
+	for k in ShuntArt.SOCKETS:
+		assert_eq(ShuntArt.SOCKETS[k].map.size(), ShuntArt.SOCK, k)
+	assert_eq(ShuntArt.PARTS.size(), 7)
 
 func test_microsprite_maps_are_well_formed() -> void:
 	for row in Microsprite.BODY:

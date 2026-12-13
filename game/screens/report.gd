@@ -1,33 +1,39 @@
 extends Screen
-## The shift report: what you did, wages and the rested bonus, and your grade.
+## The shift report (art direction v2): back in the workshop, lights on, and
+## the shift chit printed out on a strip of paper: what you did, wages and
+## the rested bonus, and your grade. A stamp says how it went.
 
 func build() -> void:
 	var r: Dictionary = params.get("result", {})
-	var v := column(8, 5)
-	v.add_child(spacer())
-	var p := PixelPanel.new("SHIFT REPORT", true)
-	if not r.get("ok", false):
-		p.add_child(label(r.get("why", "Something went wrong."), Pal.RED))
-	else:
-		var head := "Panel restored!" if r.cleared else "Panel %d%% lit." % roundi(100 * r.lit)
-		p.add_child(label(head, Pal.CREAM if r.cleared else Pal.PALE))
-		if r.chain >= 2:
-			p.add_child(label("Best chain: %d in a row." % r.chain, Pal.CYAN))
-		p.add_child(_line("Wages", "%d CR" % r.base, Pal.BONE))
-		if r.bonus > 0:
-			p.add_child(_line("Rested bonus", "%d CR" % r.bonus, Pal.GOLD))
-		else:
-			p.add_child(_line("Rested bonus", "rest a while", Pal.STEEL))
-		p.add_child(_line("Total", "%d CR" % (r.base + r.bonus), Pal.CREAM))
-		var g := "Electrical grade %d" % r.grade_after
-		if r.grade_after > r.grade_before:
-			g += ". Up from %d!" % r.grade_before
-		elif r.grade_after < r.grade_before:
-			g += ". Easing back from %d." % r.grade_before
-		p.add_child(label(g, Pal.MIST))
-	v.add_child(p)
+	var vp := get_viewport_rect().size
+	var room := RoomView.new()
+	room.size = Vector2(vp.x, vp.y)
+	room.stack = ["upper_deck", "hull_top"]
+	add_child(room)
+	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
+	room.power = 1.0
+	# the room sits on the deck; below it, the chit and the buttons
+	var deck := 172
+	room.size = Vector2(vp.x, vp.y - deck)
+	var floor_bg := ColorRect.new()
+	floor_bg.color = Pal.SOOT
+	floor_bg.position = Vector2(0, vp.y - deck)
+	floor_bg.size = Vector2(vp.x, deck)
+	add_child(floor_bg)
+
+	var chit := Chit.new()
+	chit.result = r
+	chit.position = Vector2(14, vp.y - deck + 3)
+	chit.size = Vector2(vp.x - 28, 150)
+	add_child(chit)
+
+	var v := VBoxContainer.new()
+	v.position = Vector2(10, vp.y - 46)
+	v.size = Vector2(vp.x - 20, 50)
+	v.add_theme_constant_override("separation", 4)
+	add_child(v)
 	var again := PixelButton.new("ANOTHER SHIFT", "primary")
-	again.custom_minimum_size = Vector2(0, 15)
+	again.custom_minimum_size = Vector2(0, 17)
 	var ctx: Dictionary = r.get("context", {})
 	again.pressed.connect(func(): Router.go("electrical", {"context": ctx}))
 	again.visible = r.get("ok", false) and _still_possible(ctx)
@@ -36,17 +42,6 @@ func build() -> void:
 	back.custom_minimum_size = Vector2(0, 15)
 	back.pressed.connect(func(): Router.go_home())
 	v.add_child(back)
-	v.add_child(spacer())
-
-func _line(a: String, b: String, col: Color) -> Control:
-	var row := HBoxContainer.new()
-	var l := label(a, Pal.MIST)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	var rl := label(b, col)
-	rl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	row.add_child(rl)
-	return row
 
 func _still_possible(ctx: Dictionary) -> bool:
 	var loc := Game.location()
@@ -54,3 +49,77 @@ func _still_possible(ctx: Dictionary) -> bool:
 		return loc.kind == "ship" and loc.ship == ctx.ship
 	var w := World.ship_at(ctx.get("ship", ""), Game.now())
 	return loc.kind == "port" and w.state == "docked" and w.at == loc.port
+
+## The printed shift chit: off-white paper, ruled lines, a torn bottom edge,
+## typed figures and a rubber stamp.
+class Chit extends Control:
+	var result := {}
+
+	func _draw() -> void:
+		var r := result
+		var w := int(size.x)
+		var h := 120
+		var f := PixelFont.get_font()
+		# shadow, paper, torn edge
+		draw_rect(Rect2(2, 2, w, h), Pal.VOID)
+		draw_rect(Rect2(0, 0, w, h), Pal.BONE)
+		draw_rect(Rect2(0, 0, w, 1), Pal.PALE)
+		for x in range(0, w, 4):
+			draw_rect(Rect2(x, h, 2, 2), Pal.BONE)
+			draw_rect(Rect2(x + 2, h - 1, 2, 1), Pal.SOOT)
+		# punched holes along the top
+		for x in range(6, w - 4, 12):
+			draw_rect(Rect2(x, 3, 2, 2), Pal.PALE)
+		var y := 10
+		var ink := Pal.SOOT
+		var faint := Pal.STEEL
+		_text(f, "SHIFT CHIT: ELECTRICAL", 7, y, Pal.RUST)
+		y += 12
+		draw_rect(Rect2(6, y - 3, w - 12, 1), Pal.PALE)
+		if not r.get("ok", false):
+			_text(f, r.get("why", "Something went wrong."), 7, y, Pal.WINE)
+			return
+		var head: String = "Panel restored!" if r.cleared else "Panel %d%% lit." % roundi(100 * r.lit)
+		_text(f, head, 7, y, ink)
+		y += 10
+		if r.chain >= 2:
+			_text(f, "Best chain: %d in a row." % r.chain, 7, y, faint)
+		y += 13
+		y = _row(f, "Wages", "%d CR" % r.base, y, w, ink)
+		if r.bonus > 0:
+			y = _row(f, "Rested bonus", "%d CR" % r.bonus, y, w, ink)
+		else:
+			y = _row(f, "Rested bonus", "rest a while", y, w, faint)
+		draw_rect(Rect2(w - 50, y - 2, 43, 1), ink)
+		y = _row(f, "Total", "%d CR" % (r.base + r.bonus), y + 1, w, ink)
+		y += 4
+		var g := "Grade %d" % r.grade_after
+		if r.grade_after > r.grade_before:
+			g += ", up from %d" % r.grade_before
+		elif r.grade_after < r.grade_before:
+			g += ", easing from %d" % r.grade_before
+		_text(f, g, 7, y, faint)
+		# rubber stamp, slightly off-square in spirit (drawn square: no rotation)
+		var stamp := "RESTORED" if r.cleared else "LOGGED"
+		var col := Pal.RED if r.cleared else Pal.STEEL
+		var sw := int(f.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 8
+		var sx := w - sw - 8
+		var sy := h - 17
+		draw_rect(Rect2(sx, sy, sw, 13), col)
+		draw_rect(Rect2(sx + 1, sy + 1, sw - 2, 11), Pal.BONE)
+		draw_rect(Rect2(sx + 2, sy + 2, sw - 4, 9), col)
+		draw_string(f, Vector2(sx + 4, sy + 3 + PixelFont.ASCENT), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.BONE)
+		# knock a few pixels out of the stamp so it reads as ink
+		for p in [Vector2(sx + 3, sy + 5), Vector2(sx + sw - 6, sy + 8), Vector2(sx + sw / 2, sy + 2), Vector2(sx + 7, sy + 10)]:
+			draw_rect(Rect2(p, Vector2(1, 1)), Pal.BONE)
+
+	func _text(f: Font, t: String, x: int, y: int, c: Color) -> void:
+		draw_string(f, Vector2(x, y + PixelFont.ASCENT), t, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 6, PixelFont.SIZE, c)
+
+	func _row(f: Font, a: String, b: String, y: int, w: int, c: Color) -> int:
+		_text(f, a, 7, y, c)
+		var bw := int(f.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
+		draw_string(f, Vector2(w - 7 - bw, y + PixelFont.ASCENT), b, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, c)
+		for x in range(7, w - 7, 2):
+			draw_rect(Rect2(x, y + 8, 1, 1), Pal.PALE)
+		return y + 11

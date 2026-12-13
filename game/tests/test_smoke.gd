@@ -13,3 +13,9 @@ func test_pixel_viewport_settings() -> void:
 	assert_eq(ProjectSettings.get_setting("display/window/size/viewport_width"), 180)
 	assert_eq(ProjectSettings.get_setting("display/window/size/viewport_height"), 320)
 	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode"), "integer")
+
+func test_every_screen_compiles() -> void:
+	for f in DirAccess.get_files_at("res://screens"):
+		if f.ends_with(".gd"):
+			var sc: GDScript = load("res://screens/" + f)
+			assert_true(sc != null and sc.can_instantiate(), "screen %s compiles" % f)

@@ -8,15 +8,26 @@ var sprite: SpriteView
 var _rng := RandomNumberGenerator.new()
 
 func build() -> void:
+	# key art: the Bucket of Bolts drifting past Brassmoor's ring; on taller
+	# phones it sits lower, with more space above it
+	var vp := get_viewport_rect().size
+	var art_y := maxi(0, int(vp.y) - 320)
+	var sky := ColorRect.new()
+	sky.color = Pal.VOID
+	sky.size = Vector2(vp.x, art_y + 150)
+	add_child(sky)
+	var art := TextureRect.new()
+	art.texture = load("res://art/rooms/title.png")
+	art.position = Vector2(floori((vp.x - 180) / 2.0), art_y)
+	add_child(art)
+	var logo := TextureRect.new()
+	logo.texture = load("res://art/ui/logo.png")
+	logo.position = Vector2(floori((vp.x - logo.texture.get_width()) / 2.0), art_y + 116)
+	add_child(logo)
 	var v := column(10, 6)
 	var top := Control.new()
-	top.custom_minimum_size = Vector2(0, 104)   # the porthole sits up here
+	top.custom_minimum_size = Vector2(0, art_y + 136)
 	v.add_child(top)
-	var logo := label("SPACEHANDS", Pal.GOLD)
-	logo.add_theme_font_size_override("font_size", PixelFont.SIZE * 2)
-	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.autowrap_mode = TextServer.AUTOWRAP_OFF
-	v.add_child(logo)
 	var tag := label("Work the ships. Earn your own.", Pal.HAZE)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tag)

@@ -8,11 +8,8 @@ var ctx := {}
 var shift := {}
 var s: Shunt
 var board: ShuntBoard
-var charge_label: Label
-var charge_bar: PixelBar
-var clock_bar: PixelBar
-var lit_label: Label
-var hand_view: Control
+var machine: ElectricalMachine
+var room: RoomView
 var overlay: Control
 var log := []
 var started := false
@@ -24,67 +21,35 @@ var done := false
 func build() -> void:
 	ctx = params.get("context", {"kind": "dockside", "ship": "molly"})
 	shift = Game.begin_shift(ctx)
-	var v := column(7, 3)
 	if not shift.ok:
+		var v := column(7, 3)
 		v.add_child(label(shift.why, Pal.RED))
 		var back := PixelButton.new("BACK")
 		back.pressed.connect(func(): Router.go_home())
 		v.add_child(back)
 		return
 	s = Shunt.create(int(shift.seed), int(shift.grade))
-	var sh: Dictionary = World.SHIPS[ctx.ship]
+	var vp := get_viewport_rect().size
+	var top := int(vp.y) - ElectricalMachine.H
 
-	var head := HBoxContainer.new()
-	var t := label("ELECTRICAL", Pal.GOLD)
-	t.autowrap_mode = TextServer.AUTOWRAP_OFF
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(t)
-	var gr := label("GRADE %d" % shift.grade, Pal.HAZE)
-	gr.autowrap_mode = TextServer.AUTOWRAP_OFF
-	head.add_child(gr)
-	v.add_child(head)
-	v.add_child(label(("Dockside on the %s" if ctx.kind == "dockside" else "Aboard the %s") % sh.name, Pal.MIST))
+	# the room the machine is in, filling whatever height the phone gives us
+	room = RoomView.new()
+	room.position = Vector2.ZERO
+	room.size = Vector2(vp.x, top)
+	add_child(room)
+	room.stack = ["upper_deck", "hull_top"]
+	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
+	room.power = 0.0
 
-	var meters := GridContainer.new()
-	meters.columns = 2
-	meters.add_theme_constant_override("h_separation", 4)
-	meters.add_theme_constant_override("v_separation", 2)
-	charge_label = label("", Pal.CYAN)
-	charge_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	charge_label.custom_minimum_size = Vector2(46, 0)
-	meters.add_child(charge_label)
-	charge_bar = PixelBar.new(Pal.PETROL, Pal.CYAN)
-	charge_bar.notch_every = 4
-	charge_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meters.add_child(charge_bar)
-	var cl := label("CLOCK", Pal.HAZE)
-	meters.add_child(cl)
-	clock_bar = PixelBar.new(Pal.COPPER, Pal.ORANGE)
-	clock_bar.custom_minimum_size = Vector2(0, 3)
-	clock_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meters.add_child(clock_bar)
-	v.add_child(meters)
-
-	board = ShuntBoard.new()
+	machine = ElectricalMachine.new()
+	machine.position = Vector2(floori((vp.x - ElectricalMachine.W) / 2.0), top)
+	machine.grade = int(shift.grade)
+	machine.charge_max = Shunt.CFG.max_pushes
+	add_child(machine)
+	board = machine.board
 	board.bind(s)
 	board.push_requested.connect(_push)
 	board.playback_done.connect(_after_playback)
-	v.add_child(board)
-
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 4)
-	hand_view = Control.new()
-	hand_view.custom_minimum_size = Vector2(ShuntArt.CELL, ShuntArt.CELL)
-	hand_view.draw.connect(_draw_hand)
-	foot.add_child(hand_view)
-	var fv := VBoxContainer.new()
-	fv.add_child(label("In hand. Drag a row or column to push it in.", Pal.MIST))
-	lit_label = label("", Pal.GOLD)
-	fv.add_child(lit_label)
-	fv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(fv)
-	v.add_child(foot)
-	v.add_child(spacer())
 	if "--demo" in OS.get_cmdline_user_args():
 		_demo()
 	else:
@@ -123,13 +88,14 @@ func _demo_drag(m: Dictionary) -> void:
 
 func _show_ready() -> void:
 	overlay = CenterContainer.new()
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.position = machine.position + Vector2(ElectricalMachine.BOARD_POS)
+	overlay.size = Vector2(ShuntBoard.SIDE, ShuntBoard.SIDE)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	var p := PixelPanel.new("RESTORE THE PANEL", true)
+	var p := PixelPanel.new("THE POWER'S FAILING", true)
 	p.custom_minimum_size = Vector2(150, 0)
-	for line in ["Drag any row or column to push your module in. The one that falls out is your next.",
-			"Four alike touching pop and light the sockets under them. Chains give charge back.",
-			"Every push costs charge, and so does standing idle."]:
+	for line in ["Drag a row or column to push your module in. What falls out is your next.",
+			"Four alike touching light the sockets under them.",
+			"The clock eats charge while you think."]:
 		p.add_child(label(line, Pal.PALE))
 	var r: float = shift.rested
 	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
@@ -173,23 +139,32 @@ func _process(d: float) -> void:
 func _refresh() -> void:
 	if s == null:
 		return
-	charge_label.text = "CHARGE %d" % s.pushes
-	charge_bar.value = float(s.pushes) / Shunt.CFG.max_pushes
-	clock_bar.value = 1.0 - think_t / s.p.think
-	lit_label.text = "Lit %d of %d" % [s.p.cells - s.left, s.p.cells]
-	hand_view.queue_redraw()
-
-func _draw_hand() -> void:
-	hand_view.draw_texture(ShuntArt.socket(true), Vector2.ZERO)
-	var h := s.hand if not board.busy else board._in_tile
-	if not h.is_empty():
-		hand_view.draw_texture(ShuntArt.tile(h.c, h.get("k", ""), h.get("sc", -1)), Vector2(ShuntArt.INSET, ShuntArt.INSET))
+	machine.charge = s.pushes
+	machine.clock = 1.0 - think_t / s.p.think
+	var lit: int = s.p.cells - s.left
+	machine.lit = lit
+	machine.lit_of = s.p.cells
+	var h: Dictionary = s.hand if not board.busy else board._in_tile
+	if h != machine.hand and not machine.hand.is_empty():
+		machine.tray_kick = 0.12
+	machine.hand = h
+	var pw := float(lit) / maxf(1.0, s.p.cells)
+	machine.power = pw
+	if not is_equal_approx(room.power, pw):
+		room.power = pw
+	machine.queue_redraw()
 
 func _finish() -> void:
 	if done:
 		return
 	done = true
 	var res := Game.submit_shift(shift.id, log, elapsed)
+	if s.cleared:
+		# let the room come all the way back on before the report
+		room.power = 1.0
+		machine.power = 1.0
+		machine.queue_redraw()
+		await get_tree().create_timer(1.2).timeout
 	Router.go("report", {"result": res})
 
 func _notification(what: int) -> void:

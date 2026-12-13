@@ -1,303 +1,554 @@
 class_name ShuntArt
 extends RefCounted
-## Pixel art for Shunt, hand-authored as character maps and built once into
-## textures. Each tile is a replaceable electrical module plugged into a dark
-## switchboard socket (art direction v1). Every colour has its own silhouette,
-## so colour is never the only cue.
+## Pixel art for Shunt (art direction v2, "the inhabited machine"). Parts and
+## sockets were drawn by Codex as character maps (13 Dec 2026): substantial
+## little objects with volume, top-left light, a soot contact shadow and
+## silver leads; each has its own silhouette, so colour is never the only cue.
+## Sockets carry the lit/unlit state in their margin ring, so it stays
+## readable around a part (never dither a part to show socket state).
 ##
-## Map legend: . empty  # face  s shadow  h highlight  m mark  t terminal  T terminal glint
+## Maps: '.' transparent, every other char looked up in the entry's key.
 
-const CELL := 24          # board cell
-const COMP := 16          # component envelope, centred in the cell
+const CELL := 26          # board cell pitch
+const SOCK := 24          # socket face, drawn at (1,1) in the cell
+const COMP := 18          # part sprite, centred in the cell
 const INSET := (CELL - COMP) / 2
 
-# Index = tile colour in the engine. The first five (grades 1-29) were picked
-# for the widest spread of hue and value.
-const COMPONENTS := [
-	{"name": "RESISTOR", "face": "ORANGE", "s": "COPPER", "h": "CREAM", "m": "NIGHT", "map": [
-		"................",
-		"................",
-		"................",
-		"................",
-		"...hhhhhhhhhh...",
-		"..h##mm##mm##s..",
-		"..h##mm##mm##s..",
-		"tth##mm##mm##stt",
-		"TTh##mm##mm##sTT",
-		"..h##mm##mm##s..",
-		"..h##mm##mm##s..",
-		"...ssssssssss...",
-		"................",
-		"................",
-		"................",
-		"................"]},
-	{"name": "OSCILLATOR", "face": "CYAN", "s": "PETROL", "h": "BONE", "m": "NIGHT", "map": [
-		"................",
-		".......h#.......",
-		"......h###......",
-		".....h#####.....",
-		"....h#######....",
-		"...h#########...",
-		"..h##mmm#mmm##..",
-		".h###m#m#m#m###.",
-		".##mmm#mmm#mm#s.",
-		"..###########s..",
-		"...#########s...",
-		"....#######s....",
-		".....#####s.....",
-		"......###s......",
-		".......#s.......",
-		"................"]},
-	{"name": "DIODE", "face": "RED", "s": "WINE", "h": "APRICOT", "m": "NIGHT", "map": [
-		"................",
-		"............hh..",
-		"..h.........#s..",
-		"..h##.......#s..",
-		"..h####.....#s..",
-		"..h######...#s..",
-		"..h########.#s..",
-		"..h########.#s..",
-		"..########s.#s..",
-		"..######s...#s..",
-		"..####s.....#s..",
-		"..##s.......#s..",
-		"..s.........#s..",
-		"............ss..",
-		"................",
-		"................"]},
-	{"name": "TRANSISTOR", "face": "GREEN", "s": "PINE", "h": "YELLOW", "m": "NIGHT", "map": [
-		"................",
-		"................",
-		".....hhhhhh.....",
-		"....h######s....",
-		"...h########s...",
-		"...h########s...",
-		"...h##mmmm##s...",
-		"...h########s...",
-		"...h########s...",
-		"...ssssssssss...",
-		"....t..t..t.....",
-		"....t..t..t.....",
-		"....t..t..t.....",
-		"....T..T..T.....",
-		"................",
-		"................"]},
-	{"name": "INDUCTOR", "face": "VIOLET", "s": "DUSK", "h": "MIST", "m": "MIST", "map": [
-		"................",
-		"................",
-		"................",
-		"................",
-		"...hh..hh..hh...",
-		"..h##hh##hh##s..",
-		"..#mm##mm##mm#..",
-		"..#mm##mm##mm#..",
-		"tt############tt",
-		"..###########s..",
-		"..sssssssssss...",
-		"................",
-		"................",
-		"................",
-		"................",
-		"................"]},
-	{"name": "BATTERY", "face": "YELLOW", "s": "BRASS", "h": "BONE", "m": "NIGHT", "map": [
-		"................",
-		"......hhhh......",
-		"......h##s......",
-		"...hhhhhhhhhh...",
-		"...h########s...",
-		"...h###mm###s...",
-		"...h###mm###s...",
-		"...h#mmmmmm#s...",
-		"...h#mmmmmm#s...",
-		"...h###mm###s...",
-		"...h###mm###s...",
-		"...h########s...",
-		"...h########s...",
-		"...ssssssssss...",
-		"................",
-		"................"]},
-	{"name": "CAPACITOR", "face": "BLUE", "s": "ABYSS", "h": "CYAN", "m": "NIGHT", "map": [
-		"................",
-		"................",
-		"...hhhh..hhhh...",
-		"...h##s..h##s...",
-		"...h##s..h##s...",
-		"...h##s..h##s...",
-		"...h##s..h##s...",
-		"ttth##s..h##sttt",
-		"TTTh##s..h##sTTT",
-		"...h##s..h##s...",
-		"...h##s..h##s...",
-		"...h##s..h##s...",
-		"...h##s..h##s...",
-		"...ssss..ssss...",
-		"................",
-		"................"]},
+# PARTS index = tile colour in the engine. The first five (grades 1-29) were
+# picked for the widest spread of hue and value.
+const PARTS := [
+	{
+		"name": "RESISTOR",
+		"map": [
+			"..................",
+			"..................",
+			"..................",
+			"..................",
+			"...hhhddhhhhddh...",
+			"..hfffddffffddff..",
+			"..hfffddffffddff..",
+			"pphfffddffffddffpp",
+			"mmffffddffffddfsmm",
+			"aaffffddffffddfsaa",
+			"zzsfffddffffddsszz",
+			"...sssddssssdds...",
+			"...zzzzzzzzzzzz...",
+			"..................",
+			"..................",
+			"..................",
+			"..................",
+			".................."
+		],
+		"key": {
+			"a": "HAZE",
+			"d": "UMBER",
+			"f": "ORANGE",
+			"h": "CREAM",
+			"m": "MIST",
+			"p": "PALE",
+			"s": "COPPER",
+			"z": "SOOT"
+		}
+	},
+	{
+		"name": "OSCILLATOR",
+		"map": [
+			"........pm........",
+			"........hh........",
+			".......hhff.......",
+			"......hhffff......",
+			".....hhffffff.....",
+			"....hhffffffff....",
+			"...hhfffdddffff...",
+			"..hhffffdfdffffs..",
+			".hfffdddfdfdddffs.",
+			".ffffffffffddffss.",
+			"..ffffffffffffss..",
+			"...ffffffffffss...",
+			"....ffffffffss....",
+			".....ffffffss.....",
+			"......ffffss......",
+			".......ffss.......",
+			"........ss........",
+			"........zz........"
+		],
+		"key": {
+			"d": "NIGHT",
+			"f": "CYAN",
+			"h": "BONE",
+			"m": "MIST",
+			"p": "PALE",
+			"s": "PETROL",
+			"z": "SOOT"
+		}
+	},
+	{
+		"name": "DIODE",
+		"map": [
+			"..................",
+			"..................",
+			"..h..........hh...",
+			"..hhf........hfs..",
+			"..hffff......hfs..",
+			"..hffffff....hfs..",
+			"..hffffffff..hfs..",
+			"pphfffffffff.hfspp",
+			"mmfffffffffs.hfsmm",
+			"aafffffffffssffsaa",
+			"zzffffffffss.ffszz",
+			"..ffffffss...ffs..",
+			"..ffffss.....ffs..",
+			"..ffss.......ffs..",
+			"..ss.........sss..",
+			"..zz.........zzz..",
+			"..................",
+			".................."
+		],
+		"key": {
+			"a": "HAZE",
+			"f": "RED",
+			"h": "APRICOT",
+			"m": "MIST",
+			"p": "PALE",
+			"s": "WINE",
+			"z": "SOOT"
+		}
+	},
+	{
+		"name": "TRANSISTOR",
+		"map": [
+			"..................",
+			"......hhhhhh......",
+			"....hhhfffffff....",
+			"...hhfffffffffs...",
+			"..hffffffffffffs..",
+			"..hffffffffffffs..",
+			"..hffffffffffffs..",
+			"..ffffffffffffss..",
+			"..ffffffffffffss..",
+			"..fffffffffffsss..",
+			"..ssssssssssssss..",
+			"..zaazzzaazzzaaz..",
+			"...pm...pm...pm...",
+			"...pm...pm...pm...",
+			"...ma...ma...ma...",
+			"...ma...ma...ma...",
+			"...zz...zz...zz...",
+			".................."
+		],
+		"key": {
+			"a": "HAZE",
+			"f": "GREEN",
+			"h": "CELADON",
+			"m": "MIST",
+			"p": "PALE",
+			"s": "PINE",
+			"z": "SOOT"
+		}
+	},
+	{
+		"name": "INDUCTOR",
+		"map": [
+			"..................",
+			"..................",
+			"..................",
+			".mmm...mmm...mmm..",
+			"pmfff.pmfff.pmfff.",
+			"mfffsamfffsamfffsa",
+			"mf..fsmf..fsmf..fs",
+			"mf..fsmf..fsmf..fs",
+			"mf..fsmf..fsmf..fs",
+			"ff..fsff..fsff..fs",
+			"ff..fsff..fsff..fs",
+			"ff..faff..faff..fa",
+			"fmaafffmaafffmaaff",
+			".ffffs.ffffs.ffffs",
+			".zzzzz.zzzzz.zzzzz",
+			"..................",
+			"..................",
+			".................."
+		],
+		"key": {
+			"a": "HAZE",
+			"f": "VIOLET",
+			"m": "MIST",
+			"p": "PALE",
+			"s": "DUSK",
+			"z": "SOOT"
+		}
+	},
+	{
+		"name": "BATTERY",
+		"map": [
+			"....ppp....ppm....",
+			"....mma....mma....",
+			"....hhhhhhhhhh....",
+			"...hffffffffffs...",
+			"...hffffffffffs...",
+			"...hffffffffffs...",
+			"...fffffddffffs...",
+			"...fffffddffffs...",
+			"...fffddddddffs...",
+			"...fffddddddffs...",
+			"...fffffddffffs...",
+			"...fffffddffffs...",
+			"...fffffffffffs...",
+			"...fffffffffffs...",
+			"...ffffffffffss...",
+			"...ssssssssssss...",
+			"....aaaaaaaaaa....",
+			"....zzzzzzzzzz...."
+		],
+		"key": {
+			"a": "HAZE",
+			"d": "UMBER",
+			"f": "YELLOW",
+			"h": "BONE",
+			"m": "MIST",
+			"p": "PALE",
+			"s": "BRASS",
+			"z": "SOOT"
+		}
+	},
+	{
+		"name": "CAPACITOR",
+		"map": [
+			"..................",
+			"..................",
+			"..ppppm....ppppm..",
+			".pmmmmma..pmmmmma.",
+			".maaaaaa..maaaaaa.",
+			".hhffffs..hhffffs.",
+			".hfffffs..hfffffs.",
+			".hfffffs..hfffffs.",
+			".ffffffs..ffffffs.",
+			".ffffffs..ffffffs.",
+			".ffffffs..ffffffs.",
+			".ffffffs..ffffffs.",
+			".fffffss..fffffss.",
+			"..sssss....sssss..",
+			"..zzpmz....zpmzz..",
+			"....ma......ma....",
+			"....zz......zz....",
+			".................."
+		],
+		"key": {
+			"a": "HAZE",
+			"f": "BLUE",
+			"h": "CYAN",
+			"m": "MIST",
+			"p": "PALE",
+			"s": "ORBIT",
+			"z": "SOOT"
+		}
+	}
 ]
 
 const SPECIALS := {
-	"star": [
-		"................",
-		"................",
-		".......hh.......",
-		".......##.......",
-		"......h##s......",
-		"..hhhhh##sssss..",
-		"...h########s...",
-		"....h######s....",
-		".....h####s.....",
-		".....h####s.....",
-		"....h##ss##s....",
-		"....h#s..h#s....",
-		"...h#s....h#s...",
-		"...ss......ss...",
-		"................",
-		"................"],
-	"bolt": [
-		"................",
-		".........hhh....",
-		"........h##s....",
-		".......h##s.....",
-		"......h##s......",
-		".....h##s.......",
-		"....h#######s...",
-		"....ssss##s.....",
-		".......h#s......",
-		"......h#s.......",
-		".....h#s........",
-		"....h#s.........",
-		"....#s..........",
-		"....s...........",
-		"................",
-		"................"],
-	"cell": [
-		"................",
-		"................",
-		".....hhhhhh.....",
-		"....h######s....",
-		"....h#mmmm#s....",
-		"....h#mmmm#s....",
-		"....h######s....",
-		"....h#mmmm#s....",
-		"....h#mmmm#s....",
-		"....h######s....",
-		"....h#mmmm#s....",
-		"....h#mmmm#s....",
-		"....h######s....",
-		".....ssssss.....",
-		"................",
-		"................"],
-	"anchor": [
-		"................",
-		"......hhhh......",
-		"......h..s......",
-		"......hhss......",
-		".......hs.......",
-		"....hhh##sss....",
-		".......#s.......",
-		".......#s.......",
-		".......#s.......",
-		"..h....#s....s..",
-		"..h#...#s...#s..",
-		"...h#..#s..#s...",
-		"....h######s....",
-		"......ssss......",
-		"................",
-		"................"],
+	"star": {
+		"name": "STAR",
+		"map": [
+			"............vvv...",
+			"............vwv...",
+			".........vvvweevvv",
+			".........vweeeeeev",
+			"..........vweeetv.",
+			"...........veetv..",
+			"..........vwetetv.",
+			"..........vevvvtv.",
+			"..........vv...vv.",
+			"..................",
+			"..................",
+			"..................",
+			"..................",
+			"..................",
+			"..................",
+			"..................",
+			"..................",
+			".................."
+		],
+		"key": {
+			"e": "CREAM",
+			"t": "GOLD",
+			"v": "VOID",
+			"w": "BONE"
+		}
+	},
+	"bolt": {
+		"name": "BOLT",
+		"map": [
+			".......ppmm.......",
+			".......aaaa.......",
+			".....weeeett......",
+			"....weeeett.......",
+			"...weeeett........",
+			"...weeeett........",
+			"..weeeett.........",
+			"..weeeeeeeeeett...",
+			"..weeeeeeeeett....",
+			"..tttttweeett.....",
+			"......weeett......",
+			"......weett.......",
+			".....weett........",
+			".....wett.........",
+			"....wet...........",
+			"....et............",
+			"...et.............",
+			"...z.............."
+		],
+		"key": {
+			"a": "HAZE",
+			"e": "CREAM",
+			"m": "MIST",
+			"p": "PALE",
+			"t": "GOLD",
+			"w": "BONE",
+			"z": "SOOT"
+		}
+	},
+	"cell": {
+		"name": "CELL",
+		"map": [
+			"..................",
+			"......ppppmm......",
+			".....aaaaaaaa.....",
+			"...ppmmmmmmmmma...",
+			"...akkkkkkkkkka...",
+			"...akwwffffffka...",
+			"...akeeeeeettka...",
+			"...akkkkkkkkkka...",
+			"...akwwffffffka...",
+			"...akeeeeeettka...",
+			"...akkkkkkkkkka...",
+			"...akwwffffffka...",
+			"...akeeeeeettka...",
+			"...akkkkkkkkkka...",
+			"...mmaaaaaaaaaa...",
+			"....kkkkkkkkkk....",
+			"....zzzzzzzzzz....",
+			".................."
+		],
+		"key": {
+			"a": "HAZE",
+			"e": "CREAM",
+			"f": "YELLOW",
+			"k": "STEEL",
+			"m": "MIST",
+			"p": "PALE",
+			"t": "GOLD",
+			"w": "BONE",
+			"z": "SOOT"
+		}
+	},
+	"anchor": {
+		"name": "ANCHOR",
+		"map": [
+			"..................",
+			"akkkk........akkkk",
+			"akggg........akggg",
+			"akggz........akggz",
+			"akggz........akggz",
+			"akggz........akggz",
+			"akggkkkkkkkkkkkggz",
+			"akgggggggggggggggz",
+			"akgggggzzzzggggggz",
+			"akggggzkkaazgggggz",
+			"akggggzakkkzgggggz",
+			"akggggzkkkgzgggggz",
+			"akgggggzzzzggggggz",
+			"akgggggggggggggggz",
+			"kkkkkggggggggkkkkk",
+			"gggggzzzzzzzzggggg",
+			"zzzzz........zzzzz",
+			".................."
+		],
+		"key": {
+			"a": "HAZE",
+			"g": "GUNMETAL",
+			"k": "STEEL",
+			"z": "SOOT"
+		}
+	},
+	"stone": {
+		"name": "STONE",
+		"map": [
+			"..................",
+			"..................",
+			".....ggg...gg.....",
+			"....gggggcgggg....",
+			"...gggggccgggg....",
+			"..gggggzccggggg...",
+			"..gggggzzggggggg..",
+			".ggggggzgggggcggg.",
+			".gggggggzgggccggg.",
+			".ggcggggzzzzggggg.",
+			"gccgggggzgggggggz.",
+			"gggggggzzggggcczz.",
+			"ggggggzzggccccczz.",
+			".ccggggzcccczzzzz.",
+			"..ccccczzzzzzzzz..",
+			"...zzzzzzzzzzzz...",
+			"..................",
+			".................."
+		],
+		"key": {
+			"c": "UMBER",
+			"g": "GUNMETAL",
+			"z": "SOOT"
+		}
+	}
 }
+
+const SOCKETS := {
+	"outer": {
+		"name": "OUTER",
+		"map": [
+			"zzzzzzzzzzzzzzzzzzzzzzzg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"zvzzzzzzzzzzzzzzzzzzzzzg",
+			"gggggggggggggggggggggggg"
+		],
+		"key": {
+			"g": "GUNMETAL",
+			"v": "VOID",
+			"z": "SOOT"
+		}
+	},
+	"dark": {
+		"name": "DARK",
+		"map": [
+			"zzzzzzzzzzzzzzzzzzzzzzzg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zbbvvvvvvvvvvvvvvvvvvbbg",
+			"zbbvvvvvvvvvvvvvvvvvvbbg",
+			"zllvvvvvvvvvvvvvvvvvvllg",
+			"zllvvvvvvvvvvvvvvvvvvllg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"gggggggggggggggggggggggg"
+		],
+		"key": {
+			"b": "BRASS",
+			"g": "GUNMETAL",
+			"l": "COPPER",
+			"v": "VOID",
+			"z": "SOOT"
+		}
+	},
+	"lit": {
+		"name": "LIT",
+		"map": [
+			"zzzzzzzzzzzzzzzzzzzzzzzg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zvvvvvvvvvvvvvvvvvvvvvvg",
+			"zeevvvvvvvvvvvvvvvvvveeg",
+			"zeevvvvvvvvvvvvvvvvvveeg",
+			"zttvvvvvvvvvvvvvvvvvvttg",
+			"zttvvvvvvvvvvvvvvvvvvttg",
+			"ztvvvvvvvvvvvvvvvvvvvvtg",
+			"ztvvvvvvvvvvvvvvvvvvvvtg",
+			"ztvvvvvvvvvvvvvvvvvvvvtg",
+			"ztvvvvvvvvvvvvvvvvvvvvtg",
+			"ztvvvvvvvvvvvvvvvvvvvvtg",
+			"ztvvvvvvvvvvvvvvvvvvvvtg",
+			"ztvvvvvvvvvvvvvvvvvvvvtg",
+			"zvtvvvvvvvewwevvvvvvvtvg",
+			"zvvttttttteeeetttttttvvg",
+			"gggggggggggggggggggggggg"
+		],
+		"key": {
+			"e": "CREAM",
+			"g": "GUNMETAL",
+			"t": "GOLD",
+			"v": "VOID",
+			"w": "BONE",
+			"z": "SOOT"
+		}
+	}
+}
+
 
 static var _cache := {}
 
-static func col(name: String) -> Color:
-	return Pal.named(name)
+static func _paint(e: Dictionary, n: int) -> Image:
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var lut := {}
+	for k in e.key:
+		lut[k] = Pal.named(e.key[k])
+	for y in n:
+		var row: String = e.map[y]
+		for x in n:
+			var ch := row[x]
+			if ch != "." and lut.has(ch):
+				img.set_pixel(x, y, lut[ch])
+	return img
 
-## The component texture for a tile: colour index c, or a special kind.
+## The part texture for a tile: colour index c, or a special kind. A star is
+## a badge on a coloured part (sc).
 static func tile(c: int, k := "", sc := -1) -> ImageTexture:
 	var key := "%d:%s:%d" % [c, k, sc]
 	if not _cache.has(key):
 		var img: Image
 		if c == Shunt.STONE:
-			img = _stone()
+			img = _paint(SPECIALS.stone, COMP)
 		elif c == Shunt.SPECIAL:
-			var ramp := {"face": "GOLD", "s": "COPPER", "h": "CREAM", "m": "PETROL"}
-			if k == "star" and sc >= 0:
-				ramp = COMPONENTS[sc]
-			elif k == "cell":
-				ramp = {"face": "CYAN", "s": "PETROL", "h": "BONE", "m": "GREEN"}
-			elif k == "anchor":
-				ramp = {"face": "MIST", "s": "STEEL", "h": "BONE", "m": "NIGHT"}
-			img = _paint(SPECIALS[k], ramp)
+			if k == "star":
+				img = _paint(PARTS[maxi(0, sc)], COMP)
+				img.blend_rect(_paint(SPECIALS.star, COMP), Rect2i(0, 0, COMP, COMP), Vector2i.ZERO)
+			else:
+				img = _paint(SPECIALS[k], COMP)
 		else:
-			img = _paint(COMPONENTS[c].map, COMPONENTS[c])
+			img = _paint(PARTS[c], COMP)
 		_cache[key] = ImageTexture.create_from_image(img)
 	return _cache[key]
 
-static func _paint(rows: Array, ramp: Dictionary) -> Image:
-	var img := Image.create_empty(COMP, COMP, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var lut := {"#": col(ramp.face), "s": col(ramp.s), "h": col(ramp.h), "m": col(ramp.m),
-		"t": Pal.HAZE, "T": Pal.PALE}
-	for y in COMP:
-		var row: String = rows[y]
-		for x in COMP:
-			var ch := row[x]
-			if lut.has(ch):
-				img.set_pixel(x, y, lut[ch])
-	return img
-
-static func _stone() -> Image:
-	var img := Image.create_empty(COMP, COMP, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	for y in range(1, 15):
-		for x in range(1, 15):
-			if (x == 1 or x == 14) and (y == 1 or y == 14):
-				continue
-			var c := Pal.STEEL
-			if x == 1 or y == 1:
-				c = Pal.HAZE
-			elif x == 14 or y == 14:
-				c = Pal.SLATE
-			img.set_pixel(x, y, c)
-	for p in [[4, 5], [5, 5], [10, 9], [9, 10], [6, 11]]:
-		img.set_pixel(p[0], p[1], Pal.SLATE)
-	return img
-
-## The socket a component sits in. Lit sockets glow warm brass; dark ones are
-## cold recesses. 22x22 with a 1px gap between neighbours.
-static func socket(lit: bool) -> ImageTexture:
-	var key := "socket:%s" % lit
+## A socket: "outer" (a plain transport well), "dark" (needs power: two bare
+## brass contacts) or "lit" (contacts joined by a bright gold trace).
+static func socket(state: String) -> ImageTexture:
+	var key := "socket:" + state
 	if not _cache.has(key):
-		var img := Image.create_empty(CELL, CELL, false, Image.FORMAT_RGBA8)
-		img.fill(Color(0, 0, 0, 0))
-		for y in range(1, CELL - 1):
-			for x in range(1, CELL - 1):
-				var c: Color
-				if lit:
-					# a warm, lit recess: dark enough that components still pop
-					c = Pal.RUST
-					if x == 1 or y == 1:
-						c = Pal.UMBER      # recessed: top-left in shadow
-					elif x == CELL - 2 or y == CELL - 2:
-						c = Pal.COPPER     # bottom-right catches the glow
-				else:
-					c = Pal.NIGHT
-					if x == 1 or y == 1:
-						c = Pal.VOID
-					elif x == CELL - 2 or y == CELL - 2:
-						c = Pal.DUSK
-				img.set_pixel(x, y, c)
-		_cache[key] = ImageTexture.create_from_image(img)
+		_cache[key] = ImageTexture.create_from_image(_paint(SOCKETS[state], SOCK))
 	return _cache[key]
-
-## Ordered dither laid over components in dark cells, anchored to the cell
-## grid so it never swims. 25% VOID.
-static func shade() -> ImageTexture:
-	if not _cache.has("shade"):
-		var img := Image.create_empty(COMP, COMP, false, Image.FORMAT_RGBA8)
-		img.fill(Color(0, 0, 0, 0))
-		for y in COMP:
-			for x in COMP:
-				if (x % 2 == 0) and ((y + (x / 2)) % 2 == 0):
-					img.set_pixel(x, y, Pal.VOID)
-		_cache["shade"] = ImageTexture.create_from_image(img)
-	return _cache["shade"]

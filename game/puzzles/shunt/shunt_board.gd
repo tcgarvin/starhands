@@ -12,8 +12,8 @@ signal playback_done
 
 const C := ShuntArt.CELL
 const I := ShuntArt.INSET
-const RIM := 4                     # bezel around the well
-const SIDE := RIM * 2 + C * 6      # 152
+const RIM := 3                     # iron lip inside the machine's well
+const SIDE := RIM * 2 + C * 6      # 162
 const COMMIT := 0.35               # of a cell
 const SLOP := 3                    # px before a drag picks its axis
 
@@ -25,6 +25,7 @@ const T_DROP := 0.12
 var s: Shunt                       # engine (truth)
 var dg: Array = []                 # displayed tiles
 var ddark: Array = []              # displayed dark cells
+var target: Array = []             # cells that started dark (the job)
 var busy := false
 var enabled := true
 
@@ -40,6 +41,7 @@ func _init() -> void:
 
 func bind(engine: Shunt) -> void:
 	s = engine
+	target = s.dark.duplicate()
 	_sync()
 
 func _sync() -> void:
@@ -143,8 +145,6 @@ func _draw() -> void:
 	if s == null:
 		return
 	var o := origin()
-	# board well
-	_frame(Rect2i(o.x + 1, o.y + 1, SIDE - 2, SIDE - 2))
 	var off := {}       # cell -> pixel offset
 	var hide := {}      # cells not drawn this frame
 	var flash := {}
@@ -182,19 +182,21 @@ func _draw() -> void:
 			drag_in = {"p": cell_pos(entry) + unit * (-C if amt > 0 else C) + d + Vector2i(I, I)}
 	for i in 36:
 		var p := cell_pos(i)
-		draw_texture(ShuntArt.socket(not ddark[i]), p)
+		var st := "outer"
+		if ddark[i]:
+			st = "dark"
+		elif target[i]:
+			st = "lit"
+		draw_texture(ShuntArt.socket(st), p + Vector2i(1, 1))
 	for i in 36:
 		var t = dg[i]
 		if t == null or hide.has(i):
 			continue
 		var p: Vector2i = cell_pos(i) + off.get(i, Vector2i.ZERO) + Vector2i(I, I)
 		if flash.has(i):
-			if flash[i]:
-				_blob(p, Pal.CREAM)
+			_pop(p, t, int(k * 4.0))
 			continue
 		_clip(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1)), p)
-		if ddark[i]:
-			_clip(ShuntArt.shade(), p)
 	# the hand tile sliding in during a push
 	if not _cur.is_empty() and _cur.t == "push":
 		var m: Dictionary = _cur.e.m
@@ -210,6 +212,31 @@ func _draw() -> void:
 
 func _hand_before():
 	return _in_tile
+
+## A part popping: it charges (bright outline), bursts, and sparks out.
+func _pop(p: Vector2i, t: Dictionary, stage: int) -> void:
+	var c := Vector2i(p.x + 9, p.y + 9)
+	match stage:
+		0:
+			_clip(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1)), p)
+			draw_rect(Rect2(p.x, p.y, 18, 1), Pal.BONE)
+			draw_rect(Rect2(p.x, p.y + 17, 18, 1), Pal.BONE)
+			draw_rect(Rect2(p.x, p.y, 1, 18), Pal.BONE)
+			draw_rect(Rect2(p.x + 17, p.y, 1, 18), Pal.BONE)
+		1:
+			draw_rect(Rect2(c.x - 7, c.y - 6, 14, 12), Pal.CREAM)
+			draw_rect(Rect2(c.x - 6, c.y - 7, 12, 14), Pal.CREAM)
+			draw_rect(Rect2(c.x - 4, c.y - 4, 8, 8), Pal.BONE)
+		2:
+			draw_rect(Rect2(c.x - 4, c.y - 3, 8, 6), Pal.GOLD)
+			draw_rect(Rect2(c.x - 3, c.y - 4, 6, 8), Pal.GOLD)
+			draw_rect(Rect2(c.x - 2, c.y - 2, 4, 4), Pal.CREAM)
+			for d in [Vector2i(-7, -7), Vector2i(6, -7), Vector2i(-7, 6), Vector2i(6, 6)]:
+				draw_rect(Rect2(c.x + d.x, c.y + d.y, 1, 1), Pal.CREAM)
+		_:
+			draw_rect(Rect2(c.x - 1, c.y - 1, 2, 2), Pal.CREAM)
+			for d in [Vector2i(-9, -9), Vector2i(8, -9), Vector2i(-9, 8), Vector2i(8, 8), Vector2i(0, -9), Vector2i(0, 8)]:
+				draw_rect(Rect2(c.x + d.x, c.y + d.y, 1, 1), Pal.GOLD)
 
 func _blob(p: Vector2i, col: Color) -> void:
 	draw_rect(Rect2(p.x + 2, p.y + 1, 12, 14), col)

@@ -4,7 +4,7 @@ extends Node2D
 ## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh,
 ## --demo (the Electrical screen plays itself).
 
-const BACKDROPS := {"title": "title", "port": "port"}
+const BACKDROPS := {"title": "hull", "port": "port"}
 
 @onready var ui: CanvasLayer = $UI
 @onready var screen_root: Control = $UI/ScreenRoot

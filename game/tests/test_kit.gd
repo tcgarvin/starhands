@@ -1,9 +1,9 @@
 extends TestCase
 ## Pixel kit: palette, font and the game service.
 
-func test_palette_is_32_unique_opaque_colours() -> void:
-	assert_eq(Pal.ALL.size(), 32)
-	assert_eq(Pal.rgb_keys().size(), 32, "palette colours are unique")
+func test_palette_is_40_unique_opaque_colours() -> void:
+	assert_eq(Pal.ALL.size(), 40)
+	assert_eq(Pal.rgb_keys().size(), 40, "palette colours are unique")
 	for c in Pal.ALL:
 		assert_eq(c.a, 1.0)
 

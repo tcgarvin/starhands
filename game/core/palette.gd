@@ -1,7 +1,9 @@
 class_name Pal
 extends RefCounted
-## "Spacehands 32": the one fixed palette (art direction v1, proposed by Codex,
-## 13 Dec 2026, for the brass-and-navy console look Tim picked). Every pixel
+## "Spacehands 40": the one fixed palette. Codex's Spacehands 32 (art
+## direction v1) plus eight material and atmosphere colours for the
+## "inhabited machine" direction (v2, 13 Dec 2026): enamel machinery, iron
+## wells and warm plum interiors. Every pixel
 ## the game draws must be one of these (tools/art_lint.sh checks).
 ## Style sentence for every asset brief: see docs/art-direction.md.
 
@@ -47,19 +49,31 @@ const ORANGE := Color("ffa336")  # resistor, heat
 const CYAN := Color("6be4f2")    # oscillator, electricity
 const YELLOW := Color("fff188")  # battery, charge
 
+# F. Materials & atmosphere (v2)
+const SOOT := Color("171b29")     # rubber, machine recesses, dark iron
+const GUNMETAL := Color("343945") # worn iron, mounting plates, sockets
+const OXIDE := Color("224348")    # enamel shadow edge
+const ENAMEL := Color("367069")   # green machine paint
+const SEAFOAM := Color("65a28a")  # enamel facing up
+const CELADON := Color("a5c6a2")  # worn enamel edges, stencils
+const PLUM := Color("35243f")     # warm interior shadow
+const MAUVE := Color("67405a")    # furniture, dusk light
+
 const ALL: Array[Color] = [
 	VOID, NIGHT, DUSK, SLATE, STEEL, HAZE, MIST, PALE, BONE,
 	UMBER, RUST, COPPER, BRASS, GOLD, CREAM,
 	ESPRESSO, CHESTNUT, SIENNA, PEACH, APRICOT,
 	ABYSS, ORBIT, PETROL, PINE, WINE,
 	VIOLET, BLUE, RED, GREEN, ORANGE, CYAN, YELLOW,
+	SOOT, GUNMETAL, OXIDE, ENAMEL, SEAFOAM, CELADON, PLUM, MAUVE,
 ]
 
 const NAMES := ["VOID", "NIGHT", "DUSK", "SLATE", "STEEL", "HAZE", "MIST", "PALE", "BONE",
 	"UMBER", "RUST", "COPPER", "BRASS", "GOLD", "CREAM",
 	"ESPRESSO", "CHESTNUT", "SIENNA", "PEACH", "APRICOT",
 	"ABYSS", "ORBIT", "PETROL", "PINE", "WINE",
-	"VIOLET", "BLUE", "RED", "GREEN", "ORANGE", "CYAN", "YELLOW"]
+	"VIOLET", "BLUE", "RED", "GREEN", "ORANGE", "CYAN", "YELLOW",
+	"SOOT", "GUNMETAL", "OXIDE", "ENAMEL", "SEAFOAM", "CELADON", "PLUM", "MAUVE"]
 
 ## A palette colour by its name, e.g. Pal.named("BRASS").
 static func named(n: String) -> Color:

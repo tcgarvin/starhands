@@ -113,12 +113,15 @@ static func get_font() -> FontFile:
 		_font = _build()
 	return _font
 
+static func _build() -> FontFile:
+	return build(GLYPHS, W, SIZE, ASCENT, DESCENT, SPACE_ADVANCE, MONO, false)
+
 ## Trimmed [x0, width] of a glyph's ink.
-static func _ink(rows: Array) -> Vector2i:
-	var lo := W
+static func _ink(rows: Array, gw: int) -> Vector2i:
+	var lo := gw
 	var hi := -1
 	for r in rows:
-		for x in W:
+		for x in gw:
 			if r[x] == "#":
 				lo = mini(lo, x)
 				hi = maxi(hi, x)
@@ -126,28 +129,33 @@ static func _ink(rows: Array) -> Vector2i:
 		return Vector2i(0, 0)
 	return Vector2i(lo, hi - lo + 1)
 
-static func _build() -> FontFile:
-	var keys := GLYPHS.keys()
-	var cell := W + 1
-	var img := Image.create_empty(cell * keys.size(), H, false, Image.FORMAT_RGBA8)
+## Build a FontFile from '#'-maps. Glyphs are trimmed to their ink (digits in
+## mono keep full width); caps_only maps lowercase onto the capitals.
+static func build(glyphs: Dictionary, gw: int, size: int, ascent: int, descent: int, space: int, mono: String, caps_only: bool) -> FontFile:
+	var keys := glyphs.keys()
+	var gh := 0
+	for k in keys:
+		gh = maxi(gh, glyphs[k].size())
+	var cell := gw + 1
+	var img := Image.create_empty(cell * keys.size(), gh, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var f := FontFile.new()
 	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	f.hinting = TextServer.HINTING_NONE
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	f.fixed_size = SIZE
+	f.fixed_size = size
 	f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	f.allow_system_fallback = false
-	var sz := Vector2i(SIZE, 0)
-	f.set_cache_ascent(0, SIZE, ASCENT)
-	f.set_cache_descent(0, SIZE, DESCENT)
+	var sz := Vector2i(size, 0)
+	f.set_cache_ascent(0, size, ascent)
+	f.set_cache_descent(0, size, descent)
 	var i := 0
 	var placed := {}
 	for k in keys:
-		var rows: Array = GLYPHS[k]
-		var ink := _ink(rows)
-		var x0: int = 0 if MONO.contains(k) else ink.x
-		var w: int = W if MONO.contains(k) else ink.y
+		var rows: Array = glyphs[k]
+		var ink := _ink(rows, gw)
+		var x0: int = 0 if mono.contains(k) else ink.x
+		var w: int = gw if mono.contains(k) else ink.y
 		for y in rows.size():
 			for x in w:
 				if rows[y][x0 + x] == "#":
@@ -157,14 +165,17 @@ static func _build() -> FontFile:
 	f.set_texture_image(0, sz, 0, img)
 	for k in keys:
 		var r: Rect2 = placed[k]
-		var code: int = k.unicode_at(0)
-		f.set_glyph_texture_idx(0, sz, code, 0)
-		f.set_glyph_uv_rect(0, sz, code, r)
-		f.set_glyph_size(0, sz, code, r.size)
-		f.set_glyph_offset(0, sz, code, Vector2(0, -ASCENT))
-		f.set_glyph_advance(0, SIZE, code, Vector2(r.size.x + 1, 0))
-	var space := " ".unicode_at(0)
-	f.set_glyph_advance(0, SIZE, space, Vector2(SPACE_ADVANCE, 0))
-	f.set_glyph_size(0, sz, space, Vector2.ZERO)
-	f.set_glyph_uv_rect(0, sz, space, Rect2())
+		var codes := [k.unicode_at(0)]
+		if caps_only and k.to_lower() != k:
+			codes.append(k.to_lower().unicode_at(0))
+		for code in codes:
+			f.set_glyph_texture_idx(0, sz, code, 0)
+			f.set_glyph_uv_rect(0, sz, code, r)
+			f.set_glyph_size(0, sz, code, r.size)
+			f.set_glyph_offset(0, sz, code, Vector2(0, -ascent))
+			f.set_glyph_advance(0, size, code, Vector2(r.size.x + 1, 0))
+	var sp := " ".unicode_at(0)
+	f.set_glyph_advance(0, size, sp, Vector2(space, 0))
+	f.set_glyph_size(0, sz, sp, Vector2.ZERO)
+	f.set_glyph_uv_rect(0, sz, sp, Rect2())
 	return f
