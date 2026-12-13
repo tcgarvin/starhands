@@ -1,19 +1,22 @@
 class_name RoomView
 extends Control
-## An illustrated room (art direction v2): a fixed-size painting anchored to
-## the bottom of this control, a quiet ceiling continuing above it on taller
-## phones, the player's microsprite standing at the room's work spot, and
-## optional "power": the room steps from its dark to its lit painting in
-## bands as the work restores it (the room reacts to the puzzle).
+## An illustrated room (art direction v3, "depth"): a fixed-size painting
+## anchored to the bottom of this control, more paintings stacked above it
+## (decks, the hull) or a quiet ceiling on taller phones, the player and
+## other crew (Crew, 30 px people) standing on the floor with a contact
+## shadow, an optional foreground layer (<room>_fg.png) drawn over the
+## people, and optional "power": the room steps from its dark to its lit
+## painting in bands as the work restores it (the room reacts to the puzzle).
 
 const ART := "res://art/rooms/%s.png"
 ## The default scene height: every illustrated room starts at the very top
 ## of the screen and runs this far down; the screen's controls fill the
 ## rest. (Electrical's room is whatever sits above its 256 px machine.)
-const SCENE_H := 128
+## v3: 176, so 30 px people have room to stand under a ceiling.
+const SCENE_H := 176
 
 var room := "workshop"
-var foot := Vector2i(150, 58)      # player's feet, in painting coordinates
+var foot := Vector2i(131, 91)      # player's feet: x in the 180 design frame, y in the painting
 var look := {}
 var power := 1.0:
 	set(v):
@@ -26,6 +29,13 @@ var _dark: Texture2D
 var _lit: Texture2D
 var _me: SpriteView
 var _extras: Array = []           # [SpriteView, foot]
+var _fg: Texture2D
+var _fg_layer: Control
+var _shade: Image                  # the lit painting, read back for contact shadows
+var _shade_dark: Image
+## The player's pose: "idle", "work" (reaching to a panel) or "walk".
+var action := "idle"
+var facing := 1
 var stack: Array = []              # paintings stacked above, bottom first
 var _anim := {}                    # optional ambient loop (e.g. the fan)
 var _anim_tex: Texture2D
@@ -48,14 +58,26 @@ func setup(room_name: String, foot_pos: Vector2i, player_look: Dictionary) -> vo
 		if j is Dictionary:
 			_anim = j
 			_anim_tex = _load(room + "_anim")
+	_fg = _load(room + "_fg")
+	if _lit:
+		_shade = _lit.get_image()
+	if _dark:
+		_shade_dark = _dark.get_image()
 	for n in stack:
 		var t := _load(n)
 		if t:
 			_above.append(t)
 	if not look.is_empty():
 		_me = SpriteView.new(look, 1)
-		_me.size = Vector2(Microsprite.W, Microsprite.H)
+		_me.size = Vector2(Crew.W, Crew.H)
+		_me.action = action
+		_me.facing = facing
 		add_child(_me)
+	if _fg:
+		_fg_layer = Control.new()
+		_fg_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fg_layer.draw.connect(func(): _fg_layer.draw_texture(_fg, Vector2(_origin())))
+		add_child(_fg_layer)
 	resized.connect(_place)
 	_place()
 
@@ -76,15 +98,19 @@ func art_width() -> int:
 func _origin() -> Vector2i:
 	return Vector2i(floori((size.x - art_width()) / 2.0), int(size.y) - art_height())
 
-## Another person standing in the room (NPC crew, passers-by).
-func add_figure(at: Vector2i, figure_look: Dictionary) -> void:
+## Another person standing in the room (NPC crew, passers-by). Feet as
+## for the player; facing 1 is right, -1 left.
+func add_figure(at: Vector2i, figure_look: Dictionary, face := 1, act := "idle") -> SpriteView:
 	var v := SpriteView.new(figure_look, 1)
-	v.size = Vector2(Microsprite.W, Microsprite.H)
+	v.size = Vector2(Crew.W, Crew.H)
+	v.facing = face
+	v.action = act
 	add_child(v)
 	if _me:
 		move_child(v, _me.get_index())   # the player stays in front
 	_extras.append([v, at])
 	_place()
+	return v
 
 ## Positions given in the 180-wide design frame (feet, figures) sit in the
 ## middle of a wider painting.
@@ -94,9 +120,13 @@ func _pad() -> int:
 func _place() -> void:
 	var o := _origin() + Vector2i(_pad(), 0)
 	if _me:
-		_me.position = Vector2(o.x + foot.x - Microsprite.W / 2, o.y + foot.y - Microsprite.H)
+		_me.position = Vector2(o + foot - Crew.ANCHOR)
 	for e in _extras:
-		e[0].position = Vector2(o.x + e[1].x - Microsprite.W / 2, o.y + e[1].y - Microsprite.H)
+		e[0].position = Vector2(o + Vector2i(e[1]) - Crew.ANCHOR)
+	if _fg_layer:
+		_fg_layer.size = size
+		move_child(_fg_layer, -1)
+		_fg_layer.queue_redraw()
 	queue_redraw()
 
 func _process(d: float) -> void:
@@ -158,6 +188,7 @@ func _draw() -> void:
 		var fr: Array = _anim.frames_xywh[_frame()]
 		var dst: Array = _anim.destination_xy
 		draw_texture_rect_region(_anim_tex, Rect2(o.x + dst[0], o.y + dst[1], fr[2], fr[3]), Rect2(fr[0], fr[1], fr[2], fr[3]))
+	_draw_shadows()
 	# captions sit inside the safe area, clear of the notch and corners
 	var sa := Safe.insets(self)
 	var cy: int = sa.top
@@ -177,3 +208,38 @@ func _band_order(bands: int) -> Array:
 	var out := range(bands)
 	out.sort_custom(func(a, b): return absi(a - c) < absi(b - c))
 	return out
+
+## Contact shadows (v3): a flattened 12x3 patch under each person's boots
+## where the floor is a step darker. Reads the painting so it stays on the
+## palette.
+const _DOWN := {"NIGHT": "VOID", "DUSK": "NIGHT", "SLATE": "DUSK", "STEEL": "SLATE", "HAZE": "STEEL",
+	"MIST": "HAZE", "GUNMETAL": "SOOT", "SOOT": "VOID", "MAUVE": "PLUM", "PLUM": "VOID",
+	"SIENNA": "CHESTNUT", "CHESTNUT": "ESPRESSO", "ESPRESSO": "UMBER", "UMBER": "VOID", "PEACH": "SIENNA",
+	"ENAMEL": "OXIDE", "OXIDE": "SOOT", "RUST": "UMBER", "COPPER": "RUST"}
+static var _by_colour := {}
+
+func _draw_shadows() -> void:
+	if _shade == null:
+		return
+	if _by_colour.is_empty():
+		for n in _DOWN:
+			_by_colour[Pal.named(n).to_html(false)] = Pal.named(_DOWN[n])
+	var o := _origin()
+	var lit := power >= 1.0 or _dark == _lit
+	var feet := []
+	if _me:
+		feet.append(foot + Vector2i(_pad(), 0))
+	for e in _extras:
+		if e[0].visible:
+			feet.append(Vector2i(e[0].position) + Crew.ANCHOR - o)
+	var img := _shade if lit else _shade_dark
+	for p0 in feet:
+		for dy in range(-1, 2):
+			var half := 7 if dy == 0 else 5
+			for dx in range(-half, half):
+				var p := Vector2i(p0) + Vector2i(dx, dy)
+				if p.x < 0 or p.y < 0 or p.x >= img.get_width() or p.y >= img.get_height():
+					continue
+				var src := img.get_pixelv(p).to_html(false)
+				if _by_colour.has(src):
+					draw_rect(Rect2(Vector2(o + p), Vector2.ONE), _by_colour[src])

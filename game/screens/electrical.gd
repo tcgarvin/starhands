@@ -37,8 +37,9 @@ func build() -> void:
 	room.position = Vector2.ZERO
 	room.size = Vector2(vp.x, top)
 	add_child(room)
-	room.stack = ["upper_deck", "hull_top_128"]
-	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
+	room.stack = ["upper_deck", "hull_top"]
+	room.action = "work"
+	room.setup("workshop", Vector2i(131, 91), Game.profile().get("look", {}))
 	room.power = 0.0
 
 	# the machine is set into a wall of enamel panels that runs off both

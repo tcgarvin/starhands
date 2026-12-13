@@ -8,9 +8,9 @@ func build() -> void:
 	var vp := get_viewport_rect().size
 	var room := RoomView.new()
 	room.size = Vector2(vp.x, vp.y)
-	room.stack = ["upper_deck", "hull_top_128"]
+	room.stack = ["upper_deck", "hull_top"]
 	add_child(room)
-	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
+	room.setup("workshop", Vector2i(131, 91), Game.profile().get("look", {}))
 	room.power = 1.0
 	# the room at the top of the screen; below it, the chit and the buttons
 	var deck := int(vp.y) - RoomView.SCENE_H

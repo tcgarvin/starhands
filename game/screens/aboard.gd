@@ -24,8 +24,8 @@ func build() -> void:
 	room = RoomView.new()
 	room.size = Vector2(vp.x, top)
 	add_child(room)
-	room.stack = ["upper_deck", "hull_top_128"]
-	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
+	room.stack = ["upper_deck", "hull_top"]
+	room.setup("workshop", Vector2i(131, 91), Game.profile().get("look", {}))
 
 	var v := VBoxContainer.new()
 	v.position = Vector2(4, top + 2)
@@ -90,7 +90,8 @@ func _refresh() -> void:
 		var subs := {}
 		var cols := {}
 		var rng := RandomNumberGenerator.new()
-		var spots := [Vector2i(30, 51), Vector2i(70, 51), Vector2i(104, 51)]
+		# workshop floor, the bench, and the upper deck by the bunks
+		var spots := [[Vector2i(66, 91), -1], [Vector2i(98, 91), 1], [Vector2i(30, -10), 1]]
 		var k := 0
 		for c in crew:
 			var who: String = "You" if c.you else (c.who if c.who != "" else "Open")
@@ -100,7 +101,7 @@ func _refresh() -> void:
 				cols[c.station] = Pal.GOLD if c.you else (Pal.BONE if c.who != "" else Pal.STEEL)
 			if c.npc and c.who != "" and k < spots.size() and not room.has_meta("crew_" + c.who):
 				rng.seed = hash(c.who)
-				room.add_figure(spots[k], Microsprite.random_look(rng))
+				room.add_figure(spots[k][0], Crew.random_look(rng), spots[k][1])
 				room.set_meta("crew_" + c.who, true)
 				k += 1
 		for st in StationStrip.ORDER:
