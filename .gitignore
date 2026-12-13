@@ -1,0 +1,10 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg.bak
+# Exports / builds
+/build/
+*.ipa
+*.xcarchive
+# macOS
+.DS_Store
