@@ -95,13 +95,6 @@ func test_art_maps_are_well_formed() -> void:
 		assert_eq(ShuntArt.SOCKETS[k].map.size(), ShuntArt.SOCK, k)
 	assert_eq(ShuntArt.PARTS.size(), 7)
 
-func test_microsprite_maps_are_well_formed() -> void:
-	for row in Microsprite.BODY:
-		assert_eq(row.length(), Microsprite.W)
-	for st in Microsprite.HAIR_STYLES:
-		for row in st:
-			assert_eq(row.length(), Microsprite.W)
-
 func _mouse(b: ShuntBoard, pos: Vector2, pressed := -1) -> void:
 	var e: InputEvent
 	if pressed < 0:

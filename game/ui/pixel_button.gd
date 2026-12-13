@@ -42,11 +42,11 @@ func _draw() -> void:
 	var c := _colors()   # fill, top-light, text, shadow
 	var w := int(size.x)
 	var h := int(size.y)
+	# v3 depth: a 2px underside that collapses to 1px while held
 	var sink := 1 if _held else 0
-	# drop shadow row (gone when sunk)
-	if not _held:
-		_rect(1, h - 1, w - 2, 1, c[3])
-	var bh := h - 1
+	_rect(1, h - 2 + sink, w - 2, 2 - sink, c[3])
+	_rect(2, h - 1, w - 4, 1, c[3])
+	var bh := h - 2
 	# body with clipped corners
 	_rect(1, sink, w - 2, bh, c[0])
 	_rect(0, sink + 1, w, bh - 2, c[0])

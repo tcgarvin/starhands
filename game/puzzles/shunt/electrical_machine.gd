@@ -143,12 +143,11 @@ func _gauge(r: Rect2i, text: String, v: float, dim: Color, lit_c: Color, hot: Co
 		if on:
 			_hline(x0 + i * pitch, r.position.y + r.size.y - 4, pitch - 1, dim)
 
-## The iron well the board sits in: shadow top-left, lit lip bottom-right.
+## The bed the board sits in: the housing's own enamel, no dark frame, so
+## the cells that still need power are the only dark thing on the machine
+## (Tim, 13 Dec: the navy border said nothing and distracted).
 func _well(r: Rect2i) -> void:
-	_rect(r.grow(1), Pal.VOID)
-	_hline(r.position.x - 1, r.end.y + 1, r.size.x + 3, Pal.CELADON)
-	_rect(Rect2i(r.end.x + 1, r.position.y - 1, 1, r.size.y + 3), Pal.SEAFOAM)
-	_rect(r, Pal.SOOT)
+	_rect(r.grow(1), Pal.ENAMEL)
 
 ## The insertion tray: a deep slot with the module waiting in it.
 func _tray() -> void:
@@ -156,12 +155,13 @@ func _tray() -> void:
 	_rect(r.grow(2), Pal.OXIDE)
 	_hline(r.position.x - 2, r.end.y + 1, r.size.x + 4, Pal.CELADON)
 	_rect(Rect2i(r.end.x + 1, r.position.y - 2, 1, r.size.y + 4), Pal.SEAFOAM)
-	_rect(r.grow(1), Pal.VOID)
-	_rect(r, Pal.SOOT)
-	_hline(r.position.x, r.position.y, r.size.x, Pal.VOID)
-	_rect(Rect2i(r.position.x, r.position.y, 1, r.size.y), Pal.VOID)
+	# a deeper green slot, not a black hole: only unpowered cells read dark
+	_rect(r.grow(1), Pal.PINE)
+	_rect(r, Pal.OXIDE)
+	_hline(r.position.x, r.position.y, r.size.x, Pal.PINE)
+	_rect(Rect2i(r.position.x, r.position.y, 1, r.size.y), Pal.PINE)
 	# guide rails
-	_hline(r.position.x + 2, r.end.y - 2, r.size.x - 4, Pal.GUNMETAL)
+	_hline(r.position.x + 2, r.end.y - 2, r.size.x - 4, Pal.ENAMEL)
 	var f := PixelFont.get_font()
 	draw_string(f, Vector2(15, r.position.y + 11 + PixelFont.ASCENT), "IN HAND", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.OXIDE)
 	draw_string(f, Vector2(14, r.position.y + 10 + PixelFont.ASCENT), "IN HAND", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.CELADON)

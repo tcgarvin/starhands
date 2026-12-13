@@ -267,16 +267,6 @@ func _clip(tex: Texture2D, p: Vector2i) -> void:
 		return
 	draw_texture_rect_region(tex, Rect2(r), Rect2(r.position - p, r.size))
 
-func _frame(r: Rect2i) -> void:
-	draw_rect(Rect2(r.position.x - 1, r.position.y - 1, r.size.x + 2, r.size.y + 2), Pal.VOID)
-	draw_rect(r, Pal.BRASS)
-	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1), Pal.GOLD)
-	draw_rect(Rect2(r.position.x, r.position.y, 1, r.size.y), Pal.GOLD)
-	draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), Pal.RUST)
-	draw_rect(Rect2(r.end.x - 1, r.position.y, 1, r.size.y), Pal.RUST)
-	draw_rect(Rect2(r.position.x + 2, r.position.y + 2, r.size.x - 4, r.size.y - 4), Pal.VOID)
-	draw_rect(Rect2(r.position.x + 1, r.position.y + 1, 2, 1), Pal.CREAM)
-
 # --- drag input ----------------------------------------------------------------
 func _cell_at(pt: Vector2) -> int:
 	var o := origin()

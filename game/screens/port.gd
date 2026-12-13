@@ -21,11 +21,14 @@ func build() -> void:
 	room.placeholder_h = top
 	add_child(room)
 	var spots := _spots()
+	var crowd := _crowd()
+	room.facing = crowd[0][0]
 	room.setup(_port, spots[0], Game.profile().get("look", {}))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(_port)
 	for i in range(1, spots.size()):
-		room.add_figure(spots[i], Microsprite.random_look(rng))
+		var how: Array = crowd[i] if i < crowd.size() else [1 if i % 2 else -1, "idle"]
+		room.add_figure(spots[i], Crew.random_look(rng), int(how[0]), str(how[1]))
 	room.caption = info.name.to_upper()
 
 	var v := VBoxContainer.new()
@@ -59,6 +62,15 @@ func _spots() -> Array:
 			if not out.is_empty():
 				return out
 	return [Vector2i(40, 98), Vector2i(80, 98), Vector2i(120, 98), Vector2i(156, 98)]
+
+## How each person on the concourse stands: [facing, action], player first.
+func _crowd() -> Array:
+	var notes := "res://art/rooms/%s.json" % _port
+	if FileAccess.file_exists(notes):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(notes))
+		if j is Dictionary and j.has("crowd") and not j.crowd.is_empty():
+			return j.crowd
+	return [[1, "idle"]]
 
 func _process(d: float) -> void:
 	_refresh_t += d
