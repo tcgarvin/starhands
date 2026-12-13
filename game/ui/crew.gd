@@ -1,16 +1,9 @@
 class_name Crew
 extends RefCounted
-## Crew v3 (art direction v3): layered, Starbound-scale people. A 3/4-view
-## figure facing right, about 31 px from crown to sole, in a 32x40 cell with
-## the soles on row 38 and the anchor at (16, 39). The parts are ASCII maps
-## of material codes (slot + shade) in res://art/chars/crew.json, written by
-## tools/art_src/v3/chars.py; a look picks a palette ramp per slot. The
-## outline is selective: each empty pixel touching the figure takes the
-## darkest step of the material it touches. Mirrored to face left.
-##
-## look: {skin, hair, style, outfit, colour, trousers, beard, hat}. Older
-## saves only have {skin, hair, style, outfit} as numbers; normalize() maps
-## them onto the new options.
+## Crew v4. Parts in res://art/chars/crew.json are written by
+## tools/art_src/v4/chars.py and robot.py in cell coordinates, facing right. Each
+## ASCII code selects a material slot and one of its four shades.
+## Preserve the default build for v3 looks and map numeric v2 looks.
 
 const W := 32
 const H := 40
@@ -28,6 +21,12 @@ static func data() -> Dictionary:
 static func default_look() -> Dictionary:
 	return data().default.duplicate()
 
+static func robot_look(i: int) -> Dictionary:
+	return {"kind": "robot", "variant": posmod(i, data().robot.variants.size())}
+
+static func random_robot(rng: RandomNumberGenerator) -> Dictionary:
+	return robot_look(rng.randi_range(0, data().robot.variants.size() - 1))
+
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 	var d := data()
 	var hats: Array = d.hat_order
@@ -41,11 +40,14 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		"trousers": rng.randi_range(0, d.trousers.size() - 1),
 		# most people go bare-headed and clean-shaven
 		"beard": beards[rng.randi_range(0, beards.size() - 1)] if rng.randf() < 0.35 else "none",
+		"body": d.body_order[rng.randi_range(0, d.body_order.size() - 1)],
 		"hat": hats[rng.randi_range(1, hats.size() - 1)] if rng.randf() < 0.4 else "none",
 	}
 
-## Fill in missing keys and map v2 microsprite looks (all numbers) onto v3.
+## Fill in missing keys and map v2 microsprite looks (all numbers) onto the current options.
 static func normalize(look: Dictionary) -> Dictionary:
+	if look.get("kind") == "robot":
+		return robot_look(int(look.get("variant", 0)))
 	var d := data()
 	var out := default_look()
 	if look.is_empty():
@@ -63,6 +65,8 @@ static func normalize(look: Dictionary) -> Dictionary:
 		out.hair = [1, 2, 4, 5, 3][int(look.get("hair", 1)) % 5]
 	for k in ["skin", "hair", "colour", "trousers"]:
 		out[k] = int(out[k])
+	if not d.bodies.has(out.body):
+		out.body = d.default.body
 	if not d.hair.has(out.style):
 		out.style = "crop"
 	if not d.styles.has(out.outfit):
@@ -74,8 +78,7 @@ static func normalize(look: Dictionary) -> Dictionary:
 	return out
 
 ## Dim (unlit rooms, art direction v3 "lit vs needs work"): every colour one
-## ramp step darker (Pal.darker), except the eyes, which keep their whites.
-
+## ramp step darker (Pal.darker), except for human eyes and robot lamps.
 static func texture(look: Dictionary, frame := "idle", blink := false, dim := false) -> ImageTexture:
 	var l := normalize(look)
 	var key := "%s:%s:%s:%s" % [JSON.stringify(l), frame, blink, dim]
@@ -85,6 +88,8 @@ static func texture(look: Dictionary, frame := "idle", blink := false, dim := fa
 
 static func _ramps(l: Dictionary) -> Dictionary:
 	var d := data()
+	if l.get("kind") == "robot":
+		return d.robot.variants[l.variant].ramps
 	var r: Dictionary = d.fixed.duplicate()
 	r.skin = d.skins[l.skin % d.skins.size()]
 	r.hair = d.hairs[l.hair % d.hairs.size()]
@@ -107,36 +112,62 @@ static func _frame(name: String) -> Array:
 			return f
 	return data().frames[0]
 
-## The figure's material grid: [slot, shade] or null per pixel.
-static func grid(l: Dictionary, frame := "idle", blink := false) -> Array:
+static func _human_layers(l: Dictionary, f: Array, blink: bool) -> Array:
 	var d := data()
-	var f := _frame(frame)
 	var hdy: int = f[3]
 	var bdy: int = f[4]
-	var parts := [d.head, d.neck, d.torso]
-	parts.append_array(d.arms[f[2]])
+	var body: Dictionary = d.bodies[l.get("body", d.default.body)]
+	var hair: Dictionary = d.tucked if l.hat in d.covered else d.hair
+	var parts := [d.head, d.neck, body.torso]
+	parts.append_array(body.arms[f[2]])
 	parts.append_array(d.styles[l.outfit].parts)
-	parts.append_array(d.hair[l.style])
+	parts.append_array(hair[l.style])
 	parts.append_array(d.beards[l.beard])
 	parts.append_array(d.hats[l.hat])
 	var layered := []
 	for p in parts:
 		var dy := hdy if p.group == "head" else bdy
-		if p == d.neck:
-			dy = maxi(hdy, bdy)
 		layered.append([int(p.layer), int(p.x), int(p.y) + dy, p.rows])
-	var legs: Array = d.legs[f[1]]
+	var legs: Array = body.legs[f[1]]
 	for i in legs.size():
 		layered.append([20 if i == 0 else 25, -1, 0, legs[i]])
 	layered.sort_custom(func(a, b): return a[0] < b[0])
+	if blink:
+		var b: Dictionary = d.blink
+		layered.append([0, int(b.x), int(b.y) + hdy, b.rows])
+	return layered
+
+static func _robot_layers(variant: Dictionary, f: Array) -> Array:
+	var r: Dictionary = data().robot
+	var arms: Array = r.arms[f[2]]
+	var shape: Array = r.shapes[variant.shape]
+	var parts: Array = [arms[0]] + variant.extras + r.legs[f[1]] + [
+		shape[0], r.collar, shape[1], arms[1], r.shoulder]
+	var shift := {"head": int(f[3]), "body": int(f[4]), "legs": 0}
+	var layered := []
+	for p in parts:
+		layered.append([0, int(p.x), int(p.y) + shift[p.group], p.rows])
+	return layered
+
+## The figure's material grid: [slot, shade] or null per pixel.
+static func grid(l: Dictionary, frame := "idle", blink := false) -> Array:
+	var d := data()
+	var f := _frame(frame)
+	var codes: Dictionary = d.codes
+	var layered: Array
+	var robot: bool = l.get("kind") == "robot"
+	if robot:
+		var variant: Dictionary = d.robot.variants[normalize(l).variant]
+		layered = _robot_layers(variant, f)
+		codes = d.robot.blink if blink else d.robot.codes
+	else:
+		layered = _human_layers(l, f, blink)
 	var g := []
 	for y in H:
 		var row := []
 		row.resize(W)
 		g.append(row)
-	var codes: Dictionary = d.codes
 	var put := func(x: int, y: int, ch: String) -> void:
-		y -= 1   # authored with the soles on row 39; the outline needs that row
 		if ch != "." and ch != " " and x >= 0 and x < W and y >= 0 and y < H:
 			g[y][x] = codes[ch]
 	for lay in layered:
@@ -151,12 +182,9 @@ static func grid(l: Dictionary, frame := "idle", blink := false) -> Array:
 				var row: String = rows[j]
 				for i in row.length():
 					put.call(lay[1] + i, lay[2] + j, row[i])
-	if blink:
-		var b: Dictionary = d.blink
-		for j in b.rows.size():
-			var row: String = b.rows[j]
-			for i in row.length():
-				put.call(int(b.x) + i, int(b.y) + j + hdy, row[i])
+	# Robot silhouettes already include hand-drawn contours and cable gaps.
+	if robot:
+		return g
 	var out := []
 	for y in H:
 		out.append(g[y].duplicate())
@@ -168,7 +196,16 @@ static func grid(l: Dictionary, frame := "idle", blink := false) -> Array:
 				var u: int = x + o.x
 				var v: int = y + o.y
 				if u >= 0 and u < W and v >= 0 and v < H and g[v][u] != null and g[v][u][0] != "eye":
-					out[y][x] = [g[v][u][0], 0]
+					# Break above highlights. The boot tread is its own contour.
+					var slot: String = g[v][u][0]
+					var shade: int = g[v][u][1]
+					if slot == "boots" and (o.y == -1 or shade == 0):
+						break
+					if o.y == 1 and shade == 3 and not (g[y][x - 1] or g[y][x + 1]
+							or (y > 0 and g[y - 1][x])):
+						break
+					var lit: bool = (o.y == 1 or o.x == 1) and shade >= 2
+					out[y][x] = [slot, 1 if lit else 0]
 					break
 	return out
 
