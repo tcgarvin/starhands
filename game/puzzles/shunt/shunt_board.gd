@@ -1,15 +1,21 @@
 class_name ShuntBoard
 extends Control
 ## Draws a Shunt panel and plays back the engine's events as pixel-stepped
-## animation. Arrows in the gutters push a row or column; the board never
-## predicts what a push will do (Tim: no hinting previews).
+## animation. Drag a row or column to push your module in from the side you
+## drag away from (Tim, 13 Dec: touch and drag, no arrows). The line slides
+## under your finger and the module in hand follows it in; let go past a
+## third of a cell to commit, or short of that to snap back. The board never
+## predicts what a push will do (no hinting previews).
 
 signal push_requested(move: Dictionary)
 signal playback_done
 
 const C := ShuntArt.CELL
-const GUT := 11                    # arrow gutter on every side
-const SIDE := GUT * 2 + C * 6      # 154
+const I := ShuntArt.INSET
+const RIM := 4                     # bezel around the well
+const SIDE := RIM * 2 + C * 6      # 152
+const COMMIT := 0.35               # of a cell
+const SLOP := 3                    # px before a drag picks its axis
 
 const T_PUSH := 0.10
 const T_FLASH := 0.24
@@ -25,7 +31,8 @@ var enabled := true
 var _queue: Array = []
 var _cur := {}                     # current animation phase
 var _t := 0.0
-var _press := Vector2(-1, -1)
+var _drag := {}                    # {start, cell, axis, amt}
+var _in_from := 0.0                # push playback starts this far through
 
 func _init() -> void:
 	custom_minimum_size = Vector2(SIDE, SIDE)
@@ -47,16 +54,17 @@ func origin() -> Vector2i:
 
 func cell_pos(i: int) -> Vector2i:
 	var o := origin()
-	return Vector2i(o.x + GUT + (i % 6) * C, o.y + GUT + (i / 6) * C)
+	return Vector2i(o.x + RIM + (i % 6) * C, o.y + RIM + (i / 6) * C)
 
 # --- playback ------------------------------------------------------------------
 var _in_tile := {}
 
 ## Make a push on the engine and play it back. Returns the events (or null).
-func push(m: Dictionary) -> Variant:
+func push(m: Dictionary, from := 0.0) -> Variant:
 	_in_tile = s.hand.duplicate()
 	var ev = s.act(m)
 	if ev != null:
+		_in_from = from
 		play(ev)
 	return ev
 
@@ -71,6 +79,10 @@ func _next() -> void:
 		match e.t:
 			"push":
 				_cur = {"t": "push", "e": e, "dur": T_PUSH}
+				_t = _in_from * T_PUSH
+				_in_from = 0.0
+				queue_redraw()
+				return
 			"fire", "pop", "anchor":
 				var cells: Array = e.get("cells", []) + e.get("stones", [])
 				if e.t == "anchor":
@@ -132,7 +144,7 @@ func _draw() -> void:
 		return
 	var o := origin()
 	# board well
-	_frame(Rect2i(o.x + GUT - 3, o.y + GUT - 3, C * 6 + 6, C * 6 + 6))
+	_frame(Rect2i(o.x + 1, o.y + 1, SIDE - 2, SIDE - 2))
 	var off := {}       # cell -> pixel offset
 	var hide := {}      # cells not drawn this frame
 	var flash := {}
@@ -157,6 +169,17 @@ func _draw() -> void:
 			"drop":
 				for b in _cur.e.born:
 					off[b.i] = Vector2i(0, -floori((1.0 - k) * C / 2))
+	var drag_in := {}
+	if _cur.is_empty() and _drag.get("axis", "") != "":
+		var amt := int(_drag.amt)
+		var line := _line(_drag)
+		var d := Vector2i(amt, 0) if _drag.axis == "r" else Vector2i(0, amt)
+		for j in line:
+			off[j] = d
+		if amt != 0:
+			var unit := Vector2i(1, 0) if _drag.axis == "r" else Vector2i(0, 1)
+			var entry: int = line[0] if amt > 0 else line[-1]
+			drag_in = {"p": cell_pos(entry) + unit * (-C if amt > 0 else C) + d + Vector2i(I, I)}
 	for i in 36:
 		var p := cell_pos(i)
 		draw_texture(ShuntArt.socket(not ddark[i]), p)
@@ -164,24 +187,26 @@ func _draw() -> void:
 		var t = dg[i]
 		if t == null or hide.has(i):
 			continue
-		var p: Vector2i = cell_pos(i) + off.get(i, Vector2i.ZERO) + Vector2i(3, 3)
+		var p: Vector2i = cell_pos(i) + off.get(i, Vector2i.ZERO) + Vector2i(I, I)
 		if flash.has(i):
 			if flash[i]:
 				_blob(p, Pal.CREAM)
 			continue
-		draw_texture(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1)), p)
+		_clip(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1)), p)
 		if ddark[i]:
-			draw_texture(ShuntArt.shade(), p)
+			_clip(ShuntArt.shade(), p)
 	# the hand tile sliding in during a push
 	if not _cur.is_empty() and _cur.t == "push":
 		var m: Dictionary = _cur.e.m
 		var entry: int = s.line_cells(m)[0]
 		var d := Vector2i(m.dir, 0) if m.axis == "r" else Vector2i(0, m.dir)
-		var p: Vector2i = cell_pos(entry) - d * C + d * floori(k * C) + Vector2i(3, 3)
+		var p: Vector2i = cell_pos(entry) - d * C + d * floori(k * C) + Vector2i(I, I)
 		var ht = _hand_before()
 		if ht != null:
-			draw_texture(ShuntArt.tile(ht.c, ht.get("k", ""), ht.get("sc", -1)), p)
-	_arrows(o)
+			_clip(ShuntArt.tile(ht.c, ht.get("k", ""), ht.get("sc", -1)), p)
+	if not drag_in.is_empty() and not s.hand.is_empty():
+		var h := s.hand
+		_clip(ShuntArt.tile(h.c, h.get("k", ""), h.get("sc", -1)), drag_in.p)
 
 func _hand_before():
 	return _in_tile
@@ -191,6 +216,16 @@ func _blob(p: Vector2i, col: Color) -> void:
 	draw_rect(Rect2(p.x + 1, p.y + 2, 14, 12), col)
 
 ## The board's brass bezel: 3px, light top-left, heavy bottom-right.
+## Draw a 16px tile clipped to the well, so tiles slide in and out under
+## the rim instead of over it.
+func _clip(tex: Texture2D, p: Vector2i) -> void:
+	var o := origin()
+	var well := Rect2i(o.x + RIM, o.y + RIM, C * 6, C * 6)
+	var r := Rect2i(p, Vector2i(ShuntArt.COMP, ShuntArt.COMP)).intersection(well)
+	if r.size.x <= 0 or r.size.y <= 0:
+		return
+	draw_texture_rect_region(tex, Rect2(r), Rect2(r.position - p, r.size))
+
 func _frame(r: Rect2i) -> void:
 	draw_rect(Rect2(r.position.x - 1, r.position.y - 1, r.size.x + 2, r.size.y + 2), Pal.VOID)
 	draw_rect(r, Pal.BRASS)
@@ -201,58 +236,71 @@ func _frame(r: Rect2i) -> void:
 	draw_rect(Rect2(r.position.x + 2, r.position.y + 2, r.size.x - 4, r.size.y - 4), Pal.VOID)
 	draw_rect(Rect2(r.position.x + 1, r.position.y + 1, 2, 1), Pal.CREAM)
 
-# --- arrows and input -------------------------------------------------------------
-## Every push: its arrow's rect and the move.
-func arrows() -> Array:
+# --- drag input ----------------------------------------------------------------
+func _cell_at(pt: Vector2) -> int:
 	var o := origin()
-	var out := []
-	for i in 6:
-		var y := o.y + GUT + i * C
-		var x := o.x + GUT + i * C
-		out.append([Rect2i(o.x, y, GUT, C), {"axis": "r", "i": i, "dir": 1}, "r"])
-		out.append([Rect2i(o.x + GUT + C * 6, y, GUT, C), {"axis": "r", "i": i, "dir": -1}, "l"])
-		out.append([Rect2i(x, o.y, C, GUT), {"axis": "c", "i": i, "dir": 1}, "d"])
-		out.append([Rect2i(x, o.y + GUT + C * 6, C, GUT), {"axis": "c", "i": i, "dir": -1}, "u"])
-	return out
+	var x := floori((pt.x - o.x - RIM) / C)
+	var y := floori((pt.y - o.y - RIM) / C)
+	if x < 0 or y < 0 or x > 5 or y > 5:
+		return -1
+	return y * 6 + x
 
-func _arrows(o: Vector2i) -> void:
-	for a in arrows():
-		var r: Rect2i = a[0]
-		var live: bool = enabled and not busy and not s.over and not s.locked(a[1])
-		var held := r.has_point(Vector2i(_press))
-		var fill := Pal.GOLD if held else (Pal.BRASS if live else Pal.SLATE)
-		var edge := Pal.RUST if live else Pal.DUSK
-		var c := r.position + r.size / 2
-		# a 5px chevron pointing into the board
-		for t in 3:
-			for w in range(-2 + t, 3 - t):
-				var px: Vector2i
-				match a[2]:
-					"r": px = Vector2i(c.x - 1 + t, c.y + w)
-					"l": px = Vector2i(c.x + 1 - t, c.y + w)
-					"d": px = Vector2i(c.x + w, c.y - 1 + t)
-					"u": px = Vector2i(c.x + w, c.y + 1 - t)
-				draw_rect(Rect2(px.x, px.y, 1, 1), fill if t < 2 else edge)
+func _line(d: Dictionary) -> Array:
+	var i: int = d.cell / 6 if d.axis == "r" else d.cell % 6
+	return s.line_cells({"axis": d.axis, "i": i, "dir": 1})
+
+func _move_for(d: Dictionary) -> Dictionary:
+	var i: int = d.cell / 6 if d.axis == "r" else d.cell % 6
+	return {"axis": d.axis, "i": i, "dir": 1 if d.amt > 0 else -1}
+
+func _can_drag() -> bool:
+	return enabled and not busy and s != null and not s.over
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
-			_press = e.position
+			var c := _cell_at(e.position)
+			_drag = {} if c < 0 or not _can_drag() else {"start": e.position, "cell": c, "axis": "", "amt": 0.0}
 		else:
-			var hit := arrow_at(e.position)
-			if not hit.is_empty() and hit == arrow_at(_press):
-				request(hit)
-			_press = Vector2(-1, -1)
-		queue_redraw()
+			_release()
 		accept_event()
+		queue_redraw()
+	elif e is InputEventMouseMotion and not _drag.is_empty():
+		if not _can_drag():
+			_drag = {}
+			return
+		var dv: Vector2 = e.position - _drag.start
+		if _drag.axis == "":
+			if maxf(absf(dv.x), absf(dv.y)) < SLOP:
+				return
+			_drag.axis = "r" if absf(dv.x) >= absf(dv.y) else "c"
+		var amt: float = dv.x if _drag.axis == "r" else dv.y
+		amt = clampf(amt, -C, C)
+		if amt != 0.0 and s.locked(_move_for({"cell": _drag.cell, "axis": _drag.axis, "amt": amt})):
+			amt = clampf(amt, -2, 2)      # anchored: the line only judders
+		_drag.amt = amt
+		accept_event()
+		queue_redraw()
 
-func arrow_at(pt: Vector2) -> Dictionary:
-	for a in arrows():
-		var r: Rect2i = a[0]
-		if r.grow(1).has_point(Vector2i(pt)):
-			return a[1]
-	return {}
+func _release() -> void:
+	if _drag.is_empty() or _drag.axis == "":
+		_drag = {}
+		return
+	var d := _drag
+	_drag = {}
+	if absf(d.amt) >= C * COMMIT and _can_drag():
+		var m := _move_for(d)
+		if not s.locked(m):
+			_from = absf(d.amt) / C
+			push_requested.emit(m)
+			_from = 0.0
 
+var _from := 0.0
+## Fraction of the push already dragged (the screen passes it to push()).
+func drag_progress() -> float:
+	return _from
+
+## Tests and bots: ask for a push without a drag.
 func request(m: Dictionary) -> void:
 	if enabled and not busy and not s.over and not s.locked(m):
 		push_requested.emit(m)

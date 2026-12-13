@@ -9,13 +9,15 @@ var _rng := RandomNumberGenerator.new()
 
 func build() -> void:
 	var v := column(10, 6)
-	v.add_child(spacer())
+	var top := Control.new()
+	top.custom_minimum_size = Vector2(0, 104)   # the porthole sits up here
+	v.add_child(top)
 	var logo := label("SPACEHANDS", Pal.GOLD)
-	logo.add_theme_font_size_override("font_size", PixelFont.SIZE * 3)
+	logo.add_theme_font_size_override("font_size", PixelFont.SIZE * 2)
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	logo.autowrap_mode = TextServer.AUTOWRAP_OFF
 	v.add_child(logo)
-	var tag := label("WORK THE SHIPS. EARN YOUR OWN.", Pal.HAZE)
+	var tag := label("Work the ships. Earn your own.", Pal.HAZE)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tag)
 	v.add_child(spacer())
@@ -23,7 +25,7 @@ func build() -> void:
 		var pr := Game.profile()
 		sprite = SpriteView.new(pr.look, 4)
 		v.add_child(sprite)
-		var who := label("WELCOME BACK, %s." % pr.name, Pal.PALE)
+		var who := label("Welcome back, %s." % pr.name, Pal.PALE)
 		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(who)
 		go_button = PixelButton.new("CARRY ON", "primary")
@@ -39,10 +41,10 @@ func build() -> void:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", 3)
-		col.add_child(label("WHAT DOES THE CREW CALL YOU?", Pal.MIST))
+		col.add_child(label("What does the crew call you?", Pal.MIST))
 		name_edit = LineEdit.new()
 		name_edit.max_length = 12
-		name_edit.placeholder_text = "NAME"
+		name_edit.placeholder_text = "Name"
 		name_edit.custom_minimum_size = Vector2(0, 13)
 		col.add_child(name_edit)
 		var again := PixelButton.new("NEW LOOK")

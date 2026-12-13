@@ -7,23 +7,23 @@ func build() -> void:
 	v.add_child(spacer())
 	var p := PixelPanel.new("SHIFT REPORT", true)
 	if not r.get("ok", false):
-		p.add_child(label(r.get("why", "SOMETHING WENT WRONG."), Pal.RED))
+		p.add_child(label(r.get("why", "Something went wrong."), Pal.RED))
 	else:
-		var head := "PANEL RESTORED!" if r.cleared else "PANEL %d%% LIT." % roundi(100 * r.lit)
+		var head := "Panel restored!" if r.cleared else "Panel %d%% lit." % roundi(100 * r.lit)
 		p.add_child(label(head, Pal.CREAM if r.cleared else Pal.PALE))
 		if r.chain >= 2:
-			p.add_child(label("BEST CHAIN: %d IN A ROW." % r.chain, Pal.CYAN))
-		p.add_child(_line("WAGES", "%d CR" % r.base, Pal.BONE))
+			p.add_child(label("Best chain: %d in a row." % r.chain, Pal.CYAN))
+		p.add_child(_line("Wages", "%d CR" % r.base, Pal.BONE))
 		if r.bonus > 0:
-			p.add_child(_line("RESTED BONUS", "%d CR" % r.bonus, Pal.GOLD))
+			p.add_child(_line("Rested bonus", "%d CR" % r.bonus, Pal.GOLD))
 		else:
-			p.add_child(_line("RESTED BONUS", "REST A WHILE", Pal.STEEL))
-		p.add_child(_line("TOTAL", "%d CR" % (r.base + r.bonus), Pal.CREAM))
-		var g := "ELECTRICAL GRADE %d" % r.grade_after
+			p.add_child(_line("Rested bonus", "rest a while", Pal.STEEL))
+		p.add_child(_line("Total", "%d CR" % (r.base + r.bonus), Pal.CREAM))
+		var g := "Electrical grade %d" % r.grade_after
 		if r.grade_after > r.grade_before:
-			g += ". UP FROM %d!" % r.grade_before
+			g += ". Up from %d!" % r.grade_before
 		elif r.grade_after < r.grade_before:
-			g += ". EASING BACK FROM %d." % r.grade_before
+			g += ". Easing back from %d." % r.grade_before
 		p.add_child(label(g, Pal.MIST))
 	v.add_child(p)
 	var again := PixelButton.new("ANOTHER SHIFT", "primary")

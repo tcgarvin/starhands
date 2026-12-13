@@ -15,10 +15,11 @@ func test_font_covers_text_we_use() -> void:
 func test_font_is_pixel_sized() -> void:
 	var f := PixelFont.get_font()
 	assert_eq(int(f.get_height(PixelFont.SIZE)), PixelFont.ASCENT + PixelFont.DESCENT)
-	# "I" is trimmed to 3 wide + 1 spacing; "1" stays 3 wide like all digits.
+	# "I" is trimmed to 3 wide + 1 spacing; "1" stays 5 wide like all digits.
 	assert_eq(int(f.get_string_size("II", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x), 8)
 	assert_eq(int(f.get_string_size(".", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x), 2)
-	assert_eq(int(f.get_string_size("1", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x), 4)
+	assert_eq(int(f.get_string_size("1", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x), 6)
+	assert_eq(int(f.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x), 6)
 
 func _svc() -> GameService:
 	var g: GameService = load("res://autoload/game_service.gd").new()

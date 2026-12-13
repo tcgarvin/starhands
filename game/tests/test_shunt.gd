@@ -97,3 +97,55 @@ func test_microsprite_maps_are_well_formed() -> void:
 	for st in Microsprite.HAIR_STYLES:
 		for row in st:
 			assert_eq(row.length(), Microsprite.W)
+
+func _mouse(b: ShuntBoard, pos: Vector2, pressed := -1) -> void:
+	var e: InputEvent
+	if pressed < 0:
+		e = InputEventMouseMotion.new()
+	else:
+		e = InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed == 1
+	e.position = pos
+	b._gui_input(e)
+
+func _drag_board() -> Array:
+	var b := ShuntBoard.new()
+	b.size = Vector2(ShuntBoard.SIDE, ShuntBoard.SIDE)
+	var s := Shunt.create(5, 1)
+	b.bind(s)
+	var got := []
+	b.push_requested.connect(func(m): got.append(m))
+	return [b, got]
+
+func test_drag_right_pushes_row_in_from_left() -> void:
+	var r := _drag_board()
+	var b: ShuntBoard = r[0]
+	var p := Vector2(b.cell_pos(2 * 6 + 3)) + Vector2(12, 12)   # row 2
+	_mouse(b, p, 1)
+	_mouse(b, p + Vector2(5, 1))
+	_mouse(b, p + Vector2(14, 2))
+	_mouse(b, p + Vector2(14, 2), 0)
+	assert_eq(r[1].size(), 1)
+	assert_eq(JSON.stringify(r[1][0]), JSON.stringify({"axis": "r", "i": 2, "dir": 1}))
+	b.free()
+
+func test_drag_up_pushes_column_from_bottom() -> void:
+	var r := _drag_board()
+	var b: ShuntBoard = r[0]
+	var p := Vector2(b.cell_pos(4 * 6 + 1)) + Vector2(12, 12)   # column 1
+	_mouse(b, p, 1)
+	_mouse(b, p + Vector2(0, -20))
+	_mouse(b, p + Vector2(0, -20), 0)
+	assert_eq(JSON.stringify(r[1][0]), JSON.stringify({"axis": "c", "i": 1, "dir": -1}))
+	b.free()
+
+func test_short_drag_snaps_back() -> void:
+	var r := _drag_board()
+	var b: ShuntBoard = r[0]
+	var p := Vector2(b.cell_pos(0)) + Vector2(12, 12)
+	_mouse(b, p, 1)
+	_mouse(b, p + Vector2(6, 0))
+	_mouse(b, p + Vector2(6, 0), 0)
+	assert_eq(r[1].size(), 0, "a drag under a third of a cell does nothing")
+	b.free()

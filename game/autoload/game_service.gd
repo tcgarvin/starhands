@@ -53,11 +53,11 @@ func has_profile() -> bool:
 func sign_on(player_name: String, look := {}) -> Dictionary:
 	var n := player_name.strip_edges().to_upper().left(12)
 	if n == "":
-		n = "HAND"
+		n = "Hand"
 	_state["profile"] = {"name": n, "look": look, "joined": now()}
 	_state["location"] = {"kind": "port", "port": "brassmoor"}
-	_add_ledger("SAVINGS", START_CREDITS)
-	_log_player("SIGNED ON AT BRASSMOOR AS A STAR HAND.")
+	_add_ledger("Savings", START_CREDITS)
+	_log_player("Signed on at Brassmoor as a star hand.")
 	_commit()
 	return {"ok": true}
 
@@ -91,8 +91,8 @@ func settle() -> void:
 		if now() >= vt.arrive:
 			var sh: Dictionary = World.SHIPS[loc.ship]
 			var wage := roundi(float(sh.wage) * sh.leg / 60.0)
-			_add_ledger("BERTH WAGE, %s" % sh.name, wage, vt.arrive)
-			_log_ship(loc.ship, int(loc.voyage), "ARRIVED AT %s. PAID OFF: %d CR." % [World.port_name(vt.to), wage], vt.arrive)
+			_add_ledger("Berth wage, %s" % sh.name, wage, vt.arrive)
+			_log_ship(loc.ship, int(loc.voyage), "Arrived at %s. Paid off: %d CR." % [World.port_name(vt.to), wage], vt.arrive)
 			_state.location = {"kind": "port", "port": vt.to}
 			_state.berths.erase("%s:%d" % [loc.ship, int(loc.voyage)])
 			state_changed.emit()
@@ -142,25 +142,25 @@ func sign_berth(ship: String, voyage: int) -> Dictionary:
 	var loc := location()
 	var w := World.ship_at(ship, now())
 	if loc.kind != "port" or w.state != "docked" or w.at != loc.port or int(w.voyage) != voyage:
-		return {"ok": false, "why": "THAT SHIP ISN'T TAKING CREW HERE NOW."}
+		return {"ok": false, "why": "That ship isn't taking crew here now."}
 	var crew := crew_for(ship, voyage)
 	for i in crew.size():
 		if crew[i].who == "" and World.STATIONS[crew[i].station].open:
 			_state.berths["%s:%d" % [ship, voyage]] = i
 			_state.location = {"kind": "ship", "ship": ship, "voyage": voyage}
-			_log_ship(ship, voyage, "%s SIGNED ON AS %s." % [_state.profile.name, World.STATIONS[crew[i].station].name])
+			_log_ship(ship, voyage, "%s signed on as %s." % [_state.profile.name, World.STATIONS[crew[i].station].name])
 			_commit()
 			return {"ok": true}
-	return {"ok": false, "why": "THE BERTH HAS JUST BEEN FILLED."}
+	return {"ok": false, "why": "The berth has just been filled."}
 
 ## Step ashore before departure (the berth goes back on the board).
 func leave_berth() -> Dictionary:
 	var loc := location()
 	if loc.kind != "ship":
-		return {"ok": false, "why": "NOT ABOARD."}
+		return {"ok": false, "why": "You're not aboard."}
 	var w := World.ship_at(loc.ship, now())
 	if w.state != "docked" or int(w.voyage) != int(loc.voyage):
-		return {"ok": false, "why": "TOO LATE: THE SHIP HAS LEFT PORT."}
+		return {"ok": false, "why": "Too late: the ship has left port."}
 	_state.berths.erase("%s:%d" % [loc.ship, int(loc.voyage)])
 	_state.location = {"kind": "port", "port": w.at}
 	_commit()
@@ -174,11 +174,11 @@ func begin_shift(context: Dictionary) -> Dictionary:
 	var loc := location()
 	var ship: String = context.get("ship", "")
 	if context.kind == "aboard" and (loc.kind != "ship" or loc.ship != ship):
-		return {"ok": false, "why": "YOU'RE NOT ABOARD THAT SHIP."}
+		return {"ok": false, "why": "You're not aboard that ship."}
 	if context.kind == "dockside":
 		var w := World.ship_at(ship, now())
 		if loc.kind != "port" or w.state != "docked" or w.at != loc.port:
-			return {"ok": false, "why": "THAT SHIP ISN'T AT YOUR DOCK."}
+			return {"ok": false, "why": "That ship isn't at your dock."}
 	_state.shift_seq = int(_state.get("shift_seq", 0)) + 1
 	var id := "S%d" % _state.shift_seq
 	var seed := hash("%s:%d:%d" % [_state.profile.name, _state.shift_seq, now()]) & 0x7fffffff
@@ -197,12 +197,12 @@ func begin_shift(context: Dictionary) -> Dictionary:
 func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	var sh = _state.get("open_shift")
 	if sh == null or sh.id != id:
-		return {"ok": false, "why": "NO SUCH SHIFT."}
+		return {"ok": false, "why": "No such shift."}
 	_state.open_shift = null
 	var s := ShiftRules.replay_shunt(int(sh.seed), int(sh.grade), log)
 	if s == null:
 		_commit()
-		return {"ok": false, "why": "THAT SHIFT DIDN'T ADD UP."}
+		return {"ok": false, "why": "That shift didn't add up."}
 	var fatigue := ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
 	var rate := DOCKSIDE_RATE if sh.context.kind == "dockside" else 1.0
 	var pay := ShiftRules.pay(int(sh.grade), s.lit_share(), s.cleared, fatigue, rate)
@@ -213,15 +213,15 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	var after := StationSkill.apply(before, s.cleared, s.lit_share(), spare)
 	_state.skills[sh.station] = after
 	var ship_name: String = World.SHIPS[sh.context.ship].name
-	_add_ledger("%s SHIFT, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
+	_add_ledger("%s shift, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
 	if pay.bonus > 0:
-		_add_ledger("RESTED BONUS", pay.bonus)
-	var what := "RESTORED THE PANEL" if s.cleared else "LIT %d%% OF THE PANEL" % roundi(100 * s.lit_share())
+		_add_ledger("Rested bonus", pay.bonus)
+	var what := "restored the panel" if s.cleared else "lit %d%% of the panel" % roundi(100 * s.lit_share())
 	var loc: Dictionary = _state.location
 	if loc.kind == "ship":
-		_log_ship(loc.ship, int(loc.voyage), "%s WORKED ELECTRICAL: %s." % [_state.profile.name, what])
+		_log_ship(loc.ship, int(loc.voyage), "%s worked Electrical: %s." % [_state.profile.name, what])
 	else:
-		_log_player("DOCKSIDE SHIFT ON THE %s: %s." % [ship_name, what])
+		_log_player("Dockside shift on the %s: %s." % [ship_name, what])
 	_commit()
 	return {"ok": true, "cleared": s.cleared, "lit": s.lit_share(), "score": s.score,
 		"chain": s.best_chain, "base": pay.base, "bonus": pay.bonus, "rested": pay.rested,
@@ -248,9 +248,9 @@ func ship_log(ship: String, voyage: int) -> Array:
 	for c in World.npc_crew(ship, voyage):
 		var at: int = vt.dwell_start + int(c.at)
 		if c.npc and t >= at and _state.berths.get("%s:%d" % [ship, voyage]) != c.slot:
-			out.append({"t": at, "text": "%s SIGNED ON AS %s." % [c.name, World.STATIONS[c.station].name]})
+			out.append({"t": at, "text": "%s signed on as %s." % [c.name, World.STATIONS[c.station].name]})
 	if t >= vt.depart:
-		out.append({"t": vt.depart, "text": "CAST OFF FROM %s, BOUND FOR %s." % [World.port_name(vt.from), World.port_name(vt.to)]})
+		out.append({"t": vt.depart, "text": "Cast off from %s, bound for %s." % [World.port_name(vt.from), World.port_name(vt.to)]})
 	for e in _state.ship_logs.get("%s:%d" % [ship, voyage], []):
 		out.append(e)
 	out.sort_custom(func(a, b): return a.t < b.t)

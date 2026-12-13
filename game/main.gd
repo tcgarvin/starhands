@@ -1,22 +1,21 @@
 extends Node2D
-## App shell: starfield behind everything, the screen root, and (in debug
-## builds) the dev bar with the time-advance button.
-## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh.
+## App shell: the backdrop (the room around the game), the screen root, and
+## (in debug builds) the dev bar with the time-advance button.
+## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh,
+## --demo (the Electrical screen plays itself).
 
-const STAR_COUNT := 60
-const STAR_COLORS := [Pal.SLATE, Pal.HAZE, Pal.PALE]
-var _stars: Array[Vector3] = []  # x, y, layer (0..2)
+const BACKDROPS := {"title": "title", "port": "port"}
 
 @onready var ui: CanvasLayer = $UI
 @onready var screen_root: Control = $UI/ScreenRoot
+var backdrop: Backdrop
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Pal.VOID)
-	var size := get_viewport_rect().size
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in STAR_COUNT:
-		_stars.append(Vector3(rng.randf() * size.x, rng.randf() * size.y, rng.randi_range(0, 2)))
+	backdrop = Backdrop.new()
+	add_child(backdrop)
+	move_child(backdrop, 0)
+	Router.screen_changed.connect(func(n): backdrop.style = BACKDROPS.get(n, "hull"))
 	screen_root.theme = UiTheme.get_theme()
 	Router.root = screen_root
 	if OS.is_debug_build():
@@ -26,7 +25,7 @@ func _ready() -> void:
 		if a.begins_with("--screen="):
 			start = a.trim_prefix("--screen=")
 	if start != "" and start != "title" and not Game.has_profile():
-		Game.sign_on("TESTER", Microsprite.default_look())
+		Game.sign_on("Tester", Microsprite.default_look())
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
 	var params := {}
@@ -37,6 +36,16 @@ func _ready() -> void:
 	else:
 		Router.go(start, params)
 
+func _add_dev_bar() -> void:
+	var b := PixelButton.new("+1H", "ghost")
+	b.name = "DevAdvance"
+	b.theme = UiTheme.get_theme()
+	b.size = Vector2(24, 13)
+	ui.add_child(b)
+	var vp := get_viewport_rect().size
+	b.position = Vector2(vp.x - 26, vp.y - 15)  # bottom-right, clear of headers
+	b.pressed.connect(func(): Game.advance_time(3600))
+
 ## Dev helper for --screen=aboard: sign on to the first ship with a berth.
 func _board_any_ship() -> void:
 	for i in 200:
@@ -44,30 +53,6 @@ func _board_any_ship() -> void:
 			if p.kind == "berth" and Game.sign_berth(p.ship, int(p.voyage)).ok:
 				return
 		Game.advance_time(60)
-
-func _add_dev_bar() -> void:
-	var b := PixelButton.new("+1H", "ghost")
-	b.name = "DevAdvance"
-	b.theme = UiTheme.get_theme()
-	b.size = Vector2(19, 11)
-	ui.add_child(b)
-	var vp := get_viewport_rect().size
-	b.position = Vector2(vp.x - 21, vp.y - 13)  # bottom-right, clear of headers
-	b.pressed.connect(func(): Game.advance_time(3600))
-
-func _process(delta: float) -> void:
-	var size := get_viewport_rect().size
-	for i in _stars.size():
-		var s := _stars[i]
-		s.y += (4.0 + s.z * 7.0) * delta
-		if s.y > size.y:
-			s = Vector3(randf() * size.x, 0.0, s.z)
-		_stars[i] = s
-	queue_redraw()
-
-func _draw() -> void:
-	for s in _stars:
-		draw_rect(Rect2(floorf(s.x), floorf(s.y), 1, 1), STAR_COLORS[int(s.z)])
 
 ## Dev helper for --screen=electrical: wait for a ship at the dock.
 func _dev_dockside() -> Dictionary:

@@ -7,8 +7,9 @@ extends RefCounted
 ##
 ## Map legend: . empty  # face  s shadow  h highlight  m mark  t terminal  T terminal glint
 
-const CELL := 22          # board cell
-const COMP := 16          # component envelope, drawn at (3,3) in the cell
+const CELL := 24          # board cell
+const COMP := 16          # component envelope, centred in the cell
+const INSET := (CELL - COMP) / 2
 
 # Index = tile colour in the engine. The first five (grades 1-29) were picked
 # for the widest spread of hue and value.

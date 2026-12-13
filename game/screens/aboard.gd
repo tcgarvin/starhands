@@ -19,7 +19,7 @@ func build() -> void:
 	_voyage = int(loc.voyage)
 	var sh: Dictionary = World.SHIPS[_ship]
 	var vt := World.voyage_times(_ship, _voyage)
-	var v := column(4, 4)
+	var v := column(7, 4)
 
 	var head := PixelPanel.new("", true)
 	var top := HBoxContainer.new()
@@ -31,7 +31,7 @@ func build() -> void:
 	hull.autowrap_mode = TextServer.AUTOWRAP_OFF
 	top.add_child(hull)
 	head.add_child(top)
-	head.add_child(label("%s TO %s. BERTH WAGE %d CR ON ARRIVAL." % [World.port_name(vt.from), World.port_name(vt.to), roundi(float(sh.wage) * sh.leg / 60.0)], Pal.MIST))
+	head.add_child(label("%s to %s. Berth wage %d CR on arrival." % [World.port_name(vt.from), World.port_name(vt.to), roundi(float(sh.wage) * sh.leg / 60.0)], Pal.MIST))
 	status = label("", Pal.PALE)
 	head.add_child(status)
 	prog = PixelBar.new(Pal.ORANGE, Pal.CREAM)
@@ -82,14 +82,14 @@ func _refresh() -> void:
 	var t := Game.now()
 	var vt := World.voyage_times(_ship, _voyage)
 	if t < vt.depart:
-		status.text = "DOCKED AT %s. CASTS OFF IN %s." % [World.port_name(vt.from), Fmt.dur(vt.depart - t)]
+		status.text = "Docked at %s. Casts off in %s." % [World.port_name(vt.from), Fmt.dur(vt.depart - t)]
 		prog.value = 0.0
 		ashore.visible = true
 	else:
-		status.text = "UNDERWAY. %s TO %s." % [Fmt.dur(vt.arrive - t), World.port_name(vt.to)]
+		status.text = "Underway. %s to %s." % [Fmt.dur(vt.arrive - t), World.port_name(vt.to)]
 		prog.value = float(t - vt.depart) / (vt.arrive - vt.depart)
 		ashore.visible = false
-	rested_label.text = "YOU'RE %s." % Fmt.rested_word(Game.rested())
+	rested_label.text = "You're %s." % Fmt.rested_word(Game.rested())
 	for ch in crew_box.get_children():
 		ch.queue_free()
 	for c in Game.crew_for(_ship, _voyage):
@@ -98,7 +98,7 @@ func _refresh() -> void:
 		st.custom_minimum_size = Vector2(52, 0)
 		st.autowrap_mode = TextServer.AUTOWRAP_OFF
 		row.add_child(st)
-		var who: String = "YOU" if c.you else (c.who if c.who != "" else "OPEN")
+		var who: String = "You" if c.you else (c.who if c.who != "" else "open")
 		var wl := label(who, Pal.GOLD if c.you else (Pal.PALE if c.who != "" else Pal.STEEL))
 		wl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		row.add_child(wl)

@@ -16,44 +16,44 @@ extends RefCounted
 const EPOCH := 1797000000          # galaxy time zero (unix seconds)
 
 const PORTS := {
-	"brassmoor": {"name": "BRASSMOOR", "kind": "HUB",
-		"blurb": "A BUSY RING PORT. EVERYONE PASSES THROUGH BRASSMOOR SOONER OR LATER."},
-	"kettle": {"name": "KETTLE REACH", "kind": "FRONTIER",
-		"blurb": "A REFUELLING STATION ON THE EDGE OF THE BELT. QUIET, WARM, ONE GOOD CANTINA."},
+	"brassmoor": {"name": "Brassmoor", "kind": "HUB",
+		"blurb": "A busy ring port. Everyone passes through Brassmoor sooner or later."},
+	"kettle": {"name": "Kettle Reach", "kind": "FRONTIER",
+		"blurb": "A refuelling station on the edge of the belt. Quiet, warm, one good cantina."},
 }
 
 const STATIONS := {
-	"electrical": {"name": "ELECTRICAL", "puzzle": "shunt", "open": true},
-	"cargo": {"name": "CARGO", "puzzle": "", "open": false},
-	"helm": {"name": "HELM", "puzzle": "", "open": false},
-	"engine": {"name": "ENGINE", "puzzle": "", "open": false},
+	"electrical": {"name": "Electrical", "puzzle": "shunt", "open": true},
+	"cargo": {"name": "Cargo", "puzzle": "", "open": false},
+	"helm": {"name": "Helm", "puzzle": "", "open": false},
+	"engine": {"name": "Engine", "puzzle": "", "open": false},
 }
 
 ## Ships run a two-port shuttle: dwell at A, fly to B, dwell, fly back.
 ## leg and dwell are in seconds; phase offsets the timetable.
 const SHIPS := {
-	"molly": {"name": "MOLLY'S FOLLY", "hull": "FREIGHTER", "owner": "npc:molly",
+	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly",
 		"route": ["brassmoor", "kettle"], "leg": 1200, "dwell": 900, "phase": 0,
 		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5},
-	"tern": {"name": "GREY TERN", "hull": "COURIER", "owner": "npc:okafor",
+	"tern": {"name": "Grey Tern", "hull": "courier", "owner": "npc:okafor",
 		"route": ["kettle", "brassmoor"], "leg": 720, "dwell": 600, "phase": 500,
 		"slots": ["electrical", "helm"], "wage": 2.0},
-	"bucket": {"name": "BUCKET OF BOLTS", "hull": "TUG", "owner": "npc:rasp",
+	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp",
 		"route": ["brassmoor", "kettle"], "leg": 1800, "dwell": 1200, "phase": 1300,
 		"slots": ["electrical", "cargo", "engine"], "wage": 1.25},
-	"lantern": {"name": "LANTERN", "hull": "HAULER", "owner": "npc:vey",
+	"lantern": {"name": "Lantern", "hull": "hauler", "owner": "npc:vey",
 		"route": ["kettle", "brassmoor"], "leg": 1500, "dwell": 900, "phase": 2100,
 		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5},
-	"wick": {"name": "SLOW WICK", "hull": "BARGE", "owner": "npc:hollis",
+	"wick": {"name": "Slow Wick", "hull": "barge", "owner": "npc:hollis",
 		"route": ["brassmoor", "kettle"], "leg": 2400, "dwell": 1200, "phase": 3000,
 		"slots": ["electrical", "cargo", "cargo", "engine"], "wage": 1.0},
-	"dart": {"name": "PAPER DART", "hull": "SKIFF", "owner": "npc:imre",
+	"dart": {"name": "Paper Dart", "hull": "skiff", "owner": "npc:imre",
 		"route": ["kettle", "brassmoor"], "leg": 600, "dwell": 900, "phase": 800,
 		"slots": ["electrical", "helm"], "wage": 2.5},
 }
 
-const NPC_HANDS := ["ODA", "PIP", "MARLOW", "JUN", "TESS", "BRAM", "NELL", "KIT", "SOLA", "DEX",
-	"RUE", "HOB", "IVY", "LARK", "MOSS", "WREN", "ABEL", "CORA", "FINN", "GUS"]
+const NPC_HANDS := ["Oda", "Pip", "Marlow", "Jun", "Tess", "Bram", "Nell", "Kit", "Sola", "Dex",
+	"Rue", "Hob", "Ivy", "Lark", "Moss", "Wren", "Abel", "Cora", "Finn", "Gus"]
 
 const TUG_PRICE := 7500
 

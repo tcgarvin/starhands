@@ -13,7 +13,7 @@ var _refresh_t := 0.0
 func build() -> void:
 	_port = Game.location().get("port", "brassmoor")
 	var info: Dictionary = World.PORTS[_port]
-	var v := column(4, 4)
+	var v := column(7, 4)
 
 	var head := PixelPanel.new("", true)
 	var top := HBoxContainer.new()
@@ -99,15 +99,15 @@ func _refresh() -> void:
 	if not is_inside_tree():
 		return
 	var c := Game.credits()
-	savings_label.text = "SAVINGS %s OF %s" % [Fmt.cr(c), Fmt.cr(World.TUG_PRICE)]
+	savings_label.text = "Savings: %s of %s" % [Fmt.cr(c), Fmt.cr(World.TUG_PRICE)]
 	savings.value = float(c) / World.TUG_PRICE
-	rested_label.text = "YOU'RE %s." % Fmt.rested_word(Game.rested())
+	rested_label.text = "You're %s." % Fmt.rested_word(Game.rested())
 	for ch in board.get_children():
 		ch.queue_free()
 	var t := Game.now()
 	var posts := Game.postings(_port)
 	if posts.is_empty():
-		board.add_child(label("NO SHIPS AT THE DOCK RIGHT NOW.", Pal.HAZE))
+		board.add_child(label("No ships at the dock right now.", Pal.HAZE))
 	for p in posts:
 		var sh: Dictionary = World.SHIPS[p.ship]
 		var card: Card
@@ -116,13 +116,16 @@ func _refresh() -> void:
 			for cr in p.crew:
 				if cr.who == "":
 					open += 1
-			card = Card.new("%s TO %s" % [sh.name, World.port_name(p.to)],
-				"BERTH, %s. %s TRIP. LEAVES IN %s. %d OPEN" % [World.STATIONS[p.station].name, Fmt.dur(p.leg), Fmt.dur(p.depart - t), open],
+			card = Card.new(sh.name, [
+				"Berth to %s" % World.port_name(p.to),
+				"%s trip, sails in %s" % [Fmt.dur(p.leg), Fmt.dur(p.depart - t)],
+				"%s, %d of %d open" % [World.STATIONS[p.station].name, open, p.crew.size()]],
 				"%d CR" % p.pay, Pal.BONE)
 			card.pressed.connect(_sign.bind(p))
 		else:
-			card = Card.new("%s, DOCKSIDE" % sh.name,
-				"ONE ELECTRICAL SHIFT IN PORT. LEAVES IN %s" % Fmt.dur(p.depart - t), "%d CR" % p.pay, Pal.PALE)
+			card = Card.new(sh.name, [
+				"Dockside shift, Electrical",
+				"Sails in %s" % Fmt.dur(p.depart - t)], "%d CR" % p.pay, Pal.PALE)
 			card.pressed.connect(_dockside.bind(p))
 		board.add_child(card)
 	var due := []
@@ -131,7 +134,7 @@ func _refresh() -> void:
 		if w.state == "transit" and w.to == _port:
 			due.append([w.arrive - t, World.SHIPS[id].name])
 	due.sort()
-	arrivals.text = "" if due.is_empty() else "NEXT IN: %s, %s" % [due[0][1], Fmt.dur(due[0][0])]
+	arrivals.text = "" if due.is_empty() else "Next in: %s, %s" % [due[0][1], Fmt.dur(due[0][0])]
 
 func _sign(p: Dictionary) -> void:
 	var r := Game.sign_berth(p.ship, int(p.voyage))

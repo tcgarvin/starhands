@@ -24,7 +24,7 @@ var done := false
 func build() -> void:
 	ctx = params.get("context", {"kind": "dockside", "ship": "molly"})
 	shift = Game.begin_shift(ctx)
-	var v := column(4, 3)
+	var v := column(7, 3)
 	if not shift.ok:
 		v.add_child(label(shift.why, Pal.RED))
 		var back := PixelButton.new("BACK")
@@ -43,7 +43,7 @@ func build() -> void:
 	gr.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.add_child(gr)
 	v.add_child(head)
-	v.add_child(label(("DOCKSIDE ON THE %s" if ctx.kind == "dockside" else "ABOARD THE %s") % sh.name, Pal.MIST))
+	v.add_child(label(("Dockside on the %s" if ctx.kind == "dockside" else "Aboard the %s") % sh.name, Pal.MIST))
 
 	var meters := GridContainer.new()
 	meters.columns = 2
@@ -78,7 +78,7 @@ func build() -> void:
 	hand_view.draw.connect(_draw_hand)
 	foot.add_child(hand_view)
 	var fv := VBoxContainer.new()
-	fv.add_child(label("IN HAND. TAP AN ARROW TO PUSH IT IN.", Pal.MIST))
+	fv.add_child(label("In hand. Drag a row or column to push it in.", Pal.MIST))
 	lit_label = label("", Pal.GOLD)
 	fv.add_child(lit_label)
 	fv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -97,14 +97,29 @@ func _demo() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var tm := Timer.new()
-	tm.wait_time = 0.7
+	tm.wait_time = 1.0
 	tm.autostart = true
 	tm.timeout.connect(func():
 		if not board.busy and not done and not s.over:
 			var m := ShuntBots.choose("greedy", s, rng)
 			if not m.is_empty():
-				_push(m))
+				_demo_drag(m))
 	add_child(tm)
+
+## Slide the line like a finger would, then let go.
+func _demo_drag(m: Dictionary) -> void:
+	var cell: int = m.i * 6 + 2 if m.axis == "r" else 2 * 6 + m.i
+	board._drag = {"start": Vector2.ZERO, "cell": cell, "axis": m.axis, "amt": 0.0}
+	var tw := create_tween()
+	tw.tween_method(func(a: float):
+		board._drag.amt = a * m.dir
+		board.queue_redraw(), 0.0, ShuntArt.CELL * 0.6, 0.35)
+	tw.tween_callback(func():
+		board._drag = {}
+		if board.push(m, 0.6) != null:
+			log.append(["m", m.axis, m.i, m.dir])
+			think_t = 0.0
+			_refresh())
 
 func _show_ready() -> void:
 	overlay = CenterContainer.new()
@@ -112,12 +127,12 @@ func _show_ready() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	var p := PixelPanel.new("RESTORE THE PANEL", true)
 	p.custom_minimum_size = Vector2(150, 0)
-	for line in ["PUSH YOUR MODULE INTO ANY ROW OR COLUMN. THE ONE THAT FALLS OUT IS YOUR NEXT.",
-			"FOUR ALIKE TOUCHING POP AND LIGHT THE SOCKETS UNDER THEM. CHAINS GIVE CHARGE BACK.",
-			"EVERY PUSH COSTS CHARGE, AND SO DOES STANDING IDLE."]:
+	for line in ["Drag any row or column to push your module in. The one that falls out is your next.",
+			"Four alike touching pop and light the sockets under them. Chains give charge back.",
+			"Every push costs charge, and so does standing idle."]:
 		p.add_child(label(line, Pal.PALE))
 	var r: float = shift.rested
-	p.add_child(label("YOU'RE %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " LESS RESTED BONUS THIS SHIFT."], Pal.HAZE))
+	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
 	var go := PixelButton.new("START SHIFT", "primary")
 	go.custom_minimum_size = Vector2(0, 15)
 	go.pressed.connect(func():
@@ -130,7 +145,7 @@ func _show_ready() -> void:
 func _push(m: Dictionary) -> void:
 	if not started or paused or done:
 		return
-	if board.push(m) != null:
+	if board.push(m, board.drag_progress()) != null:
 		log.append(["m", m.axis, m.i, m.dir])
 		think_t = 0.0
 		_refresh()
@@ -161,14 +176,14 @@ func _refresh() -> void:
 	charge_label.text = "CHARGE %d" % s.pushes
 	charge_bar.value = float(s.pushes) / Shunt.CFG.max_pushes
 	clock_bar.value = 1.0 - think_t / s.p.think
-	lit_label.text = "LIT %d OF %d" % [s.p.cells - s.left, s.p.cells]
+	lit_label.text = "Lit %d of %d" % [s.p.cells - s.left, s.p.cells]
 	hand_view.queue_redraw()
 
 func _draw_hand() -> void:
 	hand_view.draw_texture(ShuntArt.socket(true), Vector2.ZERO)
 	var h := s.hand if not board.busy else board._in_tile
 	if not h.is_empty():
-		hand_view.draw_texture(ShuntArt.tile(h.c, h.get("k", ""), h.get("sc", -1)), Vector2(3, 3))
+		hand_view.draw_texture(ShuntArt.tile(h.c, h.get("k", ""), h.get("sc", -1)), Vector2(ShuntArt.INSET, ShuntArt.INSET))
 
 func _finish() -> void:
 	if done:

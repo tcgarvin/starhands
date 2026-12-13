@@ -1,22 +1,25 @@
 class_name Card
 extends Control
-## A tappable two-line card on navy enamel (job postings, crew rows).
+## A tappable card on navy enamel: a title, a few lines under it, and a
+## figure on the right (job postings).
 
 signal pressed
 
 var title := ""
-var sub := ""
+var lines: Array = []
 var right := ""
 var accent := Pal.BONE
 var tappable := true
 var _held := false
 
-func _init(t := "", s := "", r := "", a := Pal.BONE) -> void:
+const LINE := 10
+
+func _init(t := "", l: Array = [], r := "", a := Pal.BONE) -> void:
 	title = t
-	sub = s
+	lines = l
 	right = r
 	accent = a
-	custom_minimum_size = Vector2(0, 19)
+	custom_minimum_size = Vector2(0, 5 + LINE * (1 + lines.size()))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _draw() -> void:
@@ -31,11 +34,12 @@ func _draw() -> void:
 	if tappable and not _held:
 		draw_rect(Rect2(2, 1, w - 4, 1), Pal.STEEL)
 	var f := PixelFont.get_font()
-	draw_string(f, Vector2(4, 3 + PixelFont.ASCENT), title, HORIZONTAL_ALIGNMENT_LEFT, w - 8, PixelFont.SIZE, accent)
-	draw_string(f, Vector2(4, 11 + PixelFont.ASCENT), sub, HORIZONTAL_ALIGNMENT_LEFT, w - 8, PixelFont.SIZE, Pal.MIST)
+	draw_string(f, Vector2(5, 3 + PixelFont.ASCENT), title, HORIZONTAL_ALIGNMENT_LEFT, w - 10, PixelFont.SIZE, accent)
+	for i in lines.size():
+		draw_string(f, Vector2(5, 3 + LINE * (i + 1) + PixelFont.ASCENT), lines[i], HORIZONTAL_ALIGNMENT_LEFT, w - 10, PixelFont.SIZE, Pal.MIST)
 	if right != "":
 		var rw := f.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-		draw_string(f, Vector2(w - 4 - rw, 3 + PixelFont.ASCENT), right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+		draw_string(f, Vector2(w - 5 - rw, 3 + PixelFont.ASCENT), right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 
 func _gui_input(e: InputEvent) -> void:
 	if not tappable:

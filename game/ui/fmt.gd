@@ -5,11 +5,11 @@ extends RefCounted
 static func dur(seconds: int) -> String:
 	var s := maxi(0, seconds)
 	if s < 60:
-		return "%dS" % s
+		return "%ds" % s
 	var m := s / 60
 	if m < 60:
-		return "%dM" % m
-	return "%dH %02dM" % [m / 60, m % 60]
+		return "%dm" % m
+	return "%dh %02dm" % [m / 60, m % 60]
 
 static func cr(n: int) -> String:
 	var s := str(absi(n))
@@ -21,9 +21,9 @@ static func cr(n: int) -> String:
 
 static func rested_word(r: float) -> String:
 	if r >= 0.99:
-		return "WELL RESTED"
+		return "well rested"
 	if r >= 0.5:
-		return "A LITTLE TIRED"
+		return "a little tired"
 	if r > 0.0:
-		return "TIRED"
-	return "WORN OUT"
+		return "tired"
+	return "worn out"
