@@ -25,7 +25,6 @@ const T_DROP := 0.12
 var s: Shunt                       # engine (truth)
 var dg: Array = []                 # displayed tiles
 var ddark: Array = []              # displayed dark cells
-var target: Array = []             # cells that started dark (the job)
 var busy := false
 var enabled := true
 
@@ -41,7 +40,6 @@ func _init() -> void:
 
 func bind(engine: Shunt) -> void:
 	s = engine
-	target = s.dark.duplicate()
 	_sync()
 
 func _sync() -> void:
@@ -182,12 +180,8 @@ func _draw() -> void:
 			drag_in = {"p": cell_pos(entry) + unit * (-C if amt > 0 else C) + d + Vector2i(I, I)}
 	for i in 36:
 		var p := cell_pos(i)
-		var st := "outer"
-		if ddark[i]:
-			st = "dark"
-		elif target[i]:
-			st = "lit"
-		draw_texture(ShuntArt.socket(st), p + Vector2i(1, 1))
+		# two kinds of cell: needs work (dark) or fine (warm)
+		draw_texture(ShuntArt.socket("dark" if ddark[i] else "lit"), p + Vector2i(1, 1))
 	# the line being dragged: a raised track along its edges
 	if _cur.is_empty() and _drag.get("axis", "") != "":
 		var line := _line(_drag)

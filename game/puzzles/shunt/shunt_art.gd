@@ -7,8 +7,9 @@ extends RefCounted
 ## Power state reads at a glance (Tim, 13 Dec: tiny contacts were too hard
 ## to see; he preferred dimming). A part in a socket that still needs power
 ## is drawn dimmed, every colour stepped down its own ramp (DIM), in a cold
-## navy well; once powered it is full brightness in a warm copper-lit well.
-## Cells outside the job keep a neutral iron well. Dimming is a palette
+## navy well. Every other cell is fine (powered, or never part of the job)
+## and gets the warm copper-lit well: only two kinds of cell, so the board
+## reads as "fine" vs "needs work" (Tim, 13 Dec). Dimming is a palette
 ## remap, never a dither, so silhouettes stay crisp.
 ##
 ## Maps: '.' transparent, every other char looked up in the entry's key.
@@ -404,40 +405,6 @@ const SPECIALS := {
 }
 
 const SOCKETS := {
-	"outer": {
-		"name": "OUTER",
-		"map": [
-			"zzzzzzzzzzzzzzzzzzzzzzzg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"zvzzzzzzzzzzzzzzzzzzzzzg",
-			"gggggggggggggggggggggggg"
-		],
-		"key": {
-			"g": "GUNMETAL",
-			"v": "VOID",
-			"z": "SOOT"
-		}
-	},
 	"dark": {
 		"name": "DARK",
 		"map": [
@@ -468,7 +435,7 @@ const SOCKETS := {
 		],
 		"key": {
 			"n": "NIGHT",
-			"r": "RUST",
+			"r": "DUSK",
 			"s": "SLATE",
 			"v": "VOID"
 		}
@@ -591,8 +558,8 @@ static func tile(c: int, k := "", sc := -1, dim := false) -> ImageTexture:
 		_cache[key] = ImageTexture.create_from_image(img)
 	return _cache[key]
 
-## A socket: "outer" (neutral iron well, not part of the job), "dark" (needs
-## power: a cold navy well with dull copper corners, waiting to light) or "lit" (powered: a warm copper-lit well).
+## A socket: "dark" (needs power: a cold navy well, no warm colour at all)
+## or "lit" (fine: a warm copper-lit well, for every healthy cell).
 static func socket(state: String) -> ImageTexture:
 	var key := "socket:" + state
 	if not _cache.has(key):
