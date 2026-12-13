@@ -442,33 +442,34 @@ const SOCKETS := {
 		"name": "DARK",
 		"map": [
 			"vvvvvvvvvvvvvvvvvvvvvvvv",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"vnnnnnnnnnnnnnnnnnnnnnnd",
-			"dddddddddddddddddddddddd"
+			"vrrnnnnnnnnnnnnnnnnnnrrs",
+			"vrnnnnnnnnnnnnnnnnnnnnrs",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vnnnnnnnnnnnnnnnnnnnnnns",
+			"vrnnnnnnnnnnnnnnnnnnnnrs",
+			"vrrnnnnnnnnnnnnnnnnnnrrs",
+			"ssssssssssssssssssssssss"
 		],
 		"key": {
-			"d": "DUSK",
 			"n": "NIGHT",
+			"r": "RUST",
+			"s": "SLATE",
 			"v": "VOID"
 		}
 	},
@@ -591,7 +592,7 @@ static func tile(c: int, k := "", sc := -1, dim := false) -> ImageTexture:
 	return _cache[key]
 
 ## A socket: "outer" (neutral iron well, not part of the job), "dark" (needs
-## power: a cold navy well) or "lit" (powered: a warm copper-lit well).
+## power: a cold navy well with dull copper corners, waiting to light) or "lit" (powered: a warm copper-lit well).
 static func socket(state: String) -> ImageTexture:
 	var key := "socket:" + state
 	if not _cache.has(key):
