@@ -23,6 +23,9 @@ var _lit: Texture2D
 var _me: SpriteView
 var _extras: Array = []           # [SpriteView, foot]
 var stack: Array = []              # paintings stacked above, bottom first
+var _anim := {}                    # optional ambient loop (e.g. the fan)
+var _anim_tex: Texture2D
+var _t := 0.0
 var _above: Array = []
 
 func setup(room_name: String, foot_pos: Vector2i, player_look: Dictionary) -> void:
@@ -35,6 +38,12 @@ func setup(room_name: String, foot_pos: Vector2i, player_look: Dictionary) -> vo
 		_lit = _load(room)
 	if _dark == null:
 		_dark = _lit
+	var aj := "res://art/rooms/%s_anim.json" % room
+	if FileAccess.file_exists(aj):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(aj))
+		if j is Dictionary:
+			_anim = j
+			_anim_tex = _load(room + "_anim")
 	for n in stack:
 		var t := _load(n)
 		if t:
@@ -75,6 +84,16 @@ func _place() -> void:
 	for e in _extras:
 		e[0].position = Vector2(o.x + e[1].x - Microsprite.W / 2, o.y + e[1].y - Microsprite.H)
 	queue_redraw()
+
+func _process(d: float) -> void:
+	if _anim_tex and power >= 0.5:
+		var before := _frame()
+		_t += d
+		if _frame() != before:
+			queue_redraw()
+
+func _frame() -> int:
+	return int(_t * 1000.0 / float(_anim.get("frame_ms", 120))) % _anim.frames_xywh.size()
 
 func _draw() -> void:
 	var o := _origin()
@@ -121,6 +140,10 @@ func _draw() -> void:
 			var b: int = order[i]
 			var r := Rect2(b * 8, 0, mini(8, w - b * 8), _lit.get_height())
 			draw_texture_rect_region(_lit, Rect2(Vector2(o) + r.position, r.size), r)
+	if _anim_tex and power >= 0.5 and _lit:
+		var fr: Array = _anim.frames_xywh[_frame()]
+		var dst: Array = _anim.destination_xy
+		draw_texture_rect_region(_anim_tex, Rect2(o.x + dst[0], o.y + dst[1], fr[2], fr[3]), Rect2(fr[0], fr[1], fr[2], fr[3]))
 	if caption != "":
 		var hf := HeadingFont.get_font()
 		draw_string(hf, Vector2(o.x + 5, 4 + HeadingFont.ASCENT), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.VOID)

@@ -32,6 +32,8 @@ func _init() -> void:
 	add_child(board)
 
 func _process(d: float) -> void:
+	if board._drag.get("axis", "") != "":
+		queue_redraw()
 	if tray_kick > 0.0:
 		tray_kick = maxf(0.0, tray_kick - d)
 		queue_redraw()
@@ -166,7 +168,8 @@ func _tray() -> void:
 	# an arrow etched from the tray toward the board
 	for i in 3:
 		_hline(r.position.x - 9 + i, r.position.y + 13 + i, 5 - i * 2, Pal.OXIDE)
-	if not hand.is_empty():
+	var dragging: bool = board._drag.get("axis", "") != "" and absf(board._drag.get("amt", 0.0)) > 0.0
+	if not hand.is_empty() and not dragging:
 		var jolt := 1 if tray_kick > 0.06 else 0
 		var tex := ShuntArt.tile(hand.c, hand.get("k", ""), hand.get("sc", -1))
 		var o := r.position + (r.size - Vector2i(ShuntArt.COMP, ShuntArt.COMP)) / 2 + Vector2i(0, jolt)

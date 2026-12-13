@@ -188,6 +188,16 @@ func _draw() -> void:
 		elif target[i]:
 			st = "lit"
 		draw_texture(ShuntArt.socket(st), p + Vector2i(1, 1))
+	# the line being dragged: a raised track along its edges
+	if _cur.is_empty() and _drag.get("axis", "") != "":
+		var line := _line(_drag)
+		var a := cell_pos(line[0])
+		var b := cell_pos(line[-1]) + Vector2i(C, C)
+		var col := Pal.CELADON if absf(_drag.amt) >= C * COMMIT else Pal.SEAFOAM
+		draw_rect(Rect2(a.x, a.y, b.x - a.x, 1), col)
+		draw_rect(Rect2(a.x, b.y - 1, b.x - a.x, 1), col)
+		draw_rect(Rect2(a.x, a.y, 1, b.y - a.y), col)
+		draw_rect(Rect2(b.x - 1, a.y, 1, b.y - a.y), col)
 	for i in 36:
 		var t = dg[i]
 		if t == null or hide.has(i):

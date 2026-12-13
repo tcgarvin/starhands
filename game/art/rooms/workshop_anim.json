@@ -1,0 +1,37 @@
+{
+  "texture": "workshop_anim.png",
+  "target": "workshop_lit.png",
+  "destination_xy": [
+    87,
+    18
+  ],
+  "frames_xywh": [
+    [
+      0,
+      0,
+      15,
+      15
+    ],
+    [
+      15,
+      0,
+      15,
+      15
+    ],
+    [
+      30,
+      0,
+      15,
+      15
+    ],
+    [
+      45,
+      0,
+      15,
+      15
+    ]
+  ],
+  "frame_ms": 115,
+  "loop": true,
+  "blend": "replace"
+}
