@@ -15,15 +15,25 @@ func test_deal_shape() -> void:
 			var s := Burn.create(seed, gr)
 			assert_eq(s.cells.size(), s.w * s.h)
 			var starts := 0
+			var ports := 0
+			var sc := -1
 			for c in s.cells.size():
 				var t: Dictionary = s.cells[c]
 				var x := c % s.w
 				var y := c / s.w
 				if t.k == "S":
 					starts += 1
+					sc = c
+				elif t.k == "E":
+					ports += 1
+					assert_eq(c, s.port)
+					assert_true(x == 0 or y == 0 or x == s.w - 1 or y == s.h - 1, "the port is on the rim")
 				elif x == 0 or y == 0 or x == s.w - 1 or y == s.h - 1:
 					assert_true(t.k == "L" or t.k == "#", "the rim is bends")
 			assert_eq(starts, 1, "one start")
+			assert_eq(ports, 1, "one exhaust port")
+			var far: int = absi(sc % s.w - s.port % s.w) + absi(sc / s.w - s.port / s.w)
+			assert_true(far >= 4, "the port is well away from the start")
 			assert_eq(s.state, "wait")
 
 ## Scurry's own invariants, checked every step of bot play.
@@ -45,20 +55,20 @@ func _check(s: Burn, tag: String) -> bool:
 		return false
 	for t in s.cells:
 		locked += (int(t.used) & 1) + ((int(t.used) >> 1) & 1)
-		if t.crumb and (t.used or t.k == "#" or t.k == "S"):
+		if t.crumb and (t.used or t.k == "#" or t.k == "S" or t.k == "E"):
 			fail(tag + " fuel cell on a dead tile")
 			return false
 	if locked != s.trail.size():
 		fail(tag + " locks %d trail %d" % [locked, s.trail.size()])
 		return false
-	if s.run.c != s.trail[s.trail.size() - 1].c:
+	if s.state != "won" and s.run.c != s.trail[s.trail.size() - 1].c:
 		fail(tag + " burn off its trail")
 		return false
 	if s.score != s.credit * 10:
 		fail(tag + " score")
 		return false
-	if (s.state == "won") != (s.credit >= s.goal):
-		fail(tag + " won/goal")
+	if s.state == "won" and (s.credit < s.goal or s.run.c != s.port):
+		fail(tag + " won without a full gauge at the port")
 		return false
 	if s.dash and s.state == "play" and int(s.fate().slack) <= Burn.CFG.dash_keep:
 		fail(tag + " boosting with nothing in hand")
@@ -117,9 +127,9 @@ func test_idle_floor_flames_out_after_breakers() -> void:
 
 func test_straight_run_and_boost() -> void:
 	var s := Burn.custom([
-		"L1 L2 L2 L2 L2 L2 L2",
-		"S1 I1 I1 I1 I1 I1 L2",
-		"L0 L3 L3 L3 L3 L3 L3",
+		"L1 L2 L2 L2 L2 L2 L2 L2",
+		"S1 I1 I1 I1 I1 I1 I1 E3",
+		"L0 L3 L3 L3 L3 L3 L3 L3",
 	], 1.0, 4, 0.0)
 	s.advance(1)
 	assert_eq(s.state, "play")
@@ -131,8 +141,44 @@ func test_straight_run_and_boost() -> void:
 				won = true
 		if not s.live():
 			break
-	assert_true(won, "four sections lights the gauge")
+	assert_true(won, "a full gauge and out the port")
+	assert_eq(s.run.c, s.port)
 	assert_true(s.t < 2.0, "boost runs it fast")
+
+func test_full_gauge_is_not_enough() -> void:
+	# the gauge fills on the second section but there's no port ahead:
+	# it keeps burning, and the hull still flames it out
+	var s := Burn.custom([
+		"L1 L2 L2 L2 L2",
+		"S1 I1 I1 I1 I1",
+		"L0 L3 E0 L3 L3",
+	], 1.0, 2, 0.0)
+	s.breakers = 0
+	var full := false
+	for i in 60 * 10:
+		for e in s.advance(1):
+			if e.t == "full":
+				full = true
+		if not s.live():
+			break
+	assert_true(full, "the gauge filled")
+	assert_eq(s.state, "lost")
+	assert_true(s.share() < 1.0 and s.share() >= 0.89, "a full gauge short of the port is most of the job")
+
+func test_shut_port_is_a_dead_end() -> void:
+	var s := Burn.custom([
+		"L1 L2 L2",
+		"S1 I1 E3",
+		"L0 L3 L3",
+	], 1.0, 50, 0.0)
+	s.breakers = 0
+	assert_true(not s.rotate(5).ok, "the port can't be turned")
+	for i in 60 * 10:
+		s.advance(1)
+		if not s.live():
+			break
+	assert_eq(s.state, "lost")
+	assert_eq(s.why, "port")
 
 func test_turn_rules() -> void:
 	var s := Burn.custom([

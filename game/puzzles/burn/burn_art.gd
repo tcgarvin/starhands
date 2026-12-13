@@ -37,6 +37,8 @@ static func tile(k: String, r: int, hot := 0, cool := 0, bolt := false) -> Image
 		_slag(img)
 	elif k == "S":
 		_socket(img, r, true)
+	elif k == "E":
+		_port(img, r, hot)
 	else:
 		var ch := Burn.chans(k, r)
 		# a cross: the second channel (across) goes under the first (up/down)
@@ -183,6 +185,62 @@ static func _socket(img: Image, out: int, lit: bool) -> void:
 				col = "SOOT"
 			if col != "":
 				img.set_pixel(x, y, _c(col))
+
+## The exhaust port on the rim, where the burn leaves once the drive is full:
+## a square throat in a hazard-striped collar (mustard, like the housing),
+## facing the floor (r: the side it faces). Shut, a louvred shutter and a red
+## telltale; open (glow 1 or 2, for a pulse), a blue-white blast cone with a
+## chevron pointing out through the hull. The burn may come in any side.
+static func _port(img: Image, face: int, glow: int) -> void:
+	var open := glow > 0
+	var out := (face + 2) % 4
+	for y in range(1, 21):
+		for x in range(1, 21):
+			var edge := mini(mini(x - 1, 20 - x), mini(y - 1, 20 - y))
+			var col := ""
+			if edge == 0:
+				col = "SOOT"
+			elif edge <= 2:
+				# hazard collar, lit top-left
+				var band := ((x + y) / 3) % 2 == 0
+				if (x + y) < 21:
+					col = "LEMON" if band else "CHAR"
+				else:
+					col = "MUSTARD" if band else "SOOT"
+			elif edge == 3:
+				col = "SOOT"
+			elif edge == 4:
+				col = "STEEL" if (x + y) < 21 else "NIGHT"
+			elif open:
+				col = ["ABYSS", "BLUE", "SKY", "ICE", "PALE", "PALE"][mini(edge - 5, 5)] if glow == 1 \
+					else ["BLUE", "SKY", "ICE", "PALE", "PALE", "PALE"][mini(edge - 5, 5)]
+			else:
+				var row := (y - 5) % 3 if face % 2 == 0 else (x - 5) % 3
+				col = ["MIST", "PEWTER", "SOOT"][row]
+			if col != "":
+				img.set_pixel(x, y, _c(col))
+	if open:
+		# a chevron pointing out through the hull
+		for i in range(-3, 4):
+			for t in 2:
+				var a := 3 - absi(i) + t
+				var pt: Vector2i
+				match out:
+					0: pt = Vector2i(10 + i + (1 if i >= 0 else 0), 9 - a + 2)
+					2: pt = Vector2i(10 + i + (1 if i >= 0 else 0), 12 + a - 2)
+					1: pt = Vector2i(12 + a - 2, 10 + i + (1 if i >= 0 else 0))
+					_: pt = Vector2i(9 - a + 2, 10 + i + (1 if i >= 0 else 0))
+				if pt.x >= 6 and pt.x <= 15 and pt.y >= 6 and pt.y <= 15:
+					img.set_pixel(pt.x, pt.y, _c("COBALT" if t == 0 else "INDIGO"))
+	else:
+		# the telltale: a red lamp in the collar, lit while the port is shut
+		for q in [Vector2i(10, 2), Vector2i(11, 2), Vector2i(10, 3), Vector2i(11, 3)]:
+			var r: Vector2i = q
+			match face:   # sit it on the side facing the floor
+				2: r = Vector2i(q.x, 21 - q.y)
+				1: r = Vector2i(21 - q.y, q.x)
+				3: r = Vector2i(q.y, q.x)
+			img.set_pixel(r.x, r.y, _c("RED" if q.y == 2 and q.x == 10 else "CRIMSON"))
 
 static func _channel_half(img: Image, side: int, pal: Array) -> void:
 	for y in CELL:

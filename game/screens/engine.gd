@@ -96,6 +96,7 @@ func _show_ready() -> void:
 	for line in ["The burn runs along the conduit and never stops.",
 			"Tap a section to turn it. Keep the way ahead joined.",
 			"Fill the drive gauge. Fuel cells and crossings fill it faster.",
+			"A full gauge opens the exhaust port on the rim. Run the burn out through it.",
 			"BOOST races it down joined conduit, for more.",
 			"%s: a dead end trips one instead of flaming out." % ("Two breakers" if s.breakers == 2 else "One breaker")]:
 		p.add_child(label(line, Pal.PALE))
@@ -165,6 +166,8 @@ func _process(d: float) -> void:
 		for e in ev:
 			if e.t == "trip":
 				_say("Breaker tripped! Aim the socket")
+			elif e.t == "full":
+				_say("Drive's full! Out the exhaust port")
 		if demo and s.live():
 			_demo_step()
 	_refresh()
@@ -185,10 +188,10 @@ func _demo_step() -> void:
 func _refresh() -> void:
 	if s == null:
 		return
-	machine.drive = s.share()
+	machine.drive = s.gauge()
 	machine.breakers = s.breakers
 	machine.mult = s.mult() if s.dash else 1
-	machine.lit = s.cleared()
+	machine.lit = s.port_open()
 	if s.state == "wait" or s.state == "hold":
 		machine.bar_mode = "light"
 	elif s.dash:
@@ -213,7 +216,7 @@ func _finish() -> void:
 		_say("The drive's lit!")
 	else:
 		_say({"wall": "Flame-out at the hull", "stone": "Flame-out on slag", "trail": "Flame-out: ran into its own burn",
-			"turned": "Flame-out: a section not turned"}.get(s.why, "Flame-out"))
+			"turned": "Flame-out: a section not turned", "port": "Flame-out: the port's still shut"}.get(s.why, "Flame-out"))
 	await get_tree().create_timer(1.4).timeout
 	Router.go("report", {"result": res})
 

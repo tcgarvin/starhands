@@ -50,3 +50,19 @@ person's grade will sit lower, which the rating handles.
 - Ships ask one grade for any station they're joined at.
 - Engine is open on ships with an engine seat (7 of 10). Aboard, you can move to another
   station's seat from its sheet (the robot there stands down).
+
+## Rev 2 (13 Dec 2026): the exhaust port
+
+Tim's first playtest: "It has a start, needs an end." The shift no longer
+ends the moment the gauge fills. Each floor deals an **exhaust port** on the
+rim (never a corner), at least 4 sections from the start at grade 1 and
+further as grades rise (max 7). It sits shut behind a louvred shutter with a
+red telltale and is a dead end like the hull. When the gauge fills, the
+lamp goes green, the port opens (blue blast cone, chevron pointing out), and
+the shift is cleared when the burn runs out through it, from any side. A
+full gauge that flames out before the port pays 90%.
+
+The run out made every grade harder for the bots, so the curve was eased to
+keep it long and gentle: gauge 28 + 0.8 a grade (max 80), trail a section
+longer every 5 grades (max 24), bolts every 8 grades, slag every 14, grace
+shrinking half as fast. Bots now path to the open port round slag and trail.

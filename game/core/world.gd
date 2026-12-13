@@ -75,7 +75,7 @@ const STATION_INFO := {
 	"electrical": {"blurb": "Keep the ship's power up: push modules into the panel and match four alike to light the sockets."},
 	"cargo": {"blurb": "Stow the hold so nothing shifts in flight. Coming soon."},
 	"helm": {"blurb": "Hold the course through traffic and debris. Coming soon."},
-	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn so it never runs into a dead end."},
+	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn, fill the gauge, then run it out the exhaust port."},
 }
 
 const NPC_HANDS := ["Oda", "Pip", "Marlow", "Jun", "Tess", "Bram", "Nell", "Kit", "Sola", "Dex",

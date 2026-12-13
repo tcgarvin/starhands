@@ -13,7 +13,10 @@ extends RefCounted
 ## except crosses and double bends, which stay as dealt. If the conduit ahead
 ## doesn't join up the burn hits a dead end: a flame-out, and the shift ends.
 ## Every section run feeds the drive gauge; fuel cells and crossings feed
-## more. Fill the gauge and the drive is lit (the shift is cleared). Boost
+## more. Filling the gauge opens the exhaust port (a cell on the rim, dealt
+## away from the start); the shift is cleared when the burn reaches it (Tim,
+## 13 Dec: it has a start, it needs an end). Until then the port is shut and
+## running into it is a dead end like the hull. Boost
 ## (Scurry's dash) runs the burn fast along conduit already joined, and pays
 ## more the longer it runs.
 ##
@@ -63,7 +66,8 @@ var goal := 40
 var score := 0
 var t := 0.0               # seconds of play (after the wait)
 var steps := 0             # fixed steps taken, wait included
-var why := ""              # how it ended: "" | "won" | wall | stone | trail | turned
+var why := ""              # how it ended: "" | "won" | wall | stone | trail | turned | port
+var port := -1             # the exhaust port's cell
 var no_crumbs := false
 var no_fresh := false
 var stats := {"tiles": 0, "crumbs": 0, "crossings": 0, "best_dash": 0, "dashes": 0, "taps": 0, "mult": 1}
@@ -113,6 +117,8 @@ static func custom(rows: Array, speed := 0.7, goal_ := 1000000, lead_ := 1.0) ->
 			var k := tok[0]
 			var r := int(tok[1]) if tok.length() > 1 and tok[1].is_valid_int() else 0
 			var tile := {"k": k, "r": r, "bolt": 1 if tok.find("b") > 0 else 0, "used": 0, "crumb": 1 if tok.find("*") > 0 else 0}
+			if k == "E":
+				s.port = y * s.w + x
 			if k == "S":
 				tile.used = 1
 				s.run = {"c": y * s.w + x, "from": -1, "to": r, "p": 0.5}
@@ -211,6 +217,7 @@ func _deal() -> void:
 	cells[sc] = {"k": "S", "r": sd, "bolt": 0, "used": 1, "crumb": 0}
 	var a1 := nb(sc, sd)
 	var a2 := nb(a1, sd)
+	_place_port(sc, a1, a2)
 	# a gentle start (low grades): the first section in front already joins
 	if int(p.get("joined", 0)) > 0 and a1 >= 0:
 		var t1: Dictionary = cells[a1]
@@ -230,7 +237,7 @@ func _deal() -> void:
 		if x == 0 or y == 0 or x == w - 1 or y == h - 1 or c == a1 or c == a2:
 			continue
 		var bt: Dictionary = cells[c]
-		var ok: bool = bt.k != "S" and bt.k != "X" and not bt.bolt
+		var ok: bool = bt.k != "S" and bt.k != "X" and bt.k != "E" and not bt.bolt
 		for d in 4:
 			var n := nb(c, d)
 			if ok and n >= 0 and cells[n].bolt:
@@ -249,7 +256,7 @@ func _deal() -> void:
 		var y := c / w
 		if (x == 0 or x == w - 1) and (y == 0 or y == h - 1):
 			continue
-		if cells[c].k == "S" or cells[c].k == "#" or c == a1 or c == a2:
+		if cells[c].k == "S" or cells[c].k == "#" or cells[c].k == "E" or c == a1 or c == a2:
 			continue
 		var ok: bool = absi(x - sc % w) + absi(y - sc / w) > 1
 		for d in 4:
@@ -265,6 +272,34 @@ func _deal() -> void:
 	for i in CFG.crumbs:
 		_place_crumb(null)
 
+## The exhaust port: a rim cell (not a corner), well away from the start.
+## It faces into the floor; the burn can come in from any side.
+func _place_port(sc: int, a1: int, a2: int) -> void:
+	var opts := []
+	var far := 0
+	for c in w * h:
+		var x := c % w
+		var y := c / w
+		var rim := x == 0 or y == 0 or x == w - 1 or y == h - 1
+		var corner := (x == 0 or x == w - 1) and (y == 0 or y == h - 1)
+		if not rim or corner or c == a1 or c == a2:
+			continue
+		var d: int = absi(x - sc % w) + absi(y - sc / w)
+		far = maxi(far, d)
+		opts.append([c, d])
+	var need := mini(int(p.get("port_far", 5)), far)
+	var ok := opts.filter(func(o): return o[1] >= need)
+	var c: int = ok[_ri(ok.size())][0]
+	var x := c % w
+	var y := c / w
+	var face := 2 if y == 0 else (0 if y == h - 1 else (1 if x == 0 else 3))
+	cells[c] = {"k": "E", "r": face, "bolt": 0, "used": 0, "crumb": 0}
+	port = c
+
+## The port is open once the gauge is full.
+func port_open() -> bool:
+	return credit >= goal
+
 func _place_crumb(ev) -> void:
 	if no_crumbs:
 		return
@@ -273,7 +308,7 @@ func _place_crumb(ev) -> void:
 	var ry: int = run.c / w
 	for c in cells.size():
 		var tile: Dictionary = cells[c]
-		if tile.k == "S" or tile.k == "#" or tile.used or tile.crumb:
+		if tile.k == "S" or tile.k == "#" or tile.k == "E" or tile.used or tile.crumb:
 			continue
 		if absi(c % w - rx) + absi(c / w - ry) < 3:
 			continue
@@ -300,6 +335,11 @@ func route(max_n := 99) -> Dictionary:
 			end = {"why": "wall", "c": -1, "from": c, "dir": to}
 			break
 		var tile: Dictionary = cells[n]
+		if tile.k == "E":
+			# every section feeds at least 1, so it'll be open if enough lie between
+			var opens := credit + out.size() >= goal
+			end = {"why": "port" if opens else "shut", "c": n, "from": c, "dir": to}
+			break
 		var mask: int = int(tile.used) | int(over.get(n, 0))
 		var wv := way_in(tile, opp(to), mask)
 		if wv.is_empty():
@@ -324,6 +364,8 @@ func fate(r := {}) -> Dictionary:
 	var e: Dictionary = r.end
 	if e.is_empty():
 		return {"slack": n, "c": -1, "kind": "open", "len": n}
+	if e.why == "port":
+		return {"slack": n + 99, "c": e.c, "kind": "home", "len": n + 1}
 	if e.why == "turned" and can_turn(cells[e.c]):
 		return {"slack": n, "c": e.c, "kind": "mend", "len": n}
 	for j in range(n - 1, -1, -1):
@@ -344,6 +386,8 @@ func rotate(c: int) -> Dictionary:
 	var tile: Dictionary = cells[c]
 	if tile.k == "#":
 		return {"ok": false, "why": "Slag"}
+	if tile.k == "E":
+		return {"ok": false, "why": "Exhaust port" if port_open() else "Port opens when the drive is full"}
 	if tile.k == "S":
 		if c != int(run.c) or (state != "wait" and state != "hold"):
 			return {"ok": false, "why": "Lit"}
@@ -413,7 +457,15 @@ func over() -> bool:
 func cleared() -> bool:
 	return state == "won"
 
+## How much of the job got done: 1 if the burn made the port; a full gauge
+## that never got there counts 90%.
 func share() -> float:
+	if state == "won":
+		return 1.0
+	return 0.9 * clampf(float(credit) / maxf(1.0, goal), 0.0, 1.0)
+
+## The gauge alone, 0..1 (for the instrument).
+func gauge() -> float:
 	return clampf(float(credit) / maxf(1.0, goal), 0.0, 1.0)
 
 ## How far ahead of a walking pace the drive was lit, 0..1. Used like
@@ -421,7 +473,7 @@ func share() -> float:
 func spare_share() -> float:
 	if state != "won":
 		return 0.0
-	var par := float(goal) / float(p.speed)
+	var par := float(goal + int(p.get("port_far", 4))) / float(p.speed)   # plus the run to the port
 	# walking the whole floor with a little boosting is a tight clear (0);
 	# boosting most of it is clearly beating the grade (>= 0.5 moves the
 	# rating a whole grade, StationSkill)
@@ -443,6 +495,19 @@ func _step(ev: Array) -> void:
 	while float(run.p) >= 1.0 and state == "play":
 		var n := nb(run.c, run.to)
 		var tile = cells[n] if n >= 0 else null
+		if tile != null and tile.k == "E" and port_open():
+			# out through the exhaust: the drive is lit
+			run.p = 1.0
+			run.from = opp(run.to)
+			run.c = n
+			stats.tiles += 1
+			state = "won"
+			why = "won"
+			dash = false
+			ev.append({"t": "enter", "c": n, "from": run.from, "to": run.from, "gain": 0, "mult": 1,
+				"crumb": false, "crossing": false, "dash_n": 0})
+			ev.append({"t": "win"})
+			return
 		var wv := way_in(tile, opp(run.to), int(tile.used)) if tile != null else {}
 		if wv.is_empty():
 			hang += STEP
@@ -451,7 +516,7 @@ func _step(ev: Array) -> void:
 				dash = false
 				ev.append({"t": "dash_end", "n": dash_n})
 			if hang >= float(p.grace):
-				var y := "wall" if n < 0 else ("stone" if tile.k == "#" else ("trail" if (tile.used or tile.k == "S") else "turned"))
+				var y := "wall" if n < 0 else ("stone" if tile.k == "#" else ("port" if tile.k == "E" else ("trail" if (tile.used or tile.k == "S") else "turned")))
 				if breakers > 0 and _trip():
 					ev.append({"t": "trip", "c": run.c, "why": y, "dir": run.to, "block": n})
 					return
@@ -499,12 +564,8 @@ func _step(ev: Array) -> void:
 			cells[n].crumb = 0
 			stats.crumbs += 1
 			_place_crumb(ev)
-		if credit >= goal:
-			state = "won"
-			why = "won"
-			dash = false
-			ev.append({"t": "win"})
-			return
+		if credit >= goal and credit - gain < goal:
+			ev.append({"t": "full"})
 	# a boost ends by itself short of the last tile that can still be turned
 	if dash and int(fate().slack) <= CFG.dash_keep:
 		dash = false
@@ -524,10 +585,11 @@ func _trip() -> bool:
 	breakers -= 1
 	tripped += 1
 	var tile: Dictionary = cells[c]
-	cells[c] = {"k": "S", "r": d, "bolt": 0, "used": 1, "crumb": 0, "was": tile.k}
+	# the socket keeps the channels the trail holds in this section (two, if
+	# the burn had crossed here before), so they let go as the trail does
+	cells[c] = {"k": "S", "r": d, "bolt": 0, "used": int(tile.used), "crumb": 0, "was": tile.k}
 	run = {"c": c, "from": -1, "to": d, "p": 0.5}
 	trail[trail.size() - 1].to = d
-	trail[trail.size() - 1].ci = 0
 	state = "hold"
 	lead = float(p.hold)
 	hang = 0.0
@@ -564,7 +626,7 @@ func time_left(f := {}) -> float:
 func open_tiles() -> int:
 	var n := 0
 	for tile in cells:
-		if not tile.used and tile.k != "#" and tile.k != "S":
+		if not tile.used and tile.k != "#" and tile.k != "S" and tile.k != "E":
 			n += 1
 	return n
 
@@ -595,7 +657,7 @@ static func spot(from: int, to: int, q: float) -> Vector3:
 func clone() -> Burn:
 	var s := Burn.new()
 	for k in ["w", "h", "rs", "grade", "trail_max", "state", "breakers", "tripped", "lead", "dash", "dash_n", "hang", "credit",
-			"goal", "score", "t", "steps", "why", "no_crumbs", "no_fresh"]:
+			"goal", "score", "t", "steps", "why", "no_crumbs", "no_fresh", "port"]:
 		s.set(k, get(k))
 	s.p = p
 	s.cells = []

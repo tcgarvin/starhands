@@ -94,7 +94,10 @@ func _draw() -> void:
 		var pop := 0
 		if _fx.has(i) and _fx[i].kind == "fresh" and _fx[i].t < 0.12:
 			pop = 1
-		var tex := BurnArt.tile(t.k, int(t.r), int(hot.get(i, 0)), int(cool.get(i, 0)), bool(t.bolt))
+		var hb := int(hot.get(i, 0))
+		if t.k == "E":
+			hb = (1 + int(_clock * 3.0) % 2) if s.port_open() else 0
+		var tex := BurnArt.tile(t.k, int(t.r), hb, int(cool.get(i, 0)), bool(t.bolt))
 		if pop:
 			draw_texture_rect(tex, Rect2(p + Vector2i(1, 1), Vector2i(C - 2, C - 2)), false)
 		else:

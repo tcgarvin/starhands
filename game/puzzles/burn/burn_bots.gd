@@ -9,6 +9,7 @@ extends RefCounted
 ## They never mis-read a bend; a person thinks more slowly but sees a pocket
 ## coming better.
 
+static var HOME_W := 0.5
 const BOTS := {
 	"idle": {"every": 9.0, "idle": true},
 	"casual": {"every": 0.95, "depth": 4, "enough": 3, "crumb_w": 1.5, "space_w": 0.05, "cross_w": 0.0, "dash_at": 5, "dash_p": 0.3, "miss": 0.15},
@@ -21,9 +22,32 @@ const BOTS := {
 static func plan(s: Burn, opt := {}) -> Dictionary:
 	var ctx := {"s": s, "depth": int(opt.get("depth", 5)), "crumb_w": float(opt.get("crumb_w", 3.0)),
 		"alive_w": float(opt.get("alive_w", 2.0)), "space_w": float(opt.get("space_w", 0.0)),
-		"cross_w": float(opt.get("cross_w", 0.0)), "best": {}, "sets": [], "over": {}, "sel": {}}
+		"cross_w": float(opt.get("cross_w", 0.0)), "best": {}, "sets": [], "over": {}, "sel": {},
+		"home": _home_map(s)}
 	_go(ctx, s.run.c, s.run.to, ctx.depth, 0, 0, 0)
 	return ctx.best
+
+## Once the port is open: how many sections each cell is from it, going
+## round slag and live trail (a cross can still be crossed). {} until then.
+static func _home_map(s: Burn) -> Dictionary:
+	if s.port < 0 or not s.port_open():
+		return {}
+	var dist := {s.port: 0}
+	var q := [s.port]
+	var k := 0
+	while k < q.size():
+		var a: int = q[k]
+		k += 1
+		for d in 4:
+			var b := s.nb(a, d)
+			if b < 0 or dist.has(b):
+				continue
+			var tile: Dictionary = s.cells[b]
+			dist[b] = int(dist[a]) + 1
+			if tile.k == "#" or (tile.used and tile.k != "X"):
+				continue   # can be stood on (it's where the burn is) but not crossed
+			q.append(b)
+	return dist
 
 static func _space(ctx: Dictionary, c: int, to: int) -> int:
 	var s: Burn = ctx.s
@@ -38,7 +62,7 @@ static func _space(ctx: Dictionary, c: int, to: int) -> int:
 		var a: int = q[k]
 		k += 1
 		var tile: Dictionary = s.cells[a]
-		if tile.k == "#" or tile.k == "S":
+		if tile.k == "#" or tile.k == "S" or tile.k == "E":
 			continue
 		if (int(tile.used) | int(ctx.over.get(a, 0))) and tile.k != "X":
 			continue
@@ -54,6 +78,10 @@ static func _leaf(ctx: Dictionary, c: int, to: int, n: int, crumbs: int, crosses
 	var sc: float = n + crumbs * ctx.crumb_w + crosses * ctx.cross_w + (0.0 if dead else ctx.alive_w)
 	if ctx.space_w > 0.0 and not dead:
 		sc += ctx.space_w * _space(ctx, c, to)
+	if not ctx.home.is_empty():
+		# the gauge is full: head for the exhaust port, round what's in the way,
+		# and never into a dead end to get there
+		sc -= HOME_W * float(ctx.home.get(c, 40)) + (60.0 if dead else 0.0)
 	if ctx.best.is_empty() or sc > ctx.best.score:
 		ctx.best = {"score": sc, "len": n, "crumbs": crumbs, "dead": dead, "sets": ctx.sets.duplicate(true)}
 
@@ -67,6 +95,12 @@ static func _go(ctx: Dictionary, c: int, to: int, d: int, n: int, crumbs: int, c
 		_leaf(ctx, c, to, n, crumbs, crosses, true)
 		return
 	var tile: Dictionary = s.cells[nx]
+	if tile.k == "E":
+		if s.port_open():
+			_leaf(ctx, nx, to, n + 1 + 100, crumbs, crosses, false)   # home
+		else:
+			_leaf(ctx, c, to, n, crumbs, crosses, true)
+		return
 	var side := Burn.opp(to)
 	var mask: int = int(tile.used) | int(ctx.over.get(nx, 0))
 	var rs := []
@@ -126,7 +160,7 @@ static func act(s: Burn, rng: RandomNumberGenerator, b: Dictionary) -> Array:
 	var pl := plan(s, {"depth": b.depth, "crumb_w": b.crumb_w, "space_w": b.space_w, "cross_w": b.cross_w})
 	if pl.is_empty():
 		return out
-	if lead >= b.enough and pl.len <= lead:
+	if lead >= b.enough and pl.len <= lead and (not s.port_open() or s.fate().kind == "home"):
 		return out
 	for st in pl.sets:
 		var k := Burn.taps_to(s.cells[st.c], st.r)
