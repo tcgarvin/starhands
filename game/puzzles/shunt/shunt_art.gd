@@ -4,8 +4,12 @@ extends RefCounted
 ## sockets were drawn by Codex as character maps (13 Dec 2026): substantial
 ## little objects with volume, top-left light, a soot contact shadow and
 ## silver leads; each has its own silhouette, so colour is never the only cue.
-## Sockets carry the lit/unlit state in their margin ring, so it stays
-## readable around a part (never dither a part to show socket state).
+## Power state reads at a glance (Tim, 13 Dec: tiny contacts were too hard
+## to see; he preferred dimming). A part in a socket that still needs power
+## is drawn dimmed, every colour stepped down its own ramp (DIM), in a cold
+## navy well; once powered it is full brightness in a warm copper-lit well.
+## Cells outside the job keep a neutral iron well. Dimming is a palette
+## remap, never a dither, so silhouettes stay crisp.
 ##
 ## Maps: '.' transparent, every other char looked up in the entry's key.
 
@@ -437,87 +441,128 @@ const SOCKETS := {
 	"dark": {
 		"name": "DARK",
 		"map": [
-			"zzzzzzzzzzzzzzzzzzzzzzzg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zbbvvvvvvvvvvvvvvvvvvbbg",
-			"zbbvvvvvvvvvvvvvvvvvvbbg",
-			"zllvvvvvvvvvvvvvvvvvvllg",
-			"zllvvvvvvvvvvvvvvvvvvllg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"gggggggggggggggggggggggg"
+			"vvvvvvvvvvvvvvvvvvvvvvvv",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"vnnnnnnnnnnnnnnnnnnnnnnd",
+			"dddddddddddddddddddddddd"
 		],
 		"key": {
-			"b": "BRASS",
-			"g": "GUNMETAL",
-			"l": "COPPER",
-			"v": "VOID",
-			"z": "SOOT"
+			"d": "DUSK",
+			"n": "NIGHT",
+			"v": "VOID"
 		}
 	},
 	"lit": {
 		"name": "LIT",
 		"map": [
-			"zzzzzzzzzzzzzzzzzzzzzzzg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zvvvvvvvvvvvvvvvvvvvvvvg",
-			"zeevvvvvvvvvvvvvvvvvveeg",
-			"zeevvvvvvvvvvvvvvvvvveeg",
-			"zttvvvvvvvvvvvvvvvvvvttg",
-			"zttvvvvvvvvvvvvvvvvvvttg",
-			"ztvvvvvvvvvvvvvvvvvvvvtg",
-			"ztvvvvvvvvvvvvvvvvvvvvtg",
-			"ztvvvvvvvvvvvvvvvvvvvvtg",
-			"ztvvvvvvvvvvvvvvvvvvvvtg",
-			"ztvvvvvvvvvvvvvvvvvvvvtg",
-			"ztvvvvvvvvvvvvvvvvvvvvtg",
-			"ztvvvvvvvvvvvvvvvvvvvvtg",
-			"zvtvvvvvvvewwevvvvvvvtvg",
-			"zvvttttttteeeetttttttvvg",
-			"gggggggggggggggggggggggg"
+			"uuuuuuuuuuuuuuuuuuuuuuuu",
+			"uttrrrrrrrrrrrrrrrrrrttc",
+			"utrrrrrrrrrrrrrrrrrrrrtc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"urrrrrrrrrrrrrrrrrrrrrrc",
+			"utrrrrrrrrrrrrrrrrrrrrtc",
+			"uttrrrrrrrrrrrrrrrrrrttc",
+			"cccccccccccccccccccccccc"
 		],
 		"key": {
-			"e": "CREAM",
-			"g": "GUNMETAL",
+			"c": "COPPER",
+			"r": "RUST",
 			"t": "GOLD",
-			"v": "VOID",
-			"w": "BONE",
-			"z": "SOOT"
+			"u": "UMBER"
 		}
 	}
+}
+
+## One step down each colour's own ramp: how a part looks while its socket
+## is still unpowered.
+const DIM := {
+	"VOID": "VOID",
+	"NIGHT": "VOID",
+	"DUSK": "NIGHT",
+	"SLATE": "DUSK",
+	"STEEL": "SLATE",
+	"HAZE": "STEEL",
+	"MIST": "HAZE",
+	"PALE": "STEEL",
+	"BONE": "HAZE",
+	"UMBER": "PLUM",
+	"RUST": "UMBER",
+	"COPPER": "RUST",
+	"BRASS": "COPPER",
+	"GOLD": "COPPER",
+	"CREAM": "BRASS",
+	"ESPRESSO": "UMBER",
+	"CHESTNUT": "ESPRESSO",
+	"SIENNA": "CHESTNUT",
+	"PEACH": "SIENNA",
+	"APRICOT": "PEACH",
+	"ABYSS": "NIGHT",
+	"ORBIT": "ABYSS",
+	"PETROL": "NIGHT",
+	"PINE": "OXIDE",
+	"WINE": "UMBER",
+	"VIOLET": "PLUM",
+	"BLUE": "ABYSS",
+	"RED": "WINE",
+	"GREEN": "PINE",
+	"ORANGE": "COPPER",
+	"CYAN": "PETROL",
+	"YELLOW": "BRASS",
+	"SOOT": "VOID",
+	"GUNMETAL": "SOOT",
+	"OXIDE": "SOOT",
+	"ENAMEL": "OXIDE",
+	"SEAFOAM": "ENAMEL",
+	"CELADON": "SEAFOAM",
+	"PLUM": "UMBER",
+	"MAUVE": "PLUM",
 }
 
 
 static var _cache := {}
 
-static func _paint(e: Dictionary, n: int) -> Image:
+static func _paint(e: Dictionary, n: int, dim := false) -> Image:
 	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var lut := {}
 	for k in e.key:
-		lut[k] = Pal.named(e.key[k])
+		lut[k] = Pal.named(DIM[e.key[k]] if dim else e.key[k])
 	for y in n:
 		var row: String = e.map[y]
 		for x in n:
@@ -528,25 +573,25 @@ static func _paint(e: Dictionary, n: int) -> Image:
 
 ## The part texture for a tile: colour index c, or a special kind. A star is
 ## a badge on a coloured part (sc).
-static func tile(c: int, k := "", sc := -1) -> ImageTexture:
-	var key := "%d:%s:%d" % [c, k, sc]
+static func tile(c: int, k := "", sc := -1, dim := false) -> ImageTexture:
+	var key := "%d:%s:%d:%s" % [c, k, sc, dim]
 	if not _cache.has(key):
 		var img: Image
 		if c == Shunt.STONE:
-			img = _paint(SPECIALS.stone, COMP)
+			img = _paint(SPECIALS.stone, COMP, dim)
 		elif c == Shunt.SPECIAL:
 			if k == "star":
-				img = _paint(PARTS[maxi(0, sc)], COMP)
-				img.blend_rect(_paint(SPECIALS.star, COMP), Rect2i(0, 0, COMP, COMP), Vector2i.ZERO)
+				img = _paint(PARTS[maxi(0, sc)], COMP, dim)
+				img.blend_rect(_paint(SPECIALS.star, COMP, dim), Rect2i(0, 0, COMP, COMP), Vector2i.ZERO)
 			else:
-				img = _paint(SPECIALS[k], COMP)
+				img = _paint(SPECIALS[k], COMP, dim)
 		else:
-			img = _paint(PARTS[c], COMP)
+			img = _paint(PARTS[c], COMP, dim)
 		_cache[key] = ImageTexture.create_from_image(img)
 	return _cache[key]
 
-## A socket: "outer" (a plain transport well), "dark" (needs power: two bare
-## brass contacts) or "lit" (contacts joined by a bright gold trace).
+## A socket: "outer" (neutral iron well, not part of the job), "dark" (needs
+## power: a cold navy well) or "lit" (powered: a warm copper-lit well).
 static func socket(state: String) -> ImageTexture:
 	var key := "socket:" + state
 	if not _cache.has(key):

@@ -206,7 +206,7 @@ func _draw() -> void:
 		if flash.has(i):
 			_pop(p, t, int(k * 4.0))
 			continue
-		_clip(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1)), p)
+		_clip(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1), _dark_at(p)), p)
 	# the hand tile sliding in during a push
 	if not _cur.is_empty() and _cur.t == "push":
 		var m: Dictionary = _cur.e.m
@@ -215,10 +215,10 @@ func _draw() -> void:
 		var p: Vector2i = cell_pos(entry) - d * C + d * floori(k * C) + Vector2i(I, I)
 		var ht = _hand_before()
 		if ht != null:
-			_clip(ShuntArt.tile(ht.c, ht.get("k", ""), ht.get("sc", -1)), p)
+			_clip(ShuntArt.tile(ht.c, ht.get("k", ""), ht.get("sc", -1), _dark_at(p)), p)
 	if not drag_in.is_empty() and not s.hand.is_empty():
 		var h := s.hand
-		_clip(ShuntArt.tile(h.c, h.get("k", ""), h.get("sc", -1)), drag_in.p)
+		_clip(ShuntArt.tile(h.c, h.get("k", ""), h.get("sc", -1), _dark_at(drag_in.p)), drag_in.p)
 
 func _hand_before():
 	return _in_tile
@@ -228,7 +228,7 @@ func _pop(p: Vector2i, t: Dictionary, stage: int) -> void:
 	var c := Vector2i(p.x + 9, p.y + 9)
 	match stage:
 		0:
-			_clip(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1)), p)
+			_clip(ShuntArt.tile(t.c, t.get("k", ""), t.get("sc", -1), _dark_at(p)), p)
 			draw_rect(Rect2(p.x, p.y, 18, 1), Pal.BONE)
 			draw_rect(Rect2(p.x, p.y + 17, 18, 1), Pal.BONE)
 			draw_rect(Rect2(p.x, p.y, 1, 18), Pal.BONE)
@@ -255,6 +255,16 @@ func _blob(p: Vector2i, col: Color) -> void:
 ## The board's brass bezel: 3px, light top-left, heavy bottom-right.
 ## Draw a 16px tile clipped to the well, so tiles slide in and out under
 ## the rim instead of over it.
+## Whether a part drawn at p sits over an unpowered socket (by its centre,
+## so a sliding part dims or brightens as it crosses into a cell).
+func _dark_at(p: Vector2i) -> bool:
+	var o := origin()
+	var cx := floori(float(p.x + ShuntArt.COMP / 2 - o.x - RIM) / C)
+	var cy := floori(float(p.y + ShuntArt.COMP / 2 - o.y - RIM) / C)
+	if cx < 0 or cx > 5 or cy < 0 or cy > 5:
+		return false
+	return ddark[cy * 6 + cx]
+
 func _clip(tex: Texture2D, p: Vector2i) -> void:
 	var o := origin()
 	var well := Rect2i(o.x + RIM, o.y + RIM, C * 6, C * 6)
