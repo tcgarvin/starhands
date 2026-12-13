@@ -169,3 +169,90 @@ func test_breaker_holds_and_keeps_gauge() -> void:
 	assert_eq(s.state, "hold")
 	assert_eq(s.credit, 3)
 	assert_eq(s.cells[s.run.c].k, "S")
+
+# --- the Engine station in the game service -----------------------------------
+
+func _svc() -> GameService:
+	var g: GameService = load("res://autoload/game_service.gd").new()
+	g.persist = false
+	g.reset()
+	g.sign_on("TESTER", Crew.default_look())
+	return g
+
+func _dock_engine(g: GameService) -> String:
+	for i in 200:
+		for d in g.station_offers("engine").dockside:
+			if d.left > 300:
+				return d.ship
+		g.advance_time(60)
+	return ""
+
+func test_engine_dockside_shift_settles_by_replay() -> void:
+	var g := _svc()
+	var ship := _dock_engine(g)
+	assert_true(ship != "", "a ship with an engine at the dock")
+	assert_true("engine" in World.SHIPS[ship].slots)
+	var sh := g.begin_shift({"kind": "dockside", "ship": ship, "station": "engine"})
+	assert_true(sh.ok, "shift starts")
+	assert_eq(sh.station, "engine")
+	var r := BurnBots.play("regular", int(sh.seed), int(sh.grade))
+	g.advance_time(60)
+	var res := g.submit_shift(sh.id, r.log, 60.0)
+	assert_true(res.ok, "settled")
+	assert_eq(res.station, "engine")
+	assert_eq(res.cleared, r.won)
+	assert_true(res.base > 0, "paid")
+	assert_true(res.ship.applied, "the ship got the boost")
+	assert_eq(res.ship.station, "engine")
+	assert_true(g.skill("engine") >= 1.0)
+	assert_eq(g.skill("electrical"), 1.0, "electrical skill untouched")
+
+func test_engine_refused_on_a_ship_without_one() -> void:
+	var g := _svc()
+	for i in 300:
+		for id in World.ships_at_port(g.location().port, g.now()):
+			if not "engine" in World.SHIPS[id].slots:
+				var sh := g.begin_shift({"kind": "dockside", "ship": id, "station": "engine"})
+				assert_true(not sh.ok, "no engine seat")
+				return
+		g.advance_time(60)
+	fail("never saw a ship without an engine")
+
+func test_truncated_engine_log_is_refused() -> void:
+	var g := _svc()
+	var ship := _dock_engine(g)
+	var sh := g.begin_shift({"kind": "dockside", "ship": ship, "station": "engine"})
+	var res := g.submit_shift(sh.id, [["s", 10]], 1.0)
+	assert_true(not res.ok, "a shift that hasn't ended doesn't settle")
+
+func test_take_seat_aboard() -> void:
+	var g := _svc()
+	for i in 200:
+		for o in g.station_offers("electrical").underway:
+			if o.ok and "engine" in World.SHIPS[o.ship].slots and g.join_underway(o.ship, int(o.voyage)).ok:
+				assert_eq(g.berth_station(), "electrical")
+				assert_true(g.take_seat("engine").ok)
+				assert_eq(g.berth_station(), "engine")
+				var sh := g.begin_shift({"kind": "aboard", "ship": o.ship, "station": "engine"})
+				assert_true(sh.ok)
+				return
+		g.advance_time(120)
+	fail("found no ship to join")
+
+func test_art_is_on_palette() -> void:
+	var texs := [BurnArt.cell_sprite(true), BurnArt.cell_sprite(false)]
+	for k in ["I", "L", "X", "D", "S", "#"]:
+		for r in 4:
+			texs.append(BurnArt.tile(k, r, 0, 0, false))
+			texs.append(BurnArt.tile(k, r, 3, 0, k == "L"))
+			texs.append(BurnArt.tile(k, r, 1, 2, false))
+	for t in texs:
+		var img: Image = t.get_image()
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a == 0.0:
+					continue
+				if c.a < 1.0 or Pal.name_of(c) == "":
+					fail("off-palette pixel %s" % c.to_html())
+					return

@@ -38,7 +38,7 @@ func build() -> void:
 	var again := PixelButton.new("ANOTHER SHIFT", "primary")
 	again.custom_minimum_size = Vector2(0, 17)
 	var ctx: Dictionary = r.get("context", {})
-	again.pressed.connect(func(): Router.go("electrical", {"context": ctx}))
+	again.pressed.connect(func(): Router.go_station(str(ctx.get("station", "electrical")), ctx))
 	again.visible = r.get("ok", false) and _still_possible(ctx)
 	v.add_child(again)
 	var back := PixelButton.new("BACK")
@@ -76,15 +76,22 @@ class Chit extends Control:
 		var y := 10
 		var ink := Pal.SOOT
 		var faint := Pal.STEEL
-		_text(f, "SHIFT CHIT: ELECTRICAL", 7, y, Pal.RUST)
+		var station := str(r.get("station", r.get("context", {}).get("station", "electrical")))
+		_text(f, "SHIFT CHIT: %s" % World.STATIONS.get(station, {"name": "Electrical"}).name.to_upper(), 7, y, Pal.RUST)
 		y += 12
 		draw_rect(Rect2(6, y - 3, w - 12, 1), Pal.PALE)
 		if not r.get("ok", false):
 			_text(f, r.get("why", "Something went wrong."), 7, y, Pal.WINE)
 			return
-		var head: String = "Panel restored!" if r.cleared else "Panel %d%% lit." % roundi(100 * r.lit)
-		if r.chain >= 2:
-			head += " Chain of %d." % r.chain
+		var head := ""
+		if station == "engine":
+			head = "Drive lit!" if r.cleared else "Flame-out, drive %d%% lit." % roundi(100 * r.lit)
+			if int(r.get("best_boost", 0)) >= 6:
+				head += " Boost of %d." % int(r.best_boost)
+		else:
+			head = "Panel restored!" if r.cleared else "Panel %d%% lit." % roundi(100 * r.lit)
+			if r.chain >= 2:
+				head += " Chain of %d." % r.chain
 		_text(f, head, 7, y, ink)
 		y += 11
 		y = _ship_block(f, r.get("ship", {}), y, w)
@@ -104,7 +111,7 @@ class Chit extends Control:
 			g += ", easing from %d" % r.grade_before
 		_text(f, g, 7, y, faint)
 		# rubber stamp, slightly off-square in spirit (drawn square: no rotation)
-		var stamp := "RESTORED" if r.cleared else "LOGGED"
+		var stamp := ("LIT" if station == "engine" else "RESTORED") if r.cleared else "LOGGED"
 		var col := Pal.RED if r.cleared else Pal.STEEL
 		var sw := int(f.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 8
 		var sx := w - sw - 8

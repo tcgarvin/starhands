@@ -23,10 +23,10 @@ const PORTS := {
 }
 
 const STATIONS := {
-	"electrical": {"name": "Electrical", "puzzle": "shunt", "open": true},
+	"electrical": {"name": "Electrical", "puzzle": "shunt", "open": true, "screen": "electrical"},
 	"cargo": {"name": "Cargo", "puzzle": "", "open": false},
 	"helm": {"name": "Helm", "puzzle": "", "open": false},
-	"engine": {"name": "Engine", "puzzle": "", "open": false},
+	"engine": {"name": "Engine", "puzzle": "burn", "open": true, "screen": "engine"},
 }
 
 ## Ships run a two-port route: dwell at A, fly to B, dwell, fly back.
@@ -35,7 +35,7 @@ const STATIONS := {
 ## timetable. fare is the berth pay for a whole leg (paid by the share of
 ## the distance you were aboard for, so a fast ship never pays less); rate
 ## multiplies shift pay aboard; grade is the Electrical grade a ship asks of
-## a hand who joins underway. slots are seats: one hand per seat, and the
+## a hand who joins underway (at any station). slots are seats: one hand per seat, and the
 ## ship's robot works any seat no hand holds.
 const SHIPS := {
 	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly",
@@ -70,12 +70,12 @@ const SHIPS := {
 		"slots": ["electrical", "cargo", "cargo", "engine"], "fare": 77, "rate": 1.25, "grade": 6},
 }
 
-## Stations a hand can work. Only Electrical has a puzzle so far.
+## Stations a hand can work. Electrical (Shunt) and Engine (Burn) have puzzles.
 const STATION_INFO := {
 	"electrical": {"blurb": "Keep the ship's power up: push modules into the panel and match four alike to light the sockets."},
 	"cargo": {"blurb": "Stow the hold so nothing shifts in flight. Coming soon."},
 	"helm": {"blurb": "Hold the course through traffic and debris. Coming soon."},
-	"engine": {"blurb": "Keep the drive in balance and the heat down. Coming soon."},
+	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn so it never runs into a dead end."},
 }
 
 const NPC_HANDS := ["Oda", "Pip", "Marlow", "Jun", "Tess", "Bram", "Nell", "Kit", "Sola", "Dex",

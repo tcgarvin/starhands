@@ -23,6 +23,12 @@ func go(screen_name: String, params := {}) -> Screen:
 	screen_changed.emit(screen_name)
 	return s
 
+## A station's shift screen. ctx: {kind: "dockside"|"aboard", ship}.
+func go_station(station: String, ctx: Dictionary, teleport := false) -> Screen:
+	var c := ctx.duplicate()
+	c["station"] = station
+	return go(str(World.STATIONS[station].get("screen", "electrical")), {"context": c, "teleport": teleport})
+
 ## Wherever the hand is: the port they're in, or the ship they're aboard.
 func go_home() -> Screen:
 	if not Game.has_profile():

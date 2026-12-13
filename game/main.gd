@@ -2,7 +2,7 @@ extends Node2D
 ## App shell: the backdrop (the room around the game), the screen root, and
 ## (in debug builds) the dev bar with the time-advance button.
 ## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh,
-## --demo (the Electrical screen plays itself), --sheet=<station> (open that
+## --demo (a station screen plays itself), --sheet=<station> (open that
 ## station's sheet on the start screen), --join (with --screen=electrical:
 ## teleport to a ship underway first), --at=<port> (put the hand ashore
 ## there), --venue=<social|ships|trade>, --open=<sheet> (goals, allwork,
@@ -68,12 +68,12 @@ func _ready() -> void:
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
 	var params := {}
-	if start == "electrical":
-		params = {"context": _dev_dockside()}
-	if start == "electrical" and OS.get_cmdline_user_args().has("--join"):
-		for o in Game.station_offers("electrical").underway:
-			if o.ok and Game.join_underway(o.ship, int(o.voyage)).ok:
-				params = {"context": {"kind": "aboard", "ship": o.ship}, "teleport": true}
+	if start == "electrical" or start == "engine":
+		params = {"context": _dev_dockside(start)}
+	if (start == "electrical" or start == "engine") and OS.get_cmdline_user_args().has("--join"):
+		for o in Game.station_offers(start).underway:
+			if o.ok and Game.join_underway(o.ship, int(o.voyage), start).ok:
+				params = {"context": {"kind": "aboard", "ship": o.ship, "station": start}, "teleport": true}
 				break
 	if start == "":
 		Router.go_home()
@@ -107,11 +107,12 @@ func _board_any_ship() -> void:
 				return
 		Game.advance_time(60)
 
-## Dev helper for --screen=electrical: wait for a ship at the dock.
-func _dev_dockside() -> Dictionary:
+## Dev helper for --screen=electrical|engine: wait for a ship at the dock
+## with that station.
+func _dev_dockside(station: String) -> Dictionary:
 	for i in 200:
-		var here := World.ships_at_port(Game.location().get("port", "brassmoor"), Game.now())
-		if not here.is_empty():
-			return {"kind": "dockside", "ship": here[0]}
+		for id in World.ships_at_port(Game.location().get("port", "brassmoor"), Game.now()):
+			if station in World.SHIPS[id].slots:
+				return {"kind": "dockside", "ship": id, "station": station}
 		Game.advance_time(60)
-	return {"kind": "dockside", "ship": "molly"}
+	return {"kind": "dockside", "ship": "molly", "station": station}

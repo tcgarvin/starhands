@@ -41,7 +41,7 @@ func _draw() -> void:
 		var sx: float = slots[i][0]
 		var sw: float = slots[i][1]
 		var st: String = ORDER[i]
-		var live: bool = World.STATIONS[st].open and st == "electrical"
+		var live: bool = World.STATIONS[st].open
 		var x := int(sx + (sw - PLAQUE) / 2.0)
 		var held := _held == st
 		var y := 1 if held else 0

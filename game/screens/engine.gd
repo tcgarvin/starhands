@@ -1,0 +1,239 @@
+extends Screen
+## The Engine station: one Burn floor as a timed shift. The burn runs
+## through the drive's conduit and never stops; you turn the sections ahead
+## of it (the working pace is the burn itself). Time moves in the engine's
+## fixed steps and every step, tap and boost goes into the action log, which
+## the game service replays to settle pay, skill and what it did for the ship.
+
+var ctx := {}
+var shift := {}
+var s: Burn
+var board: BurnBoard
+var machine: EngineMachine
+var room: RoomView
+var overlay: Control
+var note: Label
+var log := []
+var pending := 0          # steps advanced since the last log entry
+var acc := 0.0
+var started := false
+var paused := false
+var done := false
+var note_t := 0.0
+var demo := false
+var demo_rng := RandomNumberGenerator.new()
+var demo_next := 0.6
+
+func build() -> void:
+	ctx = params.get("context", {"kind": "dockside", "ship": "molly", "station": "engine"})
+	ctx["station"] = "engine"
+	shift = Game.begin_shift(ctx)
+	if not shift.ok:
+		var v := column(7, 3)
+		v.add_child(label(shift.why, Pal.RED))
+		var back := PixelButton.new("BACK")
+		back.pressed.connect(func(): Router.go_home())
+		v.add_child(back)
+		return
+	s = Burn.create(int(shift.seed), int(shift.grade))
+	var vp := get_viewport_rect().size
+	var top := int(vp.y) - EngineMachine.H
+
+	room = RoomView.new()
+	room.position = Vector2.ZERO
+	room.size = Vector2(vp.x, top)
+	add_child(room)
+	room.stack = ["upper_deck", "hull_top"]
+	room.action = "work"
+	room.setup("workshop", Vector2i(131, 91), Game.profile().get("look", {}))
+	room.power = 0.0
+
+	var flanks := MachineFlanks.new()
+	flanks.shade = Pal.OCHRE
+	flanks.face = Pal.MUSTARD
+	flanks.light = Pal.LEMON
+	flanks.position = Vector2(0, top)
+	flanks.size = Vector2(vp.x, vp.y - top)
+	add_child(flanks)
+	machine = EngineMachine.new()
+	machine.position = Vector2(floori((vp.x - EngineMachine.W) / 2.0), top)
+	machine.grade = int(shift.grade)
+	machine.breakers_max = s.breakers
+	add_child(machine)
+	board = machine.board
+	board.bind(s)
+	board.tap_requested.connect(_tap)
+	machine.boost_pressed.connect(_boost)
+
+	note = Label.new()
+	note.position = machine.position + Vector2(EngineMachine.BOARD_POS) + Vector2(0, 166)
+	note.size = Vector2(160, 12)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_color_override("font_color", Pal.BONE)
+	note.add_theme_color_override("font_shadow_color", Pal.VOID)
+	note.add_theme_constant_override("shadow_offset_x", 1)
+	note.add_theme_constant_override("shadow_offset_y", 1)
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(note)
+
+	demo = "--demo" in OS.get_cmdline_user_args()
+	if demo:
+		demo_rng.seed = 3
+		started = true
+	else:
+		_show_ready()
+	_refresh()
+
+func _show_ready() -> void:
+	overlay = CenterContainer.new()
+	overlay.position = machine.position + Vector2(EngineMachine.BOARD_POS)
+	overlay.size = Vector2(board.side_w(), board.side_h())
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var p := PixelPanel.new("THE DRIVE'S GUTTERING", true)
+	p.custom_minimum_size = Vector2(150, 0)
+	if params.get("teleport", false):
+		p.add_child(label("You teleport aboard the %s and stand down her engine robot." % World.SHIPS[ctx.ship].name, Pal.GOLD))
+	for line in ["The burn runs along the conduit and never stops.",
+			"Tap a section to turn it. Keep the way ahead joined.",
+			"Fill the drive gauge. Fuel cells and crossings fill it faster.",
+			"BOOST races it down joined conduit, for more.",
+			"%s: a dead end trips one instead of flaming out." % ("Two breakers" if s.breakers == 2 else "One breaker")]:
+		p.add_child(label(line, Pal.PALE))
+	var r: float = shift.rested
+	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
+	var go := PixelButton.new("START SHIFT", "primary")
+	go.custom_minimum_size = Vector2(0, 15)
+	go.pressed.connect(func():
+		overlay.queue_free()
+		started = true)
+	p.add_child(go)
+	overlay.add_child(p)
+	add_child(overlay)
+
+func _flush() -> void:
+	if pending > 0:
+		log.append(["s", pending])
+		pending = 0
+
+func _tap(c: int) -> void:
+	if not started or paused or done or not s.live():
+		return
+	var r := s.rotate(c)
+	if r.ok:
+		_flush()
+		log.append(["r", c])
+	else:
+		board.refused(c)
+		if r.why != "":
+			_say(r.why)
+	_refresh()
+
+func _boost() -> void:
+	if not started or paused or done or not s.live():
+		return
+	var r := s.boost(not s.dash)
+	match r:
+		"go", "on":
+			_flush()
+			log.append(["d", 1])
+		"off":
+			_flush()
+			log.append(["d", 0])
+		"short":
+			_say("Join up more conduit first")
+	_refresh()
+
+func _say(t: String) -> void:
+	note.text = t
+	note_t = 1.4
+
+func _process(d: float) -> void:
+	if note_t > 0.0:
+		note_t -= d
+		if note_t <= 0.0:
+			note.text = ""
+	if not started or paused or done or s == null:
+		return
+	acc += minf(d, 0.25)
+	var n := int(acc / Burn.STEP)
+	if n > 0:
+		acc -= n * Burn.STEP
+		var before := s.steps
+		var ev := s.advance(n)
+		pending += s.steps - before   # every step the engine took goes in the log
+		board.on_events(ev)
+		for e in ev:
+			if e.t == "trip":
+				_say("Breaker tripped! Aim the socket")
+		if demo and s.live():
+			_demo_step()
+	_refresh()
+	if s.over():
+		_finish()
+
+## Dev: the regular bot plays, through the same log the screen keeps.
+func _demo_step() -> void:
+	var clock := s.steps * Burn.STEP
+	if clock < demo_next:
+		return
+	var acts := BurnBots.act(s, demo_rng, BurnBots.BOTS.regular)
+	if not acts.is_empty():
+		_flush()
+		log.append_array(acts)
+	demo_next = clock + 0.6 * (0.75 + demo_rng.randf() * 0.5)
+
+func _refresh() -> void:
+	if s == null:
+		return
+	machine.drive = s.share()
+	machine.breakers = s.breakers
+	machine.mult = s.mult() if s.dash else 1
+	machine.lit = s.cleared()
+	if s.state == "wait" or s.state == "hold":
+		machine.bar_mode = "light"
+	elif s.dash:
+		machine.bar_mode = "boosting"
+	elif not s.live():
+		machine.bar_mode = "off"
+	elif int(s.fate().slack) >= Burn.CFG.dash_need:
+		machine.bar_mode = "boost"
+	else:
+		machine.bar_mode = "short"
+	if not is_equal_approx(room.power, s.share()):
+		room.power = s.share()
+
+func _finish() -> void:
+	if done:
+		return
+	done = true
+	_flush()
+	var res := Game.submit_shift(shift.id, log, s.steps * Burn.STEP)
+	if s.cleared():
+		room.power = 1.0
+		_say("The drive's lit!")
+	else:
+		_say({"wall": "Flame-out at the hull", "stone": "Flame-out on slag", "trail": "Flame-out: ran into its own burn",
+			"turned": "Flame-out: a section not turned"}.get(s.why, "Flame-out"))
+	await get_tree().create_timer(1.4).timeout
+	Router.go("report", {"result": res})
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and started and not done and not paused and not demo:
+		_pause.call_deferred()
+
+func _pause() -> void:
+	paused = true
+	var cover := CenterContainer.new()
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_STOP
+	var bg := ColorRect.new()
+	bg.color = Pal.VOID
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(bg)
+	var b := PixelButton.new("BACK TO WORK", "primary")
+	b.custom_minimum_size = Vector2(90, 15)
+	b.pressed.connect(func():
+		cover.queue_free()
+		paused = false)
+	cover.add_child(b)
+	add_child(cover)

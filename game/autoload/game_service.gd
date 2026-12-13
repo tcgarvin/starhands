@@ -203,8 +203,10 @@ func station_offers(station: String) -> Dictionary:
 	var loc := location()
 	var g := StationSkill.grade(skill(station))
 	var dock := []
-	if loc.kind == "port" and station == "electrical":
+	if loc.kind == "port" and World.STATIONS[station].open:
 		for id in World.ships_at_port(loc.port, t):
+			if not station in World.SHIPS[id].slots:
+				continue
 			var w := World.ship_at(id, t)
 			dock.append({"ship": id, "voyage": w.voyage, "left": w.depart - t,
 				"pay": roundi(ShiftRules.value(g, 1.0, true, DOCKSIDE_RATE) * ShiftRules.BASE_SHARE)})
@@ -300,7 +302,35 @@ func leave_berth() -> Dictionary:
 
 # --- shifts -----------------------------------------------------------------
 
-## Start a puzzle shift. context: {kind: "dockside"|"aboard", ship}.
+## Your seat aboard, as a station name ("" if you're not aboard).
+func berth_station() -> String:
+	var loc := location()
+	if loc.kind != "ship":
+		return ""
+	var seat := int(_state.berths.get("%s:%d" % [loc.ship, int(loc.voyage)], -1))
+	var slots: Array = World.SHIPS[loc.ship].slots
+	return slots[seat] if seat >= 0 and seat < slots.size() else ""
+
+## Aboard: move to another station's seat, standing its robot down (yours
+## takes back the seat you leave). Refused if the ship has no such seat.
+func take_seat(station: String) -> Dictionary:
+	var loc := location()
+	if loc.kind != "ship":
+		return {"ok": false, "why": "You're not aboard."}
+	var key := "%s:%d" % [loc.ship, int(loc.voyage)]
+	var slots: Array = World.SHIPS[loc.ship].slots
+	var seat := slots.find(station)
+	if seat < 0 or not World.STATIONS[station].open:
+		return {"ok": false, "why": "She has no %s seat." % World.STATIONS.get(station, {"name": station}).name}
+	if int(_state.berths.get(key, -1)) == seat:
+		return {"ok": true}
+	_state.berths[key] = seat
+	_log_ship(loc.ship, int(loc.voyage), "%s moved to %s; the robot there stood down." % [_state.profile.name, World.STATIONS[station].name])
+	_commit()
+	state_changed.emit()
+	return {"ok": true}
+
+## Start a puzzle shift. context: {kind: "dockside"|"aboard", ship, station}.
 ## Returns {ok, id, seed, grade, station, rested}.
 func begin_shift(context: Dictionary) -> Dictionary:
 	var loc := location()
@@ -309,7 +339,11 @@ func begin_shift(context: Dictionary) -> Dictionary:
 		return {"ok": false, "why": "You're not aboard that ship."}
 	var voyage := -1
 	var seat := -1
-	var station := "electrical"
+	var station: String = context.get("station", "electrical")
+	if not World.STATIONS.has(station) or not World.STATIONS[station].open:
+		return {"ok": false, "why": "Nobody works that station yet."}
+	if not station in World.SHIPS.get(ship, {"slots": []}).slots:
+		return {"ok": false, "why": "She has no %s seat." % World.STATIONS[station].name}
 	if context.kind == "dockside":
 		var w := World.ship_at(ship, now())
 		if loc.kind != "port" or w.state != "docked" or w.at != loc.port:
@@ -341,38 +375,59 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	if sh == null or sh.id != id:
 		return {"ok": false, "why": "No such shift."}
 	_state.open_shift = null
-	var s := ShiftRules.replay_shunt(int(sh.seed), int(sh.grade), log)
-	if s == null:
+	var o := _settle_puzzle(sh, log)
+	if o.is_empty():
 		_commit()
 		return {"ok": false, "why": "That shift didn't add up."}
 	# the authority's clock, not the client's, says how long the shift took
 	seconds = clampf(seconds, 0.0, float(now() - int(sh.started)) + 5.0)
 	var fatigue := ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
 	var rate := DOCKSIDE_RATE if sh.context.kind == "dockside" else float(World.SHIPS[sh.context.ship].get("rate", 1.0))
-	var pay := ShiftRules.pay(int(sh.grade), s.lit_share(), s.cleared, fatigue, rate)
+	var pay := ShiftRules.pay(int(sh.grade), o.share, o.cleared, fatigue, rate)
 	_state.fatigue.min = ShiftRules.add_play(fatigue, seconds)
 	_state.fatigue.t = now()
 	var before := float(_state.skills.get(sh.station, 1.0))
-	var spare := float(s.pushes) / maxf(1, s.start_pushes)
-	var q := ShipStats.quality(s.cleared, s.lit_share(), spare, int(sh.grade), float(pay.rested))
+	var q := ShipStats.quality(o.cleared, o.share, o.spare, int(sh.grade), float(pay.rested))
 	var impact := _apply_work(sh.context.ship, int(sh.get("voyage", -1)), sh.station, int(sh.get("seat", 0)), ShipStats.gain(q))
-	var after := StationSkill.apply(before, s.cleared, s.lit_share(), spare)
+	var after := StationSkill.apply(before, o.cleared, o.share, o.spare)
 	_state.skills[sh.station] = after
 	_state["shifts_worked"] = int(_state.get("shifts_worked", 0)) + 1
 	var ship_name: String = World.SHIPS[sh.context.ship].name
 	_add_ledger("%s shift, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
 	if pay.bonus > 0:
 		_add_ledger("Rested bonus", pay.bonus)
-	var what := "restored the panel" if s.cleared else "lit %d%% of the panel" % roundi(100 * s.lit_share())
+	var what: String = o.what
 	if sh.context.kind == "aboard" and int(sh.get("voyage", -1)) >= 0:
-		_log_ship(sh.context.ship, int(sh.voyage), "%s worked Electrical: %s." % [_state.profile.name, what])
+		_log_ship(sh.context.ship, int(sh.voyage), "%s worked %s: %s." % [_state.profile.name, World.STATIONS[sh.station].name, what])
 	else:
-		_log_player("Dockside shift on the %s: %s." % [ship_name, what])
+		_log_player("Dockside shift on the %s (%s): %s." % [ship_name, World.STATIONS[sh.station].name, what])
 	_commit()
-	return {"ok": true, "cleared": s.cleared, "lit": s.lit_share(), "score": s.score,
-		"chain": s.best_chain, "base": pay.base, "bonus": pay.bonus, "rested": pay.rested,
+	return {"ok": true, "station": sh.station, "cleared": o.cleared, "lit": o.share, "score": o.score,
+		"chain": o.chain, "best_boost": o.get("best_boost", 0), "trips": o.get("trips", 0),
+		"why_ended": o.get("why", ""), "base": pay.base, "bonus": pay.bonus, "rested": pay.rested,
 		"grade_before": int(sh.grade), "grade_after": StationSkill.grade(after),
 		"rating": after, "rated_up": after > before, "context": sh.context, "ship": impact}
+
+## Replay a shift's log with its station's puzzle. {} if it doesn't add up.
+## {cleared, share (0..1 of the job done), spare (0..1, how comfortably),
+## score, chain, what (for the logs)}.
+func _settle_puzzle(sh: Dictionary, log: Array) -> Dictionary:
+	match String(sh.station):
+		"electrical":
+			var s := ShiftRules.replay_shunt(int(sh.seed), int(sh.grade), log)
+			if s == null:
+				return {}
+			return {"cleared": s.cleared, "share": s.lit_share(), "spare": float(s.pushes) / maxf(1, s.start_pushes),
+				"score": s.score, "chain": s.best_chain,
+				"what": "restored the panel" if s.cleared else "lit %d%% of the panel" % roundi(100 * s.lit_share())}
+		"engine":
+			var b := ShiftRules.replay_burn(int(sh.seed), int(sh.grade), log)
+			if b == null or b.live():
+				return {}
+			return {"cleared": b.cleared(), "share": b.share(), "spare": b.spare_share(), "score": b.score,
+				"chain": 0, "best_boost": int(b.stats.best_dash), "trips": b.tripped, "why": b.why,
+				"what": "lit the drive" if b.cleared() else "kept the drive %d%% lit" % roundi(100 * b.share())}
+	return {}
 
 ## Add a shift's boost to a voyage and measure what it did for her:
 ## {applied, ship, station, level_before/after (0..1), speed_before/after

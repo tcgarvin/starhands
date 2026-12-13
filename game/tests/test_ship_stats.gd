@@ -16,7 +16,7 @@ func test_robots_alone_are_x1_and_a_full_crew_is_x10() -> void:
 	var sh: Dictionary = World.SHIPS["molly"]
 	assert_eq(ShipStats.speed(sh, [], 0, 100), 1.0)
 	assert_eq(ShipStats.leg_time(sh, [], 0, float(sh.leg)), int(sh.leg))
-	var full := [_ev(0, 5.0)]   # way past the cap
+	var full := [_ev(0, 5.0), _ev(0, 5.0, "engine", 3)]   # way past the cap
 	assert_true(absf(ShipStats.speed(sh, full, 0, 0) - 10.0) < 0.001, "every built station flat out = x10")
 
 func test_boost_fades_in_flight_and_holds_at_the_dock() -> void:

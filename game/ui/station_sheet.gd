@@ -54,7 +54,8 @@ func _fill(vp: Vector2) -> void:
 	blurb.add_theme_color_override("font_color", Pal.MIST)
 	head.add_child(blurb)
 	board.add_child(head)
-	if not World.STATIONS[station].open or station != "electrical":
+	var sname: String = World.STATIONS[station].name
+	if not World.STATIONS[station].open:
 		board.note = "No ship can use you here yet."
 		_close_button()
 		return
@@ -67,18 +68,29 @@ func _fill(vp: Vector2) -> void:
 		var w := World.ship_at(loc.ship, t)
 		var sh: Dictionary = World.SHIPS[loc.ship]
 		_section("RIGHT HERE", Pal.GOLD)
-		var c := Card.new(sh.name, ["Your berth: Electrical",
-			("In space %s more" % Fmt.dur(w.arrive - t)) if w.state == "transit" else "At the dock"],
-			"%d CR" % _here_pay(offers.grade, float(sh.rate)), Pal.BONE)
-		c.pressed.connect(func(): Router.go("electrical", {"context": {"kind": "aboard", "ship": loc.ship}}))
-		board.add_child(c)
-		room -= 1
+		var where := ("In space %s more" % Fmt.dur(w.arrive - t)) if w.state == "transit" else "At the dock"
+		if Game.berth_station() == station:
+			var c := Card.new(sh.name, ["Your berth: %s" % sname, where],
+				"%d CR" % _here_pay(offers.grade, float(sh.rate)), Pal.BONE)
+			c.pressed.connect(func(): Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
+			board.add_child(c)
+			room -= 1
+		elif station in sh.slots:
+			var c := Card.new(sh.name, ["Take her %s seat from the robot" % sname, where],
+				"%d CR" % _here_pay(offers.grade, float(sh.rate)), Pal.BONE)
+			c.pressed.connect(func():
+				if Game.take_seat(station).ok:
+					Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
+			board.add_child(c)
+			room -= 1
+		else:
+			board.note = "The %s has no %s seat." % [sh.name, sname]
 	elif not offers.dockside.is_empty():
 		_section("AT THE DOCK", Pal.GOLD)
 		for d in offers.dockside.slice(0, mini(2, room - 1)):
-			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, Electrical",
+			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname,
 				"Sails in %s" % Fmt.dur(d.left)], "%d CR" % d.pay, Pal.BONE)
-			c.pressed.connect(func(): Router.go("electrical", {"context": {"kind": "dockside", "ship": d.ship}}))
+			c.pressed.connect(func(): Router.go_station(station, {"kind": "dockside", "ship": d.ship}))
 			board.add_child(c)
 			room -= 1
 	_section("SHIPS UNDERWAY", Pal.GOLD)
@@ -91,7 +103,7 @@ func _fill(vp: Vector2) -> void:
 		board.note = "No open berths in flight right now."
 	for o in shown:
 		var sh: Dictionary = World.SHIPS[o.ship]
-		var c := Card.new(sh.name, ["Open berth: Electrical",
+		var c := Card.new(sh.name, ["Open berth: %s" % sname,
 			"%s in space. Grade %d" % [Fmt.dur(o.left), o.grade]], "%d CR" % o.pay, Pal.BONE)
 		c.dim = not o.ok
 		c.pressed.connect(_join.bind(o))
@@ -119,12 +131,12 @@ func _close_button() -> void:
 
 func _join(o: Dictionary) -> void:
 	if not o.ok:
-		board.note = "She wants grade %d Electrical." % o.grade
+		board.note = "She wants grade %d %s." % [o.grade, World.STATIONS[station].name]
 		board.queue_redraw()
 		return
 	var r := Game.join_underway(o.ship, int(o.voyage), station)
 	if r.ok:
-		Router.go("electrical", {"context": {"kind": "aboard", "ship": o.ship}, "teleport": true})
+		Router.go_station(station, {"kind": "aboard", "ship": o.ship}, true)
 	else:
 		board.note = r.why
 		board.queue_redraw()

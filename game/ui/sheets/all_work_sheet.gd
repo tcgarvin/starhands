@@ -26,10 +26,15 @@ func tick() -> void:
 	var port: String = Game.location().get("port", "")
 	if port == "":
 		return
-	var offers := Game.station_offers("electrical")
-	var n: int = offers.dockside.size() + offers.underway.filter(func(o): return o.ok).size()
-	stations.subs = {"electrical": "%d ships" % n if n != 1 else "1 ship"}
-	stations.sub_colours = {"electrical": Pal.GOLD}
+	stations.subs = {}
+	stations.sub_colours = {}
+	for st in World.STATIONS:
+		if not World.STATIONS[st].open:
+			continue
+		var offers := Game.station_offers(st)
+		var n: int = offers.dockside.size() + offers.underway.filter(func(o): return o.ok).size()
+		stations.subs[st] = "%d ships" % n if n != 1 else "1 ship"
+		stations.sub_colours[st] = Pal.GOLD
 	stations.queue_redraw()
 	board.set_rows(CounterRows.berths_and_arrivals(port, Game.now()))
 

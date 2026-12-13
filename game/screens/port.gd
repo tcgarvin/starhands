@@ -287,7 +287,7 @@ func _work() -> void:
 		lever.queue_redraw()
 	match _pick.get("kind", "none"):
 		"dockside":
-			Router.go("electrical", {"context": {"kind": "dockside", "ship": _pick.ship}})
+			Router.go_station(_pick.station, {"kind": "dockside", "ship": _pick.ship})
 		"join":
 			Sheet.open_on(self, JoinSheet.new(_pick))
 		_:

@@ -1,0 +1,224 @@
+class_name BurnArt
+extends RefCounted
+## Pixel art for Burn, the Engine station (art v4 rules: materials with
+## four shades, collars where pipes meet, top-left light, a soot contact
+## line under anything raised). Everything is painted into Images from
+## palette colours, so it is always on the Spacehands 96 palette.
+##
+## A section is a 22 px iron plate with a 6 px conduit running across it.
+## Cold conduit is pewter steel. Where the burn has run it glows: cream core,
+## orange walls, ember edges. The three oldest runs cool to copper before the
+## trail lets them go. Collars sit just inside each edge where sections meet.
+
+const CELL := 22
+const BAND0 := 8        # conduit occupies 8..13 across the cell
+const BAND := 6
+
+# across the conduit, outside edge to outside edge
+const COLD := ["SOOT", "PEWTER", "MIST", "PEWTER", "IRON", "SOOT"]
+const HOT := ["EMBER", "ORANGE", "CREAM", "ORANGE", "FLARE", "EMBER"]
+const COOL := ["SOOT", "COPPER", "BRASS", "COPPER", "RUST", "SOOT"]
+const COLLAR := ["SOOT", "STEEL", "HAZE", "STEEL", "SLATE", "SOOT"]
+
+static var _cache := {}
+
+static func _c(n: String) -> Color:
+	return Pal.named(n)
+
+## A section's texture. k: I L X D S #; r: turn; hot/cool: channel bit masks
+## (channel index as in Burn.chans); bolt: bolted.
+static func tile(k: String, r: int, hot := 0, cool := 0, bolt := false) -> ImageTexture:
+	var key := "%s%d:%d:%d:%s" % [k, r, hot, cool, bolt]
+	if _cache.has(key):
+		return _cache[key]
+	var img := Image.create_empty(CELL, CELL, false, Image.FORMAT_RGBA8)
+	_plate(img, k == "#", bolt)
+	if k == "#":
+		_slag(img)
+	elif k == "S":
+		_socket(img, r, true)
+	else:
+		var ch := Burn.chans(k, r)
+		# a cross: the second channel (across) goes under the first (up/down)
+		var order := range(ch.size())
+		if k == "X":
+			order = [1, 0]
+		for i in order:
+			var pal: Array = HOT if (hot >> i) & 1 else (COOL if (cool >> i) & 1 else COLD)
+			_channel(img, ch[i][0], ch[i][1], pal, k == "X" and i == 0)
+	if bolt:
+		_bolts(img)
+	var tex := ImageTexture.create_from_image(img)
+	_cache[key] = tex
+	return tex
+
+## The iron plate a section is mounted on: seam on the top and left (the
+## neighbour's shadow), a lit bevel, a dark return on the bottom and right.
+static func _plate(img: Image, slag: bool, bolt: bool) -> void:
+	var face := "CHAR" if slag else ("IRON" if bolt else "GUNMETAL")
+	var lit := "ASH" if slag else ("PEWTER" if bolt else "IRON")
+	img.fill(_c(face))
+	for i in CELL:
+		img.set_pixel(i, 0, _c("VOID"))
+		img.set_pixel(0, i, _c("VOID"))
+		img.set_pixel(i, CELL - 1, _c("SOOT"))
+		img.set_pixel(CELL - 1, i, _c("SOOT"))
+	for i in range(1, CELL - 1):
+		img.set_pixel(i, 1, _c(lit))
+		img.set_pixel(1, i, _c(lit))
+	# a little wear: scuffs in the corners where hands go
+	for p in [Vector2i(3, 19), Vector2i(4, 19), Vector2i(18, 3), Vector2i(19, 17)]:
+		img.set_pixelv(p, _c("SOOT" if not slag else "VOID"))
+
+## One channel between two sides. Straights run edge to edge; bends arc
+## round the corner they share. over: draw soot under it where it crosses.
+static func _channel(img: Image, a: int, b: int, pal: Array, over: bool) -> void:
+	var straight := (a + 2) % 4 == b
+	for y in CELL:
+		for x in CELL:
+			var idx := -1
+			var flange := false
+			if straight:
+				var u := x if a % 2 == 0 else y      # across
+				var v := y if a % 2 == 0 else x      # along
+				var near_end := v == 1 or v == 2 or v == CELL - 2 or v == CELL - 3
+				if u >= BAND0 and u < BAND0 + BAND:
+					idx = u - BAND0
+				elif near_end and (u == BAND0 - 1 or u == BAND0 + BAND):
+					idx = 0 if u < BAND0 else BAND - 1
+					flange = true
+				if idx >= 0 and near_end:
+					flange = true
+				if over and idx < 0 and (u == BAND0 - 1 or u == BAND0 + BAND):
+					img.set_pixel(x, y, _c("SOOT"))
+			else:
+				var corner := _corner(a, b)
+				var d := Vector2(x + 0.5, y + 0.5).distance_to(corner)
+				var near_end := _near_side(x, y, a) or _near_side(x, y, b)
+				if d >= BAND0 and d < BAND0 + BAND:
+					idx = int(d - BAND0)
+				elif near_end and d >= BAND0 - 1 and d < BAND0 + BAND + 1:
+					idx = 0 if d < BAND0 else BAND - 1
+				if idx >= 0 and near_end:
+					flange = true
+			if idx < 0:
+				continue
+			var col: String = pal[idx]
+			if flange and pal == COLD:
+				col = COLLAR[idx]
+			elif flange:
+				col = pal[mini(idx + 1, BAND - 1)] if idx < 2 else pal[maxi(idx - 1, 0)]
+			img.set_pixel(x, y, _c(col))
+
+static func _corner(a: int, b: int) -> Vector2:
+	var s := [a, b]
+	var nx := 1 in s
+	var ny := 2 in s
+	return Vector2(CELL if nx else 0, CELL if ny else 0)
+
+static func _near_side(x: int, y: int, side: int) -> bool:
+	match side:
+		0: return y == 1 or y == 2
+		1: return x == CELL - 2 or x == CELL - 3
+		2: return y == CELL - 2 or y == CELL - 3
+		3: return x == 1 or x == 2
+	return false
+
+## Four hex bolt heads in the corners, on a paler plate: will not turn.
+static func _bolts(img: Image) -> void:
+	for o in [Vector2i(3, 3), Vector2i(16, 3), Vector2i(3, 16), Vector2i(16, 16)]:
+		var m := [".ab.", "abbc", "bbcd", ".cd."]
+		var k := {"a": "MIST", "b": "PEWTER", "c": "IRON", "d": "SOOT"}
+		for j in 4:
+			for i in 4:
+				var ch: String = m[j][i]
+				if ch != ".":
+					img.set_pixel(o.x + i, o.y + j, _c(k[ch]))
+
+## Slag: a fused lump that no burn can pass, with a dull ember seam.
+static func _slag(img: Image) -> void:
+	var m := [
+		"......aab.......",
+		"....aabbbcc.....",
+		"...abbbcbccc....",
+		"..abbcbbcccdd...",
+		".abbbccbcceddd..",
+		".abcccbcceeddd..",
+		"abbccccceeedddd.",
+		"abcccdccefeddddd",
+		"bcccddcefgedddd.",
+		".cccddceffeddd..",
+		".ccddddeeedddd..",
+		"..cdddddddddd...",
+		"...hhhhhhhhh....",
+	]
+	var k := {"a": "CHALK", "b": "STONE", "c": "ASH", "d": "CHAR", "e": "EMBER", "f": "FLARE", "g": "ORANGE", "h": "VOID"}
+	for j in m.size():
+		for i in 16:
+			var ch: String = m[j][i]
+			if ch != ".":
+				img.set_pixel(3 + i, 4 + j, _c(k[ch]))
+
+## The injector socket the burn starts from (and pools in when a breaker
+## trips): a brass ring on a stub of hot conduit pointing the way out.
+static func _socket(img: Image, out: int, lit: bool) -> void:
+	_channel_half(img, out, HOT if lit else COLD)
+	var c := Vector2(11, 11)
+	for y in CELL:
+		for x in CELL:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+			var col := ""
+			if d < 2.2:
+				col = "CREAM" if lit else "STEEL"
+			elif d < 4.2:
+				col = "ORANGE" if lit else "SLATE"
+			elif d < 5.0:
+				col = "NIGHT"
+			elif d < 6.2:
+				# brass ring, lit from the top left
+				col = "GOLD" if (x + y) < 20 else "BRASS"
+			elif d < 7.4:
+				col = "RUST" if (x + y) >= 22 else "COPPER"
+			elif d < 8.2:
+				col = "SOOT"
+			if col != "":
+				img.set_pixel(x, y, _c(col))
+
+static func _channel_half(img: Image, side: int, pal: Array) -> void:
+	for y in CELL:
+		for x in CELL:
+			var u := x if side % 2 == 0 else y
+			var v := y if side % 2 == 0 else x
+			var reach := v <= 11 if side == 0 or side == 3 else v >= 10
+			if reach and u >= BAND0 and u < BAND0 + BAND:
+				img.set_pixel(x, y, _c(pal[u - BAND0]))
+
+## A fuel cell: a stubby yellow canister with a steel cap, 8x10.
+static func cell_sprite(glow: bool) -> ImageTexture:
+	var key := "fuel:%s" % glow
+	if _cache.has(key):
+		return _cache[key]
+	var m := [
+		"..aaaa..",
+		".abbbbc.",
+		".dddddd.",
+		"deeefffd",
+		"deghfffd",
+		"degffffd",
+		"deeffffd",
+		"deefffid",
+		".diiiid.",
+		"..dddd..",
+	]
+	var k := {"a": "MIST", "b": "PEWTER", "c": "IRON", "d": "SOOT", "e": "LEMON" if glow else "MUSTARD",
+		"f": "YELLOW" if glow else "LEMON", "g": "BONE", "h": "BONE", "i": "MUSTARD" if glow else "OCHRE"}
+	var img := Image.create_empty(8, 10, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for j in 10:
+		for i in 8:
+			var ch: String = m[j][i]
+			if ch != ".":
+				img.set_pixel(i, j, _c(k[ch]))
+	var tex := ImageTexture.create_from_image(img)
+	_cache[key] = tex
+	return tex

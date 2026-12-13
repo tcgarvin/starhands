@@ -40,6 +40,6 @@ func _join() -> void:
 	var r := Game.join_underway(pick.ship, int(pick.voyage), pick.station)
 	if r.ok:
 		joined.emit()
-		Router.go("electrical", {"context": {"kind": "aboard", "ship": pick.ship}, "teleport": true})
+		Router.go_station(pick.station, {"kind": "aboard", "ship": pick.ship}, true)
 	else:
 		close_sheet()
