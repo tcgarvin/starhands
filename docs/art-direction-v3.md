@@ -57,7 +57,7 @@ Square welded construction stays elsewhere: it's still a machine.
 ## 4. Light
 
 - **Key from the upper left** (about 10 o'clock) for rooms. Lit edges top and left, shadow planes bottom and right, cast shadows down-right.
-- **Characters carry their own light**: key from the side they face. They are simply mirrored when they turn (as Starbound does); no per-facing shading. The room's light still wins: in an unlit room every material on a person drops one `DOWN` step (eyes keep their whites) until the power comes back (`SpriteView.dim`).
+- **Characters carry their own light**: key from the side they face. They are simply mirrored when they turn (as Starbound does); no per-facing shading. The room's light still wins: in an unlit room every material on a person drops one ramp step, `Pal.darker` (eyes keep their whites) until the power comes back (`SpriteView.dim`).
 - **Cylinders** get asymmetric bands, never concentric pillow highlights: an elbow reads `RUST COPPER GOLD BRASS RUST`; a rib `HAZE STEEL STEEL SLATE SLATE DUSK NIGHT VOID`.
 - **Ambient occlusion**: one darker step (the `DOWN` ramp in `canvas.py`) in every inside corner (ceiling/wall, wall/floor), 1 px under fittings, 2–3 px under furniture. Reserve VOID for genuinely deep gaps.
 - **People get contact shadows**: RoomView darkens the floor one step in a flattened 10–14×3 patch under each pair of boots, read from the painting so it stays on palette.
@@ -71,7 +71,7 @@ Tim's rule for the Shunt grid (and for anything that can be "working" or "needs 
 | State | Treatment | Example ramp |
 |---|---|---|
 | **Lit / healthy** | sits in a warm light pool: the surface around it relit with the `WARM` table, full material ramp on the object, one lit highlight pixel on its upper-left, a CREAM/GOLD contact under it | well SOOT→`UMBER`/`ESPRESSO`, part at its own ramp, highlight CREAM or its lightest step |
-| **Unlit / needs work** | shifted **down 1–2 ramp steps toward cool** (the `DOWN` table, then toward PETROL/NIGHT/DUSK), **no highlight**, no warm contact; silhouette and identity colour kept so it still reads | well NIGHT/VOID, part one step down (ORANGE→BRASS, CYAN→PETROL, GREEN→PINE, RED→WINE, YELLOW→GOLD, BLUE→ORBIT, VIOLET→PLUM) |
+| **Unlit / needs work** | shifted **down 1–2 ramp steps toward cool** (`Pal.darker`, then `Pal.cooler`; see §12), **no highlight**, no warm contact; silhouette and identity colour kept so it still reads | well NIGHT/VOID, part `Pal.step(n, -2)`: each component stays inside its own ramp (ORANGE→EMBER, CYAN→TEAL, GREEN→PINE, RED→WINE, YELLOW→MUSTARD, BLUE→ABYSS, VIOLET→GRAPE) |
 
 The difference must read in greyscale at 1×. The workshop uses the same pair: `workshop_lit` vs `workshop_dark` (everything one `DOWN` step, lamp off, fault lamps red), revealed in 8 px bands as the shift restores power.
 
@@ -139,3 +139,31 @@ Each location shows three venues, each its own painting: Social = **Noodle Bar**
 - **Two human scales, kept apart by a rail.** The Noodle Bar is intimate: 32×40 crew on the floor (feet y 213–220), the cook baked in behind the counter. Docks and Freight are architectural: code-drawn crowd specks (about 3×6) walk lanes behind a rail; a few 32×40 people stand on a near observation deck (y 211–239) in front of it, so the size difference reads as distance.
 - JSON beside each painting: `feet` [[x, y]] (x in the 180 design frame, y in the painting), `crowd` [[facing, action]] one per foot with the player first, `lanes` [[x0, x1, y]] speck walk lines (x in the 216 frame, y = the speck's feet).
 - Sheet: `docs/art/v3/venues.png` (full painting, the 195×192 iPhone 14 scene, the 180×160 small-phone scene).
+
+## 12. Palette: Spacehands 96
+
+13 Dec 2026. The 40 colours ran out of steps: teal, green and purple had no middles, there was no neutral grey, lamp light looked the same on every material, and crew clothes reused wall colours. Spacehands 96 is **24 material ramps of 4** `[outline, shadow, base, light]`, the Starbound model. The 40 old colours keep their exact values (and their order in `Pal.ALL`), so no existing art changed; 56 colours are new. Swatches, step tables and a 40-vs-96 demo: `docs/art/v3/palette96.png` (drawn by `tools/art_src/v3/palette96.py`).
+
+| Group | Ramps |
+|---|---|
+| Structure | NAVY (VOID–SLATE), STEEL (STEEL–PALE), IRON (SOOT, GUNMETAL, IRON, PEWTER), ASH (true neutral grey) |
+| Warm materials | SAND (canvas, paper → BONE), BRASS (RUST–GOLD), FLAME (heat, lamp bands → CREAM), COCOA (leather, wood) |
+| Skin | SHELL (fair), PEACH (warm), COCOA (brown), DEEP (deep; also dark wood and hair) |
+| Cool and colour | PLUM, VIOLET, NEBULA (space haze, holograms), BLUE, ICE (windows, frost, screen glow), CYAN (teal paint, coolant), ENAMEL, GREEN, MOSS (olive drab), LIME (acid, alien growth), RED, NEON (magenta signage) |
+| Shunt components | each identity colour now sits in a full ramp: VIOLET, BLUE, RED, GREEN, ORANGE (in FLAME), CYAN, YELLOW |
+
+**One source.** `game/core/palette.gd` holds the colours and `RAMPS` (per ramp: its four colours, the colour one step past each end, and a warm and a cool partner ramp). `tools/art_src/v3/ramps.py` reads that same table; the Godot and Python step tables agree on all 96 colours × 4 steps (checked by diffing both), `test_kit.gd` checks the ramps, and art_lint checks against all 96.
+
+**Step tables, generated, never hand-written:**
+- `Pal.darker(n)` / `Pal.lighter(n)` / `Pal.step(n, k)`: along the ramp, then into the ramp's below/above colour (VOID is the floor). AO, contact shadows, dim people, unlit Shunt parts.
+- `Pal.warmer(n)` / `Pal.cooler(n)`: across to the partner ramp at matching lightness, order kept (outline stays outline). Lamp pools and wall washes (`lighter` then `warmer`), window spill and night (`cooler`).
+- `Pal.table(kind)` gives a whole `Color → Color` table for recolouring images; Python has `DARKER`, `LIGHTER`, `WARMER`, `COOLER` in `canvas.py`.
+- RoomView contact shadows and crew dimming now use `Pal.darker`. The v3 paintings keep the frozen hand tables in `canvas.py` (`UP`, `DOWN`, `WARM`) so re-running them gives identical pictures.
+
+**Still strict.** No transparency or blending in art: light, shadow, glow and fades in art are ramp steps. The only exception is a screen-wide fade (scene transitions), done in code over finished frames.
+
+**Budgets stay small.** A palette of 96 is a vocabulary, not a licence: a crew member uses about 20 colours, a room about 25–35, an icon 3–6.
+
+**Codex's review (applied):** warm partners for STEEL and PEACH moved to SAND (ASH flattened chrome, BRASS made skin metallic); INDIGO, GRAPE, MOCHA and ASH re-picked for contrast; ramp mapping keeps order so warmed ENAMEL keeps its outline and BRASS warms to ORANGE; demo redrawn from real material ramps instead of nearest-colour quantising, with a two-band wall wash, shown at 1× too. **Not applied:** swapping LIME for a "patina" teal ramp, because it would sit on top of ENAMEL and CYAN.
+
+**Next:** give the crew generator new skin, hair and cloth options from these ramps (added at the end of each list so saved looks don't change), and use SAND/ASH/ICE when rooms are next repainted.

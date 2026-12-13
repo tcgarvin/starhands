@@ -73,15 +73,8 @@ static func normalize(look: Dictionary) -> Dictionary:
 		out.hat = "none"
 	return out
 
-## One ramp step down, toward cool: how people look in an unlit room
-## (art direction v3, "lit vs needs work"). Eyes keep their whites.
-const DOWN := {"NIGHT": "VOID", "DUSK": "NIGHT", "SLATE": "DUSK", "STEEL": "SLATE", "HAZE": "STEEL",
-	"MIST": "HAZE", "PALE": "MIST", "GUNMETAL": "SOOT", "SOOT": "VOID", "ENAMEL": "OXIDE", "OXIDE": "SOOT",
-	"SEAFOAM": "ENAMEL", "CELADON": "SEAFOAM", "MAUVE": "PLUM", "PLUM": "VOID", "SIENNA": "CHESTNUT",
-	"CHESTNUT": "ESPRESSO", "ESPRESSO": "UMBER", "UMBER": "VOID", "RUST": "UMBER", "COPPER": "RUST",
-	"BRASS": "COPPER", "GOLD": "BRASS", "CREAM": "GOLD", "PEACH": "SIENNA", "APRICOT": "PEACH",
-	"PETROL": "NIGHT", "PINE": "PETROL", "ORBIT": "ABYSS", "ABYSS": "VOID", "WINE": "PLUM",
-	"RED": "WINE", "CYAN": "PETROL", "BLUE": "ORBIT", "YELLOW": "GOLD", "ORANGE": "BRASS"}
+## Dim (unlit rooms, art direction v3 "lit vs needs work"): every colour one
+## ramp step darker (Pal.darker), except the eyes, which keep their whites.
 
 static func texture(look: Dictionary, frame := "idle", blink := false, dim := false) -> ImageTexture:
 	var l := normalize(look)
@@ -191,6 +184,6 @@ static func image(look: Dictionary, frame := "idle", blink := false, dim := fals
 			if c != null:
 				var n: String = r[c[0]][int(c[1])]
 				if dim and c[0] != "eye":
-					n = DOWN.get(n, n)
+					n = Pal.darker(n)
 				img.set_pixel(x, y, Pal.named(n))
 	return img

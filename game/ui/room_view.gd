@@ -254,19 +254,16 @@ func _band_order(bands: int) -> Array:
 
 ## Contact shadows (v3): a flattened 12x3 patch under each person's boots
 ## where the floor is a step darker. Reads the painting so it stays on the
-## palette.
-const _DOWN := {"NIGHT": "VOID", "DUSK": "NIGHT", "SLATE": "DUSK", "STEEL": "SLATE", "HAZE": "STEEL",
-	"MIST": "HAZE", "GUNMETAL": "SOOT", "SOOT": "VOID", "MAUVE": "PLUM", "PLUM": "VOID",
-	"SIENNA": "CHESTNUT", "CHESTNUT": "ESPRESSO", "ESPRESSO": "UMBER", "UMBER": "VOID", "PEACH": "SIENNA",
-	"ENAMEL": "OXIDE", "OXIDE": "SOOT", "RUST": "UMBER", "COPPER": "RUST"}
+## palette: each floor colour one ramp step darker (Pal.darker).
 static var _by_colour := {}
 
 func _draw_shadows() -> void:
 	if _shade == null:
 		return
 	if _by_colour.is_empty():
-		for n in _DOWN:
-			_by_colour[Pal.named(n).to_html(false)] = Pal.named(_DOWN[n])
+		var t := Pal.table("darker")
+		for c in t:
+			_by_colour[c.to_html(false)] = t[c]
 	var o := _origin()
 	var lit := power >= 1.0 or _dark == _lit
 	var feet := []

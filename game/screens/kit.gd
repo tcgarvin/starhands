@@ -7,10 +7,14 @@ const ALPHABET := "ABCDEFGHIJKLM NOPQRSTUVWXYZ 0123456789 .,:;!?-+/'\"()%=<>*_#$
 func build() -> void:
 	var v := column(4, 3)
 	var swatches := Control.new()
-	swatches.custom_minimum_size = Vector2(0, 18)
+	swatches.custom_minimum_size = Vector2(0, 20)
 	swatches.draw.connect(func():
-		for i in Pal.ALL.size():
-			swatches.draw_rect(Rect2((i % 16) * 10, (i / 16) * 9, 9, 8), Pal.ALL[i]))
+		var k := 0
+		for r in Pal.RAMPS:   # one column per ramp, darkest at the bottom
+			var cols: Array = Pal.RAMPS[r][0]
+			for i in cols.size():
+				swatches.draw_rect(Rect2(k * 7, (3 - i) * 5, 6, 5), Pal.named(cols[i]))
+			k += 1)
 	v.add_child(swatches)
 	v.add_child(label(ALPHABET, Pal.BONE))
 	v.add_child(label("The quick brown fox: 1,234 CR earned.", Pal.CYAN))

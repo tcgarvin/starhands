@@ -1,11 +1,49 @@
 extends TestCase
 ## Pixel kit: palette, font and the game service.
 
-func test_palette_is_40_unique_opaque_colours() -> void:
-	assert_eq(Pal.ALL.size(), 40)
-	assert_eq(Pal.rgb_keys().size(), 40, "palette colours are unique")
+func test_palette_is_96_unique_opaque_colours() -> void:
+	assert_eq(Pal.ALL.size(), 96)
+	assert_eq(Pal.NAMES.size(), 96)
+	assert_eq(Pal.rgb_keys().size(), 96, "palette colours are unique")
 	for c in Pal.ALL:
 		assert_eq(c.a, 1.0)
+
+func test_spacehands_40_colours_are_unchanged() -> void:
+	var old := {"VOID": "090c21", "SLATE": "30416a", "BONE": "fff3d6", "BRASS": "dc842d",
+		"APRICOT": "ffce96", "PETROL": "12505f", "CYAN": "6be4f2", "MAUVE": "67405a"}
+	for n in old:
+		assert_eq(Pal.named(n).to_html(false), old[n], n)
+	for i in 40:
+		assert_true(Pal.ALL[i] == Pal.named(Pal.NAMES[i]), "old order kept")
+
+func test_every_colour_is_in_exactly_one_ramp() -> void:
+	assert_eq(Pal.RAMPS.size(), 24)
+	var seen := {}
+	for r in Pal.RAMPS:
+		var cols: Array = Pal.RAMPS[r][0]
+		assert_eq(cols.size(), 4, r)
+		for n in cols:
+			assert_true(not seen.has(n), "%s twice" % n)
+			seen[n] = true
+		for k in range(1, 5):
+			assert_true(Pal.NAMES.has(Pal.RAMPS[r][k]) or Pal.RAMPS.has(Pal.RAMPS[r][k]), "%s link %d" % [r, k])
+	assert_eq(seen.size(), 96)
+
+func test_ramps_get_lighter_and_steps_stay_on_palette() -> void:
+	for r in Pal.RAMPS:
+		var cols: Array = Pal.RAMPS[r][0]
+		for i in range(1, 4):
+			assert_true(Pal.lightness(Pal.named(cols[i])) > Pal.lightness(Pal.named(cols[i - 1])), "%s rises" % r)
+	for n in Pal.NAMES:
+		for f in [Pal.darker(n), Pal.lighter(n), Pal.warmer(n), Pal.cooler(n)]:
+			assert_true(Pal.NAMES.has(f), "%s steps to %s" % [n, f])
+	assert_eq(Pal.darker("SLATE"), "DUSK")
+	assert_eq(Pal.darker("STEEL"), "SLATE", "past the end of a ramp")
+	assert_eq(Pal.darker("VOID"), "VOID")
+	assert_eq(Pal.step("GOLD", -2), "COPPER")
+	assert_eq(Pal.ramp_of("GOLD"), "BRASS")
+	assert_eq(Pal.name_of(Pal.ENAMEL), "ENAMEL")
+	assert_eq(Pal.table("darker").size(), 96)
 
 func test_font_covers_text_we_use() -> void:
 	var f := PixelFont.get_font()

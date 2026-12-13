@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import pix  # noqa: E402
+from ramps import DARKER, LIGHTER, WARMER, COOLER, RAMPS, RAMP_OF  # noqa: E402,F401  (Spacehands 96 steps)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 PAL = {k: v for k, v in re.findall(r'const (\w+) := Color\("(\w+)"\)',
@@ -148,6 +149,9 @@ class Canvas:
         pix.write(path, self.img())
 
 
+# Frozen relight tables the v3 paintings (Spacehands 40) were made with; keep
+# them so re-running rooms.py/venues.py gives the same pictures. New art uses
+# the generated Spacehands 96 tables above: DARKER, LIGHTER, WARMER, COOLER.
 # Light ramps for relighting: one step up / down.
 UP = {'VOID': 'NIGHT', 'NIGHT': 'DUSK', 'DUSK': 'SLATE', 'SLATE': 'STEEL', 'STEEL': 'HAZE', 'HAZE': 'MIST',
       'MIST': 'PALE', 'PALE': 'BONE', 'SOOT': 'GUNMETAL', 'GUNMETAL': 'STEEL', 'OXIDE': 'ENAMEL',
