@@ -2,7 +2,9 @@ extends Node2D
 ## App shell: the backdrop (the room around the game), the screen root, and
 ## (in debug builds) the dev bar with the time-advance button.
 ## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh,
-## --demo (the Electrical screen plays itself).
+## --demo (the Electrical screen plays itself), --sheet=<station> (open that
+## station's sheet on the start screen), --join (with --screen=electrical:
+## shuttle out to a ship underway first).
 
 const BACKDROPS := {"title": "hull", "port": "port"}
 
@@ -21,9 +23,12 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		_add_dev_bar()
 	var start := ""
+	var sheet := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--screen="):
 			start = a.trim_prefix("--screen=")
+		if a.begins_with("--sheet="):
+			sheet = a.trim_prefix("--sheet=")
 	if start != "" and start != "title" and not Game.has_profile():
 		Game.sign_on("Tester", Microsprite.default_look())
 	if start == "aboard" and Game.location().kind != "ship":
@@ -31,10 +36,18 @@ func _ready() -> void:
 	var params := {}
 	if start == "electrical":
 		params = {"context": _dev_dockside()}
+	if start == "electrical" and OS.get_cmdline_user_args().has("--join"):
+		for o in Game.station_offers("electrical").underway:
+			if o.ok and Game.join_underway(o.ship, int(o.voyage)).ok:
+				params = {"context": {"kind": "aboard", "ship": o.ship}, "shuttle": true}
+				break
 	if start == "":
 		Router.go_home()
 	else:
 		Router.go(start, params)
+	if sheet != "":
+		await get_tree().process_frame
+		StationSheet.open_on(Router.current, sheet)
 
 func _add_dev_bar() -> void:
 	var b := PixelButton.new("+1H", "ghost")

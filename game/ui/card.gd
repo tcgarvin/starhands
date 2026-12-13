@@ -10,6 +10,7 @@ var lines: Array = []
 var right := ""
 var accent := Pal.BONE
 var tappable := true
+var dim := false        # shown but out of reach (e.g. grade too low)
 var _held := false
 
 const LINE := 10
@@ -29,15 +30,17 @@ func _draw() -> void:
 	if _held:
 		draw_rect(Rect2(0, 0, w, h - 1), Pal.NIGHT)
 	var f := PixelFont.get_font()
-	draw_rect(Rect2(1, 4, 3, 3), Pal.ORANGE if tappable else Pal.GUNMETAL)
-	draw_rect(Rect2(1, 4, 1, 1), Pal.CREAM if tappable else Pal.GUNMETAL)
-	draw_string(f, Vector2(7, 3 + PixelFont.ASCENT), title, HORIZONTAL_ALIGNMENT_LEFT, w - 10, PixelFont.SIZE, accent)
+	var lamp := tappable and not dim
+	draw_rect(Rect2(1, 4, 3, 3), Pal.ORANGE if lamp else Pal.GUNMETAL)
+	draw_rect(Rect2(1, 4, 1, 1), Pal.CREAM if lamp else Pal.GUNMETAL)
+	draw_string(f, Vector2(7, 3 + PixelFont.ASCENT), title, HORIZONTAL_ALIGNMENT_LEFT, w - 10, PixelFont.SIZE, Pal.STEEL if dim else accent)
 	for i in lines.size():
-		draw_string(f, Vector2(7, 3 + LINE * (i + 1) + PixelFont.ASCENT), lines[i], HORIZONTAL_ALIGNMENT_LEFT, w - 16, PixelFont.SIZE, Pal.MIST if i == 0 else Pal.HAZE)
+		var lc := Pal.STEEL if dim else (Pal.MIST if i == 0 else Pal.HAZE)
+		draw_string(f, Vector2(7, 3 + LINE * (i + 1) + PixelFont.ASCENT), lines[i], HORIZONTAL_ALIGNMENT_LEFT, w - 16, PixelFont.SIZE, lc)
 	if right != "":
 		var rw := f.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-		draw_string(f, Vector2(w - 2 - rw, 3 + PixelFont.ASCENT), right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
-	if tappable:
+		draw_string(f, Vector2(w - 2 - rw, 3 + PixelFont.ASCENT), right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.STEEL if dim else Pal.GOLD)
+	if lamp:
 		# a chevron: tap me
 		var cy := h / 2 + 3
 		for i in 3:

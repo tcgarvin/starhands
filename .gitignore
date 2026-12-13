@@ -8,3 +8,4 @@ export_presets.cfg.bak
 *.xcarchive
 # macOS
 .DS_Store
+game/override.cfg

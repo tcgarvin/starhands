@@ -18,6 +18,7 @@ signal state_changed
 const SAVE_VERSION := 2
 const START_CREDITS := 120
 const DOCKSIDE_RATE := 1.3   # dockside shifts pay better right now (Codex)
+const MIN_JOIN_LEFT := 300   # a ship this close to port takes no one on
 
 var save_path := "user://save.json"
 var persist := true
@@ -90,7 +91,10 @@ func settle() -> void:
 		var vt := World.voyage_times(loc.ship, int(loc.voyage))
 		if now() >= vt.arrive:
 			var sh: Dictionary = World.SHIPS[loc.ship]
-			var wage := roundi(float(sh.wage) * sh.leg / 60.0)
+			var key := "%s:%d" % [loc.ship, int(loc.voyage)]
+			var from := maxi(vt.depart, int(_state.get("joined", {}).get(key, vt.depart)))
+			var wage := roundi(float(sh.wage) * (vt.arrive - from) / 60.0)
+			_state.get("joined", {}).erase(key)
 			_add_ledger("Berth wage, %s" % sh.name, wage, vt.arrive)
 			_log_ship(loc.ship, int(loc.voyage), "Arrived at %s. Paid off: %d CR." % [World.port_name(vt.to), wage], vt.arrive)
 			_state.location = {"kind": "port", "port": vt.to}
@@ -153,6 +157,95 @@ func sign_berth(ship: String, voyage: int) -> Dictionary:
 			return {"ok": true}
 	return {"ok": false, "why": "The berth has just been filled."}
 
+## Places to work a station right now, for the station sheet:
+## {dockside: [...], underway: [...]}. Dockside entries are ships docked at
+## your port. Underway entries are ships in flight with that station open;
+## you can join one straight away (a shuttle runs you out to it).
+## Underway entry: {ship, voyage, station, pay (a good shift, at your grade),
+## left (seconds still in space), to, grade (needed), ok (you qualify)}.
+func station_offers(station: String) -> Dictionary:
+	var t := now()
+	var loc := location()
+	var g := StationSkill.grade(skill(station))
+	var dock := []
+	if loc.kind == "port" and station == "electrical":
+		for id in World.ships_at_port(loc.port, t):
+			var w := World.ship_at(id, t)
+			dock.append({"ship": id, "voyage": w.voyage, "left": w.depart - t,
+				"pay": roundi(ShiftRules.value(g, 1.0, true, DOCKSIDE_RATE) * ShiftRules.BASE_SHARE)})
+	var up := []
+	for id in World.SHIPS:
+		var w := World.ship_at(id, t)
+		if w.state != "transit" or w.arrive - t < MIN_JOIN_LEFT:
+			continue
+		if loc.kind == "ship" and loc.ship == id:
+			continue
+		var crew := crew_for(id, int(w.voyage))
+		var open := false
+		for c in crew:
+			if c.station == station and c.who == "":
+				open = true
+		if not open:
+			continue
+		var sh: Dictionary = World.SHIPS[id]
+		up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to,
+			"left": w.arrive - t, "grade": int(sh.grade), "ok": g >= int(sh.grade),
+			"pay": roundi(ShiftRules.value(g, 1.0, true, float(sh.rate)) * ShiftRules.BASE_SHARE),
+			"wage": roundi(float(sh.wage) * (w.arrive - t) / 60.0)})
+	up.sort_custom(func(a, b): return a.left > b.left)
+	return {"dockside": dock, "underway": up, "grade": g}
+
+## Join a ship already in flight: the shuttle takes you out, you take the
+## open berth and are aboard until she docks. The berth wage counts from
+## now. Leaving another berth mid-flight pays for the time served there.
+func join_underway(ship: String, voyage: int, station := "electrical") -> Dictionary:
+	var t := now()
+	var w := World.ship_at(ship, t)
+	if w.state != "transit" or int(w.voyage) != voyage or w.arrive - t < MIN_JOIN_LEFT:
+		return {"ok": false, "why": "She's too close to port to take anyone on."}
+	var sh: Dictionary = World.SHIPS[ship]
+	if StationSkill.grade(skill(station)) < int(sh.grade):
+		return {"ok": false, "why": "She wants grade %d %s." % [sh.grade, World.STATIONS[station].name]}
+	var crew := crew_for(ship, voyage)
+	for i in crew.size():
+		if crew[i].station == station and crew[i].who == "":
+			_leave_current(t)
+			var key := "%s:%d" % [ship, voyage]
+			_state.berths[key] = i
+			if not _state.has("joined"):
+				_state.joined = {}
+			_state.joined[key] = t
+			_state.location = {"kind": "ship", "ship": ship, "voyage": voyage}
+			_log_ship(ship, voyage, "%s came aboard by shuttle as %s." % [_state.profile.name, World.STATIONS[station].name])
+			_commit()
+			state_changed.emit()
+			return {"ok": true}
+	return {"ok": false, "why": "Someone beat you to that berth."}
+
+## When you came aboard a voyage underway (or its departure, if you sailed
+## with her from port).
+func joined_at(ship: String, voyage: int) -> int:
+	var vt := World.voyage_times(ship, voyage)
+	return int(_state.get("joined", {}).get("%s:%d" % [ship, voyage], vt.depart))
+
+## Give up whatever berth you hold now (paying for time served in flight).
+func _leave_current(t: int) -> void:
+	var loc: Dictionary = _state.location
+	if loc.kind != "ship":
+		return
+	var key := "%s:%d" % [loc.ship, int(loc.voyage)]
+	var vt := World.voyage_times(loc.ship, int(loc.voyage))
+	if t > vt.depart:
+		var sh: Dictionary = World.SHIPS[loc.ship]
+		var from := maxi(vt.depart, int(_state.get("joined", {}).get(key, vt.depart)))
+		var wage := roundi(float(sh.wage) * (t - from) / 60.0)
+		if wage > 0:
+			_add_ledger("Berth wage (part), %s" % sh.name, wage, t)
+		_log_ship(loc.ship, int(loc.voyage), "%s left by shuttle." % _state.profile.name, t)
+	_state.berths.erase(key)
+	if _state.has("joined"):
+		_state.joined.erase(key)
+
 ## Step ashore before departure (the berth goes back on the board).
 func leave_berth() -> Dictionary:
 	var loc := location()
@@ -204,7 +297,7 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 		_commit()
 		return {"ok": false, "why": "That shift didn't add up."}
 	var fatigue := ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
-	var rate := DOCKSIDE_RATE if sh.context.kind == "dockside" else 1.0
+	var rate := DOCKSIDE_RATE if sh.context.kind == "dockside" else float(World.SHIPS[sh.context.ship].get("rate", 1.0))
 	var pay := ShiftRules.pay(int(sh.grade), s.lit_share(), s.cleared, fatigue, rate)
 	_state.fatigue.min = ShiftRules.add_play(fatigue, seconds)
 	_state.fatigue.t = now()

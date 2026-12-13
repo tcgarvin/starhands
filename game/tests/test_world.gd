@@ -100,3 +100,36 @@ func test_cannot_take_dockside_shift_on_absent_ship() -> void:
 	if away != "":
 		assert_true(not g.begin_shift({"kind": "dockside", "ship": away}).ok)
 	g.free()
+
+func test_join_underway_takes_an_open_berth_and_pays_from_joining() -> void:
+	var g := _svc()
+	var found := {}
+	var offers := g.station_offers("electrical")
+	for o in offers.underway:
+		if o.ok:
+			found = o
+			break
+	if found.is_empty():
+		# advance until someone's flying with the berth open
+		for i in 60:
+			g.advance_time(120)
+			offers = g.station_offers("electrical")
+			for o in offers.underway:
+				if o.ok:
+					found = o
+					break
+			if not found.is_empty():
+				break
+	assert_true(not found.is_empty(), "some ship underway has an open Electrical berth")
+	var r := g.join_underway(found.ship, int(found.voyage))
+	assert_true(r.ok, "joined underway")
+	var loc := g.location()
+	assert_true(loc.kind == "ship" and loc.ship == found.ship, "aboard the ship joined")
+	var before := g.credits()
+	g.advance_time(int(found.left) + 5)
+	assert_true(g.location().kind == "port", "ashore once she docks")
+	var wage := g.credits() - before
+	var sh: Dictionary = World.SHIPS[found.ship]
+	assert_true(wage <= roundi(float(sh.wage) * int(found.left) / 60.0) + 1, "wage counts only time aboard")
+	assert_true(wage > 0, "some wage paid")
+	g.free()

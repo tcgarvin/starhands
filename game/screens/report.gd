@@ -8,13 +8,13 @@ func build() -> void:
 	var vp := get_viewport_rect().size
 	var room := RoomView.new()
 	room.size = Vector2(vp.x, vp.y)
-	room.stack = ["upper_deck", "hull_top"]
+	room.stack = ["upper_deck", "hull_top_128"]
 	add_child(room)
 	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
 	room.power = 1.0
-	# the room sits on the deck; below it, the chit and the buttons
-	var deck := 172
-	room.size = Vector2(vp.x, vp.y - deck)
+	# the room at the top of the screen; below it, the chit and the buttons
+	var deck := int(vp.y) - RoomView.SCENE_H
+	room.size = Vector2(vp.x, RoomView.SCENE_H)
 	var floor_bg := ColorRect.new()
 	floor_bg.color = Pal.SOOT
 	floor_bg.position = Vector2(0, vp.y - deck)
@@ -23,12 +23,12 @@ func build() -> void:
 
 	var chit := Chit.new()
 	chit.result = r
-	chit.position = Vector2(14, vp.y - deck + 3)
+	chit.position = Vector2(14, RoomView.SCENE_H + 3)
 	chit.size = Vector2(vp.x - 28, 150)
 	add_child(chit)
 
 	var v := VBoxContainer.new()
-	v.position = Vector2(10, vp.y - 46)
+	v.position = Vector2(10, mini(int(vp.y) - 46, RoomView.SCENE_H + 3 + 120 + 10))
 	v.size = Vector2(vp.x - 20, 50)
 	v.add_theme_constant_override("separation", 4)
 	add_child(v)

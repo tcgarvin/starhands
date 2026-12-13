@@ -37,7 +37,7 @@ func build() -> void:
 	room.position = Vector2.ZERO
 	room.size = Vector2(vp.x, top)
 	add_child(room)
-	room.stack = ["upper_deck", "hull_top"]
+	room.stack = ["upper_deck", "hull_top_128"]
 	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
 	room.power = 0.0
 
@@ -93,6 +93,8 @@ func _show_ready() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	var p := PixelPanel.new("THE POWER'S FAILING", true)
 	p.custom_minimum_size = Vector2(150, 0)
+	if params.get("shuttle", false):
+		p.add_child(label("The shuttle drops you aboard the %s. Her panel's waiting." % World.SHIPS[ctx.ship].name, Pal.GOLD))
 	for line in ["Drag a row or column to push your module in. What falls out is your next.",
 			"Four alike touching light the sockets under them.",
 			"The clock eats charge while you think."]:
@@ -168,8 +170,9 @@ func _finish() -> void:
 	Router.go("report", {"result": res})
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and started and not done:
-		_pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and started and not done and not paused \
+			and not OS.get_cmdline_user_args().has("--demo"):
+		_pause.call_deferred()
 
 func _pause() -> void:
 	paused = true

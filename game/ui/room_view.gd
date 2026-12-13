@@ -7,6 +7,10 @@ extends Control
 ## bands as the work restores it (the room reacts to the puzzle).
 
 const ART := "res://art/rooms/%s.png"
+## The default scene height: every illustrated room starts at the very top
+## of the screen and runs this far down; the screen's controls fill the
+## rest. (Electrical's room is whatever sits above its 256 px machine.)
+const SCENE_H := 128
 
 var room := "workshop"
 var foot := Vector2i(150, 58)      # player's feet, in painting coordinates

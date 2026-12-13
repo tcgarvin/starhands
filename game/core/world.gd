@@ -30,26 +30,48 @@ const STATIONS := {
 }
 
 ## Ships run a two-port shuttle: dwell at A, fly to B, dwell, fly back.
-## leg and dwell are in seconds; phase offsets the timetable.
+## leg and dwell are in seconds; phase offsets the timetable. wage is the
+## berth wage per minute in flight; rate multiplies shift pay aboard; grade
+## is the Electrical grade a ship asks of a hand who joins underway.
 const SHIPS := {
 	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly",
 		"route": ["brassmoor", "kettle"], "leg": 1200, "dwell": 900, "phase": 0,
-		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5},
+		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5, "rate": 1.0, "grade": 1},
 	"tern": {"name": "Grey Tern", "hull": "courier", "owner": "npc:okafor",
 		"route": ["kettle", "brassmoor"], "leg": 720, "dwell": 600, "phase": 500,
-		"slots": ["electrical", "helm"], "wage": 2.0},
+		"slots": ["electrical", "helm"], "wage": 2.0, "rate": 1.2, "grade": 3},
 	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp",
 		"route": ["brassmoor", "kettle"], "leg": 1800, "dwell": 1200, "phase": 1300,
-		"slots": ["electrical", "cargo", "engine"], "wage": 1.25},
+		"slots": ["electrical", "cargo", "engine"], "wage": 1.25, "rate": 1.0, "grade": 1},
 	"lantern": {"name": "Lantern", "hull": "hauler", "owner": "npc:vey",
 		"route": ["kettle", "brassmoor"], "leg": 1500, "dwell": 900, "phase": 2100,
-		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5},
+		"slots": ["electrical", "cargo", "helm", "engine"], "wage": 1.5, "rate": 1.1, "grade": 2},
 	"wick": {"name": "Slow Wick", "hull": "barge", "owner": "npc:hollis",
 		"route": ["brassmoor", "kettle"], "leg": 2400, "dwell": 1200, "phase": 3000,
-		"slots": ["electrical", "cargo", "cargo", "engine"], "wage": 1.0},
+		"slots": ["electrical", "cargo", "cargo", "engine"], "wage": 1.0, "rate": 0.9, "grade": 1},
 	"dart": {"name": "Paper Dart", "hull": "skiff", "owner": "npc:imre",
 		"route": ["kettle", "brassmoor"], "leg": 600, "dwell": 900, "phase": 800,
-		"slots": ["electrical", "helm"], "wage": 2.5},
+		"slots": ["electrical", "helm"], "wage": 2.5, "rate": 1.3, "grade": 4},
+	"magpie": {"name": "Magpie", "hull": "salvager", "owner": "npc:quill",
+		"route": ["brassmoor", "kettle"], "leg": 2700, "dwell": 900, "phase": 400,
+		"slots": ["electrical", "cargo", "engine"], "wage": 1.25, "rate": 1.05, "grade": 1},
+	"hearth": {"name": "Hearthstone", "hull": "liner", "owner": "npc:adaeze",
+		"route": ["kettle", "brassmoor"], "leg": 3600, "dwell": 1500, "phase": 1700,
+		"slots": ["electrical", "electrical", "helm", "engine"], "wage": 1.75, "rate": 1.15, "grade": 2},
+	"thimble": {"name": "Thimble", "hull": "shuttle", "owner": "npc:bo",
+		"route": ["brassmoor", "kettle"], "leg": 900, "dwell": 600, "phase": 2500,
+		"slots": ["electrical", "helm"], "wage": 1.5, "rate": 1.0, "grade": 1},
+	"auger": {"name": "Long Auger", "hull": "miner", "owner": "npc:sev",
+		"route": ["kettle", "brassmoor"], "leg": 4200, "dwell": 1200, "phase": 3300,
+		"slots": ["electrical", "cargo", "cargo", "engine"], "wage": 1.1, "rate": 1.25, "grade": 6},
+}
+
+## Stations a hand can work. Only Electrical has a puzzle so far.
+const STATION_INFO := {
+	"electrical": {"blurb": "Keep the ship's power up: push modules into the panel and match four alike to light the sockets."},
+	"cargo": {"blurb": "Stow the hold so nothing shifts in flight. Coming soon."},
+	"helm": {"blurb": "Hold the course through traffic and debris. Coming soon."},
+	"engine": {"blurb": "Keep the drive in balance and the heat down. Coming soon."},
 }
 
 const NPC_HANDS := ["Oda", "Pip", "Marlow", "Jun", "Tess", "Bram", "Nell", "Kit", "Sola", "Dex",
@@ -101,7 +123,9 @@ static func npc_crew(id: String, voyage: int) -> Array:
 	rng.seed = hash("%s:%d" % [id, voyage])
 	var out := []
 	for i in sh.slots.size():
-		var takes := rng.randf() < 0.6
+		var roll := rng.randf()
+		# Electrical is always short-handed: fewer NPCs want the job
+		var takes := roll < (0.35 if sh.slots[i] == "electrical" else 0.6)
 		out.append({"slot": i, "station": sh.slots[i], "npc": takes,
 			"name": NPC_HANDS[rng.randi_range(0, NPC_HANDS.size() - 1)],
 			"at": rng.randi_range(0, int(sh.dwell * 0.9))})
