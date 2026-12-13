@@ -8,8 +8,8 @@ extends RefCounted
 ## to see; he preferred dimming). A part in a socket that still needs power
 ## is drawn dimmed, every colour stepped down its own ramp (DIM), in a cold
 ## navy well. Every other cell is fine (powered, or never part of the job)
-## and gets the warm copper-lit well: only two kinds of cell, so the board
-## reads as "fine" vs "needs work" (Tim, 13 Dec). Dimming is a palette
+## and gets a well in the machine's own enamel green, so the dark cells are
+## the only highlight: "fine" vs "needs work" (Tim, 13 Dec). Dimming is a palette
 ## remap, never a dither, so silhouettes stay crisp.
 ##
 ## Maps: '.' transparent, every other char looked up in the entry's key.
@@ -469,10 +469,10 @@ const SOCKETS := {
 			"cccccccccccccccccccccccc"
 		],
 		"key": {
-			"c": "COPPER",
-			"r": "RUST",
-			"t": "GOLD",
-			"u": "UMBER"
+			"c": "SEAFOAM",
+			"r": "ENAMEL",
+			"t": "CELADON",
+			"u": "OXIDE"
 		}
 	}
 }
@@ -559,7 +559,7 @@ static func tile(c: int, k := "", sc := -1, dim := false) -> ImageTexture:
 	return _cache[key]
 
 ## A socket: "dark" (needs power: a cold navy well, no warm colour at all)
-## or "lit" (fine: a warm copper-lit well, for every healthy cell).
+## or "lit" (fine: the machine's enamel green, for every healthy cell).
 static func socket(state: String) -> ImageTexture:
 	var key := "socket:" + state
 	if not _cache.has(key):
