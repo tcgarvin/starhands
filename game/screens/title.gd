@@ -3,7 +3,7 @@ extends Screen
 
 var name_edit: LineEdit
 var go_button: PixelButton
-var look := Microsprite.default_look()
+var look := Crew.default_look()
 var sprite: SpriteView
 var _rng := RandomNumberGenerator.new()
 
@@ -34,7 +34,8 @@ func build() -> void:
 	v.add_child(spacer())
 	if Game.has_profile():
 		var pr := Game.profile()
-		sprite = SpriteView.new(pr.look, 4)
+		sprite = SpriteView.new(pr.look, 1)
+		sprite.deck = true
 		v.add_child(sprite)
 		var who := label("Welcome back, %s." % pr.name, Pal.PALE)
 		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -43,11 +44,12 @@ func build() -> void:
 		go_button.pressed.connect(func(): Router.go_home())
 	else:
 		_rng.randomize()
-		look = Microsprite.random_look(_rng)
+		look = Crew.random_look(_rng)
 		var p := PixelPanel.new("SIGN ON AS A STAR HAND", true)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
-		sprite = SpriteView.new(look, 3)
+		sprite = SpriteView.new(look, 1)
+		sprite.deck = true
 		row.add_child(sprite)
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -71,7 +73,7 @@ func build() -> void:
 	v.add_child(spacer())
 
 func _reroll() -> void:
-	look = Microsprite.random_look(_rng)
+	look = Crew.random_look(_rng)
 	sprite.look = look
 	sprite.queue_redraw()
 

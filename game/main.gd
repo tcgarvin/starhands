@@ -44,7 +44,7 @@ func _ready() -> void:
 		if a.begins_with("--sheet="):
 			sheet = a.trim_prefix("--sheet=")
 	if start != "" and start != "title" and not Game.has_profile():
-		Game.sign_on("Tester", Microsprite.default_look())
+		Game.sign_on("Tester", Crew.default_look())
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
 	var params := {}

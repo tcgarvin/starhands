@@ -5,7 +5,7 @@ func _svc() -> GameService:
 	var g: GameService = load("res://autoload/game_service.gd").new()
 	g.persist = false
 	g.reset()
-	g.sign_on("TESTER", Microsprite.default_look())
+	g.sign_on("TESTER", Crew.default_look())
 	return g
 
 func test_ship_position_is_a_pure_function_of_time() -> void:

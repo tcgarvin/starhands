@@ -50,7 +50,7 @@ func advance_time(seconds: int) -> void:
 func has_profile() -> bool:
 	return _state.get("profile") != null
 
-## look: {skin, hair, style, outfit} indices into Microsprite's options.
+## look: Crew options {skin, hair, style, outfit, colour, trousers, beard, hat}.
 func sign_on(player_name: String, look := {}) -> Dictionary:
 	var n := player_name.strip_edges().to_upper().left(12)
 	if n == "":
