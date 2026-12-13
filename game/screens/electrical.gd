@@ -41,6 +41,12 @@ func build() -> void:
 	room.setup("workshop", Vector2i(137, 51), Game.profile().get("look", {}))
 	room.power = 0.0
 
+	# the machine is set into a wall of enamel panels that runs off both
+	# edges and down under the home indicator
+	var flanks := MachineFlanks.new()
+	flanks.position = Vector2(0, top)
+	flanks.size = Vector2(vp.x, vp.y - top)
+	add_child(flanks)
 	machine = ElectricalMachine.new()
 	machine.position = Vector2(floori((vp.x - ElectricalMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)

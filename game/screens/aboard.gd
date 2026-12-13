@@ -29,7 +29,7 @@ func build() -> void:
 
 	var v := VBoxContainer.new()
 	v.position = Vector2(4, top + 2)
-	v.size = Vector2(vp.x - 8, vp.y - top - 4)
+	v.size = Vector2(vp.x - 8, vp.y - top - maxi(4, Safe.insets(self).bottom))
 	v.add_theme_constant_override("separation", 3)
 	add_child(v)
 	route = RoutePlate.new()

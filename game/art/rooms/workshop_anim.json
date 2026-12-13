@@ -2,7 +2,7 @@
   "texture": "workshop_anim.png",
   "target": "workshop_lit.png",
   "destination_xy": [
-    87,
+    105,
     18
   ],
   "frames_xywh": [

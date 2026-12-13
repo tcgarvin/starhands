@@ -11,14 +11,14 @@ func build() -> void:
 	# key art: the Bucket of Bolts drifting past Brassmoor's ring; on taller
 	# phones it sits lower, with more space above it
 	var vp := get_viewport_rect().size
-	var art_y := maxi(0, int(vp.y) - 320)
+	var art_y := 0   # the key art starts at the very top, under the notch
 	var sky := ColorRect.new()
 	sky.color = Pal.VOID
 	sky.size = Vector2(vp.x, art_y + 150)
 	add_child(sky)
 	var art := TextureRect.new()
 	art.texture = load("res://art/rooms/title.png")
-	art.position = Vector2(floori((vp.x - 180) / 2.0), art_y)
+	art.position = Vector2(floori((vp.x - art.texture.get_width()) / 2.0), art_y)
 	add_child(art)
 	var logo := TextureRect.new()
 	logo.texture = load("res://art/ui/logo.png")

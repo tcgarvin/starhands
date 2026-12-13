@@ -37,7 +37,7 @@ func _ready() -> void:
 	board.reset_size()
 	var h := board.get_combined_minimum_size().y
 	board.size = Vector2(vp.x - 8, h)
-	board.position = Vector2(4, vp.y - h - 4)
+	board.position = Vector2(4, vp.y - h - maxi(4, Safe.insets(self).bottom))
 
 func _fill(vp: Vector2) -> void:
 	var head := HBoxContainer.new()

@@ -30,7 +30,7 @@ func build() -> void:
 
 	var v := VBoxContainer.new()
 	v.position = Vector2(4, top + 2)
-	v.size = Vector2(vp.x - 8, vp.y - top - 4)
+	v.size = Vector2(vp.x - 8, vp.y - top - maxi(4, Safe.insets(self).bottom))
 	v.add_theme_constant_override("separation", 3)
 	add_child(v)
 	goal = TugGoal.new()
@@ -44,6 +44,7 @@ func build() -> void:
 	v.add_child(board)
 	Game.state_changed.connect(_refresh)
 	_refresh()
+	board.resized.connect(_refresh, CONNECT_ONE_SHOT)
 
 
 ## Where people stand on the concourse painting: [player, others...].
@@ -109,13 +110,27 @@ func _refresh() -> void:
 		if w.state == "transit" and w.to == _port:
 			due.append([w.arrive - t, World.SHIPS[id].name])
 	due.sort()
+	# fill the board's spare height with ships due in, nearest first
+	var room_left := int(board.size.y) - DeparturesBoard.HEAD - 2 * DeparturesBoard.PAD - 13 - 35 * posts.size()
 	if posts.is_empty():
-		board.note = "No berths open at the dock." + ("" if due.is_empty() else " Next ship: %s." % Fmt.dur(due[0][0]))
-	else:
-		board.note = "" if due.is_empty() else "Next in: %s, %s" % [due[0][1], Fmt.dur(due[0][0])]
+		room_left -= 12
+		var none := label("No berths open right now.", Pal.HAZE)
+		board.add_child(none)
+	for d in due.slice(0, maxi(0, (room_left - 12) / 25)):
+		var w2 := World.ship_at(_ship_id(d[1]), t)
+		var dc := Card.new(d[1], ["Due in %s from %s" % [Fmt.dur(d[0]), World.port_name(w2.from)]], "", Pal.STEEL)
+		dc.tappable = false
+		board.add_child(dc)
+	board.note = ""
 	board.update_minimum_size()
 	board.queue_sort()
 	board.queue_redraw()
+
+func _ship_id(ship_name: String) -> String:
+	for id in World.SHIPS:
+		if World.SHIPS[id].name == ship_name:
+			return id
+	return ""
 
 func _sign(p: Dictionary) -> void:
 	var r := Game.sign_berth(p.ship, int(p.voyage))

@@ -68,8 +68,13 @@ func _load(n: String) -> Texture2D:
 func art_height() -> int:
 	return _lit.get_height() if _lit else placeholder_h
 
+func art_width() -> int:
+	return _lit.get_width() if _lit else 180
+
+## Top-left of the main painting: centred, bottom-anchored. Paintings are
+## wider than any phone (216) so they bleed off both edges.
 func _origin() -> Vector2i:
-	return Vector2i(floori((size.x - 180) / 2.0), int(size.y) - art_height())
+	return Vector2i(floori((size.x - art_width()) / 2.0), int(size.y) - art_height())
 
 ## Another person standing in the room (NPC crew, passers-by).
 func add_figure(at: Vector2i, figure_look: Dictionary) -> void:
@@ -81,8 +86,13 @@ func add_figure(at: Vector2i, figure_look: Dictionary) -> void:
 	_extras.append([v, at])
 	_place()
 
+## Positions given in the 180-wide design frame (feet, figures) sit in the
+## middle of a wider painting.
+func _pad() -> int:
+	return (art_width() - 180) / 2
+
 func _place() -> void:
-	var o := _origin()
+	var o := _origin() + Vector2i(_pad(), 0)
 	if _me:
 		_me.position = Vector2(o.x + foot.x - Microsprite.W / 2, o.y + foot.y - Microsprite.H)
 	for e in _extras:
@@ -105,7 +115,7 @@ func _draw() -> void:
 	for t in _above:
 		if o.y <= 0:
 			break
-		o = Vector2i(o.x, o.y - t.get_height())
+		o = Vector2i(floori((size.x - t.get_width()) / 2.0), o.y - t.get_height())
 		draw_texture(t, o)
 	o = _origin()
 	var top := o.y
@@ -128,7 +138,7 @@ func _draw() -> void:
 		for i in int(size.x * top / 90):
 			draw_rect(Rect2(rng.randi_range(0, int(size.x) - 1), rng.randi_range(0, top - 1), 1, 1), Pal.STEEL if i % 5 else Pal.MIST)
 	if _lit == null:
-		draw_rect(Rect2(o.x, o.y, 180, placeholder_h), Pal.NIGHT)
+		draw_rect(Rect2(0, o.y, size.x, placeholder_h), Pal.NIGHT)
 	elif _dark == _lit or power >= 1.0:
 		draw_texture(_lit, o)
 	elif power <= 0.0:
@@ -148,19 +158,22 @@ func _draw() -> void:
 		var fr: Array = _anim.frames_xywh[_frame()]
 		var dst: Array = _anim.destination_xy
 		draw_texture_rect_region(_anim_tex, Rect2(o.x + dst[0], o.y + dst[1], fr[2], fr[3]), Rect2(fr[0], fr[1], fr[2], fr[3]))
+	# captions sit inside the safe area, clear of the notch and corners
+	var sa := Safe.insets(self)
+	var cy: int = sa.top
 	if caption != "":
 		var hf := HeadingFont.get_font()
-		draw_string(hf, Vector2(o.x + 5, 4 + HeadingFont.ASCENT), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.VOID)
-		draw_string(hf, Vector2(o.x + 4, 3 + HeadingFont.ASCENT), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.CREAM)
+		draw_string(hf, Vector2(6, cy + 4 + HeadingFont.ASCENT), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.VOID)
+		draw_string(hf, Vector2(5, cy + 3 + HeadingFont.ASCENT), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.CREAM)
 	if caption_right != "":
 		var f := PixelFont.get_font()
 		var rw := f.get_string_size(caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-		draw_string(f, Vector2(o.x + 176 - rw, 6 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.VOID)
-		draw_string(f, Vector2(o.x + 175 - rw, 5 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+		draw_string(f, Vector2(size.x - 4 - rw, cy + 6 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.VOID)
+		draw_string(f, Vector2(size.x - 5 - rw, cy + 5 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 
 ## Bands nearest the player's work spot light first.
 func _band_order(bands: int) -> Array:
-	var c := foot.x / 8
+	var c := (foot.x + _pad()) / 8
 	var out := range(bands)
 	out.sort_custom(func(a, b): return absi(a - c) < absi(b - c))
 	return out

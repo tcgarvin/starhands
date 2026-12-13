@@ -28,7 +28,7 @@ func build() -> void:
 	add_child(chit)
 
 	var v := VBoxContainer.new()
-	v.position = Vector2(10, mini(int(vp.y) - 46, RoomView.SCENE_H + 3 + 120 + 10))
+	v.position = Vector2(10, mini(int(vp.y) - 42 - maxi(4, Safe.insets(self).bottom), RoomView.SCENE_H + 3 + 120 + 10))
 	v.size = Vector2(vp.x - 20, 50)
 	v.add_theme_constant_override("separation", 4)
 	add_child(v)
