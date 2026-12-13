@@ -21,13 +21,29 @@ func _ready() -> void:
 	Router.root = screen_root
 	if OS.is_debug_build():
 		_add_dev_bar()
-	var start := "ship" if Game.has_profile() else "title"
+	var start := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--screen="):
 			start = a.trim_prefix("--screen=")
-	if start == "ship" and not Game.has_profile():
-		Game.sign_on("TESTER")
-	Router.go(start)
+	if start != "" and start != "title" and not Game.has_profile():
+		Game.sign_on("TESTER", Microsprite.default_look())
+	if start == "aboard" and Game.location().kind != "ship":
+		_board_any_ship()
+	var params := {}
+	if start == "electrical":
+		params = {"context": _dev_dockside()}
+	if start == "":
+		Router.go_home()
+	else:
+		Router.go(start, params)
+
+## Dev helper for --screen=aboard: sign on to the first ship with a berth.
+func _board_any_ship() -> void:
+	for i in 200:
+		for p in Game.postings(Game.location().port):
+			if p.kind == "berth" and Game.sign_berth(p.ship, int(p.voyage)).ok:
+				return
+		Game.advance_time(60)
 
 func _add_dev_bar() -> void:
 	var b := PixelButton.new("+1H", "ghost")
@@ -52,3 +68,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for s in _stars:
 		draw_rect(Rect2(floorf(s.x), floorf(s.y), 1, 1), STAR_COLORS[int(s.z)])
+
+## Dev helper for --screen=electrical: wait for a ship at the dock.
+func _dev_dockside() -> Dictionary:
+	for i in 200:
+		var here := World.ships_at_port(Game.location().get("port", "brassmoor"), Game.now())
+		if not here.is_empty():
+			return {"kind": "dockside", "ship": here[0]}
+		Game.advance_time(60)
+	return {"kind": "dockside", "ship": "molly"}

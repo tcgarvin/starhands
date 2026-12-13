@@ -1,0 +1,51 @@
+class_name ShiftRules
+extends RefCounted
+## Authority-side rules for a puzzle shift: replaying the action log, pay,
+## the rested bonus and skill. Pure functions, so a server can run the same
+## code (or a port of it) to settle a shift it didn't watch.
+
+## Rested bonus (Tim + Codex, 13 Dec 2026). Base pay is always paid in full;
+## the bonus on top tapers with active puzzle minutes and recovers while away.
+const FATIGUE_FULL_UNTIL := 10.0   # minutes of play at full bonus (~5 shifts)
+const FATIGUE_ZERO_AT := 40.0      # minutes of play where the bonus is gone
+const FATIGUE_CAP := 45.0
+const RECOVER_PER_MIN := 0.2       # 1 minute of fatigue back per 5 minutes away
+const BASE_SHARE := 0.6            # base pay is 60% of a full shift's value
+const BONUS_SHARE := 0.4
+
+## Fatigue after `seconds` away from puzzles.
+static func recover(fatigue_min: float, seconds: int) -> float:
+	return maxf(0.0, fatigue_min - RECOVER_PER_MIN * seconds / 60.0)
+
+## How much of the rested bonus is still on offer, 0..1.
+static func rested(fatigue_min: float) -> float:
+	return clampf(1.0 - (fatigue_min - FATIGUE_FULL_UNTIL) / (FATIGUE_ZERO_AT - FATIGUE_FULL_UNTIL), 0.0, 1.0)
+
+static func add_play(fatigue_min: float, seconds: float) -> float:
+	return minf(FATIGUE_CAP, fatigue_min + seconds / 60.0)
+
+## A shift's full value in credits, before the base/bonus split.
+static func value(grade: int, lit_share: float, cleared: bool, rate := 1.0) -> float:
+	return (20.0 + 30.0 * lit_share + (15.0 if cleared else 0.0)) * (1.0 + 0.04 * (grade - 1)) * rate
+
+static func pay(grade: int, lit_share: float, cleared: bool, fatigue_min: float, rate := 1.0) -> Dictionary:
+	var v := value(grade, lit_share, cleared, rate)
+	var r := rested(fatigue_min)
+	return {"base": roundi(v * BASE_SHARE), "bonus": roundi(v * BONUS_SHARE * r), "rested": r}
+
+## Replay a Shunt shift from its log. Each entry is ["m", axis, i, dir] or
+## ["t"] (the clock took a charge). Returns the engine at the end, or null if
+## the log contains an illegal action.
+static func replay_shunt(seed: int, grade: int, log: Array) -> Shunt:
+	var s := Shunt.create(seed, grade)
+	for a in log:
+		if s.over:
+			return null
+		if a[0] == "m":
+			if s.act({"axis": a[1], "i": int(a[2]), "dir": int(a[3])}) == null:
+				return null
+		elif a[0] == "t":
+			s.tick()
+		else:
+			return null
+	return s

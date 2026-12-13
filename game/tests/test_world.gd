@@ -1,0 +1,102 @@
+extends TestCase
+## The world model and the game service's authority rules.
+
+func _svc() -> GameService:
+	var g: GameService = load("res://autoload/game_service.gd").new()
+	g.persist = false
+	g.reset()
+	g.sign_on("TESTER", Microsprite.default_look())
+	return g
+
+func test_ship_position_is_a_pure_function_of_time() -> void:
+	for id in World.SHIPS:
+		var t := World.EPOCH + 123456
+		assert_eq(JSON.stringify(World.ship_at(id, t)), JSON.stringify(World.ship_at(id, t)))
+		var w := World.ship_at(id, t)
+		var vt := World.voyage_times(id, int(w.voyage))
+		assert_eq(int(w.depart), int(vt.depart), "%s: timetable agrees with voyage_times" % id)
+		assert_eq(w.from, vt.from)
+
+func test_ships_alternate_ports() -> void:
+	var a := World.voyage_times("molly", 10)
+	var b := World.voyage_times("molly", 11)
+	assert_eq(a.to, b.from)
+	assert_eq(b.dwell_start, a.arrive, "next dwell starts when the last leg arrives")
+
+func _wait_for_berth(g: GameService) -> Dictionary:
+	for i in 300:
+		for p in g.postings(g.location().port):
+			if p.kind == "berth":
+				return p
+		g.advance_time(60)
+	return {}
+
+func test_berth_voyage_pays_wage_on_arrival_and_moves_hand() -> void:
+	var g := _svc()
+	var p := _wait_for_berth(g)
+	assert_true(not p.is_empty(), "a berth turns up within a few hours")
+	var c0 := g.credits()
+	assert_true(g.sign_berth(p.ship, int(p.voyage)).ok)
+	assert_eq(g.location().kind, "ship")
+	var vt := World.voyage_times(p.ship, int(p.voyage))
+	g.advance_time(vt.arrive - g.now() + 1)
+	var loc := g.location()
+	assert_eq(loc.kind, "port")
+	assert_eq(loc.port, vt.to)
+	assert_eq(g.credits() - c0, int(p.pay), "berth wage paid on arrival")
+	g.free()
+
+func test_shift_is_settled_by_replay() -> void:
+	var g := _svc()
+	var p := _wait_for_berth(g)
+	g.sign_berth(p.ship, int(p.voyage))
+	var sh := g.begin_shift({"kind": "aboard", "ship": p.ship})
+	assert_true(sh.ok)
+	var s := Shunt.create(int(sh.seed), int(sh.grade))
+	var rng := RandomNumberGenerator.new()
+	var log := []
+	while not s.over:
+		var m := ShuntBots.choose("greedy", s, rng)
+		s.act(m)
+		log.append(["m", m.axis, m.i, m.dir])
+	var c0 := g.credits()
+	var r := g.submit_shift(sh.id, log, 60.0)
+	assert_true(r.ok)
+	assert_eq(r.cleared, s.cleared, "authority's replay agrees with the client")
+	assert_eq(g.credits() - c0, int(r.base) + int(r.bonus))
+	assert_true(r.bonus > 0, "first shift is rested")
+	g.free()
+
+func test_forged_log_is_refused() -> void:
+	var g := _svc()
+	var p := _wait_for_berth(g)
+	g.sign_berth(p.ship, int(p.voyage))
+	var sh := g.begin_shift({"kind": "aboard", "ship": p.ship})
+	var log := []
+	for i in 200:
+		log.append(["m", "r", 0, 1])
+	var r := g.submit_shift(sh.id, log, 5.0)
+	assert_true(not r.ok, "pushing after the shift is over is refused")
+	g.free()
+
+func test_rested_bonus_tapers_and_recovers() -> void:
+	assert_eq(ShiftRules.rested(0.0), 1.0)
+	assert_eq(ShiftRules.rested(10.0), 1.0)
+	assert_true(ShiftRules.rested(25.0) > 0.4 and ShiftRules.rested(25.0) < 0.6)
+	assert_eq(ShiftRules.rested(40.0), 0.0)
+	assert_eq(ShiftRules.recover(45.0, 4 * 3600), 0.0, "four hours away is a full rest")
+	var full := ShiftRules.pay(1, 1.0, true, 0.0)
+	var tired := ShiftRules.pay(1, 1.0, true, 45.0)
+	assert_eq(full.base, tired.base, "base pay never shrinks")
+	assert_eq(tired.bonus, 0)
+
+func test_cannot_take_dockside_shift_on_absent_ship() -> void:
+	var g := _svc()
+	var away := ""
+	for id in World.SHIPS:
+		if World.ship_at(id, g.now()).state == "transit":
+			away = id
+			break
+	if away != "":
+		assert_true(not g.begin_shift({"kind": "dockside", "ship": away}).ok)
+	g.free()

@@ -80,3 +80,20 @@ func test_skill_moves_slowly() -> void:
 	r = StationSkill.apply(r, true, 1.0, 0.6)
 	assert_eq(StationSkill.grade(r), 2, "a clearly easy shift moves a grade")
 	assert_eq(StationSkill.apply(1.0, false, 0.1, 0.0), 1.0, "never below 1")
+
+func test_art_maps_are_16x16() -> void:
+	for c in ShuntArt.COMPONENTS:
+		assert_eq(c.map.size(), 16, c.name)
+		for row in c.map:
+			assert_eq(row.length(), 16, "%s row '%s'" % [c.name, row])
+	for k in ShuntArt.SPECIALS:
+		assert_eq(ShuntArt.SPECIALS[k].size(), 16, k)
+		for row in ShuntArt.SPECIALS[k]:
+			assert_eq(row.length(), 16, "%s row" % k)
+
+func test_microsprite_maps_are_well_formed() -> void:
+	for row in Microsprite.BODY:
+		assert_eq(row.length(), Microsprite.W)
+	for st in Microsprite.HAIR_STYLES:
+		for row in st:
+			assert_eq(row.length(), Microsprite.W)

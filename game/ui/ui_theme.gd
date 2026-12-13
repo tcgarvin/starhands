@@ -25,10 +25,10 @@ static func _build() -> Theme:
 	t.set_color("font_color", "Label", Pal.PALE)
 	t.set_constant("line_spacing", "Label", 1)
 	t.set_color("font_color", "LineEdit", Pal.BONE)
-	t.set_color("caret_color", "LineEdit", Pal.AMBER)
+	t.set_color("caret_color", "LineEdit", Pal.GOLD)
 	t.set_color("font_placeholder_color", "LineEdit", Pal.STEEL)
-	t.set_color("selection_color", "LineEdit", Pal.SEA)
+	t.set_color("selection_color", "LineEdit", Pal.PETROL)
 	t.set_stylebox("normal", "LineEdit", box(Pal.NIGHT, Pal.STEEL))
-	t.set_stylebox("focus", "LineEdit", box(Pal.NIGHT, Pal.AMBER))
+	t.set_stylebox("focus", "LineEdit", box(Pal.NIGHT, Pal.GOLD))
 	t.set_stylebox("panel", "PanelContainer", box(Pal.NIGHT, Pal.SLATE))
 	return t

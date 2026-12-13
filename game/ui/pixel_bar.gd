@@ -6,11 +6,11 @@ extends Control
 	set(v):
 		value = clampf(v, 0.0, 1.0)
 		queue_redraw()
-@export var fill_color := Pal.JADE
-@export var light_color := Pal.MINT
+@export var fill_color := Pal.PETROL
+@export var light_color := Pal.CYAN
 @export var notch_every := 0
 
-func _init(fill := Pal.JADE, light := Pal.MINT) -> void:
+func _init(fill := Pal.PETROL, light := Pal.CYAN) -> void:
 	fill_color = fill
 	light_color = light
 	custom_minimum_size = Vector2(0, 5)

@@ -22,3 +22,9 @@ func go(screen_name: String, params := {}) -> Screen:
 		root.add_child(s)
 	screen_changed.emit(screen_name)
 	return s
+
+## Wherever the hand is: the port they're in, or the ship they're aboard.
+func go_home() -> Screen:
+	if not Game.has_profile():
+		return go("title")
+	return go("aboard" if Game.location().kind == "ship" else "port")

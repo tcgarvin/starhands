@@ -32,7 +32,7 @@ func _colors() -> Array:
 		return [Pal.NIGHT, Pal.DUSK, Pal.STEEL, Pal.NIGHT]
 	match variant:
 		"primary":
-			return [Pal.ORANGE, Pal.GOLD, Pal.RUST, Pal.COPPER] if not _held else [Pal.COPPER, Pal.ORANGE, Pal.RUST, Pal.EMBER]
+			return [Pal.BRASS, Pal.GOLD, Pal.UMBER, Pal.RUST] if not _held else [Pal.COPPER, Pal.BRASS, Pal.UMBER, Pal.RUST]
 		"ghost":
 			return [Pal.VOID, Pal.STEEL, Pal.MIST, Pal.VOID] if not _held else [Pal.NIGHT, Pal.HAZE, Pal.PALE, Pal.VOID]
 		_:
