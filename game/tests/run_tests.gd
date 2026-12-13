@@ -5,7 +5,8 @@ extends SceneTree
 var failures := 0
 var passed := 0
 
-func _init() -> void:
+# Runs in _initialize (not _init) so autoloads like Game and Router exist.
+func _initialize() -> void:
 	var dir := DirAccess.open("res://tests")
 	for f in dir.get_files():
 		if f.begins_with("test_") and f.ends_with(".gd"):
