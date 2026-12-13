@@ -137,6 +137,13 @@ func add_figure(at: Vector2i, figure_look: Dictionary, face := 1, act := "idle")
 	_dim_people()
 	return v
 
+## Remove every figure added with add_figure (the player stays).
+func clear_figures() -> void:
+	for e in _extras:
+		e[0].queue_free()
+	_extras.clear()
+	queue_redraw()
+
 ## Positions given in the 180-wide design frame (feet, figures) sit in the
 ## middle of a wider painting.
 func _pad() -> int:

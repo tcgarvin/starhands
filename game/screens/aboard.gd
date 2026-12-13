@@ -90,9 +90,9 @@ func _refresh() -> void:
 		_crew_shown = aboard
 		var subs := {}
 		var cols := {}
+		_show_robots(crew)
 		for c in crew:
-			# robots work every seat no hand holds (no robot figures yet:
-			# waiting on robot art)
+			# robots work every seat no hand holds
 			var who: String = "You" if c.you else "Robot"
 			if not subs.has(c.station) or c.you:
 				subs[c.station] = who
@@ -111,3 +111,15 @@ func _refresh() -> void:
 		var l := label(e.text, Pal.CELADON)
 		log_board.add_child(l)
 	log_board.queue_sort()
+
+## Robots at work on every seat no hand holds: the bench, the workshop floor
+## and the upper deck by the bunks (the player has the electrical cabinet).
+const ROBOT_SPOTS := [[Vector2i(98, 91), 1], [Vector2i(66, 91), -1], [Vector2i(30, -10), 1]]
+
+func _show_robots(crew: Array) -> void:
+	room.clear_figures()
+	var k := 0
+	for c in crew:
+		if c.robot and k < ROBOT_SPOTS.size():
+			room.add_figure(ROBOT_SPOTS[k][0], Crew.robot_look(int(c.seat)), ROBOT_SPOTS[k][1], "work")
+			k += 1
