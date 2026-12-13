@@ -73,11 +73,21 @@ static func normalize(look: Dictionary) -> Dictionary:
 		out.hat = "none"
 	return out
 
-static func texture(look: Dictionary, frame := "idle", blink := false) -> ImageTexture:
+## One ramp step down, toward cool: how people look in an unlit room
+## (art direction v3, "lit vs needs work"). Eyes keep their whites.
+const DOWN := {"NIGHT": "VOID", "DUSK": "NIGHT", "SLATE": "DUSK", "STEEL": "SLATE", "HAZE": "STEEL",
+	"MIST": "HAZE", "PALE": "MIST", "GUNMETAL": "SOOT", "SOOT": "VOID", "ENAMEL": "OXIDE", "OXIDE": "SOOT",
+	"SEAFOAM": "ENAMEL", "CELADON": "SEAFOAM", "MAUVE": "PLUM", "PLUM": "VOID", "SIENNA": "CHESTNUT",
+	"CHESTNUT": "ESPRESSO", "ESPRESSO": "UMBER", "UMBER": "VOID", "RUST": "UMBER", "COPPER": "RUST",
+	"BRASS": "COPPER", "GOLD": "BRASS", "CREAM": "GOLD", "PEACH": "SIENNA", "APRICOT": "PEACH",
+	"PETROL": "NIGHT", "PINE": "PETROL", "ORBIT": "ABYSS", "ABYSS": "VOID", "WINE": "PLUM",
+	"RED": "WINE", "CYAN": "PETROL", "BLUE": "ORBIT", "YELLOW": "GOLD", "ORANGE": "BRASS"}
+
+static func texture(look: Dictionary, frame := "idle", blink := false, dim := false) -> ImageTexture:
 	var l := normalize(look)
-	var key := "%s:%s:%s" % [JSON.stringify(l), frame, blink]
+	var key := "%s:%s:%s:%s" % [JSON.stringify(l), frame, blink, dim]
 	if not _cache.has(key):
-		_cache[key] = ImageTexture.create_from_image(image(l, frame, blink))
+		_cache[key] = ImageTexture.create_from_image(image(l, frame, blink, dim))
 	return _cache[key]
 
 static func _ramps(l: Dictionary) -> Dictionary:
@@ -169,7 +179,7 @@ static func grid(l: Dictionary, frame := "idle", blink := false) -> Array:
 					break
 	return out
 
-static func image(look: Dictionary, frame := "idle", blink := false) -> Image:
+static func image(look: Dictionary, frame := "idle", blink := false, dim := false) -> Image:
 	var l := normalize(look)
 	var r := _ramps(l)
 	var g := grid(l, frame, blink)
@@ -179,5 +189,8 @@ static func image(look: Dictionary, frame := "idle", blink := false) -> Image:
 		for x in W:
 			var c = g[y][x]
 			if c != null:
-				img.set_pixel(x, y, Pal.named(r[c[0]][int(c[1])]))
+				var n: String = r[c[0]][int(c[1])]
+				if dim and c[0] != "eye":
+					n = DOWN.get(n, n)
+				img.set_pixel(x, y, Pal.named(n))
 	return img

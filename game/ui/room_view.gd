@@ -21,6 +21,7 @@ var look := {}
 var power := 1.0:
 	set(v):
 		power = clampf(v, 0.0, 1.0)
+		_dim_people()
 		queue_redraw()
 var caption := ""
 var caption_right := ""
@@ -80,6 +81,7 @@ func setup(room_name: String, foot_pos: Vector2i, player_look: Dictionary) -> vo
 		add_child(_fg_layer)
 	resized.connect(_place)
 	_place()
+	_dim_people()
 
 func _load(n: String) -> Texture2D:
 	var p := ART % n
@@ -110,12 +112,23 @@ func add_figure(at: Vector2i, figure_look: Dictionary, face := 1, act := "idle")
 		move_child(v, _me.get_index())   # the player stays in front
 	_extras.append([v, at])
 	_place()
+	_dim_people()
 	return v
 
 ## Positions given in the 180-wide design frame (feet, figures) sit in the
 ## middle of a wider painting.
 func _pad() -> int:
 	return (art_width() - 180) / 2
+
+## People in the dark take the room's light: a step down until the room is
+## half lit (the player stands by the lamp, so they light first).
+func _dim_people() -> void:
+	if _dark == _lit:
+		return
+	if _me:
+		_me.dim = power < 0.25
+	for e in _extras:
+		e[0].dim = power < 0.5
 
 func _place() -> void:
 	var o := _origin() + Vector2i(_pad(), 0)

@@ -12,6 +12,12 @@ var facing := 1:
 		facing = v
 		queue_redraw()
 var action := "idle"
+## In an unlit room: every material a step down (the eyes keep their whites).
+var dim := false:
+	set(v):
+		if v != dim:
+			dim = v
+			queue_redraw()
 ## Stand on a little illustrated deck plate (the sign-on portrait).
 var deck := false:
 	set(v):
@@ -62,7 +68,7 @@ func _pick() -> String:
 			return "breathe" if fmod(_cycle, 2.4) < 1.2 else "idle"
 
 func _draw() -> void:
-	var tex := Crew.texture(look, _frame, _blink and not _frame.begins_with("walk"))
+	var tex := Crew.texture(look, _frame, _blink and not _frame.begins_with("walk"), dim)
 	var w := Crew.W * scale_i
 	var h := Crew.H * scale_i
 	var o := Vector2(floori((size.x - w) / 2.0), floori(size.y - h))
