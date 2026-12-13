@@ -12,7 +12,21 @@ const BACKDROPS := {"title": "hull", "port": "port"}
 @onready var screen_root: Control = $UI/ScreenRoot
 var backdrop: Backdrop
 
+## Integer scaling leaves a black margin where the screen isn't a multiple
+## of the scale. Size the game's viewport to the screen instead: pick the
+## largest whole scale that fits the 180x320 design, then make the viewport
+## exactly screen / scale, so the art runs to every edge.
+func _fit_screen() -> void:
+	var win := get_window()
+	var px := win.size
+	if px.x <= 0 or px.y <= 0:
+		return
+	var k := maxi(1, mini(px.x / 180, px.y / 320))
+	win.content_scale_size = Vector2i(px.x / k, px.y / k)
+
 func _ready() -> void:
+	_fit_screen()
+	get_window().size_changed.connect(_fit_screen)
 	RenderingServer.set_default_clear_color(Pal.VOID)
 	backdrop = Backdrop.new()
 	add_child(backdrop)
