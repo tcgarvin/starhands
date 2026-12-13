@@ -122,7 +122,7 @@ func _refresh() -> void:
 			card.pressed.connect(_sign.bind(p))
 		else:
 			card = Card.new("%s, DOCKSIDE" % sh.name,
-				"ONE ELECTRICAL SHIFT IN PORT. LEAVES IN %s" % Fmt.dur(p.depart - t), "~%d CR" % p.pay, Pal.PALE)
+				"ONE ELECTRICAL SHIFT IN PORT. LEAVES IN %s" % Fmt.dur(p.depart - t), "%d CR" % p.pay, Pal.PALE)
 			card.pressed.connect(_dockside.bind(p))
 		board.add_child(card)
 	var due := []
