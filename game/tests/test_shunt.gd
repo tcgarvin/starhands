@@ -1,0 +1,82 @@
+extends TestCase
+## Shunt rules port.
+
+func test_rng_matches_js_mulberry32() -> void:
+	# First three values of mulberry32 seeded with 1 in the JS engine's rnd().
+	var s := Shunt.new()
+	s.rs = 1
+	var got := [s.rnd(), s.rnd(), s.rnd()]
+	var want := [0.6270739405881613, 0.002735721180215478, 0.5274470399599522]
+	for i in 3:
+		assert_true(absf(got[i] - want[i]) < 1e-12, "rnd %d: %f vs %f" % [i, got[i], want[i]])
+
+func test_deal_is_full_and_has_no_pops() -> void:
+	for seed in [1, 2, 3, 99, 12345]:
+		var s := Shunt.create(seed, 5)
+		for t in s.g:
+			assert_true(t != null, "board full")
+		assert_true(s._popping() == null, "a fresh deal never has a pop waiting")
+		assert_true(s.left > 0)
+
+func test_same_seed_same_game() -> void:
+	var a := Shunt.create(42, 7)
+	var b := Shunt.create(42, 7)
+	for i in 6:
+		var m: Dictionary = a.all_moves()[i * 3 % a.all_moves().size()]
+		a.act(m)
+		b.act(m)
+	assert_eq(JSON.stringify(a.g), JSON.stringify(b.g))
+	assert_eq(a.score, b.score)
+
+func test_push_moves_line_and_takes_out_tile() -> void:
+	var s := Shunt.create(7, 1)
+	var hand_id: int = s.hand.id
+	var exit_id: int = s.g[5].id    # row 0, pushed right: the tile at the far right falls out
+	var pushes := s.pushes
+	var ev = s.act({"axis": "r", "i": 0, "dir": 1})
+	assert_true(ev != null)
+	assert_eq(ev[0].in_id, hand_id)
+	assert_eq(ev[0].out_id, exit_id)
+	assert_true(s.pushes <= pushes - 1 + s.last.gained)
+
+func test_board_stays_full_and_consistent_over_random_play() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for seed in 20:
+		var s := Shunt.create(seed + 1, 1 + seed)
+		var guard := 0
+		while not s.over and guard < 60:
+			guard += 1
+			var ms := s.all_moves()
+			s.act(ms[rng.randi_range(0, ms.size() - 1)])
+			if s.over:
+				break
+			for t in s.g:
+				if t == null:
+					fail("hole in board after a push (seed %d)" % seed)
+					return
+			assert_eq(s.left, s.dark.count(true), "left matches dark cells")
+			assert_true(s._popping() == null, "nothing left to pop after a push")
+
+func test_greedy_bot_restores_low_grades() -> void:
+	var cleared := 0
+	for i in 10:
+		if ShuntBots.play("greedy", 500 + i, 1).cleared:
+			cleared += 1
+	assert_true(cleared >= 8, "greedy restores grade-1 panels (%d/10)" % cleared)
+
+func test_curve_is_gentle() -> void:
+	var s := Shunt.new()
+	var p1 := ShuntCurve.params(1, s)
+	var p20 := ShuntCurve.params(20, s)
+	assert_eq(p1.colours, 5)
+	assert_eq(p20.colours, 5, "still five colours at grade 20")
+	assert_true(p1.think >= 12.0 and p20.think >= 6.0)
+
+func test_skill_moves_slowly() -> void:
+	var r := 1.0
+	r = StationSkill.apply(r, true, 1.0, 0.3)
+	assert_eq(StationSkill.grade(r), 1, "one good shift is not a promotion")
+	r = StationSkill.apply(r, true, 1.0, 0.6)
+	assert_eq(StationSkill.grade(r), 2, "a clearly easy shift moves a grade")
+	assert_eq(StationSkill.apply(1.0, false, 0.1, 0.0), 1.0, "never below 1")
