@@ -1,0 +1,32 @@
+{
+  "name": "Foundry tug",
+  "family": "foundry",
+  "size": "cutter",
+  "notes": "Blueprint: the one source every view of this hull is drafted from. Units are fitting cells (16 px in the SHIP plan). x runs stern (0) to bow; y runs port (-) to starboard (+) from the centreline; z runs keel (-) to dorsal (+). Fore is to the right in every view.",
+  "length": 6.4,
+  "top": [[0.0, 1.30], [0.35, 1.50], [2.0, 1.50], [3.9, 1.38], [4.7, 1.10], [5.4, 0.72], [5.9, 0.40], [6.4, 0.30]],
+  "side": {
+    "dorsal": [[0.0, 0.62], [0.4, 0.80], [3.8, 0.80], [4.5, 0.68], [5.3, 0.36], [6.0, 0.08], [6.4, -0.06]],
+    "keel":   [[0.0, -0.52], [0.4, -0.70], [4.6, -0.70], [5.6, -0.58], [6.2, -0.38], [6.4, -0.26]]
+  },
+  "front": {"half_beam": 1.5, "dorsal": 0.8, "keel": -0.7, "corner": 0.45},
+  "deck": {"floor": -0.42, "ceiling": 0.56},
+  "rooms": [
+    {"id": "engine", "type": "engine", "x": [0, 2], "rows": [-1, 1], "station": "engine"},
+    {"id": "elec1", "type": "workshop", "x": [2, 3], "rows": [-1], "station": "electrical"},
+    {"id": "hold", "type": "cargo", "x": [2, 3], "rows": [1], "station": "cargo"},
+    {"id": "bunks", "type": "bunks", "x": [3, 4], "rows": [-1]},
+    {"id": "galley", "type": "galley", "x": [3, 4], "rows": [1]},
+    {"id": "helm", "type": "helm", "x": [4, 5.6], "rows": [-1, 1], "station": "helm"}
+  ],
+  "portholes": [[2.5, -1], [3.5, -1], [3.5, 1], [4.75, -1], [4.75, 1]],
+  "attach": {
+    "engine_bells": [[-0.15, -0.85], [-0.15, 0.85]],
+    "pusher_plate": [6.15, 0],
+    "docking_collar": [3.0, 0],
+    "antenna": [1.2, -0.6],
+    "running_lights": [[2.0, -1.5], [2.0, 1.5], [6.2, 0]],
+    "towing_bitt": [0.25, 0]
+  },
+  "paint": {"hull": "BRASS", "dark": "COPPER", "trim": "ORANGE", "metal": "IRON", "glass": "GLASS", "hazard": ["MUSTARD", "SOOT"]}
+}

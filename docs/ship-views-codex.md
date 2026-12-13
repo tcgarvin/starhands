@@ -307,3 +307,39 @@ Have the server detect genuine crossings of voyage positions on a shared lane co
 - **Capital ships.** Eventually SHIP needs a whole-hull locator and a readable selected section. Hundreds of individually drawn workers cannot survive the resolution.
 
 I’d prototype the forked Prospector first. If it looks desirable closed, understandable open, and unmistakably the same workplace when you enter Electrical, the architecture works.
+
+# Round 4: the Foundry tug from its blueprint
+
+## Art direction verdict
+
+**The blueprint recipe works.** The geometry is coherent, the scale changes are convincing, and the helm already feels like somewhere aboard that particular ship. The remaining gap to Starbound is chiefly in construction, material richness and evidence of occupation. The ship looks designed, but it doesn't yet look like somebody built it, maintained it and lived in it for twenty years.
+
+All measurements below are native pixels, using the Spacehands 96 palette.
+
+## Six fixes, ranked by impact
+
+**1. DECK helm — build a proper captain’s workstation.**  
+The long console is a flat fascia with five nearly identical cyan rectangles. This should be the hero prop of the entire painting. Build a 42×28 px pilot station with a raised 14×10 navigation display, a recessed radar dial, paired throttle handles, a 4 px sloping keyboard plane, a bolted pedestal and a cable disappearing into the floor. Give the casing a bright upper bevel, 1 px recessed seams and a 3 px underside shadow. Leave the captain’s silhouette clear.
+
+**2. SHIP exterior and Docks — make the hull recognisably a tug.**  
+The taper is attractive but generic. Enlarge the tiny bow pusher into a 5×18 px transverse industrial bumper, with two exposed 6×3 hydraulic arms, dark rubber contact pads and alternating MUSTARD/SOOT markings. Add a substantial towing bitt between the engines. Encode these in the blueprint and preserve the bumper as a distinct 2×9 shape at NAV size.
+
+**3. SHIP exterior — give the plating a construction history.**  
+The broad orange fields and evenly spaced vertical divisions read like painted stripes. Break them into unequal overlapping plates, approximately 12–24 px across. Pair selected 1 px dark seams with short BRASS highlights. Add recessed fasteners at load-bearing corners, a mismatched 9×6 repair patch, two chipped edges around the collar and soot trailing forward from the engine mounts. Concentrate wear where hands and machinery touch.
+
+**4. SHIP roof-off — make every room identifiable without its number.**  
+The engine room is conspicuously empty, and the central rooms dissolve into similarly dark squares. Give engineering two 12×7 ribbed drive housings connected to the bells by 3 px pipes. Give cargo a strapped crate, bunks a pale pillow and folded blanket, galley a bright-rimmed sink, workshop a copper coil. Reserve the centre aisle for movement. Quiet the floor grid by one value step.
+
+**5. DECK helm — replace repetition with evidence of a working crew.**  
+The left doorway is a black rectangle and the surrounding wall feels unclaimed. Add a 2 px recessed door track, segmented pressure seal, inset latch and striped sill. Hang a 7×10 headset from the adjacent rib, tuck a folded chart under a console clip and put a 4×5 enamel mug beside the throttles. One crooked attachment will do more for character than another row of rivets.
+
+**6. DECK helm — make light interact with materials.**  
+The amber pools currently sit on the painting like coloured discs. Let the warm bands follow the rib faces and porthole rim. Pick out the captain’s upper-left helmet edge in CREAM, add a 1–2 px cyan reflection beneath the active console screen and deepen the shadow beneath the desk. Preserve the cool recesses between lamps.
+
+## Do the views agree?
+
+**Yes on architecture, partially on identity.** The twin drives, falling roofline, forward glass and helm porthole establish continuity. Carry the exterior’s orange industrial trim and hazard language into the helm.
+
+**The Foundry silhouette isn't distinctive enough yet.** In solid black it could be a courier. The oversized pusher and towing hardware should make its occupation legible even at NAV scale.
+
+**Keep the sweeping helm ceiling and triangular starfield window.** That is the strongest payoff of the entire blueprint approach. You can feel the hull closing around the crew.
