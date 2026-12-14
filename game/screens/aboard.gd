@@ -47,6 +47,8 @@ func build() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--view="):
 			view = a.trim_prefix("--view=")   # dev: open on a view
+		if a.begins_with("--layer="):
+			ShipView.layer = int(a.trim_prefix("--layer="))   # dev: SHIP deck
 	band.current = view
 	band.pick(view)
 	top += ViewBand.H + 1

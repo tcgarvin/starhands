@@ -3,9 +3,10 @@ extends Control
 ## The picture aboard, from outside (docs: ship views, NAV and SHIP). Ships
 ## point right and stars stream left. NAV is the closed hull, small, with
 ## the destination rising from the right edge as the voyage goes on; SHIP is
-## the same hull with the roof lifted: rooms from above, the bridge deck as
-## a raised inset, and who is where as 5x5 overhead figures (you gold, other
-## hands cream, robots pewter). All hull art is Astra's, hand-drawn
+## the same hull, big. Tapping SHIP's picture lifts one deck at a time (Tim:
+## seeing two decks at once is distracting): outside, then the bridge deck
+## with its roof off, then the main deck. Who is where shows as 5x5 overhead
+## figures (you gold, other hands cream, robots pewter) on their own deck. All hull art is Astra's, hand-drawn
 ## (tools/art_src/ships/<hull>/), exported 1x to res://art/ships/<hull>/.
 
 const ART := "res://art/ships/%s/%s.png"
@@ -18,11 +19,14 @@ const SPOTS := {
 	"cargo": [Vector2i(60, 38), Vector2i(66, 36)],
 	"bunks": [Vector2i(84, 15)],
 	"galley": [Vector2i(84, 36)],
-	"helm": [Vector2i(-1, -1)],          # on the bridge inset
+	"helm": [Vector2i(-1, -1)],          # on the bridge deck
 }
-## Where the bridge inset sits over the plan, and the helm seat on it.
-const BRIDGE_AT := Vector2i(76, -18)
+## Where the bridge deck sits on the top view (its cabin), and the helm seat on it.
+const BRIDGE_AT := Vector2i(79, 12)
 const HELM_SEAT := Vector2i(22, 14)
+## SHIP's layers, top down, and what the corner label calls them.
+const LAYERS := ["top", "bridge", "main"]
+const LAYER_NAMES := {"top": "OUTSIDE  tap to look in", "bridge": "BRIDGE DECK", "main": "MAIN DECK"}
 
 const HAND := [".hhh.", ".hsh.", "aOOOa", "aOoOa", "s...s"]
 const ROBOT := ["#####", "#ccc#", "#####", "x###x", "x...x"]
@@ -35,12 +39,14 @@ var hull := "foundry_tug"
 var progress := 0.0
 var docked := false
 var crew: Array = []          # from Game.crew_for
+## Which layer SHIP shows; kept while the game runs.
+static var layer := 0
 var _tex := {}
 var _t := 0.0
 var _stars: Array = []
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 90:
@@ -52,6 +58,15 @@ func _art(n: String) -> Texture2D:
 		var p := ART % [hull, n]
 		_tex[k] = load(p) if ResourceLoader.exists(p) else null
 	return _tex[k]
+
+func _gui_input(e: InputEvent) -> void:
+	if mode != "ship":
+		return
+	if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
+			or (e is InputEventScreenTouch and e.pressed):
+		layer = (layer + 1) % LAYERS.size()
+		queue_redraw()
+		accept_event()
 
 func _process(d: float) -> void:
 	_t += d
@@ -93,29 +108,35 @@ func _draw_nav(w: int, h: int) -> void:
 		draw_texture(t, Vector2(int(w * 0.36 - t.get_width() / 2.0), int(h / 2.0 - t.get_height() / 2.0) + bob))
 
 func _draw_ship(w: int, h: int) -> void:
-	var p := _art("plan")
-	if p == null:
+	var lay: String = LAYERS[layer]
+	var base := _art("plan" if lay == "main" else "top")
+	if base == null:
 		return
-	var o := Vector2i(int((w - p.get_width()) / 2.0), int((h - p.get_height()) / 2.0) + 8)
-	draw_texture(p, Vector2(o))
-	var b := _art("plan_bridge")
-	var bo := o + BRIDGE_AT
-	if b:
-		draw_rect(Rect2(bo.x + 1, bo.y + 2, b.get_width(), b.get_height()), Pal.VOID)   # its shadow on the deck
-		draw_texture(b, Vector2(bo))
-	# who is where
-	var used := {}
-	for c in crew:
-		var st: String = c.station
-		var at: Vector2i
-		if st == "helm":
-			at = bo + HELM_SEAT
-		else:
-			var spots: Array = SPOTS.get(st, [Vector2i(100, 26)])
-			var k: int = used.get(st, 0)
-			used[st] = k + 1
-			at = o + spots[k % spots.size()] + Vector2i(0, 6 * (k / spots.size()))
-		_figure(at, "you" if c.you else ("robot" if c.robot else "hand"))
+	var o := Vector2i(int((w - base.get_width()) / 2.0), int((h - base.get_height()) / 2.0))
+	draw_texture(base, Vector2(o))
+	if lay == "bridge":
+		var b := _art("plan_bridge")
+		if b:
+			draw_texture(b, Vector2(o + BRIDGE_AT))
+	# who is where, on the deck you're looking at
+	if lay != "top":
+		var used := {}
+		for c in crew:
+			var st: String = c.station
+			if (st == "helm") != (lay == "bridge"):
+				continue
+			var at: Vector2i
+			if st == "helm":
+				at = o + BRIDGE_AT + HELM_SEAT
+			else:
+				var spots: Array = SPOTS.get(st, [Vector2i(100, 26)])
+				var k: int = used.get(st, 0)
+				used[st] = k + 1
+				at = o + spots[k % spots.size()] + Vector2i(0, 6 * (k / spots.size()))
+			_figure(at, "you" if c.you else ("robot" if c.robot else "hand"))
+	var f := PixelFont.get_font()
+	draw_string(f, Vector2(4, h - 4), LAYER_NAMES[lay], HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.STEEL)
+
 
 func _figure(at: Vector2i, who: String) -> void:
 	var x := at.x - 2
