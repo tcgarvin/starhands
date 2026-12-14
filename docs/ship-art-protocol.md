@@ -29,19 +29,14 @@ Orientation is fixed. Fore is to the right in `top` and `side`. `top` has port a
 
 ## The stages
 
-Revised 14 Dec 2026, after Tim's review of the first tug. Starting from an engineering view (a top-down plan sized to fit room cells) produced a box that ignored the art direction. Tim: "if you start with a hard engineering bit, it'll be hard to come up with interesting aesthetics." So the look comes first, and the engineering adapts to it.
+Revised 14 Dec 2026 (third version), after Tim's reviews. Starting from an engineering plan made a box that ignored the art direction ("if you start with a hard engineering bit, it'll be hard to come up with interesting aesthetics"). So the look comes first, Astra draws all four outside views before anyone talks about rooms, and rooms take whatever shapes the hull gives them.
 
-0. **Character.** First a ship definition in the style of `docs/art-direction-v2.md` ("How to scale ship variety"): its hull, machinery, lighting, signature prop, crew, window, and a one-line story. Then a **portrait**: a side view facing right, drawn as a picture in our art direction, not as a diagram. That means one curved stringer from stern to stem, brass fittings, enamel machinery, warm light, wear and repairs, and the ship in a real setting such as a Docks berth.
-   **Tim gate:** Tim approves the portrait. Nothing after this point may lose what he liked in it.
-1. **Side, facing right, at SHIP size.** A clean redraw of the portrait on a transparent ground, keeping its curves, materials and story. This view sets the length `L` and the height `Hs`. Blocking first, then finish. While blocking, Astra roughs in the deck line and bulkheads wherever they fit the hull, so the hull is never bent to fit a grid.
-2. **Top, facing right.** It is drawn to agree with the side view: the same length, with every feature at the same x. It keeps the side view's curves and materials. Plan shapes such as flanks, sponsons and fins are the artist's call. This view sets the beam `B`.
-3. **Front and rear.** Width `B` and height `Hs`, both exact.
-4. **Rooms overlaid** on the hull the art made. Rooms take the shapes and sizes the hull gives them; the 16 px cell is a guide, not a mould. Room letters are a fixed legend, separate from the paint key: `E` engine, `W` workshop, `C` cargo, `B` bunks, `G` galley, `H` helm, `|` bulkhead, `D` door, and `.` outside habitable space. Each room's fore and aft x must match between the top and side layers. Then `plan.txt`, the roof-off interior.
-5. **NAV.** A redraw at NAV size, keeping the silhouette and signatures.
+1. **Astra draws the hull: top, side, front and rear.** All four are hand-drawn and finished in our art direction, starting from a ship definition in the style of `docs/art-direction-v2.md` (hull, machinery, lighting, window, signature, story) and, where one exists, a portrait. The side and top views face right. The views must agree with each other: the same length, beam and height, and each feature in the same place in every view that shows it.
+2. **Claude checks that rooms can work.** Rooms do not have to be squares; everything is hand-drawn. Claude works out a room layout that fits inside the hull as drawn: which rooms, where, their rough shapes, the doors between them, and how each one would read as a side-on DECK painting (its floor, ceiling and windows). This is a review overlay, not art. If rooms can't work, Claude goes back to Astra with the smallest change to the hull that fixes it.
+3. **Tim approves** the four views together with the room layout.
+4. **Claude and Astra make the rooms.** These are the room layers on the top and side views, the roof-off SHIP plan, the DECK room paintings and the NAV sprite, all hand-drawn by Astra and reviewed by Claude.
 
-DECK room paintings are their own job afterwards. They are drawn by hand at 216×104, with the side room layer as their guide.
-
-For the Foundry tug, stage 0 already exists: the tug in berth seven of the Brassmoor Docks painting (`tools/art_src/v4/venues.py`, `tug()`). It has a raked bridge on a cabin roof, a swept tail fin, a green enamel engine housing, three portholes, a side door and gangway, a white trim stripe and "07". The first top view (`foundry_tug/top.txt`, stage 1a under the old order) is kept only as a record.
+For the Foundry tug, the portrait is the tug in berth seven of the Brassmoor Docks painting (`tools/art_src/v4/venues.py`, `tug()`, crop in `foundry_tug/portrait_docks.png`). The first top view (`old_top_v0.txt`) was drawn under the engineering-first order and is kept only as a record.
 
 ## Checks (Claude's tooling, run every stage)
 
@@ -54,8 +49,8 @@ For the Foundry tug, stage 0 already exists: the tug in berth seven of the Brass
 
 ## What Tim sees
 
-- After stage 0: the portrait.
-- After stage 5: the whole sheet (top, side, front, rear, rooms, plan, NAV) and the hull in the NAV and SHIP mockup frames.
+- At stage 3: the four views on one sheet, with the room layout overlaid.
+- After stage 4: the rooms, the SHIP plan, the DECK paintings and NAV, in the mockup frames.
 
 ## Astra's changes to the first draft
 
