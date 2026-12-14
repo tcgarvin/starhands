@@ -22,6 +22,8 @@ Claude and Codex each wrote a take without seeing the other (claude-take.md, cod
 - One scope (6x6, 7x7 from grade 16). The scanner has N contacts; find the goal number.
 - Each sweep shows readings (Minesweeper numbers), clear sectors (zero, opening one step),
   fog (safe, reading hidden) and 1+ (fog touching a picked zero). All Hunch v8 rules.
+  Clear sectors show a gentle starfield (open space) and fog is plain, so the two never
+  look alike (Tim, 14 Dec: clearings were rare and he could not tell them from fog).
 - Every sweep: mark at least one contact and LOCK. Nothing is checked until the end. Every
   mark beyond the first buys two more readings next sweep.
 - The working pace is the sweep clock, drawn as the green arm going round the scope (one turn

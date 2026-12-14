@@ -171,14 +171,12 @@ func _sector(i: int) -> void:
 	elif s.clue[i] == 1:
 		# a reading (a clear sector is a reading of zero): flat glass
 		_rect(r, Pal.NIGHT if s.num[i] > 0 else Pal.VOID)
+		if s.num[i] == 0:
+			_stars(i, r)
 	else:
 		# fog: safe, reading not shown. A shade paler than clear, soft.
+		# Plain, with no stars: the stars are kept for cleared sectors.
 		_rect(r, Pal.NIGHT)
-		var m := r.position + r.size / 2
-		_px(m.x - 4, m.y, Pal.DUSK)
-		_px(m.x + 4, m.y, Pal.DUSK)
-		_px(m.x, m.y - 4, Pal.DUSK)
-		_px(m.x, m.y + 4, Pal.DUSK)
 	if _fx.has(i):
 		var f: Dictionary = _fx[i]
 		var a: float = 1.0 - f.t / 0.7
@@ -186,6 +184,22 @@ func _sector(i: int) -> void:
 			draw_rect(Rect2(r), Color(Pal.MINT, 0.45 * a))
 		elif f.kind == "lock":
 			draw_rect(Rect2(r), Color(Pal.CREAM, 0.6 * a))
+
+## A clear sector (a zero) is open space: a gentle starfield, fixed per
+## sector, so it never reads as fog (Tim, 14 Dec 2026). One star twinkles.
+func _stars(i: int, r: Rect2i) -> void:
+	var h := (i + 1) * 2654435761
+	var n := 3 + (h >> 7) % 3
+	for k in n:
+		h = (h * 1103515245 + 12345) & 0x7fffffff
+		var x := r.position.x + 2 + (h >> 4) % (r.size.x - 4)
+		h = (h * 1103515245 + 12345) & 0x7fffffff
+		var y := r.position.y + 2 + (h >> 4) % (r.size.y - 4)
+		var col := Pal.SLATE if k % 2 == 0 else Pal.DUSK
+		if k == 0:
+			var tw := 0.5 + 0.5 * sin(_t * 1.3 + i * 1.7)
+			col = Pal.HAZE if tw > 0.8 else Pal.STEEL
+		_px(x, y, col)
 
 func _overlay(i: int) -> void:
 	var o := cell_pos(i)
