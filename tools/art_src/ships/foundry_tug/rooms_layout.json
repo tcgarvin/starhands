@@ -1,0 +1,13 @@
+{
+  "note": "Claude's room-fit check (protocol stage 2). Review overlay only, not art. Side coords: x along the hull, y down; top coords: x along the hull, y port(0) to starboard.",
+  "rooms": [
+    {"id": "engine", "name": "Engine room", "deck": "main", "side": [14, 26, 51, 50], "top": [14, 10, 51, 42]},
+    {"id": "workshop", "name": "Workshop (Electrical)", "deck": "main", "side": [51, 26, 74, 50], "top": [51, 5, 74, 25]},
+    {"id": "cargo", "name": "Cargo", "deck": "main", "side": [51, 26, 74, 50], "top": [51, 26, 74, 46]},
+    {"id": "bunks", "name": "Bunks", "deck": "main", "side": [74, 26, 91, 50], "top": [74, 5, 91, 25]},
+    {"id": "galley", "name": "Galley", "deck": "main", "side": [74, 26, 91, 50], "top": [74, 26, 91, 46]},
+    {"id": "hall", "name": "Gangway hall + ladder", "deck": "main", "side": [91, 26, 109, 50], "top": [91, 5, 109, 46]},
+    {"id": "forepeak", "name": "Forepeak stores", "deck": "main", "side": [109, 30, 132, 50], "top": [109, 10, 132, 41]},
+    {"id": "helm", "name": "Helm (bridge deck)", "deck": "bridge", "side": [76, 9, 112, 24], "top": [76, 12, 112, 39]}
+  ]
+}
