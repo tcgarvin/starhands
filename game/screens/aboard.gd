@@ -18,6 +18,8 @@ var room: RoomView
 var outside: ShipView
 var band: ViewBand
 var status: StatusStrip
+var board: ShipBoard
+var speed_plate: Label
 ## The view you were last on, kept while the game runs. DECK by default.
 static var view := "deck"
 ## Your character's walk through the ship, kept while the game runs:
@@ -105,6 +107,13 @@ func build() -> void:
 	stations = StationStrip.new()
 	stations.picked.connect(func(st): StationSheet.open_on(self, st))
 	v.add_child(stations)
+	# SHIP's counter: the full status roster in place of the duty strip
+	board = ShipBoard.new()
+	board.ship = _ship
+	board.voyage = _voyage
+	board.picked.connect(func(st): StationSheet.open_on(self, st))
+	v.add_child(board)
+	board.refresh()
 	ashore = PixelButton.new("STEP ASHORE", "ghost")
 	ashore.custom_minimum_size = Vector2(0, 15)
 	ashore.pressed.connect(func():
@@ -117,6 +126,7 @@ func build() -> void:
 	v.add_child(log_board)
 	Game.state_changed.connect(_refresh)
 	_refresh()
+	_counters()
 
 func _show_view(v: String) -> void:
 	view = v
@@ -127,6 +137,22 @@ func _show_view(v: String) -> void:
 	outside.visible = v != "deck"
 	if v != "deck":
 		outside.mode = v
+	_counters()
+
+## Each distance has its own counter (Tim, 14 Dec): NAV stays quiet with
+## just a speed plate, SHIP carries the full status roster in place of the
+## duty strip, DECK keeps the compact strip over the picture.
+func _counters() -> void:
+	if board == null:
+		return
+	status.visible = view != "ship"
+	status.compact = view == "nav"
+	status.size.x = 36 if view == "nav" else get_viewport_rect().size.x
+	status.queue_redraw()
+	board.visible = view == "ship"
+	stations.visible = view != "ship"
+	if room:
+		room.caption_top = StatusStrip.H + 1
 
 func _your_room() -> String:
 	for c in _crew:

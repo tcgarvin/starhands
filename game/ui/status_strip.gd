@@ -32,6 +32,8 @@ var speed := 1.0
 var trend := 0.0
 var hull := 1.0
 var show_hull := false
+## Just the speed plate (NAV's quiet counter).
+var compact := false
 ## [{station, level 0..1, who: "you"|"hand"|"robot"}] in ORDER.
 var systems: Array = []
 var _t := 1.0
@@ -48,15 +50,26 @@ func _process(d: float) -> void:
 
 ## Read the ship's state from the world (pure functions, as the server does).
 func refresh() -> void:
-	var sh: Dictionary = World.SHIPS[ship]
+	var r := read(ship, voyage)
+	speed = r.speed
+	trend = r.trend
+	systems = r.systems
+	queue_redraw()
+
+## {speed, trend (change over the last 30 s), systems: [{station, level,
+## who, adds (speed it adds, in x)}]} for a ship on a voyage, right now.
+static func read(id: String, voy: int) -> Dictionary:
+	var sh: Dictionary = World.SHIPS[id]
 	var t := Game.now()
-	var vt := World.voyage_times(ship, voyage)
-	var ev := World.events_for(ship, voyage)
-	speed = ShipStats.speed(sh, ev, int(vt.depart), t)
-	var before := ShipStats.speed(sh, ev, int(vt.depart), t - 30)
-	trend = speed - before
-	var crew := Game.crew_for(ship, voyage)
-	systems = []
+	var vt := World.voyage_times(id, voy)
+	var ev := World.events_for(id, voy)
+	var sp := ShipStats.speed(sh, ev, int(vt.depart), t)
+	var w := ShipStats.weights(sh, "speed")
+	var wsum := 0.0
+	for k in w:
+		wsum += float(w[k])
+	var crew := Game.crew_for(id, voy)
+	var out := []
 	for st in ORDER:
 		if not st in sh.slots:
 			continue
@@ -66,8 +79,10 @@ func refresh() -> void:
 				who = "you"
 			elif c.station == st and not c.robot and who == "robot":
 				who = "hand"
-		systems.append({"station": st, "level": ShipStats.station_level(sh, ev, int(vt.depart), t, st), "who": who})
-	queue_redraw()
+		var lv := ShipStats.station_level(sh, ev, int(vt.depart), t, st)
+		var adds := ShipStats.CFG.range * float(w.get(st, 0.0)) / maxf(0.001, wsum) * lv
+		out.append({"station": st, "level": lv, "who": who, "adds": adds, "counts": w.has(st)})
+	return {"speed": sp, "trend": sp - ShipStats.speed(sh, ev, int(vt.depart), t - 30), "systems": out}
 
 func _stamp(rows: Array, x: int, y: int, c: Color) -> void:
 	for j in rows.size():
@@ -95,6 +110,8 @@ func _draw() -> void:
 	var ex := 10 + int(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 1
 	if absf(trend) > 0.01:
 		_stamp([".#.", "###"] if trend > 0 else ["###", ".#."], mini(ex, 30), 7, Pal.GREEN if trend > 0 else Pal.ORANGE)
+	if compact:
+		return
 	var cx := 37
 	if show_hull:
 		_hull_plate(37)
