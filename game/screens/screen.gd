@@ -34,3 +34,7 @@ func spacer() -> Control:
 	var c := Control.new()
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return c
+
+## The briefing's line on how rested you are (it sets the shift's bonus).
+func rested_line(r: float) -> Array:
+	return ["You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE]

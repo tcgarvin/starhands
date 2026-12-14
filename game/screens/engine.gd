@@ -11,7 +11,6 @@ var s: Burn
 var board: BurnBoard
 var machine: EngineMachine
 var room: RoomView
-var overlay: Control
 var note: Label
 var log := []
 var pending := 0          # steps advanced since the last log entry
@@ -91,29 +90,18 @@ func build() -> void:
 	_refresh()
 
 func _show_ready() -> void:
-	overlay = CenterContainer.new()
-	overlay.position = machine.position + Vector2(EngineMachine.BOARD_POS)
-	overlay.size = Vector2(board.side_w(), board.side_h())
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	var p := PixelPanel.new("THE DRIVE'S GUTTERING", true)
-	p.custom_minimum_size = Vector2(150, 0)
+	# NEXT SHIFT on the chit goes straight back to work: no briefing
+	if params.get("again", false):
+		started = true
+		return
+	var lines := []
 	if params.get("teleport", false):
-		p.add_child(label("You teleport aboard the %s." % World.SHIPS[ctx.ship].name, Pal.GOLD))
-	for line in ["Tap a section to turn it. Keep the burn's way ahead joined.",
-			"Fill the gauge, then run it out the exhaust port.",
-			"BOOST for more. %s a dead end." % ("Two breakers forgive" if s.breakers == 2 else "A breaker forgives")]:
-		p.add_child(label(line, Pal.PALE))
-	var r: float = shift.rested
-	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
-	p.add_child(label("Tap %s up top any time for help." % machine.title, Pal.BRASS))
-	var go := PixelButton.new("START SHIFT", "primary")
-	go.custom_minimum_size = Vector2(0, 15)
-	go.pressed.connect(func():
-		overlay.queue_free()
-		started = true)
-	p.add_child(go)
-	overlay.add_child(p)
-	add_child(overlay)
+		lines.append(["You teleport aboard the %s." % World.SHIPS[ctx.ship].name, Pal.GOLD])
+	lines.append(["Join conduit ahead of the burn, fill the drive and run it out the port. %s a dead end." % ("Two breakers forgive" if s.breakers == 2 else "A breaker forgives"), Pal.PALE])
+	lines.append(rested_line(shift.rested))
+	var book := HelpBook.briefing_for("engine", int(shift.grade), {"head": "DRIVE'S GUTTERING", "lines": lines})
+	book.started.connect(func(): started = true)
+	add_child(book)
 
 func _flush() -> void:
 	if pending > 0:

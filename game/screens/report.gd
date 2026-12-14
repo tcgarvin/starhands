@@ -35,14 +35,15 @@ func build() -> void:
 	v.size = Vector2(vp.x - 20, 50)
 	v.add_theme_constant_override("separation", 4)
 	add_child(v)
-	var again := PixelButton.new("ANOTHER SHIFT", "primary")
-	again.custom_minimum_size = Vector2(0, 17)
+	# one tap either way (Tim, 14 Dec): straight back to work, or off duty
 	var ctx: Dictionary = r.get("context", {})
-	again.pressed.connect(func(): Router.go_station(str(ctx.get("station", "electrical")), ctx))
-	again.visible = r.get("ok", false) and _still_possible(ctx)
-	v.add_child(again)
-	var back := PixelButton.new("BACK")
-	back.custom_minimum_size = Vector2(0, 15)
+	if r.get("ok", false) and _still_possible(ctx):
+		var again := PixelButton.new("NEXT SHIFT", "primary")
+		again.custom_minimum_size = Vector2(0, 17)
+		again.pressed.connect(func(): Router.go_station(str(ctx.get("station", "electrical")), ctx, false, true))
+		v.add_child(again)
+	var back := PixelButton.new("LEAVE POST")
+	back.custom_minimum_size = Vector2(0, 17)
 	back.pressed.connect(func(): Router.go_home())
 	v.add_child(back)
 

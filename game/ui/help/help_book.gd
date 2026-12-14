@@ -1,22 +1,45 @@
 class_name HelpBook
 extends Modal
-## The puzzle's help, opened by tapping the station's nameplate (Tim, 14 Dec
-## 2026): the basics first, then every unlock you've reached, one page each
-## with a live demo and one line. Tap the card to turn the page (the left
-## third goes back), tap outside to close. The game behind is paused.
+## The station's one modal sequence (Tim, 14 Dec 2026): the briefing that
+## opens a shift and the help you get by tapping the station's nameplate are
+## the same book in Astra's brass frame. A briefing starts with the shift's
+## own page (what's wrong, how much to find, how rested you are), then the
+## basics and every unlock you've reached, one page each with a live demo
+## and one line. Tap the page to turn it (the left third goes back). The
+## button at the foot starts the shift from any page, so a returning hand
+## is one tap from work; mid-shift it's BACK TO WORK. The game behind is
+## paused while the book is open.
+
+signal started
+
+const W := 168
+const H := 272          # header 30 + demo 136 + four lines + hint + pips + button
 
 var station := ""
 var grade := 1
 var pages: Array = []
 var index := 0
+var briefing := false
 var _demo: HelpDemo
 var _line: Label
+var _intro: VBoxContainer
+var _icon: TextureRect
+var _button: PixelButton
 
-func _init(station_: String, grade_: int, start := 0) -> void:
-	super(Vector2i(168, 240), StationHelp.NAMES.get(station_, station_.to_upper()))
+## The help book, opened from the nameplate mid-shift.
+func _init(station_: String, grade_: int, start := 0, intro := {}) -> void:
+	super(Vector2i(W, H), StationHelp.NAMES.get(station_, station_.to_upper()))
 	station = station_
 	grade = grade_
 	pages = StationHelp.pages(station, grade)
+	briefing = not intro.is_empty()
+	if briefing:
+		pages = [intro] + pages
+		dismissible = false
+		# dev: open the briefing at a page (snapshots): --brief-page=n
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--brief-page="):
+				start = int(a.get_slice("=", 1)) - 1
 	index = clampi(start, 0, maxi(0, pages.size() - 1))
 	pause_tree = true
 	_line = Label.new()
@@ -25,25 +48,87 @@ func _init(station_: String, grade_: int, start := 0) -> void:
 	_line.add_theme_color_override("font_color", Pal.PALE)
 	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(_line)
+	_button = PixelButton.new("START SHIFT" if briefing else "BACK TO WORK", "primary" if briefing else "plain")
+	_button.pressed.connect(_go)
+	body.add_child(_button)
+
+## The briefing at the start of a shift. intro: {head, lines: [[text, colour]]}.
+static func briefing_for(station_: String, grade_: int, intro: Dictionary) -> HelpBook:
+	var d := intro.duplicate()
+	d["intro"] = true
+	return HelpBook.new(station_, grade_, 0, d)
 
 func _ready() -> void:
 	super()
 	_show()
 
+func _layout() -> void:
+	super()
+	if _button:
+		_button.size = Vector2(body.size.x - 8, 16)
+		_button.position = Vector2(4, body.size.y - 16)
+
+func _go() -> void:
+	if briefing:
+		started.emit()
+	close()
+
 func _show() -> void:
 	if _demo:
 		_demo.queue_free()
 		_demo = null
+	if _intro:
+		_intro.queue_free()
+		_intro = null
 	if pages.is_empty():
 		return
 	var pg: Dictionary = pages[index]
+	if pg.get("intro", false):
+		_line.text = ""
+		_show_intro(pg)
+		queue_redraw()
+		return
 	_demo = StationHelp.demo(station, String(pg.demo))
 	body.add_child(_demo)
 	_demo.position = Vector2(floori((body.size.x - _demo.size.x) / 2.0), 30)
 	_line.text = String(pg.line)
-	_line.position = Vector2(0, _demo.position.y + _demo.size.y + 5)
-	_line.size = Vector2(body.size.x, 40)
+	_line.position = Vector2(0, _demo.position.y + _demo.size.y + 4)
+	_line.size = Vector2(body.size.x, 44)
 	queue_redraw()
+
+## The shift's own page: the station's badge, then a few short lines.
+func _show_intro(pg: Dictionary) -> void:
+	_intro = VBoxContainer.new()
+	_intro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_theme_constant_override("separation", 5)
+	_intro.position = Vector2(2, 30)
+	_intro.size = Vector2(body.size.x - 4, 0)
+	var ic := TextureRect.new()
+	ic.texture = StationArt.icon(station)
+	ic.custom_minimum_size = Vector2(48, 48)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(ic)
+	for ln in pg.get("lines", []):
+		var l := Label.new()
+		l.text = String(ln[0])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size = Vector2(body.size.x - 4, 0)
+		l.add_theme_color_override("font_color", ln[1])
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_intro.add_child(l)
+	var tip := Label.new()
+	tip.text = "Tap the %s plate any time to open this book." % crest_text
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.custom_minimum_size = Vector2(body.size.x - 4, 0)
+	tip.add_theme_color_override("font_color", Pal.BRASS)
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(tip)
+	body.add_child(_intro)
 
 func tapped_inside(p: Vector2) -> void:
 	if pages.size() < 2:
@@ -63,7 +148,8 @@ func _draw() -> void:
 	var r := inner()
 	var f := PixelFont.get_font()
 	var hf := HeadingFont.get_font()
-	var kind := "BASICS" if int(pg.g) <= 1 else "GRADE %d" % int(pg.g)
+	var intro: bool = pg.get("intro", false)
+	var kind := "YOUR SHIFT" if intro else ("BASICS" if int(pg.g) <= 1 else "GRADE %d" % int(pg.g))
 	draw_string(f, Vector2(r.position.x + 1, r.position.y + 4 + PixelFont.ASCENT), kind, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.BRASS)
 	var cnt := "%d / %d" % [index + 1, pages.size()]
 	var cw := f.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
@@ -75,14 +161,19 @@ func _draw() -> void:
 	else:
 		var w2 := f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 		draw_string(f, Vector2(r.position.x + floori((r.size.x - w2) / 2.0), r.position.y + 17 + PixelFont.ASCENT), head, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.CREAM)
-	# page pips along the foot, and what's next on the last page
+	# page pips just above the button, and a nudge to turn on
 	var n := pages.size()
-	var y := r.end.y - 4
+	var y := r.end.y - 16 - 6
 	var x0 := r.position.x + floori((r.size.x - (n * 5 - 2)) / 2.0)
 	for i in n:
 		draw_rect(Rect2(x0 + i * 5, y, 3, 3), Pal.GOLD if i == index else Pal.SLATE)
-	var nx := StationHelp.next_page(station, grade)
-	if index == n - 1 and not nx.is_empty():
-		var t := "MORE AT GRADE %d" % int(nx.g)
-		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-		draw_string(f, Vector2(r.position.x + floori((r.size.x - tw) / 2.0), y - 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.STEEL)
+	var hint := ""
+	if intro and n > 1:
+		hint = "TAP FOR HOW TO PLAY"
+	elif index == n - 1:
+		var nx := StationHelp.next_page(station, grade)
+		if not nx.is_empty():
+			hint = "MORE AT GRADE %d" % int(nx.g)
+	if hint != "":
+		var tw := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		draw_string(f, Vector2(r.position.x + floori((r.size.x - tw) / 2.0), y - 4), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.STEEL)

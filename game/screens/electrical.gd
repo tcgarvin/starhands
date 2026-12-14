@@ -10,7 +10,6 @@ var s: Shunt
 var board: ShuntBoard
 var machine: ElectricalMachine
 var room: RoomView
-var overlay: Control
 var log := []
 var started := false
 var paused := false
@@ -100,29 +99,18 @@ func _demo_drag(m: Dictionary) -> void:
 			_refresh())
 
 func _show_ready() -> void:
-	overlay = CenterContainer.new()
-	overlay.position = machine.position + Vector2(ElectricalMachine.BOARD_POS)
-	overlay.size = Vector2(ShuntBoard.SIDE, ShuntBoard.SIDE)
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	var p := PixelPanel.new("THE POWER'S FAILING", true)
-	p.custom_minimum_size = Vector2(150, 0)
+	# NEXT SHIFT on the chit goes straight back to work: no briefing
+	if params.get("again", false):
+		started = true
+		return
+	var lines := []
 	if params.get("teleport", false):
-		p.add_child(label("You teleport aboard the %s and stand down her robot. Her panel's waiting." % World.SHIPS[ctx.ship].name, Pal.GOLD))
-	for line in ["Drag a row or column to push your module in. What falls out is your next.",
-			"Four alike touching light the sockets under them.",
-			"The clock eats charge while you think."]:
-		p.add_child(label(line, Pal.PALE))
-	var r: float = shift.rested
-	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
-	p.add_child(label("Tap %s up top any time for help." % machine.title, Pal.BRASS))
-	var go := PixelButton.new("START SHIFT", "primary")
-	go.custom_minimum_size = Vector2(0, 15)
-	go.pressed.connect(func():
-		overlay.queue_free()
-		started = true)
-	p.add_child(go)
-	overlay.add_child(p)
-	add_child(overlay)
+		lines.append(["You teleport aboard the %s and stand down her robot. Her panel's waiting." % World.SHIPS[ctx.ship].name, Pal.GOLD])
+	lines.append(["Light every dark socket before the charge runs out. The clock eats charge while you think.", Pal.PALE])
+	lines.append(rested_line(shift.rested))
+	var book := HelpBook.briefing_for("electrical", int(shift.grade), {"head": "POWER'S FAILING", "lines": lines})
+	book.started.connect(func(): started = true)
+	add_child(book)
 
 func _push(m: Dictionary) -> void:
 	if not started or paused or done:

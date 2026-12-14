@@ -12,7 +12,6 @@ var board: SweepBoard
 var machine: HelmMachine
 var room: RoomView
 var bridge: BridgeFx
-var overlay: Control
 var note: Label
 var log := []
 var pending := 0
@@ -104,30 +103,18 @@ func build() -> void:
 		_show_ready()
 
 func _show_ready() -> void:
-	overlay = CenterContainer.new()
-	overlay.position = machine.position + Vector2(HelmMachine.WELL.position)
-	overlay.size = Vector2(HelmMachine.WELL.size)
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	var p := PixelPanel.new("DRIFT AHEAD", true)
-	p.custom_minimum_size = Vector2(156, 0)
+	# NEXT SHIFT on the chit goes straight back to work: no briefing
+	if params.get("again", false):
+		started = true
+		return
+	var lines := []
 	if params.get("teleport", false):
-		p.add_child(label("You teleport aboard the %s and take her helm." % World.SHIPS[ctx.ship].name, Pal.GOLD))
-	for line in ["The scanner has %d contacts. Find %d to plot a clean course." % [s.mines, s.target],
-			"A number counts the contacts round it. Tap to mark one.",
-			"LOCK at least one mark before the arm comes round. More marks, more readings.",
-			"You'll know if you were right at the end."]:
-		p.add_child(label(line, Pal.PALE))
-	var r: float = shift.rested
-	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
-	p.add_child(label("Tap %s up top any time for help." % machine.title, Pal.BRASS))
-	var go := PixelButton.new("START SHIFT", "primary")
-	go.custom_minimum_size = Vector2(0, 15)
-	go.pressed.connect(func():
-		overlay.queue_free()
-		started = true)
-	p.add_child(go)
-	overlay.add_child(p)
-	add_child(overlay)
+		lines.append(["You teleport aboard the %s and take her helm." % World.SHIPS[ctx.ship].name, Pal.GOLD])
+	lines.append(["The scanner has %d contacts. Find %d to plot a clean course." % [s.mines, s.target], Pal.PALE])
+	lines.append(rested_line(shift.rested))
+	var book := HelpBook.briefing_for("helm", int(shift.grade), {"head": "DRIFT AHEAD", "lines": lines})
+	book.started.connect(func(): started = true)
+	add_child(book)
 
 func _flush() -> void:
 	if pending > 0:

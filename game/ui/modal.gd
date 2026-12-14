@@ -67,10 +67,24 @@ func _layout() -> void:
 	body.position = Vector2(b.position + Vector2i(M, M))
 	body.size = Vector2(b.size - Vector2i(2 * M, 2 * M))
 
-## The frame, in this control's coordinates (centred on the screen).
+## The frame, in this control's coordinates: centred in the phone's safe
+## area, and never taller or wider than the screen (so its button can't
+## fall off the bottom).
 func box() -> Rect2i:
 	var vp := size if size.x > 0 else get_viewport_rect().size
-	return Rect2i(Vector2i(floori((vp.x - box_size.x) / 2.0), floori((vp.y - box_size.y) / 2.0)), box_size)
+	var sa := Safe.insets(self) if is_inside_tree() else {"top": 0, "bottom": 0}
+	var top := int(sa.top) + 6           # room for the crest above the frame
+	var room := Vector2i(int(vp.x) - 4, int(vp.y) - top - int(sa.bottom) - 4)
+	var sz := box_size
+	if sz.x > room.x:
+		sz.x = fit(room.x)
+	if sz.y > room.y:
+		sz.y = fit(room.y)
+	return Rect2i(Vector2i(floori((vp.x - sz.x) / 2.0), top + floori((room.y - sz.y) / 2.0)), sz)
+
+## The largest frame size (24 + 8k) that fits in v.
+static func fit(v: int) -> int:
+	return 2 * M + maxi(1, floori((v - 2 * M) / float(PERIOD))) * PERIOD
 
 ## The inside of the frame, where content goes.
 func inner() -> Rect2i:
