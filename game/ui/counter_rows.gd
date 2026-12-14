@@ -7,7 +7,7 @@ extends RefCounted
 static func berths_and_arrivals(port: String, t: int) -> Array:
 	var out := []
 	for p in Game.postings(port):
-		if p.kind != "berth":
+		if p.kind != "berth" or not Game.ship_has_work(p.ship, int(p.voyage)):
 			continue
 		var open := 0
 		for cr in p.crew:
@@ -33,7 +33,7 @@ static func berths_and_arrivals(port: String, t: int) -> Array:
 static func crews_hiring(port: String, t: int) -> Array:
 	var out := []
 	for p in Game.postings(port):
-		if p.kind == "berth":
+		if p.kind == "berth" and Game.ship_has_work(p.ship, int(p.voyage)):
 			var st := ""
 			for cr in p.crew:
 				if cr.robot and World.STATIONS[cr.station].open:

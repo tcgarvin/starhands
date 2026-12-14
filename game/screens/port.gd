@@ -5,12 +5,13 @@ extends Screen
 ## bottom that moves between venues. Below, the venue's counter: a fixed
 ## height on every phone that never scrolls.
 ##   Social (Noodle Bar): people here, crews hiring, guilds; Comms, Locker
-##   Ships (Docks): the WORK lever, your ship, berths and arrivals; All
-##     Work, Chart
+##   Ships (Docks): the WORK lever (opens all the work here), your ship,
+##     berths and arrivals; Chart
 ##   Trade (Freight Exchange): the price board, the tug for sale
 ## The painting takes whatever height is left (160 px on 180x320, about
 ## 260 on an iPhone 14). Arriving lands you at Ships; reopening the app
-## returns you to the venue you were last in.
+## lands you at Ships too, if you're ashore (Tim, 14 Dec); moving
+## between screens returns you to the venue you were last in.
 
 const COUNTER_H := 160   # including the bottom safe inset
 
@@ -25,7 +26,6 @@ var slip: DispatchSlip
 var counter: VBoxContainer
 var venue := "ships"
 var _port := ""
-var _pick := {}
 var _refresh_t := 0.0
 var _crowd_t := 0.0
 var _crowd_sig := ""
@@ -184,7 +184,10 @@ func _ships_counter() -> void:
 		fb.custom_minimum_size = Vector2(0, 13)
 		fb.pressed.connect(func(): open_sheet("fleet"))
 		counter.add_child(fb)
-	_two_buttons("ALL WORK", "CHART", func(): open_sheet("allwork"), func(): open_sheet("chart"))
+	var chart := PixelButton.new("CHART", "plain")
+	chart.custom_minimum_size = Vector2(0, 15)
+	chart.pressed.connect(func(): open_sheet("chart"))
+	counter.add_child(chart)
 	board = RowsBoard.new("BERTHS & ARRIVALS")
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board.row_tapped.connect(_sign)
@@ -245,8 +248,7 @@ func _refresh() -> void:
 	goal_tab.queue_redraw()
 	match venue:
 		"ships":
-			_pick = Game.pick_work(_pick)
-			lever.pick = _pick
+			lever.summary = Game.work_summary()
 			lever.rested = Game.rested()
 			lever.queue_redraw()
 			board.set_rows(CounterRows.berths_and_arrivals(_port, t))
@@ -286,19 +288,9 @@ func _refresh() -> void:
 
 # --- actions ---------------------------------------------------------------------
 
-## The WORK lever: re-check the pick, then start it (or show the terms).
+## The WORK lever: all the work here, to pick a station and then a ship.
 func _work() -> void:
-	if not Game.work_still_good(_pick):
-		_pick = Game.best_work()
-		lever.pick = _pick
-		lever.queue_redraw()
-	match _pick.get("kind", "none"):
-		"dockside":
-			Router.go_station(_pick.station, {"kind": "dockside", "ship": _pick.ship})
-		"join":
-			Sheet.open_on(self, JoinSheet.new(_pick))
-		_:
-			open_sheet("allwork")
+	open_sheet("allwork")
 
 func _sign(id: String) -> void:
 	if not id.begins_with("berth:"):

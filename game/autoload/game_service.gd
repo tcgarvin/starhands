@@ -164,6 +164,23 @@ func postings(port: String) -> Array:
 				"pay": int(sh.fare), "voyage": w.voyage, "crew": crew})
 	return out
 
+## Is there work aboard a docked ship right now, for a hand who signs on?
+## Only then is her berth advertised (Tim, 14 Dec: we show people where the
+## work is; nobody signs on to sit aboard waiting for her to start). Work
+## means her turnaround is under way with crates still to move (Cargo is
+## worked from any berth), or she's about to cast off. A friend's ship you
+## can wait aboard may come later.
+const BERTH_SAIL_SOON := 60
+func ship_has_work(ship: String, voyage: int) -> bool:
+	var t := now()
+	var w := World.ship_at(ship, t)
+	if w.state != "docked" or int(w.voyage) != voyage:
+		return false
+	if w.depart - t <= BERTH_SAIL_SOON:
+		return true
+	var turn := World.turnaround(ship, voyage, t)
+	return turn.phase in ["unload", "load"] and int(turn.left) > 0
+
 ## The crew of a voyage as it stands now: one entry per seat,
 ## {station, seat, who ("" = the ship's robot), robot, you}. Ships are
 ## crewed by robots; a hand who takes a seat stands its robot down.
@@ -656,6 +673,40 @@ func best_work() -> Dictionary:
 	return due
 
 const MIN_DOCKSIDE_LEFT := 60   # a ship about to sail isn't offered for a shift
+
+## Everything you could work from here, for the Docks' WORK lever and the
+## ALL WORK sheet (Tim, 14 Dec: one generic WORK button showing the best
+## pay on offer, which opens all the work to choose from).
+## {count, best_pay, stations: {st: {count, best_pay}}, due_ship, due_in}
+## due_ship/due_in name the next arrival, for when nothing's on offer.
+func work_summary() -> Dictionary:
+	var out := {"count": 0, "best_pay": 0, "stations": {}, "due_ship": "", "due_in": 0}
+	for st in World.STATIONS:
+		if not World.STATIONS[st].open:
+			continue
+		var offers := station_offers(st)
+		var n := 0
+		var top := 0
+		for d in offers.dockside:
+			if d.left >= MIN_DOCKSIDE_LEFT:
+				n += 1
+				top = maxi(top, int(d.pay))
+		for o in offers.underway:
+			if o.ok:
+				n += 1
+				top = maxi(top, int(o.pay))
+		out.stations[st] = {"count": n, "best_pay": top}
+		out.count += n
+		out.best_pay = maxi(out.best_pay, top)
+	var loc := location()
+	if loc.kind == "port":
+		var t := now()
+		for id in World.SHIPS:
+			var w := World.ship_at(id, t)
+			if w.state == "transit" and w.to == loc.port and (out.due_ship == "" or w.arrive - t < out.due_in):
+				out.due_ship = id
+				out.due_in = w.arrive - t
+	return out
 
 ## Is a pick still on offer (the lever re-checks this on tap)?
 func work_still_good(p: Dictionary) -> bool:

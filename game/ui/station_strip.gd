@@ -1,8 +1,8 @@
 class_name StationStrip
 extends Control
 ## A row of duty-station plaques: icon on dark enamel, the station's name
-## under it, and an optional second line (who's on it, or "soon"). Tap one
-## to open its station sheet.
+## under it, an optional second line (who's on it, or "soon") and an
+## optional third (the best pay there). Tap one to open its station sheet.
 
 signal picked(station: String)
 
@@ -11,6 +11,8 @@ const ORDER := ["electrical", "cargo", "helm", "engine"]
 
 var subs := {}          # station -> second line
 var sub_colours := {}   # station -> colour of the second line
+var subs2 := {}         # station -> third line
+var sub2_colours := {}  # station -> colour of the third line
 var _held := ""
 
 func _init() -> void:
@@ -64,6 +66,10 @@ func _draw() -> void:
 		if sub != "":
 			var sw2 := f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 			draw_string(f, Vector2(int(cx - sw2 / 2.0), PLAQUE + 12 + PixelFont.ASCENT), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, sub_colours.get(st, Pal.STEEL))
+		var sub2: String = subs2.get(st, "")
+		if sub2 != "":
+			var sw3 := f.get_string_size(sub2, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+			draw_string(f, Vector2(int(cx - sw3 / 2.0), PLAQUE + 21 + PixelFont.ASCENT), sub2, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, sub2_colours.get(st, Pal.STEEL))
 
 func _at(p: Vector2) -> String:
 	var slots := _slots()

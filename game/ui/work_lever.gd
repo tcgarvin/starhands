@@ -1,15 +1,17 @@
 class_name WorkLever
 extends Control
-## The Docks' WORK lever: one tap starts the best shift you can work right
-## now (Game.pick_work). A big brass plate: what it is, where and the pay,
-## and how rested you are (rested shifts pay a bonus). With nothing on
-## offer it turns to FIND WORK and says which ship is due next.
+## The Docks' WORK lever: the one obvious thing to press if you don't own a
+## ship (Tim, 14 Dec). It isn't one particular job: it says WORK, the best
+## pay on offer anywhere you could work right now, and how many shifts are
+## open; tapping it opens ALL WORK, where you pick the station you fancy and
+## then the ship. Also how rested you are (rested shifts pay a bonus). With
+## nothing on offer it turns to FIND WORK and says which ship is due next.
 
 signal pressed
 
 const H := 30
 
-var pick := {}
+var summary := {}   # Game.work_summary()
 var rested := 1.0
 var _held := false
 
@@ -19,7 +21,8 @@ func _init() -> void:
 
 func _draw() -> void:
 	var w := int(size.x)
-	var live: bool = pick.get("kind", "none") != "none"
+	var n := int(summary.get("count", 0))
+	var live := n > 0
 	var sink := 1 if _held else 0
 	var face := Pal.BRASS if live else Pal.SLATE
 	var light := Pal.GOLD if live else Pal.STEEL
@@ -39,32 +42,24 @@ func _draw() -> void:
 		draw_rect(Rect2(3, sink + 15, w - 6, 1), Pal.COPPER)
 	var hf := HeadingFont.get_font()
 	var f := PixelFont.get_font()
-	var head := "WORK"
-	var what := ""
+	var head := "WORK" if live else "FIND WORK"
 	var right := ""
 	var line2 := ""
-	var ship_name: String = World.SHIPS[pick.ship].name if pick.has("ship") else ""
-	match pick.get("kind", "none"):
-		"dockside":
-			what = World.STATIONS[pick.station].name
-			right = "~%d CR" % int(pick.pay)
-			line2 = "%s, dockside, %s" % [ship_name, Fmt.dur(int(pick.left))]
-		"join":
-			head = "JOIN SHIP"
-			what = World.STATIONS[pick.station].name
-			right = "~%d CR" % int(pick.pay)
-			line2 = "%s, underway, %s" % [ship_name, Fmt.dur(int(pick.left))]
-		_:
-			head = "FIND WORK"
-			if pick.get("due_ship", "") != "":
-				line2 = "%s due in %s" % [World.SHIPS[pick.due_ship].name, Fmt.dur(int(pick.due_in))]
-			else:
-				line2 = "Nothing due. Try the chart."
+	if live:
+		right = "up to ~%d CR" % int(summary.best_pay)
+		var stations := 0
+		for st in summary.get("stations", {}):
+			if int(summary.stations[st].count) > 0:
+				stations += 1
+		line2 = "%d shift%s open" % [n, "" if n == 1 else "s"]
+		if stations > 1:
+			line2 += ", %d stations" % stations
+	elif str(summary.get("due_ship", "")) != "":
+		line2 = "%s due in %s" % [World.SHIPS[summary.due_ship].name, Fmt.dur(int(summary.due_in))]
+	else:
+		line2 = "Nothing due. Try the chart."
 	var y := sink + 3
 	draw_string(hf, Vector2(6, y + HeadingFont.ASCENT), head, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, ink)
-	var hw := int(hf.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x)
-	if what != "":
-		draw_string(f, Vector2(6 + hw + 5, y + 2 + PixelFont.ASCENT), what, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, ink2)
 	if right != "":
 		var rw := int(f.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
 		draw_string(f, Vector2(w - 6 - rw, y + 2 + PixelFont.ASCENT), right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, ink)

@@ -34,3 +34,10 @@ func go_home() -> Screen:
 	if not Game.has_profile():
 		return go("title")
 	return go("aboard" if Game.location().kind == "ship" else "port")
+
+## Opening the app, or signing on: the ship you're aboard, else the Docks,
+## with the WORK lever right there (Tim, 14 Dec).
+func go_start() -> Screen:
+	if Game.has_profile() and Game.location().kind != "ship":
+		Game.set_venue("ships")
+	return go_home()

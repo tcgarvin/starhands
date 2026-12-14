@@ -87,7 +87,10 @@ func _ready() -> void:
 				params = {"context": {"kind": "aboard", "ship": o.ship, "station": start}, "teleport": true}
 				break
 	if start == "":
-		Router.go_home()
+		if Array(args).any(func(a): return a.begins_with("--venue=")):
+			Router.go_home()
+		else:
+			Router.go_start()
 	else:
 		Router.go(start, params)
 	if sheet != "":

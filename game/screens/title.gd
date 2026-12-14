@@ -41,7 +41,7 @@ func build() -> void:
 		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(who)
 		go_button = PixelButton.new("CARRY ON", "primary")
-		go_button.pressed.connect(func(): Router.go_home())
+		go_button.pressed.connect(func(): Router.go_start())
 	else:
 		_rng.randomize()
 		look = Crew.random_look(_rng)
@@ -79,4 +79,4 @@ func _reroll() -> void:
 
 func _sign_on() -> void:
 	Game.sign_on(name_edit.text, look)
-	Router.go_home()
+	Router.go_start()
