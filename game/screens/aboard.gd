@@ -155,6 +155,7 @@ func _make_room() -> void:
 		room.stack = ["upper_deck", "hull_top"]
 		room.setup("workshop", Vector2i(131, 91), look)
 	else:
+		room.stack = ["res://art/ships/foundry_tug/deck_%s_above.png" % id]
 		room.setup_texture(load("res://art/ships/foundry_tug/deck_%s.png" % id), Vector2i(100, 91), look)
 	var i := _room_index(id)
 	room.caption = DECK_ROOMS[i][1]

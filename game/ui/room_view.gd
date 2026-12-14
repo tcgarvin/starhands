@@ -43,7 +43,7 @@ var _shade_dark: Image
 ## The player's pose: "idle", "work" (reaching to a panel) or "walk".
 var action := "idle"
 var facing := 1
-var stack: Array = []              # paintings stacked above, bottom first
+var stack: Array = []              # paintings stacked above, bottom first (names in art/rooms, or res:// paths)
 var _anim := {}                    # optional ambient loop (e.g. the fan)
 var _anim_tex: Texture2D
 var _t := 0.0
@@ -102,7 +102,7 @@ func _finish_setup() -> void:
 	_dim_people()
 
 func _load(n: String) -> Texture2D:
-	var p := ART % n
+	var p := n if n.begins_with("res://") else ART % n
 	if ResourceLoader.exists(p):
 		return load(p)
 	return null
