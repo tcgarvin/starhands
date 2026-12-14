@@ -92,13 +92,10 @@ func _show_ready() -> void:
 	var p := PixelPanel.new("THE DRIVE'S GUTTERING", true)
 	p.custom_minimum_size = Vector2(150, 0)
 	if params.get("teleport", false):
-		p.add_child(label("You teleport aboard the %s and stand down her engine robot." % World.SHIPS[ctx.ship].name, Pal.GOLD))
-	for line in ["The burn runs along the conduit and never stops.",
-			"Tap a section to turn it. Keep the way ahead joined.",
-			"Fill the drive gauge. Fuel cells and crossings fill it faster.",
-			"A full gauge opens the exhaust port on the rim. Run the burn out through it.",
-			"BOOST races it down joined conduit, for more.",
-			"%s: a dead end trips one instead of flaming out." % ("Two breakers" if s.breakers == 2 else "One breaker")]:
+		p.add_child(label("You teleport aboard the %s." % World.SHIPS[ctx.ship].name, Pal.GOLD))
+	for line in ["Tap a section to turn it. Keep the burn's way ahead joined.",
+			"Fill the gauge, then run it out the exhaust port.",
+			"BOOST for more. %s a dead end." % ("Two breakers forgive" if s.breakers == 2 else "A breaker forgives")]:
 		p.add_child(label(line, Pal.PALE))
 	var r: float = shift.rested
 	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
