@@ -2,7 +2,7 @@ class_name ShipView
 extends Control
 ## The picture aboard, from outside (docs: ship views, NAV and SHIP). Ships
 ## point right and stars stream left. NAV is the closed hull, small, with
-## distant things (nebulae, galaxies) drifting slowly behind and dust
+## the sky landmarks behind (Landmarks: placed by bearing from her map position) and dust
 ## streaking past in front to show her speed (Tim, 14 Dec). The ports come
 ## into view: the one she left falls behind over her first minute, the one
 ## she's bound for closes in over her last, and she flies into its bay in
@@ -69,11 +69,6 @@ var _dust: Array = []
 ## Dev: "left:<s>" or "since:<s>" to watch that moment of the voyage.
 var dev_at := ""
 
-## Distant things behind the ship, in the order they pass, and the gap
-## between them (px); they drift at FAR_SPEED px a second.
-const BACKDROPS := ["back_nebula", "back_galaxy", "back_third"]
-const BACK_GAP := 150.0
-const FAR_SPEED := 0.6
 const APPROACH := 60.0       # seconds a port is in view at either end
 const DOCKING := 10.0        # seconds of flying into (out of) the bay
 const SHIP_X := 62           # her centre in flight
@@ -187,17 +182,9 @@ static func _ease(x: float) -> float:
 
 func _draw_nav(w: int, h: int) -> void:
 	var cy := int(h / 2.0) + 6        # below the status strip
-	# distant things drift past, one after another, in galaxy time
-	var loop := BACKDROPS.size() * BACK_GAP
-	for i in BACKDROPS.size():
-		var t := _space(BACKDROPS[i])
-		if t == null:
-			continue
-		var x := fposmod(i * BACK_GAP - _clock * FAR_SPEED, loop) - t.get_width()
-		if x > w or x + t.get_width() < 0:
-			x += loop if x + t.get_width() < 0 else 0.0
-		var y := int(h * (0.2 + 0.25 * i)) - t.get_height() / 2
-		draw_texture(t, Vector2(int(x), y))
+	# the sky landmarks, by bearing from where she is on the map (Landmarks.view):
+	# you can tell where you are by what's out there
+	_draw_sky(w, h)
 	var ship := _art("nav")
 	var sw := ship.get_width() if ship else 48
 	var sh := ship.get_height() if ship else 18
@@ -252,6 +239,23 @@ func _draw_nav(w: int, h: int) -> void:
 		if front:
 			_draw_port(front, int(px), py, mirror)
 	_draw_dust(w, h)
+
+## Where she is on the map and which way she's heading: at the dock, the
+## port she's leaving, facing the one she's bound for.
+func map_pos() -> Vector2:
+	var span := maxf(1.0, float(arrive - depart))
+	var p := 0.0 if docked else clampf(_since() / span, 0.0, 1.0)
+	return Landmarks.ship_at(from_port, to_port, p)
+
+func _draw_sky(w: int, h: int) -> void:
+	var hd := Landmarks.port_at(to_port) - Landmarks.port_at(from_port)
+	for v in Landmarks.view(map_pos(), hd):
+		var t := _space("sky_" + v.sprite)
+		if t == null:
+			continue
+		var x := int(float(v.x) * w - t.get_width() / 2.0)
+		var y := int(float(v.y) * h - t.get_height() / 2.0)
+		draw_texture(t, Vector2(x, y))
 
 ## Real ships she passes (World.sightings_aboard): oncoming ones slip by
 ## fast, ones she overtakes (or that overtake her) drift past slowly. A lane

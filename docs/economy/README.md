@@ -80,7 +80,10 @@ How they show, as a pure function of where you are (no state):
 - The chart draws the landmarks faintly at their map positions, so the sky and the chart teach
   each other.
 
-This replaces today's three looping backdrops in `ShipView`.
+Built 14 Dec (`game/core/landmarks.gd`, art in `game/art/space/sky_*`); it replaced the three
+looping backdrops in `ShipView`. Port positions live in `Landmarks.PORTS` until the economy build
+moves them into `World.PORTS`. The chart still runs the trunk as one vertical line, so landmarks off
+the page sit at its edge; a 2D chart comes with the new ports.
 
 ## Goods: five, and three recipes
 

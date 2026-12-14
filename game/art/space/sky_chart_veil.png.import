@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8u6xf1u4ughg"
-path="res://.godot/imported/back_third.png-a91bf06c40592cdebf9fe3abf44919ef.ctex"
+uid="uid://bdtbsugum0hhi"
+path="res://.godot/imported/sky_chart_veil.png-71dae312ac96e4ba5b6c9b5b6b6c5502.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/space/back_third.png"
-dest_files=["res://.godot/imported/back_third.png-a91bf06c40592cdebf9fe3abf44919ef.ctex"]
+source_file="res://art/space/sky_chart_veil.png"
+dest_files=["res://.godot/imported/sky_chart_veil.png-71dae312ac96e4ba5b6c9b5b6b6c5502.ctex"]
 
 [params]
 

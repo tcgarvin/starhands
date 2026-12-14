@@ -74,8 +74,13 @@ compass. How they move is in `docs/economy/README.md` ("The map and the sky").
 | The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
 | The Needle | Far, opposite the Wheel | Edge-on galaxy (compass) | A thin VIOLET streak with a dust lane |
 
-The three backdrops in `game/art/space/` today (`back_nebula`, `back_galaxy`, `back_third`)
-drift past in a loop with no meaning. They are replaced by these.
+Painted by Astra, 14 Dec: grids in `tools/art_src/space/sky/` (each regional and near one in
+two or three sizes drawn separately, plus a tiny dim chart mark), exported to
+`game/art/space/sky_<name>.png`. Placement is `game/core/landmarks.gd`: map positions, sizes by
+distance, and NAV's bearing rule. Regional landmarks are seen only within 12 map units, so seeing
+one means you're in its region; Tallow sits on the shadow side of the trunk, so it passes below the
+ship, clear of the Lamp. Comparison sheet: `docs/art/sky/landmarks_sheet.png` (round 1 of the Steam
+and Ember Veil, before review: `docs/art/sky/round1.png`). The old looping backdrops are gone.
 
 ## Adding a location
 Add a column to the register first: kind, two dominant ramps and an accent nobody else has,

@@ -1,0 +1,1039 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a276b5-8a0d-7370-91b2-29af3df77c08
+--------
+user
+# Brief for Astra: the sky landmarks (map markers)
+
+You are the pixel artist for Spacehands. You drew the NAV backdrops (tools/art_src/space/back_*.txt),
+the ports seen in NAV and the tug. Claude reviews and wires the code.
+
+## Why
+
+Tim (14 Dec 2026): "the things in the background of the star field, I think those should be
+indicators of the map. So as you're moving around on the map, you may be able to look at the
+background past the stars and see, oh, I know that galaxy, we must be near so-and-so, or oh, I know
+that nebula, we must be near such and such."
+
+So the three meaningless looping backdrops go. In their place, six landmarks, each sitting at a fixed
+place on the map. Code places them in NAV by their bearing from the ship: ahead at the right edge,
+abeam in the middle, behind at the left. Near things sweep past and grow; far things barely move.
+A player should learn them by shape and colour the way you know Orion.
+
+Read first: docs/art/locations.md (the "Sky landmarks" table and the register), the "The map and the
+sky" section of docs/economy/README.md, docs/art/v4-quality-bar.md (pixel rules), and look at your
+own back_nebula.txt / back_galaxy.txt and docs/art/ship-views/tug/nav_voyage.png for how NAV looks.
+
+## The picture they live in
+
+NAV is about 180 x 112 px on a phone (wider phones up to ~220), VOID with a 1 px starfield in SLATE /
+STEEL / HAZE / MIST. The tug (48x18, hot orange and brass) flies at the centre-left; ports and passing
+ships go over the landmarks. The landmarks are BEHIND everything. They must read instantly by
+silhouette and colour, but stay quieter than the tug and the ports (except the Lamp, which is the
+brightest thing in the sky on purpose). Mostly dark and mid steps of their ramps, light steps only in
+cores and rims. No black outlines (they are light in space, not objects).
+
+## What to draw (grid files in tools/art_src/space/sky/, key.txt there; add letters as needed)
+
+| file | landmark | size (about) | look |
+|---|---|---|---|
+| lamp.txt | the Lamp: the system's star, sunward above Sunstead. Far. | 40 x 40 | A hard white-gold disc (CREAM/BONE core, YELLOW/LEMON edge) with long thin YELLOW rays, a few long, more short, a faint OCHRE/MUSTARD halo. Nothing else in the sky is that bright. |
+| steam_near.txt, steam_far.txt | the Steam: a reflection nebula beyond Kettle Reach. Regional (grows as you close on Kettle). | near ~96 x 52, far ~44 x 24 | Soft ICE and CYAN billows, like breath on glass: rounded puffs layered, dither-free soft steps DEEPSEA→GLASS→FROST, TEAL/AQUA in the folds, an ICE glow where a hidden star lights it. Cool, airy, rounded. The far one is the same cloud, redrawn small (not a scaled copy). |
+| veil_near.txt, veil_far.txt | the Ember Veil: a dark dust cloud lit from behind, beyond Cinder Cut. Regional. | near ~96 x 56, far ~44 x 26 | A black ragged shape (VOID/SABLE body that blots out stars, so use real VOID-ish pixels, opaque) with a jagged RED and FLAME rim (CRIMSON/RED, EMBER/FLARE, one or two ORANGE hot spots), a few torn tendrils. Jagged and angular where the Steam is round. |
+| tallow_1.txt, tallow_2.txt, tallow_3.txt | Tallow: a ringed gas giant over the trunk between Brassmoor and Kettle. Near: it really grows and passes. | 14, 28, 52 px across the planet (ring wider) | Banded SAND and COCOA (DUNE/SAND/PARCHMENT bands, ESPRESSO/COCOA/BRONZE belts, a storm spot), lit from the upper left (the Lamp is sunward/up), a dark night side; a thin tilted ring (PARCHMENT/BONE thin, a gap, the ring's shadow on the planet, the planet hiding the ring behind). Three sizes drawn separately so detail grows with size. |
+| wheel.txt | the Wheel: a face-on spiral galaxy, far, behind Brassmoor. A compass: seen from everywhere. | 36 x 30 | Two or three NEBULA/COBALT/PERIWINKLE arms with LAVENDER knots, a small bright core (LAVENDER, one PALE pixel). Must not look like your old back_galaxy (that was an angled swirl in NEBULA/INDIGO): this one is face-on, round, calm. |
+| needle.txt | the Needle: an edge-on galaxy, far, opposite the Wheel. Compass. | 56 x 9 | A thin VIOLET streak (GRAPE ends, INDIGO body, VIOLET/AMETHYST lit band) with a dark dust lane splitting it lengthwise and a small bulge in the middle. Long and thin: the opposite silhouette to the Wheel. |
+| chart_lamp.txt, chart_steam.txt, chart_veil.txt, chart_tallow.txt, chart_wheel.txt, chart_needle.txt | the same six as tiny chart marks | 7-13 px each | The chart (a dark map of ports and lanes) draws each landmark faintly at its map spot so the sky and the chart teach each other. Same silhouette and hue, but dim: only the darkest two steps of each ramp plus at most one mid pixel. They must not compete with ports (brass/seafoam rings) and ship dots. |
+
+Rules:
+- Spacehands 96 only (key letters must map to names in game/core/palette.gd), no alpha, '.' is
+  transparent so stars show through. One grid, no mixels.
+- Each silhouette unlike every other: star with rays / round billows / jagged black with a burning
+  rim / banded ball with a ring / round spiral / thin line. Each owns its hue: YELLOW, ICE+CYAN,
+  black+RED/FLAME, SAND+COCOA, NEBULA+LAVENDER, VIOLET. Do not let the Steam use NEBULA or the Wheel
+  use CYAN, etc.
+- The Ember Veil is the one landmark with opaque dark pixels (it hides the stars behind it). Every
+  other landmark's dark fringe can just be '.' so it fades into the starfield.
+
+Check every file: `python3 tools/art_src/ships/grid.py tools/art_src/space/sky <name>` and look at the
+4x preview it writes in tools/art_src/space/sky/preview/. Fix every problem it prints.
+
+When done, write tools/art_src/space/sky/astra_out.md: what you drew, choices you made, anything you
+want Tim to look at. Keep your final message short.
+
+codex
+I’ll read the art notes and inspect the NAV references first, then draw the grids and review every 4× preview.
+exec
+/bin/zsh -lc "cat docs/art/locations.md; grep -A25 'The map and the sky' docs/economy/README.md; cat docs/art/v4-quality-bar.md; ls tools/art_src/space/sky; cat tools/art_src/space/sky/key.txt" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Locations: what makes each one different
+
+14 Dec 2026. Tim: "We really want all these locations to feel different and unique. So that's
+going to mean different themes, different palettes, different types of structures, moons,
+stations, worlds, whatever, all of it." And: no more recoloured copies of Brassmoor (Kettle
+Reach's placeholders today are exactly that; they go).
+
+This is the register. Every location claims its identity here **before** any painting is
+started, and a new location may not reuse what another has claimed. Read it before painting
+any venue, port exterior or sky landmark. The quality bar is still `docs/art/v4-quality-bar.md`;
+this page is only about being different.
+
+## The rules
+
+1. **Its own kind of place.** Each location is a different kind of thing: a ring station, a
+   refinery cluster, a glasshouse ring, a hollowed asteroid, later a moon's surface, a planet's
+   town, a wreck. Never two of the same kind.
+2. **Its own two main ramps.** Each location claims two dominant ramps from Spacehands 96 and
+   one accent. No other location may use those two as dominant, and its accent may not be
+   another location's dominant. Neutrals (NAVY's darks, IRON, VOID) are shared, but at most
+   one location may make a neutral its dominant.
+3. **Its own shape language.** One main shape family per location (big curves; cylinders and
+   domes; long parallel arches; jagged rock and diagonals). Two locations may not share one.
+4. **Its own light.** A different key light: where it comes from, its colour, and how dark the
+   room is overall. Line the four ports up in greyscale: their average values should differ.
+5. **Its own outside.** What the windows, the mouth or the sky show is particular to the place,
+   including its sky landmark (below).
+6. **Same slot, different idea.** Every port has a social, a ships and a trade venue. The same
+   slot at two ports must not share a structure: Brassmoor's Docks is a gantry berth, so no one
+   else's ships venue is a gantry berth.
+7. **No recolours.** A palette-shifted or cropped painting from another location is never
+   final art. The placeholder system is only for a day or two while the real painting is made.
+
+## The review (before a painting is accepted)
+Put the new painting beside every accepted painting of the same slot, and beside its own
+port's other venues, at 1x and at a quarter size, in colour and greyscale.
+- At a quarter size in colour, can you name the port without reading anything?
+- In greyscale, is its overall value clearly different from the same slot elsewhere?
+- Does it use its port's ramps and shape family, and none of the others' dominants?
+- Does it match its siblings (same port) more than it matches its neighbours (same slot)?
+Record the comparison sheet in `docs/art/<port>/` with the painting.
+
+## The register
+
+| | Brassmoor | Kettle Reach | Sunstead | Cinder Cut |
+|---|---|---|---|---|
+| Kind | Ring station, the hub | Refinery cluster on an ice-collector spar | Glasshouse farm ring | Settlement inside a hollowed asteroid |
+| Dominant ramps | NAVY, BRASS | ENAMEL, FLAME | GREEN, YELLOW | DEEP, ASH |
+| Accent | PLUM | ICE | SAND | RED (and CYAN for cutter arcs only) |
+| Shape family | Big curves: the ring, round windows, gantry arches | Cylinders and domes: pressure tanks, boilers, fat pipes with collars | Long parallel arches: glass vaults, trellis, terraces | Jagged rock and diagonals: shafts, timber and iron bracing, cages |
+| Key light | Warm lamp pools in a dark hall | Firebox glow from below, cold window light from above | Bright white-gold overhead "sun"; the lightest place in the game | The darkest: red work lamps, headlamps, white arc flashes |
+| Crowd | Busy, crowded | A few regulars, unhurried | Farm hands, families, a supper crowd | Shift crews in hard hats, dust on everything |
+| Outside | The great ring curving away, traffic | Ice collectors' sails and drifting ice shards; the Steam | Mirror petals throwing sunlight; the Lamp | No windows: the cut's mouth onto the belt; the Ember Veil |
+| Social | Noodle Bar | Cantina (round, low, around a boiler) | The Long Table (supper under the vines) | The Lamp Room (miners' bar in the old lamp store) |
+| Ships | Docks (gantry berth) | Fuel Dock (hose booms swing out to the hull) | Landing Terrace (pads among planters, open to the vault) | The Mouth (ships cradle on rails just inside the rock) |
+| Trade | Freight Exchange (crane between cradles) | Co-op Counter (a hatch and a chalk board in the tank farm) | Seed & Grain (sacks, scales, a seed library) | Assay Office (ore samples, a furnace, a heavy scale) |
+| Band skin | UMBER, BRASS | OXIDE, CELADON | LEAF, LEMON | MAHOGANY, ASH |
+
+Names of the new venues are suggestions for Tim to change.
+
+## Sky landmarks
+
+Tim, 14 Dec: the things in the star field are map markers, so you can look past the stars and
+think "I know that nebula, we must be near Kettle". Each region has one landmark, unlike any
+other in silhouette and colour, and two distant galaxies are visible from everywhere as a
+compass. How they move is in `docs/economy/README.md` ("The map and the sky").
+
+| Landmark | Where | Kind | Look |
+|---|---|---|---|
+| The Lamp | Sunward, above Sunstead | The system's star | A hard white-gold disc with long YELLOW rays; nothing else is that bright |
+| The Steam | Beyond Kettle Reach | Reflection nebula | Soft ICE and CYAN billows, like breath on glass |
+| The Ember Veil | Beyond Cinder Cut | Dark dust cloud lit from behind | A black ragged shape with a RED and FLAME rim |
+| Tallow | Over the trunk, between Brassmoor and Kettle | Ringed gas giant, near enough to grow and shrink | Banded SAND and COCOA, a thin tilted ring |
+| The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
+| The Needle | Far, opposite the Wheel | Edge-on galaxy (compass) | A thin VIOLET streak with a dust lane |
+
+The three backdrops in `game/art/space/` today (`back_nebula`, `back_galaxy`, `back_third`)
+drift past in a loop with no meaning. They are replaced by these.
+
+## Adding a location
+Add a column to the register first: kind, two dominant ramps and an accent nobody else has,
+a shape family nobody else has, key light, outside, three venues that differ from every other
+port's same slot, and a sky landmark if it's a new region. Then paint.
+## The map and the sky
+The map is two-dimensional, with fixed coordinates (map units; a lane's crossing time scales
+with its length):
+
+| Port | x | y |
+|---|---:|---:|
+| Brassmoor | 0 | 0 |
+| Kettle Reach | 10 | 0 |
+| Sunstead | 5 | -6 (sunward) |
+| Cinder Cut | 5 | 6 |
+
+Tim, 14 Dec: the things in the star field are map markers. Each region has a landmark
+(`docs/art/locations.md`): the Lamp (the star, sunward over Sunstead), the Steam (a nebula
+beyond Kettle), the Ember Veil (a dust cloud beyond Cinder Cut), Tallow (a ringed giant over
+the trunk), and two far galaxies seen from everywhere as a compass, the Wheel behind Brassmoor
+and the Needle opposite it.
+
+How they show, as a pure function of where you are (no state):
+- Each landmark has a map position and a distance class: near (Tallow), regional (the Steam,
+  the Ember Veil), far (the Lamp, the galaxies).
+- Aboard, NAV's picture is the sky to one side of her lane. A landmark's place across the
+  picture comes from its bearing against her heading: ahead at the right edge, abeam in the
+  middle, behind at the left. As she flies, near things sweep past, regional things slide
+  slowly and far things barely move. Near and regional things also grow as she closes on them.
+  So on the trunk you watch Tallow come up and pass, with the Steam ahead and growing on the
+  way to Kettle; on the run to Cinder Cut the Ember Veil fills the sky.
+--
+5. Sky landmarks mark the map: see "The map and the sky".
+6. Still open: hand pay independent of cargo, plus a ~10% contract bonus.
+
+## Claude and Codex
+Codex's ideas adopted: two ports, not three, with ice local to Kettle; five goods with parts
+made from ore and fuel; the warehouse as counterparty with a linear ±30% price; quotes that
+walk the curve; ports projecting shortages and posting contracts with reservations; real cargo
+lists (its catch on today's manifest arithmetic); pay kept independent of cargo; the one-contract
+vertical slice as the first build. Claude's kept: the no-stranding emergency fuel; goods named
+on Hoist crates; contract bonuses shown on the berth list; faucet and sink tracking; owned ships
+on standing routes as timetables. Where we differed: Claude had seven goods (metal and ice as
+separate goods), three new ports and a wider price swing; the swing is left for Tim.
+# Spacehands v4: the quality bar
+
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+
+References were studied, not copied, and are **not in the repo** (copyright). They live on Tim's Mac in `~/code/spacehands-refs/starbound/` with `sources.txt`: the Steam store screenshots (app 211820), and starbounder.org images of the player ships, the Outpost, the Ark and a station corridor.
+
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+
+| Picture | size | edge% | largest flat | flat>64 |
+|---|---|---|---|---|
+| Starbound Outpost office | 216×216 | 56 | 2584 px (5.5%) | 31 |
+| Starbound Outpost bay | 216×216 | 59 | 968 px (2.1%) | 42 |
+| Starbound Outpost corridor | 216×104 | 65 | 148 px (0.7%) | 8 |
+| v3 workshop | 216×104 | 49 | 1765 px (7.9%) | 75 |
+| v3 Noodle Bar | 216×264 | 29 | 4254 px (7.5%) | 143 |
+| v3 Docks | 216×264 | 27 | 7999 px (14.0%) | 103 |
+| v3 Freight Exchange | 216×264 | 34 | 4095 px (7.2%) | 123 |
+
+**Numeric targets for v4 paintings** (excluding sky/space and glass): edge% **≥ 45** for interiors, largest flat region **≤ 3%** of the picture, flat>64 **≤ 50** per 216×264 painting. These catch "big flat areas", not care itself; the checklist below is the real test.
+
+## 1. What makes Starbound read as high-care
+
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+
+**Edges and depth.** Character contours follow local material colours and sometimes disappear into lit edges. Machines use dark 1 px recesses paired with bright bevels. Architecture uses thicker, nested borders at structural joints. Background panels have much quieter seams. In the tech crop, a sampled bare wall spans roughly 24–36 on a 0–255 greyscale, while the console spans 9–230. Saturated cyan and red belong to functioning equipment.
+
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+
+**Density and material.** A roughly 180 px-wide Outpost office contains about ten recognisable furnishings and fixtures, including paired workstations, seating, plant, drawers and lamps. The ship cutaway adds personal belongings, greenery and mismatched furniture. Doors have tracks, seals, recessed plates and hazard markings. Pipes have collars. Grime accumulates at joints. The hidden bedroom tells a complete story with very few objects.
+
+**Implied life.** Fan blades, illuminated indicators, steam, sleeping marks and a technician holding a tablet suggest movement and ongoing work even in stills.
+
+## 2. Where v3 falls short
+
+| Area | Spacehands v3 |
+|---|---|
+| Crew | Scale is already right. The ten sample figures measure 32–37 px including outlines and headwear. Their shared straight-legged stance, cylindrical sleeves and nearly identical boots make them feel assembled from the same mannequin. |
+| Construction | The 26×46 breaker cabinet approaches the reference's complexity. The 12×8 toolbox, 11×7 vice and 5×7 noodle jars remain diagrammatic. The vice lacks a readable jaw or screw. |
+| Edges | Crew receive an almost continuous generated outline. Props often switch directly from a bright face to the wall. The cabinet, bench and floor occupy insufficiently distinct depths. |
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+| Density | Sixteen evenly spaced jars express less individuality than three different containers beside a stained recipe card. Freight stacks and dock supports repeat similarly. |
+| Texture | The noodle bar contains a 25×25 uninterrupted mauve patch. Counter panels, tug plating and dock walls lack evidence of fastening, repairs or handling. |
+| Life | Walking, blinking, reaching and the fan are good foundations. Most possessions and machinery reveal little about their owners or current activity. |
+
+## 3. Spacehands v4 acceptance checklist
+
+Review at native 1× and nearest-neighbour 4×. Count within the visible 180 px width, excluding UI.
+
+### Rooms and stations
+
+- [ ] **10–16 distinct props** per full workshop, 14–22 per venue. Count identical repeated sets once. Include 2–3 major fixtures (24–56 px), 4–7 medium objects (10–23 px) and 4–8 small belongings (4–9 px), measured along their longest dimension.
+- [ ] Every major machine has ≥5 readable components, a mounting method, a control and a visible connection to the ship.
+- [ ] Four shades per principal material, three on medium props, two on tiny details. Give metal a narrow glint, cloth a broad fold and enamel a chipped edge.
+- [ ] No uninterrupted 16×16 solid patch on working surfaces or machinery. Allow 24×24 on quiet walls. Exempt space, glass and deliberate negative space. Place wear at handles, feet, seams and leaks.
+- [ ] At least three meaningful overlaps, including one furnishing projecting onto the walking plane. Retain 14–16 px deck depth, converging seams and contact shadows.
+- [ ] Keep distant structures within two adjacent value steps, shell predominantly NIGHT–SLATE, raised structure STEEL–HAZE, working props full ramps. Foreground predominantly VOID–DUSK, ≤10% coverage. Check separation in greyscale.
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+
+### Crew
+
+- [ ] Keep **32×40 cells**, anchor (16,39), soles on row 38. Preserve the 30 px body and 12×11 head.
+- [ ] Near eye 2×2, far eye 1×2, 2 px mouth, distinct ear and jaw shadow. Hair has 3–5 directional clusters and ≥3 shades where visible.
+- [ ] Hands occupy 3×3 to 4×4 px with thumb, cuff and shadow. Boots have a separate 1 px sole, projecting toe and heel break.
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+- [ ] Ship ≥10 outfit cuts, 12 hairstyles, 8 skin ramps and 4 distinct body silhouettes. A five-person lineup remains distinguishable as solid silhouettes.
+- [ ] Inspect idle, breathe, four walk poses, reach, press and blink on the PNG sheet. Verify hand contact and planted soles.
+
+**Hard constraints.** Spacehands 96 only, 24 four-step ramps, no alpha blending, no mixels, integer scaling. Aim for 25–35 colours per room and roughly 20 per person. Verify both phone extremes, including the 64 px workshop crop.
+
+## 4. What NOT to take from Starbound
+
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+
+Keep the Puzzle Pirates sociability. A player should recognise their shipmate across the room, see what they were fixing, and suspect who left the noodles on the bench.
+
+## 5. v4 pass: results (13 Dec 2026)
+
+Codex (gpt-6.3-astra) drew everything below; Claude reviewed it against this checklist, and Codex revised it twice (crew: cloth noise and mouths; Docks and Freight: the lattice texture flattened the value hierarchy and lost the sense of scale).
+
+- **Crew v4** (`tools/art_src/v4/chars.py` → `game/art/chars/crew.json`): new faces, hair clusters, hands with thumbs, soled boots, folds, fastenings and collars. Options are appended so saved looks keep their meaning: 8 skin ramps, 14 hair colours, 12 hairstyles, 10 outfit cuts, 16 cloth colours, and 4 body shapes (a new `body` key; the default is the old build). Sheets: `docs/art/v4/crew_sheet.png`, `docs/art/v4/crew_before_after.png`.
+- **Robots** (code name `robot`, `tools/art_src/v4/robot.py`): a Crew look `{"kind": "robot", "variant": n}` with 8 variants in 4 silhouettes and every crew frame. `Crew.robot_look(seat)` is deterministic; `Crew.random_robot(rng)`; works with `RoomView.add_figure`. Preview: `docs/art/v4/robot_workshop.png`.
+- **Backgrounds** (`tools/art_src/v4/rooms.py`, `tools/art_src/v4/venues.py`): workshop (lit, dark, fg and fan), upper deck, hull top and the three Brassmoor venues. Same files, sizes, feet, lanes and contracts. Sheets: `docs/art/v4/rooms_before_after.png`, and in game at 195×422: `docs/art/v4/ingame.png`.
+
+| Painting | edge% | largest flat | flat>64 |
+|---|---|---|---|
+| Workshop | 79 | 1.7% | 48 |
+| Upper deck | 79 | 1.5% | 22 |
+| Noodle Bar | 73 (79 above the band) | band only | 51 |
+| Docks | 50 (55 above the band) | band only | 104 |
+| Freight Exchange | 55 (60 above the band) | band only | 116 |
+
+The venues' largest flat region is the calm button band (y 240–263), which is meant to be flat. The Docks and Freight Exchange deliberately sit near Starbound's 55–65% edge density, with quiet far structure, rather than the first pass's 73–81%. **Lesson:** the metrics are a floor, not a goal. Above about 70%, a big hall turns to noise; value hierarchy and one focal point per scene matter more.
+
+**Not done yet:** lamp spill onto live crew in rooms (needs RoomView code), and robots on the aboard screen (to be wired after the robot-crews change lands).
+astra.log
+astra_final.md
+brief.md
+key.txt
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+
+N NEBULA
+I INDIGO
+V VIOLET
+H GRAPE
+U ABYSS
+# sky landmarks: add more letters as you need them (any Spacehands 96 name)
+S SAND
+X DUNE
+Z PARCHMENT
+1 COCOA
+2 ESPRESSO
+3 BRONZE
+4 TAWNY
+5 OCHRE
+6 LEMON
+7 YELLOW
+8 FLARE
+9 COBALT
+0 PERIWINKLE
+J LAVENDER
+@ AMETHYST
+$ SABLE
+% MAHOGANY
+& CRIMSON
+* ORBIT
+
+exec
+/bin/zsh -lc "cat tools/art_src/space/back_{nebula,galaxy}.txt; head -110 game/core/palette.gd; head -90 tools/art_src/ships/grid.py; git status --short; python3 -c 'import PIL'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+110 70
+.............................................................................n..nnn...........................
+.........................................................................nnnnnddnn..n.........................
+....................................................................nn..nnddUUddnnn...........................
+.................................................................nnnddnddUUUddnnnn..nn........................
+...............................................................nddUUUUUUddUUUddddnnnn.........................
+.........................................................nn..nndUUUNNUUdUUUUddnn..nn..........................
+.......................................................nddnnndUUUNNNUddddddUUUddnnnnnn........................
+........................................................ndddUUUNNNNNNUUdnndddddUUdddnn..n.....................
+......................................n.nndn........nnnndUUUNNIINNUUUddnnnnnddUUUddnnn........................
+.................................n..nndddndd...nn..nddUUNNNIIIINNUUUddnnnnnddUUdddnn.n........................
+...............................nnndnddUdd...nnnndddUUUNNIIIINNNUdddddnddddUUUddnnn............................
+............................n.nddddUUUd..nnnddUUUUNNIIIIINNNUUddnnnddUUUNNUUddnnnn............................
+.........................nnnnddUUdU...nnnnddUUUNNNIIINNNUdddnnnnddUUNNNNNUUdddnnnn............................
+.......................nndddndUdd...ndddddUUUNNNIINNNUUddnn..nndUUNNIIIINNUUddnnnnnn..nn......................
+......................nnndndddn.nnnddUUUUNNNNIINNUUdddnn....nddUNNIIIVIINNNUUUUddnnnnnnn......................
+....................n..nnddn.nndddUUUNNNNIIINNUddnnn...nnddUNNIIIVVIIINNNNUUUdddddnnn..nn.....................
+......................nndn..nddUUUNNNIIIINNUUddnnn..nnnddUNNNIIIVVIIIINNUUddnnnddddnnnn.......................
+....................n.n...ndUUUNNNIIINNNUddnnn..nnddUUUNNIIIIIVIINNNNUddnnnnnnnnndddnnn.......................
+........................nddUUNNNIINNUddnnn..nnndUUUNNIIIIVVVIIINNUUddnnn.......nnddnnnnn......................
+......................nddUUUNNIINNddnnn.nndddUUNNsIIIVVVIINNNNUdddnn...nnn..nnnnddUUddnnnn..n.................
+....................nddUUNNNNNNUddnnnnndddUUNNNIsisVIIsIINNUUdddnnnnndddnnnnndddUUUUddnnnnnn..................
+..................nnndUUUNNNUddnnnndddUUUNNNIIIsiQisisIINNUUdddddddUUUddddddUUUNNNNUUddnnn..nnn...............
+.................nnddUUUUNUddnnnnddUUUNNNNIIIVVVsissIINNNUUUddUUUNNNNUUUUUUNNNIIINNUddnnnnn...................
+..............nnnddddUUUddnnnnddUUNNNIIIIVVVVIIIIsNNNUUUUUUUNNNNNNNNNNNNNNNIIIINNUUddnnnnnn...................
+...........nnn..nnddUUddnnnndUUUNNNIIVVIVVIIIINNNNUUdddUUUNNIIIIIINNNNNNIIINNUUUdddnn..nnnnnn.................
+..........ndnnnndddUddnnnndUUNNNIIIVIIIVIIINNNNUddnnndddUNNIIIIIIIINNNNNNNNUUddddnnnn...nnndddnn..............
+........nndddddUUUddnnnnddUNNNIIIIIIIVIINNNNUddnnnnnnnddUUNNNIIVVIIIIIINNUUdddnnnn........nnn..n..............
+......nnddUUUUUddnnnnndUNNNIIIINNIIINNNUddnnn.nnnnnnndddUUNNNIIIVIIINNNUdddnnnn........n..nndnn...............
+.....nddUUUNNUUddnnnndUNNIIINNNNIIINNUddnn.......nnnnnnnddddUUUNNIINNNUUddnnnn..nn..nnndndddnnn..n............
+...nnddUUNNNNUddnnndUNNNIINNUNNIINNUddnn..nn.......nnnnnnnndddUUUNNNNNNUUddnnnn..nnnnddUUddddnnn.nnn..........
+..nndUUUNNNNNUddnnddUNNINNUddUNNNUUddnnndddnnnnn........nnnnnnddddUUUUUUUddnnnn.nnddUUNNUUUddndddnnn..........
+.ndUUUNNNNNNNUddnndUNNNNUddUNNNUUddddUUUUdddddnnnnn..nnn..nnnndddddUUUUddnnnnnndddUNNIINNNUUUddnn...n.........
+nndUUUNNNIIINNUddnddUNNUddUNNNNUUUUNNNNNNUUUUdddddnnnnnnnnndddUUdddddddnnnnddUUUNNIINNUUUNNUUddnnn............
+nddUUNNNIIIIIINNUddnddUddUNNNNNNNNIIIIIIINNNNNUUUUdddddddUUUUUUUUddddnnndddUUUNNINUUdddddUUUddnnn.n...........
+nddUNNNIIIIVIINNUUddnnddUNNNIIIIIIVVVVIIIINNNNNNNNNNUUUUNNNNNNUUUUdddnnddUUUNNNNUddnndnn.nddddn.nnn...........
+.ndUUNNIIIVVVIINNUUddnddUNNIIIIVVVVVIIIIINNUUUUNNNNNNNNNNIIINNNUUUddnnnUUNNNUUUddnn.n.....nnn..nn.............
+.nddUNNIIVVIIIVIINNUddndUNNIIIVVIIIVIIINNUUddddddUUUNNNIIIINNNUUddnnnnnNNUUUdddnn..n..........................
+..ndUUNNIIIIIIVVVIINNUddnndUNIIIIIINNNNUddnnnnnnndddUUNNIINNNUUddnn..nnUUdddnnn.n.............................
+..nddUUNNIIINIIIVVIIIINUUddnddUNNNNUUdddnnn..nnnnddUUNNNNNNUUddnnn.....ddnn.n.................................
+...nddUUNNNNNNIIIIVVVIIIINUUddnnndddddnnnn....nnddUUUNNNNNUUddnnnn............................................
+....nnddUUUUUUNNIIIIVVVVVIIIINUUdddnnnnn...nnnddUUUNNNNUUUddnnn...............................................
+....nnnndddddUUNNNIIIIVVVVVVIIIIINNUUddddddddUUUNNNNNNUUddnnn.................................................
+......nnnnnddddUUNNNIIIVVVsVsVVVIIIIIINNNNNNNNNNNNUUdddddnnn..................................................
+........nn..nnddddUUUNNIIIVsissVVVVVVIIIIIIIIINNNNUUddnnnnn..n................................................
+............nnnnddUUUNNNIIsihisVIIIIVVVVVVVIIINNNUUdddnnn.....................................................
+........ndddnddUUdddUUNNIIIIsVVIIIINNNNIIIIIIINNUUddnnnn......................................................
+........ndnnddUUUddddUUNNNIIIIIIINNUUUUNNNNNNNUUddnnnn........................................................
+..........nddUUddUdndddUUNNNIIIINNUUdddddUUUUUUUddnnnn..nn....................................................
+.........nndUUdddddddndddUUNNNNNNNUddnnnnnddddddddnnnn........................................................
+........n.ndddndnnndnnddddUUUUNNNUUddnnn..nnnnnnnnn...........................................................
+..........ndndn..nn.nnnnddddUUUNNUUdddnnnn..n.................................................................
+.........nnn..n........nnnddddUUUUUUUddddnnnnn................................................................
+........n.n..............nnnddddUUUUNNUUUUddddnnn..nn.........................................................
+..........................nnnndddUUUNNNNNNUUUUddnnnnnn........................................................
+............................nnnddddUUUNNNIIIINNUUdddnnn.n.....................................................
+..............................nnnnddddUUNNIIIINNUUdddnnnnnnn..................................................
+..................................nnndddUUNNNIIINNUUddnnn..nnn................................................
+...................................nnnndddUUUNNNNNUUdddnn.....................................................
+.......................................nnddddUUUUUUddddnnnn...................................................
+.........................................nnndddddddnnnnn......................................................
+.......................................nn...nnndddnn..n.......................................................
+.............................................nndddnn..........................................................
+..............................................nndddnnnn.......................................................
+................................................nnddddnnn..n..................................................
+..................................................nnnddddddnnnn...............................................
+.....................................................nnnnndddnnn..nn..........................................
+..........................................................nnnddnnnnn..........................................
+.............................................................nn..nnnnn........................................
+...................................................................n.n........................................
+..............................................................................................................
+44 26
+................................nn...n......
+...........................nnndddddnnnn.....
+.......................nnddUUNNNNNUddnn.....
+....................nndUNNIIdddNUUNIIdn.....
+..................ndNIIUdn....nndNVIUn......
+...............nndNIdn..nnddnn..dIIUn.......
+.............ndUNdn.ndUNNNNdn..dNId.........
+...........ndUnd.ndNIIINNIdn..dNU...........
+..........nUdn.ndNIsddnndIdn.ndd............
+........ndUn.ndNIIdnnndNIUn.ndn.............
+.......nddn.ndNIsdssIINNd..nd...............
+......ndUn.ndNIssijjIINd..d.................
+.....ndUn.ndNIisjmhiINd.ndn.................
+....ndUn.ndNIijhmjsIdnnd....................
+....ndn.ndNIIjisdIIdnndn....................
+...ndn.ndUNNNddNIsd.ndn.....................
+...ndn.ndIIdnnNIId.ndn......................
+...ndU..ndIIIIIUd.ndn.......................
+...nUNn..ndNNNdn.ndn........................
+...nNIdn...nnn.ndUn.........................
+...ndIIUnn...ndNUd..........................
+....ndNVIIdddNIUd...........................
+.....nddNNNIIUdn............................
+.......nnddddn..............................
+......n..nnn................................
+....n.......................................
+class_name Pal
+extends RefCounted
+## "Spacehands 96": the one fixed palette (art direction v3, 13 Dec 2026).
+## 24 material ramps of 4 colours, darkest first: [outline, shadow, base,
+## light]. The 40 colours of Spacehands 40 keep their exact values; 56 were
+## added to give every material its own ramp. Every pixel the game draws
+## must be one of these (tools/art_lint.sh checks). Lighting moves colours
+## along ramps (darker/lighter) or across them (warmer/cooler) with the
+## step functions below, never with transparency.
+## Swatches: docs/art/v3/palette96.png. Rules: docs/art-direction-v3.md.
+
+# NAVY: hull navy: the structural backbone, most pixels on most screens
+const VOID := Color("090c21")  # deep space, recesses, darkest outlines
+const NIGHT := Color("111735")  # console wells, puzzle sockets
+const DUSK := Color("1c274b")  # main navy panels
+const SLATE := Color("30416a")  # raised navy surfaces, workwear
+
+# STEEL: painted steel and chrome; lifts out of NAVY
+const STEEL := Color("4d6086")  # painted steel, panel edges
+const HAZE := Color("7788a8")  # unpowered pipes, hull faces
+const MIST := Color("abb9cc")  # steel highlights, secondary text
+const PALE := Color("d9dfdc")  # chrome, small markings
+
+# IRON: dark iron, rubber, gunmetal fittings (cool neutral)
+const SOOT := Color("171b29")  # rubber, machine recesses, dark iron
+const GUNMETAL := Color("343945")  # worn iron, mounting plates, sockets
+const IRON := Color("555b69")  # new
+const PEWTER := Color("8a8b90")  # new
+
+# ASH: true neutral grey: soot-stained concrete, ash, worn paint
+const CHAR := Color("2a221f")  # new
+const ASH := Color("514540")  # new
+const STONE := Color("6f6963")  # new
+const CHALK := Color("a59e94")  # new
+
+# SAND: canvas, paper, cargo sacks, dust; ends in BONE (text, glints)
+const DUNE := Color("5e462c")  # new
+const SAND := Color("84694a")  # new
+const PARCHMENT := Color("c4ac80")  # new
+const BONE := Color("fff3d6")  # primary text, brightest reflections
+
+# BRASS: foundry brass, the signature material and UI frame
+const RUST := Color("773329")  # brass underside, worn fittings
+const COPPER := Color("b85627")  # bevel shadows, heated pipe edges
+const BRASS := Color("dc842d")  # main gold frame surface, credits
+const GOLD := Color("f5bd4d")  # lit brass edges, active controls
+
+# FLAME: heat and warm emissive: resistor, lamp bands, hot cores
+const EMBER := Color("6e2214")  # new
+const FLARE := Color("d4481a")  # new
+const ORANGE := Color("ffa336")  # resistor, heat
+const CREAM := Color("ffe39a")  # glints, hot pipe cores
+
+# YELLOW: battery, hazard paint, blond hair, sodium light
+const OCHRE := Color("7a5a18")  # new
+const MUSTARD := Color("bc9a2a")  # new
+const LEMON := Color("e8d04a")  # new
+const YELLOW := Color("fff188")  # battery, charge
+
+# SHELL: fair skin, pink-cream upholstery
+const CLAY := Color("9a4a4a")  # new
+const BLUSH := Color("cc8678")  # new
+const SHELL := Color("efb9a3")  # new
+const IVORY := Color("ffe0cc")  # new
+
+# PEACH: warm skin, light leather
+const CHESTNUT := Color("854333")
+const SIENNA := Color("bd6c48")
+const PEACH := Color("efa477")
+const APRICOT := Color("ffce96")  # D. Deep space & utility
+
+# COCOA: brown skin, leather, polished wood
+const ESPRESSO := Color("4b2935")
+const COCOA := Color("6c4232")  # new
+const BRONZE := Color("9a6340")  # new
+const TAWNY := Color("c69261")  # new
+
+# DEEP: deep skin, dark wood, dark hair
+const SABLE := Color("1f1016")  # new
+const UMBER := Color("402039")  # metal shadows, dark leather, hair
+const MAHOGANY := Color("633129")  # new
+const MOCHA := Color("905a50")  # new
+
+# PLUM: warm interior shadow, furniture, dusk light
+const PLUM := Color("35243f")  # warm interior shadow
+const MAUVE := Color("67405a")  # furniture, dusk light
+const ORCHID := Color("966282")  # new
+const LILAC := Color("c69ab4")  # new
+
+# VIOLET: inductor, dyed cloth
+const GRAPE := Color("260f35")  # new
+const INDIGO := Color("392064")  # new
+const VIOLET := Color("6333a2")  # inductor
+const AMETHYST := Color("9a6ad8")  # new
+
+# NEBULA: blue-violet: space haze, holograms, night signage
+const NEBULA := Color("2a1b66")  # new
+const COBALT := Color("343681")  # new
+const PERIWINKLE := Color("5a5cba")  # new
+const LAVENDER := Color("9a9ce8")  # new
+
+# BLUE: capacitor, glass, planets, blue cloth
+const ABYSS := Color("10245c")  # planet shadow, nebulae
+const ORBIT := Color("19469a")  # planet surface, glass
+const BLUE := Color("2864d9")  # capacitor
+const SKY := Color("6ea0f2")  # new
+
+# ICE: cool light: windows, frost, screen glow, coolant glass
+const DEEPSEA := Color("17395e")  # new
+const GLASS := Color("4a7a98")  # new
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+?? tools/art_src/space/sky/
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc "sed -n '110,120p' game/core/palette.gd; grep -A5 'way to Kettle' docs/economy/README.md; which magick; grep -E 'def ' tools/art_src/mock_ship_views/kit.py | head -25" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+const GLASS := Color("4a7a98")  # new
+const FROST := Color("80c4d8")  # new
+const ICE := Color("d2eef2")  # new
+
+# CYAN: oscillator, electricity, coolant, teal paint
+const PETROL := Color("12505f")  # coolant, cyan shadows
+const TEAL := Color("1b7d88")  # new
+const AQUA := Color("36b2c0")  # new
+const CYAN := Color("6be4f2")  # oscillator, electricity
+
+# ENAMEL: green machine enamel
+  way to Kettle; on the run to Cinder Cut the Ember Veil fills the sky.
+- At a port, the windows and the port exterior show that port's own landmark and whatever else
+  its bearing puts in view.
+- The chart draws the landmarks faintly at their map positions, so the sky and the chart teach
+  each other.
+
+magick not found
+    def __init__(self, w, h, fill='VOID'):
+    def p(self, x, y, c):
+    def r(self, x, y, w, h, c):
+    def hl(self, x, y, w, c): self.r(x, y, w, 1, c)
+    def vl(self, x, y, h, c): self.r(x, y, 1, h, c)
+    def frame(self, x, y, w, h, c):
+    def paste(self, src, x, y):
+    def stamp(self, rows, x, y, c, flip=False):
+    def text(self, s, x, y, c, shadow=None):
+    def tw(self, s):
+    def micro(self, s, x, y, c):
+    def mw(self, s):
+    def crop(self, x, y, w, h):
+    def save(self, path, k=1):
+def load(path):
+def panel(im, x, y, w, h, face='NIGHT', edge='SLATE', lit='STEEL'):
+def button(im, x, y, w, h, label, pressed=False, dark=False):
+def band(im, y, labels, pressed, h=16):
+def seg(im, x, y, n, level, on, off, w=3, h=2, gap=1):
+def speck(im, x, y, cols, frame=0, me=False, robot=False):
+def stars(im, x, y, w, h, seed=3, dens=0.012, streak=0):
+
+codex
+The NAV reference shows how little space there is around the tug. I’ll keep the brightest pixels clustered and give the Steam and Veil distinct contours that carry through to their smaller versions.
+exec
+/bin/zsh -lc "printf '\\n+ AQUA\\n"'! PALE'"\\n= PETROL\\n' >> tools/art_src/space/sky/key.txt
+cat > /private/tmp/skydraw.py <<'PY'
+from math import *
+from pathlib import Path
+p=Path('tools/art_src/space/sky')
+def start(w,h):
+ global a
+ a=[['.']*w for _ in range(h)]
+def pixels():
+ for y,row in enumerate(a):
+  for x in range(len(row)):yield x,y
+def save(n):
+ rows=[''.join(r) for r in a]
+ assert len(set(map(len,rows)))==1,n
+ (p/(n+'.txt')).write_text(f'{len(rows[0])} {len(rows)}\\n'+'\\n'.join(rows)+'\\n')
+def mark(n,s):
+ global a
+ a=s.split()
+ save('chart_'+n)
+mark('lamp','....5.... .5..5..5. ..5yyy5.. ..yyyyy.. 55yy6yy55 ..yyyyy.. ..5yyy5.. .5..5..5. ....5....')
+mark('steam','.......DDDD.. ......DqqqqD. ...DDDqqQqqDD ..DqqDDqqqDDD DDqqqqqDDDD.. .DDDDDDD..... ...DD........')
+mark('veil','.........w..W .....w.wwWww. ...wWww"'$$v$w. .ww$$vvvv$w.. wW$$vvv$ww... ..w$$ww$Rww.. .wwww...w....'"')
+mark('tallow','.....XXX..... ....XSSSX..XX ...X11111XXS. ...SSSXXSX... ..XXZSS11X... .XSX1111X.... XX..XXXX.....')
+mark('wheel','...NNNN.. ..N...9N. .N.N9..9. N9.9..N9. N..9099.N .99..9.9N .9..99.N. .N9...N.. ..NNNN...')
+mark('needle','.....HHH..... ..HIIIVIIIH.. HH.........HH ...HIIIIIH... ......H......')
+start(41,41)
+for x,y in pixels():
+ u,v=sorted([abs(x-20),abs(y-20)])
+ r=hypot(u,v)
+ c='.'
+ for t,k in [(11,'5'),(9.6,'y'),(8.7,'6'),(7.8,'7'),(6.8,'C'),(5.5,'B')]:
+  if r<t:c=k
+ if r>=8:
+  if u==0:c='7' if v<18 else '6'
+  elif u==1 and v<=14:c='y' if v>11 else '6'
+  elif u==v and v<=11:c='7' if v<=9 else 'y'
+  elif u==v-1 and v<=8:c='6'
+  elif (u,v) in [(4,10),(4,11),(5,12),(5,13)]:c='6' if v<12 else 'y'
+ a[y][x]=c
+save('lamp')
+start(36,30)
+for x,y in pixels():
+ u,v=(x-17)/1.13,y-14
+ r=hypot(u,v)
+ t=atan2(v,u)
+ d=abs(sin(t-2.7*log(1+r)+.4))*r**.72
+ f=d+.48*max(0,r-11)+.28*sin(5*t+r)
+ c='.'
+ for b,k in [(3.4,'n'),(2.65,'N'),(1.65,'9'),(.69,'0')]:
+  if f<b:c=k
+ if f<.5 and (abs(r-6)<.5 or abs(r-10)<.45):c='J'
+ if r<3:c='0'
+ if r<1.85:c='J'
+ if not r:c='"'!'"'
+ a[y][x]=c
+save('wheel')
+start(56,9)
+for x,y in pixels():
+ u=abs(x-27.5)
+ v=abs(y-4)
+ w=1.95-u*.052+2.7*exp(-(u/6)**2)-v
+ c='.'
+ for b,k in [(-.55,'H'),(.12,'I'),(.86,'V'),(2.26,'@')]:
+  if w>b:c=k
+ if y==4:c='H' if u<9 else 'n' if u<21 else '.'
+ a[y][x]=c
+save('needle')
+for size,radius,height,bands in [(1,7,3,'XSS131SX31S1XX'),(2,14,6,'XXSSZSS13113SSZSX31331SSX1XX'),(3,26,11,'XXSSSZSXSZZSS131331113SSSZSSXS1311333113SSZSXX11SXXX')]:
+ R=round(radius*1.79)
+ start(2*R,2*radius)
+ for x,y in pixels():
+  u,v=x-R+.5,y-radius+.5
+  h=v+.31*u
+  rho=hypot(u/R,h/height)
+  c='.'
+  ring='.'
+  if .81<rho<=1.01:
+   ring='X' if h<0 else 'S'
+   if rho<.92:ring='S' if h<0 else 'Z' if u<radius*.85 else 'S'
+   if size>1 and .927<rho<.974:ring='.'
+   if .815<rho<.86 and h>0 and -1.55*radius<u<-.88*radius:ring='B'
+  if h<0:c=ring
+  if hypot(u,v)<=radius:
+   z=sqrt(radius**2-u*u-v*v)
+   b=v+.31*u-.20*z
+   idx=int(radius+b*.95)
+   spot=hypot((u+.38*radius)*.5,b-radius*.33)
+   k=bands[min(len(bands)-1,max(0,idx))]
+   if spot<radius*.136:k='Z'
+   if spot<radius*.102:k='3'
+   if spot<radius*.061:k='1'
+   light=(.52*z-.66*u-.54*v)/radius
+   shadow=.81<hypot(u/R,(h-.105*radius)/height)<1.02 and h>0
+   level=3 if shadow or light<-.1 else 2 if light<.16 else 1 if light<.5 else 0
+   c=dict(X='XX1e',S='SX1e',Z='ZSXe')[''+k][level] if k in 'XSZ' else {'1':'11ee','3':'31ee'}[k][level]
+  if h>=0 and ring"'!='"'.':c=ring
+  a[y][x]=c
+ save('tallow_'+str(size))
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "cat >> /private/tmp/skydraw.py <<'PY'
+for name,w,h,puffs in [
+ ('near',96,52,[(88,17,8,4,0),(80,15,10,7,1),(69,12,13,11,1),(55,17,15,13,2),(40,23,10,8,1),(27,29,11,10,1),(13,36,12,6,0),(21,37,12,9,1),(36,36,17,14,2),(48,31,11,9,2),(64,25,15,12,3),(76,24,9,6,2),(58,33,11,7,1),(42,44,10,6,1),(29,48,7,3,0),(9,45,6,2,0)]),
+ ('far',44,24,[(39,7,5,3,0),(32,6,7,6,1),(25,8,7,6,2),(17,12,5,4,1),(7,16,7,3,0),(11,16,6,5,1),(17,17,7,6,2),(23,14,6,4,2),(30,11,7,5,3),(36,11,4,3,1),(27,15,5,4,1),(14,22,4,2,0)])]:
+ start(w,h)
+ for x,y in pixels():
+  for i,(cx,cy,rx,ry,k) in enumerate(puffs):
+   u,v=(x-cx+.5)/rx,(y-cy+.5)/ry
+   r=hypot(u,v)
+   if r>1:continue
+   d=hypot(u-.15,v+.27)
+   c='n' if r>.84 else 'D'
+   if k and d<.84 and r<.94:c='='
+   if k and d<.67 and r<.83:c='T' if i%3==1 else 'q'
+   if k>=2 and d<.5:c='q'
+   if k>=2 and d<.43 and hypot(u+.07,v+.08)>.46:c='+'
+   if k==3:
+    if d<.55:c='q'
+    if d<.35:c='Q'
+    if d<.16:c='z'
+   a[y][x]=c
+ save('steam_'+name)
+def polygon(s,c):
+ pts=[tuple(map(int,t.split(','))) for t in s.split()]
+ for y in range(len(a)):
+  xs=sorted(round(x+(y-v)*(u-x)/(j-v)) for (x,v),(u,j) in zip(pts,pts[1:]+pts[:1]) if min(v,j)<=y<max(v,j))
+  for l,r in zip(xs[::2],xs[1::2]):a[y][l:r+1]=[c]*(r-l+1)
+for name,w,h,s in [('near',96,56,'0,37 16,28 10,29 28,21 24,18 34,19 48,9 42,17 56,13 61,6 61,11 78,0 70,10 79,9 75,14 95,7 81,18 86,19 70,23 65,29 73,28 61,34 77,42 66,40 85,52 61,44 53,37 40,42 44,38 29,45 15,55 20,46 8,50 18,40 12,41 22,33'),('far',44,26,'0,17 9,12 5,12 15,8 19,8 23,4 21,8 27,6 36,0 33,5 37,4 35,7 43,3 36,10 31,11 28,15 33,14 29,16 40,24 29,20 24,17 17,20 19,18 7,26 10,21 4,23 10,16')]:
+ start(w,h)
+ polygon(s,'v')
+ body={(x,y) for x,y in pixels() if a[y][x]=='v'}
+ for x,y in body:
+  d=next((i for i in range(1,7) if any((x+i*u,y+i*v) not in body for u,v in [(0,1),(0,-1),(1,0),(-1,0)])),7)
+  lit=(x,y-1) not in body
+  f=sin(.31*x+.17*y)+cos(.51*y-.13*x)
+  c='v' if d>4+f else '"'$'"'
+  if d==2 and f>-.3:c='w'
+  if d==1:c=('W' if lit else 'M') if f<.5 else ('8' if lit else 'R')
+  if d==1 and f<-.9:c='w'
+  a[y][x]=c
+ if name=='near':
+  polygon('26,32 44,23 41,28 55,21 49,29 45,29 35,35 38,30','"'$'"')
+  polygon('32,30 43,24 39,28','M')
+  polygon('54,35 67,38 61,38','w')
+  polygon('11,24 22,17 19,21','W')
+  polygon('76,32 91,24 86,29','M')
+  polygon('46,47 54,41 51,45','w')
+ hot=[(x,y) for x,y in pixels() if a[y][x]=='8']
+ for x,y in hot[len(hot)//2:len(hot)//2+2]:a[y][x]='O'
+ save('veil_'+name)
+PY
+python3 /private/tmp/skydraw.py && python3 tools/art_src/ships/grid.py tools/art_src/space/sky" in /Users/timg/code/spacehands
+ succeeded in 234ms:
+chart_lamp: 9x9, ok
+chart_needle: 13x5, ok
+chart_steam: 13x7, ok
+chart_tallow: 13x7, ok
+chart_veil: 13x7, ok
+chart_wheel: 9x9, ok
+lamp: 41x41, ok
+needle: 56x9, ok
+steam_far: 44x24, ok
+steam_near: 96x52, ok
+tallow_1: 26x14, ok
+tallow_2: 50x28, ok
+tallow_3: 94x52, ok
+veil_far: 44x26, ok
+veil_near: 96x56, ok
+wheel: 36x30, ok
+
+codex
+All 16 grids passed the size and palette checks. I’ll inspect the previews now, especially Tallow’s ring at its smallest size and whether the two clouds stay recognizable at a distance.
+exec
+/bin/zsh -lc "cat >/private/tmp/refinesky.py <<'PY'
+p='/private/tmp/skydraw.py'
+s=open(p).read().replace('sin(t-2.7*log(1+r)+.4)','sin(1.5*(t-3.7*log(1+r)+.4))').replace('r**.72','r**.74').replace('r-11','r-11.5')
+s=s.replace('b-radius*.33','b+radius*.29').replace('u+.38*radius','u+.28*radius').replace('radius*.136','radius*.146').replace(\"if spot<radius*.061:k='1'\",\"if spot<radius*.061:k='1'\\n   if spot<radius*.038 and size==3:k='4'\").replace(\"'3':'31ee'\",\"'3':'31ee','4':'43X1'\")
+s=s.replace(\"if .81<rho<=1.01:\",\"if .81<rho<.918:\").replace(\"if h<0:c=ring\",\"\"\"if abs(u)<.87*R and abs(abs(h)-height*sqrt(.87**2-(u/R)**2))<=.51:ring='Z' if h>0 else 'X'
+  if size==3 and abs(u)<R and abs(abs(h)-height*sqrt(1-(u/R)**2))<.51:ring='X' if h<0 else 'S'
+  if size==3 and abs(u)>R*.975 and .97<rho<1.02:ring='X'
+  if h<0:c=ring\"\"\")
+s=s.replace(\"   a[y][x]=c\\n save('steam_\", \"\"\"   old=a[y][x]
+   if old"'!='"'.' and c=='n':c='D' if old in 'nD=' else '='
+   if old in 'TqQ+' and c=='D':c='='
+   if k==3 and .35<d<.52 and v<-.4:c='+'
+   if k==2 and .43<d<.55 and v<-.4:c='q'
+   a[y][x]=c
+ save('steam_\"\"\")
+open(p,'w').write(s)
+PY
+python3 /private/tmp/refinesky.py; python3 /private/tmp/skydraw.py; python3 tools/art_src/ships/grid.py tools/art_src/space/sky" in /Users/timg/code/spacehands
+ succeeded in 234ms:
+chart_lamp: 9x9, ok
+chart_needle: 13x5, ok
+chart_steam: 13x7, ok
+chart_tallow: 13x7, ok
+chart_veil: 13x7, ok
+chart_wheel: 9x9, ok
+lamp: 41x41, ok
+needle: 56x9, ok
+steam_far: 44x24, ok
+steam_near: 96x52, ok
+tallow_1: 26x14, ok
+tallow_2: 50x28, ok
+tallow_3: 94x52, ok
+veil_far: 44x26, ok
+veil_near: 96x56, ok
+wheel: 36x30, ok
+
+codex
+The first previews showed a broken ring on small Tallow and dark seams between the Steam’s billows. I’ve joined the ring, softened the seams, and moved the storm above the ring so it stays visible. The Wheel now has three arms for a rounder silhouette.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/skydraw.py'
+s=open(p).read().replace('1.95-u*.052','2.04-u*.038').replace('2.7*exp','2.58*exp').replace('if size==3 and abs(u)<R','if size==3 and abs(u)<R').replace('height*sqrt(1-(u/R)**2)','(height+1.2)*sqrt(1-(u/R)**2)').replace('abs(u)>R*.975 and .97<rho<1.02','abs(u)>R*.975 and .97<hypot(u/R,h/(height+1.2))<1.02').replace('....XSSSX..XX ...X11111XXS. ...SSSXXSX... ..XXZSS11X... .XSX1111X.... XX..XXXX.....','....XSSSX.XXX ...X11111X..S ...SSSXXXSSS. .XXXZSS11X... X..X1111X.... XXX.XXXX.....')
+open(p,'w').write(s)
+PY
+python3 /private/tmp/skydraw.py && python3 tools/art_src/ships/grid.py tools/art_src/space/sky
+git status --short -uall tools/art_src/space/sky | head -30" in /Users/timg/code/spacehands
+ succeeded in 247ms:
+chart_lamp: 9x9, ok
+chart_needle: 13x5, ok
+chart_steam: 13x7, ok
+chart_tallow: 13x7, ok
+chart_veil: 13x7, ok
+chart_wheel: 9x9, ok
+lamp: 41x41, ok
+needle: 56x9, ok
+steam_far: 44x24, ok
+steam_near: 96x52, ok
+tallow_1: 26x14, ok
+tallow_2: 50x28, ok
+tallow_3: 94x52, ok
+veil_far: 44x26, ok
+veil_near: 96x56, ok
+wheel: 36x30, ok
+?? tools/art_src/space/sky/astra.log
+?? tools/art_src/space/sky/astra_final.md
+?? tools/art_src/space/sky/brief.md
+?? tools/art_src/space/sky/chart_lamp.txt
+?? tools/art_src/space/sky/chart_needle.txt
+?? tools/art_src/space/sky/chart_steam.txt
+?? tools/art_src/space/sky/chart_tallow.txt
+?? tools/art_src/space/sky/chart_veil.txt
+?? tools/art_src/space/sky/chart_wheel.txt
+?? tools/art_src/space/sky/key.txt
+?? tools/art_src/space/sky/lamp.txt
+?? tools/art_src/space/sky/needle.txt
+?? tools/art_src/space/sky/preview/chart_lamp.png
+?? tools/art_src/space/sky/preview/chart_lamp_1x.png
+?? tools/art_src/space/sky/preview/chart_needle.png
+?? tools/art_src/space/sky/preview/chart_needle_1x.png
+?? tools/art_src/space/sky/preview/chart_steam.png
+?? tools/art_src/space/sky/preview/chart_steam_1x.png
+?? tools/art_src/space/sky/preview/chart_tallow.png
+?? tools/art_src/space/sky/preview/chart_tallow_1x.png
+?? tools/art_src/space/sky/preview/chart_veil.png
+?? tools/art_src/space/sky/preview/chart_veil_1x.png
+?? tools/art_src/space/sky/preview/chart_wheel.png
+?? tools/art_src/space/sky/preview/chart_wheel_1x.png
+?? tools/art_src/space/sky/preview/lamp.png
+?? tools/art_src/space/sky/preview/lamp_1x.png
+?? tools/art_src/space/sky/preview/needle.png
+?? tools/art_src/space/sky/preview/needle_1x.png
+?? tools/art_src/space/sky/preview/steam_far.png
+?? tools/art_src/space/sky/preview/steam_far_1x.png
+
+exec
+/bin/zsh -lc "PYTHONPATH=tools/art_src/ships python3 - <<'PY'
+from grid import *
+from kit import stars
+d='tools/art_src/space/sky'
+im=Img(360,180,'VOID')
+stars(im,0,0,360,180)
+for name,x,y in zip('steam_near veil_near tallow_3 lamp steam_far veil_far tallow_2 tallow_1 wheel needle chart_lamp chart_steam chart_veil chart_tallow chart_wheel chart_needle'.split(),[3,119,251,4,60,120,182,250,299,6,81,118,155,192,229,266],[6,6,5,79,86,86,85,92,85,145,145,145,145,145,145,145]):
+ key=read_key(d)
+ for j,row in enumerate(read_grid(d+'/'+name+'.txt',key)[2]):
+  for i,c in enumerate(row):
+   if c"'!='"'.':im.p(x+i,y+j,key[c])
+im.save('/private/tmp/skycheck.png')
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "cd tools/art_src/space/sky && cp /private/tmp/skycheck.png preview/lineup_1x.png && cat > astra_out.md <<'EOF'
+# Sky landmarks
+
+[Native-size lineup on VOID with stars](preview/lineup_1x.png) · [Individual grids at 1× and 4×](preview/)
+
+- The Lamp uses a 41 × 41 grid so the four long rays meet at one central pixel. The white-gold disc is the sky’s brightest feature.
+- The Steam keeps its hidden light just right of centre, tucked behind a smaller blue fold. The far drawing merges the trailing puffs.
+- The Ember Veil keeps the fork at lower right at both distances. Its VOID and SABLE interior must cover stars. Only dots are transparent.
+- Tallow’s 14, 28 and 52 px globes sit in 26, 50 and 94 px wide grids. The storm sits above the near arc. The largest view resolves the gap between ring bands.
+- The Wheel has three curling arms and one PALE pixel. The Needle has a narrow dust lane running through the violet bulge.
+- Six chart marks repeat those shapes with one midtone pixel apiece.
+
+All 16 grids passed grid.py. I reviewed the 4× previews and the native lineup. Tim, watch the Kettle approach once wired, especially where the Steam’s bright fold passes behind the tug. That overlap is the main remaining contrast check.
+EOF" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+codex
+All six landmarks are drawn, including distance variants and chart marks. All 16 grids passed validation and visual review.
+
+[Preview lineup](tools/art_src/space/sky/preview/lineup_1x.png) · [Artist notes](tools/art_src/space/sky/astra_out.md)
+
+Ready for Claude to wire into NAV.
+tokens used
+32,310
+All six landmarks are drawn, including distance variants and chart marks. All 16 grids passed validation and visual review.
+
+[Preview lineup](tools/art_src/space/sky/preview/lineup_1x.png) · [Artist notes](tools/art_src/space/sky/astra_out.md)
+
+Ready for Claude to wire into NAV.

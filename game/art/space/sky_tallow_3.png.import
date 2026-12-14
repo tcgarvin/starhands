@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnaiatnqijy81"
-path="res://.godot/imported/back_galaxy.png-f3fe1ed13b391724e91fd0ab130329bf.ctex"
+uid="uid://5e2h5ptqvttt"
+path="res://.godot/imported/sky_tallow_3.png-6235a29889388df3949637df634308a6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/space/back_galaxy.png"
-dest_files=["res://.godot/imported/back_galaxy.png-f3fe1ed13b391724e91fd0ab130329bf.ctex"]
+source_file="res://art/space/sky_tallow_3.png"
+dest_files=["res://.godot/imported/sky_tallow_3.png-6235a29889388df3949637df634308a6.ctex"]
 
 [params]
 

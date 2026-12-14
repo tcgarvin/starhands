@@ -1,6 +1,7 @@
 class_name ChartSheet
 extends Sheet
-## The chart: both ports and the lane between them, every ship in transit
+## The chart: both ports and the lane between them, the sky landmarks
+## faint at their map spots, every ship in transit
 ## as a moving dot (World.ship_at), ships at the dock listed by each port,
 ## and you marked in gold.
 
@@ -35,6 +36,7 @@ class ChartView extends Control:
 		var t := Game.now()
 		var loc := Game.location()
 		var ports := {"brassmoor": Vector2(46, 40), "kettle": Vector2(46, int(h) - 40)}
+		_landmarks(ports.brassmoor, (ports.kettle.y - ports.brassmoor.y) / 10.0)
 		var a: Vector2 = ports.brassmoor
 		var b: Vector2 = ports.kettle
 		# the lane: a dotted line of beacons
@@ -79,6 +81,36 @@ class ChartView extends Control:
 			draw_string(f, Vector2(w - 2 - ew, ly + PixelFont.ASCENT), eta, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, col)
 		for port in ports:
 			_port(f, port, ports[port], t, loc)
+
+	## The sky landmarks, faint, at their map spots (Landmarks), so the sky and the
+	## chart teach each other. The chart runs the trunk down the page: map +x
+	## is down, sunward (map -y) is right. Ones off the page sit at its edge,
+	## on the line from the middle of the trunk towards them.
+	func _landmarks(origin: Vector2, s: float) -> void:
+		var mid := origin + Vector2(0, 5.0 * s)
+		var box := Rect2(Vector2(8, 8), size - Vector2(16, 16))
+		for id in Landmarks.ORDER:
+			var tex := _mark(id)
+			if tex == null:
+				continue
+			var m: Vector2 = Landmarks.LANDMARKS[id].at
+			var p := origin + Vector2(-m.y, m.x) * s
+			if not box.has_point(p):
+				var d := p - mid
+				var k := 1.0
+				if d.x != 0.0:
+					k = minf(k, absf(((box.end.x if d.x > 0 else box.position.x) - mid.x) / d.x))
+				if d.y != 0.0:
+					k = minf(k, absf(((box.end.y if d.y > 0 else box.position.y) - mid.y) / d.y))
+				p = mid + d * k
+			draw_texture(tex, (p - tex.get_size() / 2.0).round())
+
+	var _marks := {}
+	func _mark(id: String) -> Texture2D:
+		if not _marks.has(id):
+			var path := "res://art/space/sky_chart_%s.png" % id
+			_marks[id] = load(path) if ResourceLoader.exists(path) else null
+		return _marks[id]
 
 	func _port(f: Font, port: String, c: Vector2, t: int, loc: Dictionary) -> void:
 		var hub := port == "brassmoor"
