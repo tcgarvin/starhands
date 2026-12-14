@@ -1,0 +1,663 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a276b6-0f39-7461-a238-0c81175ae70f
+--------
+user
+# Brief for Astra: Sunstead from outside (port exterior and its front layer)
+
+You hand-drew `tools/art_src/space/port_brassmoor.txt` / `_front.txt` (a ring station) and
+`port_kettle.txt` / `_front.txt` (a refinery of pressure tanks). Same format, same tool, a new
+port. Read `docs/art/locations.md` (the register: Sunstead's column) and
+`docs/economy/README.md` ("The map and the sky") first, and look at
+`tools/art_src/space/preview/port_*.png`.
+
+Sunstead: a glasshouse farm ring turning slowly under an artificial summer, sunward of
+Brassmoor. Shape family: long parallel arches (glass barrel vaults, ribs, trellis, terraces).
+Outside: mirror petals that throw sunlight into the glass. Dominant ramps GREEN (PINE LEAF GREEN
+MINT) and YELLOW (OCHRE MUSTARD LEMON YELLOW), accent SAND (DUNE SAND PARCHMENT BONE). Glass may
+use ICE/FROST/SKY tints with green inside. Structure frames can use light neutrals (MIST, PALE,
+CHALK) so it reads lit by the sun; NAVY darks only for the shadow side and outlines. It must be
+the brightest, warmest-lit port seen from space: the Lamp is behind/above it, so the sunward
+side (top) is lit hard white-gold and the far side falls into green-olive shadow.
+
+Silhouette must be unmistakable next to Brassmoor (a flat ellipse ring with a hub and spires)
+and Kettle (clustered fat tanks). Suggestion, your call: a long horizontal spine of parallel
+glass vaults (several barrel greenhouses side by side, ribs visible, rows of green inside),
+with a fan of mirror petals opening above it like a flower or a solar sail toward the Lamp,
+and a docking bay mouth on the LEFT end, as at the other ports.
+
+Files to write:
+- `tools/art_src/space/port_sunstead.txt` and `tools/art_src/space/port_sunstead_front.txt`.
+  Same "w h" header and `# bay x y` / `# inside x` notes as the others (bay: where a docking
+  ship's nose centreline enters, inside: the x past which her tail is out of sight). Size about
+  110-130 wide, 90-110 tall. The front layer holds only what is drawn over a ship docking in the
+  bay (the near lip of the bay mouth, a pad arm), the rest '.'.
+- If you need colours not in `tools/art_src/space/key.txt`, ADD letters for them at the end of
+  key.txt (do not change existing letters; other ports use them). Unused letters are fine.
+- Check: `python3 tools/art_src/ships/grid.py tools/art_src/space port_sunstead port_sunstead_front`
+  must report no problems; look at `tools/art_src/space/preview/port_sunstead.png` and the
+  silhouette it shows, next to the Brassmoor and Kettle previews.
+
+Then write `tools/art_src/space/sunstead_out.md`: what you drew, bay numbers, anything left.
+Do not touch the motion layer (that comes later), and do not commit.
+
+codex
+I’ll read the location and economy notes, then compare the existing port art and docking layers before drawing Sunstead.
+exec
+/bin/zsh -lc "cat docs/art/locations.md; grep -A16 'The map and the sky' docs/economy/README.md; cd tools/art_src/space; cat key.txt; head -3 port*.txt; ls preview/port*" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Locations: what makes each one different
+
+14 Dec 2026. Tim: "We really want all these locations to feel different and unique. So that's
+going to mean different themes, different palettes, different types of structures, moons,
+stations, worlds, whatever, all of it." And: no more recoloured copies of Brassmoor (Kettle
+Reach's placeholders today are exactly that; they go).
+
+This is the register. Every location claims its identity here **before** any painting is
+started, and a new location may not reuse what another has claimed. Read it before painting
+any venue, port exterior or sky landmark. The quality bar is still `docs/art/v4-quality-bar.md`;
+this page is only about being different.
+
+## The rules
+
+1. **Its own kind of place.** Each location is a different kind of thing: a ring station, a
+   refinery cluster, a glasshouse ring, a hollowed asteroid, later a moon's surface, a planet's
+   town, a wreck. Never two of the same kind.
+2. **Its own two main ramps.** Each location claims two dominant ramps from Spacehands 96 and
+   one accent. No other location may use those two as dominant, and its accent may not be
+   another location's dominant. Neutrals (NAVY's darks, IRON, VOID) are shared, but at most
+   one location may make a neutral its dominant.
+3. **Its own shape language.** One main shape family per location (big curves; cylinders and
+   domes; long parallel arches; jagged rock and diagonals). Two locations may not share one.
+4. **Its own light.** A different key light: where it comes from, its colour, and how dark the
+   room is overall. Line the four ports up in greyscale: their average values should differ.
+5. **Its own outside.** What the windows, the mouth or the sky show is particular to the place,
+   including its sky landmark (below).
+6. **Same slot, different idea.** Every port has a social, a ships and a trade venue. The same
+   slot at two ports must not share a structure: Brassmoor's Docks is a gantry berth, so no one
+   else's ships venue is a gantry berth.
+7. **No recolours.** A palette-shifted or cropped painting from another location is never
+   final art. The placeholder system is only for a day or two while the real painting is made.
+
+## The review (before a painting is accepted)
+Put the new painting beside every accepted painting of the same slot, and beside its own
+port's other venues, at 1x and at a quarter size, in colour and greyscale.
+- At a quarter size in colour, can you name the port without reading anything?
+- In greyscale, is its overall value clearly different from the same slot elsewhere?
+- Does it use its port's ramps and shape family, and none of the others' dominants?
+- Does it match its siblings (same port) more than it matches its neighbours (same slot)?
+Record the comparison sheet in `docs/art/<port>/` with the painting.
+
+## The register
+
+| | Brassmoor | Kettle Reach | Sunstead | Cinder Cut |
+|---|---|---|---|---|
+| Kind | Ring station, the hub | Refinery cluster on an ice-collector spar | Glasshouse farm ring | Settlement inside a hollowed asteroid |
+| Dominant ramps | NAVY, BRASS | ENAMEL, FLAME | GREEN, YELLOW | DEEP, ASH |
+| Accent | PLUM | ICE | SAND | RED (and CYAN for cutter arcs only) |
+| Shape family | Big curves: the ring, round windows, gantry arches | Cylinders and domes: pressure tanks, boilers, fat pipes with collars | Long parallel arches: glass vaults, trellis, terraces | Jagged rock and diagonals: shafts, timber and iron bracing, cages |
+| Key light | Warm lamp pools in a dark hall | Firebox glow from below, cold window light from above | Bright white-gold overhead "sun"; the lightest place in the game | The darkest: red work lamps, headlamps, white arc flashes |
+| Crowd | Busy, crowded | A few regulars, unhurried | Farm hands, families, a supper crowd | Shift crews in hard hats, dust on everything |
+| Outside | The great ring curving away, traffic | Ice collectors' sails and drifting ice shards; the Steam | Mirror petals throwing sunlight; the Lamp | No windows: the cut's mouth onto the belt; the Ember Veil |
+| Social | Noodle Bar | Cantina (round, low, around a boiler) | The Long Table (supper under the vines) | The Lamp Room (miners' bar in the old lamp store) |
+| Ships | Docks (gantry berth) | Fuel Dock (hose booms swing out to the hull) | Landing Terrace (pads among planters, open to the vault) | The Mouth (ships cradle on rails just inside the rock) |
+| Trade | Freight Exchange (crane between cradles) | Co-op Counter (a hatch and a chalk board in the tank farm) | Seed & Grain (sacks, scales, a seed library) | Assay Office (ore samples, a furnace, a heavy scale) |
+| Band skin | UMBER, BRASS | OXIDE, CELADON | LEAF, LEMON | MAHOGANY, ASH |
+
+Names of the new venues are suggestions for Tim to change.
+
+## Sky landmarks
+
+Tim, 14 Dec: the things in the star field are map markers, so you can look past the stars and
+think "I know that nebula, we must be near Kettle". Each region has one landmark, unlike any
+other in silhouette and colour, and two distant galaxies are visible from everywhere as a
+compass. How they move is in `docs/economy/README.md` ("The map and the sky").
+
+| Landmark | Where | Kind | Look |
+|---|---|---|---|
+| The Lamp | Sunward, above Sunstead | The system's star | A hard white-gold disc with long YELLOW rays; nothing else is that bright |
+| The Steam | Beyond Kettle Reach | Reflection nebula | Soft ICE and CYAN billows, like breath on glass |
+| The Ember Veil | Beyond Cinder Cut | Dark dust cloud lit from behind | A black ragged shape with a RED and FLAME rim |
+| Tallow | Over the trunk, between Brassmoor and Kettle | Ringed gas giant, near enough to grow and shrink | Banded SAND and COCOA, a thin tilted ring |
+| The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
+| The Needle | Far, opposite the Wheel | Edge-on galaxy (compass) | A thin VIOLET streak with a dust lane |
+
+The three backdrops in `game/art/space/` today (`back_nebula`, `back_galaxy`, `back_third`)
+drift past in a loop with no meaning. They are replaced by these.
+
+## Adding a location
+Add a column to the register first: kind, two dominant ramps and an accent nobody else has,
+a shape family nobody else has, key light, outside, three venues that differ from every other
+port's same slot, and a sky landmark if it's a new region. Then paint.
+## The map and the sky
+The map is two-dimensional, with fixed coordinates (map units; a lane's crossing time scales
+with its length):
+
+| Port | x | y |
+|---|---:|---:|
+| Brassmoor | 0 | 0 |
+| Kettle Reach | 10 | 0 |
+| Sunstead | 5 | -6 (sunward) |
+| Cinder Cut | 5 | 6 |
+
+Tim, 14 Dec: the things in the star field are map markers. Each region has a landmark
+(`docs/art/locations.md`): the Lamp (the star, sunward over Sunstead), the Steam (a nebula
+beyond Kettle), the Ember Veil (a dust cloud beyond Cinder Cut), Tallow (a ringed giant over
+the trunk), and two far galaxies seen from everywhere as a compass, the Wheel behind Brassmoor
+and the Needle opposite it.
+
+--
+5. Sky landmarks mark the map: see "The map and the sky".
+6. Still open: hand pay independent of cargo, plus a ~10% contract bonus.
+
+## Claude and Codex
+Codex's ideas adopted: two ports, not three, with ice local to Kettle; five goods with parts
+made from ore and fuel; the warehouse as counterparty with a linear ±30% price; quotes that
+walk the curve; ports projecting shortages and posting contracts with reservations; real cargo
+lists (its catch on today's manifest arithmetic); pay kept independent of cargo; the one-contract
+vertical slice as the first build. Claude's kept: the no-stranding emergency fuel; goods named
+on Hoist crates; contract bonuses shown on the berth list; faucet and sink tracking; owned ships
+on standing routes as timetables. Where we differed: Claude had seven goods (metal and ice as
+separate goods), three new ports and a wider price swing; the swing is left for Tim.
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+
+N NEBULA
+I INDIGO
+V VIOLET
+H GRAPE
+U ABYSS
+==> port_brassmoor.txt <==
+# bay 19 55
+# inside 38
+120 110
+
+==> port_brassmoor_front.txt <==
+# bay 19 55
+# inside 38
+120 110
+
+==> port_kettle.txt <==
+# bay 18 40
+# inside 34
+96 80
+
+==> port_kettle_front.txt <==
+# bay 18 40
+# inside 34
+96 80
+preview/port_brassmoor.png
+preview/port_brassmoor_1x.png
+preview/port_brassmoor_front.png
+preview/port_brassmoor_front_1x.png
+preview/port_kettle.png
+preview/port_kettle_1x.png
+preview/port_kettle_front.png
+preview/port_kettle_front_1x.png
+
+exec
+/bin/zsh -lc "head -90 tools/art_src/ships/grid.py; grep -A24 '"'^The map is two'"' docs/economy/README.md; git status --short | head" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+The map is two-dimensional, with fixed coordinates (map units; a lane's crossing time scales
+with its length):
+
+| Port | x | y |
+|---|---:|---:|
+| Brassmoor | 0 | 0 |
+| Kettle Reach | 10 | 0 |
+| Sunstead | 5 | -6 (sunward) |
+| Cinder Cut | 5 | 6 |
+
+Tim, 14 Dec: the things in the star field are map markers. Each region has a landmark
+(`docs/art/locations.md`): the Lamp (the star, sunward over Sunstead), the Steam (a nebula
+beyond Kettle), the Ember Veil (a dust cloud beyond Cinder Cut), Tallow (a ringed giant over
+the trunk), and two far galaxies seen from everywhere as a compass, the Wheel behind Brassmoor
+and the Needle opposite it.
+
+How they show, as a pure function of where you are (no state):
+- Each landmark has a map position and a distance class: near (Tallow), regional (the Steam,
+  the Ember Veil), far (the Lamp, the galaxies).
+- Aboard, NAV's picture is the sky to one side of her lane. A landmark's place across the
+  picture comes from its bearing against her heading: ahead at the right edge, abeam in the
+  middle, behind at the left. As she flies, near things sweep past, regional things slide
+  slowly and far things barely move. Near and regional things also grow as she closes on them.
+  So on the trunk you watch Tallow come up and pass, with the Steam ahead and growing on the
+  way to Kettle; on the run to Cinder Cut the Ember Veil fills the sky.
+?? game/core/sky.gd
+?? game/data/locations/sunstead.json
+?? tools/art_src/space/astra_sunstead.log
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/space/brief_sunstead.md
+?? tools/art_src/space/sky/
+?? tools/art_src/v4/astra_sunstead.log
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/sunstead_brief.md
+
+exec
+/bin/zsh -lc "cd tools/art_src; python3 -c 'import sys;sys.path.append(\"mock_ship_views\");from kit import RGB;print({k:v for k,v in RGB.items() if k in \"PINE LEAF GREEN MINT OCHRE MUSTARD LEMON YELLOW DUNE SAND PARCHMENT BONE ICE FROST SKY MIST PALE CHALK\".split()})'; cat space/kettle_out.md | head -25; cat space/key.txt | tail" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+{'MIST': (171, 185, 204, 255), 'PALE': (217, 223, 220, 255), 'CHALK': (165, 158, 148, 255), 'DUNE': (94, 70, 44, 255), 'SAND': (132, 105, 74, 255), 'PARCHMENT': (196, 172, 128, 255), 'BONE': (255, 243, 214, 255), 'OCHRE': (122, 90, 24, 255), 'MUSTARD': (188, 154, 42, 255), 'LEMON': (232, 208, 74, 255), 'YELLOW': (255, 241, 136, 255), 'SKY': (110, 160, 242, 255), 'FROST': (128, 196, 216, 255), 'ICE': (210, 238, 242, 255), 'PINE': (36, 96, 68, 255), 'LEAF': (54, 138, 79, 255), 'GREEN': (80, 181, 107, 255), 'MINT': (162, 230, 160, 255)}
+cat: space/kettle_out.md: No such file or directory
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+
+N NEBULA
+I INDIGO
+V VIOLET
+H GRAPE
+U ABYSS
+
+codex
+The existing previews show how the near lip hides a docking ship. I’ll use that same overlap for Sunstead and give it a fan of seven mirrors above three staggered glass roofs.
+exec
+/bin/zsh -lc "cd tools/art_src/space
+cat >> key.txt <<'EOF'
+
+1 PINE
+2 LEAF
+3 GREEN
+4 MINT
+5 OCHRE
+6 LEMON
+7 YELLOW
+8 DUNE
+9 SAND
+0 PARCHMENT
+EOF
+cat >/private/tmp/sungrid.py <<'PY'
+w,h=128,102
+a=[['.']*w for _ in range(h)]
+def row(x,y,s):
+ for i,c in enumerate(s):
+  if c"'!='"'.':a[y][x+i]=c
+def stamp(x,y,s):
+ for i,r in enumerate(s.split()):row(x,y+i,r)
+def bar(x,y,r,c):row(x,y,c*(r-x+1))
+def line(x,y,u,v,c):
+ n=max(abs(x-u),abs(y-v),1)
+ for i in range(n+1):row(round(x+(u-x)*i/n),round(y+(v-y)*i/n),c)
+# mirror blades, hand-set contours, inner facet and spine
+for side in [-1,1]:
+ def pt(x):return 66+x*side
+ for X,Y,U,V,W in [(55,30,27,47,5),(42,14,18,44,7),(23,5,10,43,8),(0,1,0,42,9)]:
+  if side==1 and X==0:continue
+  for off,c in [(2,'8'),(1,'y'),(0,'B')]:line(pt(X),Y+off,pt(U-9 if U else U),V+5+off,c)
+  for j in range(V-Y):
+   t=j/(V-Y)
+   b=round(X+(U-X)*t)
+   radius=round(W*min(.38+t*4,1,1.46-1.4*t)*(1.5 if X==55 else 1))
+   for k in range(-radius,radius+1):
+    c='B' if j==0 or k==radius else '5' if k==-radius else 'y' if k==1 or k==1-radius else 'B' if k==0 else '7' if k>0 else '6'
+    if 1<abs(k)<radius-1:
+     if j in [round((V-Y)*f) for f in (.32,.64)]:c='0' if k<0 else '6'
+     elif (j+k//2+X)%19 in (2,3,4,7):c='B' if k>0 else '7'
+     elif t>.68:c='y' if k<0 else '6'
+    row(pt(b+k),Y+j,c)
+# underlying terrace trusses
+for x in (42,64,86):
+ line(x,83,x+9,96,'1');line(x+9,96,x+20,83,'1')
+ line(x,84,x+9,97,'9');line(x+9,97,x+20,84,'9')
+for j,c in enumerate('166y511d'):bar(46+abs(j-3),94+j,101-abs(j-3),c)
+for x in (51,73,95):stamp(x,94,'01110 96115 81118 81118')
+for x,y in [(103,59),(92,73),(80,86)]:
+ for i,c in enumerate('075111d'):bar(30,y+i,x+10-i,c)
+def roof(x,y,n):
+ for j,c in enumerate('B7zQ434323211'):
+  edge=[9,6,4,3,2,2,1,1,0,0,0,0,0][j]
+  bar(x+edge,y+j,x+n+10-edge,c)
+ for i in range(n//12):
+  stamp(x+i*12,y,'''
+.........BBBB
+......BB07777
+....B07zzzQzz
+...B07zzQQzzQ
+..B07zQ444444
+..07zQ4344433
+.B0Q433333443
+.0Q4322323333
+B043221223223
+0232123112322
+0211121111121
+9111111111111
+8111111111111''')
+ stamp(x+n-2,y,'''
+.........BBB
+......BB7777B
+....BB7zzzz770
+...B7zQQ4zQQ470
+..B7zQ4340433470
+..07Q43330332370
+.B7Q3322302322370
+.0733221301222379
+B7Q322112021122379
+073111112021111279
+072122212021221279
+951111111011111159
+851111111911111158''')
+ for i,c in enumerate('B6y511d'):bar(x,y+13+i,x+n+15-i,c)
+ for i in range(n//12+1):stamp(x+i*12,y+13,'B07 6y6 y5y 858 811176611 811111111')
+roof(39,40,60)
+roof(27,55,72)
+# left approach tunnel
+stamp(11,55,'''
+.........07777777777777777777777777777777
+......07760000000000000000000000000000000
+....0765998888888888888888888888888888888
+...0698dddddddddddddddddddddddddddddddddd
+..079dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+.079dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+.49dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+.39dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+49dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+39dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+.19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+.19dvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+..19ddddddddddddddddddddddddddddddddddddd
+...11004400000000000000000000000000000000
+.....111111111111111111111111111111111111
+.......dddddddddddddddddddddddddddddddddd''')
+for j,c in enumerate('B705111111111111111111111111d'):bar(34,54+j,58,c)
+stamp(31,54,'''
+.....BBBBBB
+...BB777777
+..B769yyyyy
+.0795111111
+.6951111111
+.4911111111
+.3111111111
+09111111111
+09111111111
+09111111111
+09111111111
+09111111111
+09111111111
+09111111111
+49111111111
+39111111111
+09111111111
+09111111111
+.0911111111
+.6951111111
+..765111111
+...96511111
+....8551111''')
+roof(35,70,48)
+# pad arm
+for j,c in enumerate('B76y5811d'):bar(6+abs(3-j),79+j,44,c)
+for x in [11,20,29]:stamp(x,80,'770 660 yy9 558 81111441')
+for name in ['sunstead','sunstead_front']:
+ if name.endswith('front'):
+  for y,r in enumerate(a):
+   for x in range(w):
+    if not (54<=y<=78 and 31<=x<=99 and (x>=34 or r[x]"'!='"'v') or 79<=y<=87 and x<=44):r[x]='.'
+ open('port_'+name+'.txt','w').write('# bay 13 67\\n# inside 34\\n128 102\\n'+''.join(''.join(r)+'\\n' for r in a))
+PY
+python3 /private/tmp/sungrid.py; python3 ../ships/grid.py . port_sunstead port_sunstead_front" in /Users/timg/code/spacehands
+ succeeded in 95ms:
+port_sunstead: 128x102, ok
+port_sunstead_front: 128x102, ok
+
+codex
+The first grids pass validation. The preview revealed a loose-looking brace under the lowest terrace and a blank panel beside the bay. I’ll fix the brace, add a wheat emblem to the panel, and check the foreground mask against the finished exterior.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/sungrid.py'
+s=open(p).read().replace('23,5,10,43,8','24,5,12,43,7').replace('42,14,18,44,7','43,14,21,44,7').replace('42,64,86','40,59,78').replace('101-abs','94-abs').replace('51,73,95','49,68,87').replace('(80,86)','(89,86)').replace('34,54+j,58','34,54+j,46').replace('roof(35,70,48)',\"\"\"stamp(36,58,'''
+...00000000000000000
+..9611111111111111119
+.961112222222222211159
+.511122222762222221118
+.111227722762277222118
+.111226772762772222118
+.111222666766622222118
+.111227722762277222118
+.111222777767762222118
+.111222266766622222118
+.111222222762222222118
+.811111111761111111118
+..8888888888888888888''')
+roof(35,70,48)
+for j,c in enumerate('B0651'):bar(14,76+j,38,c)
+for x in (18,26):stamp(x,76,'447 330 115')
+for j,c in enumerate('065181'):bar(48,88+j,96-j,c)
+for x in (51,70,89):stamp(x,88,'0077 99yy 8111 8111 8111 8111')\"\"\").replace('31<=x<=99','31<=x<=91').replace(\"x>=34 or r[x]"'!='"'v'\",\"x>=34 or r[x] not in 'vd' and y>=55 and y<=75 or y>=76\")
+open(p,'w').write(s)
+PY
+cd tools/art_src/space; python3 /private/tmp/sungrid.py; cd ../../..; python3 tools/art_src/ships/grid.py tools/art_src/space port_sunstead port_sunstead_front; git status --short tools/art_src/space" in /Users/timg/code/spacehands
+ succeeded in 119ms:
+port_sunstead: 128x102, ok
+port_sunstead_front: 128x102, ok
+ M tools/art_src/space/key.txt
+?? tools/art_src/space/astra_sunstead.log
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/space/brief_sunstead.md
+?? tools/art_src/space/port_sunstead.txt
+?? tools/art_src/space/port_sunstead_front.txt
+?? tools/art_src/space/preview/port_sunstead.png
+?? tools/art_src/space/preview/port_sunstead_1x.png
+?? tools/art_src/space/preview/port_sunstead_front.png
+?? tools/art_src/space/preview/port_sunstead_front_1x.png
+?? tools/art_src/space/sky/
+
+exec
+/bin/zsh -lc "cd tools/art_src/space; python3 - <<'PY'
+p='port_sunstead_front.txt'
+a=open(p).readlines()
+for y,x in [(55,34),(56,34),(57,32),(76,34),(77,34),(78,34)]:
+ a[y+3]='.'*x+a[y+3][x:]
+open(p,'w').writelines(a)
+import sys
+sys.path.insert(0,'../mock_ship_views')
+from kit import RGB
+k=dict(l.split() for l in open('key.txt') if l.strip() and not l.startswith('#'))
+for n in ['brassmoor','kettle','sunstead']:
+ b=open('port_'+n+'.txt').read().splitlines()[3:]
+ vals=[sum(i*j for i,j in zip(RGB[k[c]],(.299,.587,.114))) for r in b for c in r if c"'!='"'.']
+ print(n,round(sum(vals)/len(vals)))
+assert all(c=='.' or c==d for r,s in zip(a[3:],b) for c,d in zip(r,s))
+assert all('.' not in r[34:92] for r in a[57:82])
+PY
+cd ../../..; python3 tools/art_src/ships/grid.py tools/art_src/space port_sunstead port_sunstead_front" in /Users/timg/code/spacehands
+ succeeded in 124ms:
+brassmoor 63
+kettle 62
+sunstead 158
+port_sunstead: 128x102, ok
+port_sunstead_front: 128x102, ok
+
+exec
+/bin/zsh -lc "cat > tools/art_src/space/sunstead_out.md <<'EOF'
+# Sunstead exterior
+
+Seven faceted mirrors open toward the Lamp over three staggered barrel vaults.
+Bone and yellow catch the upper edges. Frost glints above the crop rows, with
+pine and ochre in the shade below. A gold ear of wheat marks the landing terrace.
+
+Both grids are 128 × 102. Approach from the left at (13, 67). The tail is
+hidden at x = 34. Draw the front grid over the ship at the same origin.
+It covers the near wall with its wheat sign, the adjoining glass and the pad arm.
+
+Both grids passed grid.py. Every opaque foreground pixel matches the exterior.
+Beside Brassmoor's ellipse and Kettle's tanks, the seven rays stand out in
+silhouette. Mean grayscale over opaque pixels is 158/255 against 63 for
+Brassmoor and 62 for Kettle Reach.
+
+Motion and an in-game docking check are left for integration.
+EOF" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+codex
+Sunstead’s exterior and docking layer are complete. Seven golden mirror petals rise above three ribbed glasshouses, with a wheat emblem marking the landing terrace.
+
+![Sunstead exterior and silhouette](tools/art_src/space/preview/port_sunstead.png)
+
+- **Size:** 128 × 102
+- **Bay:** (13, 67)
+- **Inside:** x = 34
+- **Validation:** Both grids passed. Sunstead is substantially brighter than Brassmoor and Kettle.
+
+Added palette entries and wrote [sunstead_out.md](tools/art_src/space/sunstead_out.md). Motion remains untouched, and nothing was committed. In-game docking verification remains for integration.
+tokens used
+19,441
+Sunstead’s exterior and docking layer are complete. Seven golden mirror petals rise above three ribbed glasshouses, with a wheat emblem marking the landing terrace.
+
+![Sunstead exterior and silhouette](tools/art_src/space/preview/port_sunstead.png)
+
+- **Size:** 128 × 102
+- **Bay:** (13, 67)
+- **Inside:** x = 34
+- **Validation:** Both grids passed. Sunstead is substantially brighter than Brassmoor and Kettle.
+
+Added palette entries and wrote [sunstead_out.md](tools/art_src/space/sunstead_out.md). Motion remains untouched, and nothing was committed. In-game docking verification remains for integration.

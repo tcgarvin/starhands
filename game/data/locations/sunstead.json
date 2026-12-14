@@ -1,0 +1,54 @@
+{
+	"name": "Sunstead",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"PINE",
+			"LEAF"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "LEAF",
+			"light": "GREEN",
+			"shade": "PINE",
+			"text": "LEMON"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "LEMON",
+			"light": "YELLOW",
+			"shade": "MUSTARD",
+			"text": "PINE"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "SOOT",
+			"light": "GUNMETAL",
+			"shade": "VOID",
+			"text": "GUNMETAL"
+		}
+	},
+	"goods": {
+		"fuel": 17,
+		"rations": 7,
+		"parts": 56
+	},
+	"venues": {
+		"social": {
+			"name": "The Long Table",
+			"art": "sunstead_table",
+			"size": "full"
+		},
+		"ships": {
+			"name": "Landing Terrace",
+			"art": "sunstead_terrace",
+			"size": "mixed"
+		},
+		"trade": {
+			"name": "Seed & Grain",
+			"art": "sunstead_seed",
+			"size": "mixed"
+		}
+	}
+}
