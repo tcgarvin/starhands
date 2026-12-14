@@ -81,10 +81,10 @@ static func _slide(d: HelpDemo, b: HoistBoard, s: Hoist, id: int, to: int, at: f
 	d.tick = func(dd: HelpDemo, _dt: float):
 		if not b._drag.is_empty() and dd.t < at + 0.5:
 			var q := clampf((dd.t - at) / 0.5, 0.0, 1.0)
-			b._dx[id] = lerpf(x0, float(to), q)
+			b.show_x(id, lerpf(x0, float(to), q))
 	d.at(at + 0.5, func():
 		b._drag = {}
-		b._dx[id] = float(to)
+		b.show_x(id, float(to))
 		b.on_events(s.move(id, to)))
 
 static func make(id: String) -> HelpDemo:
@@ -104,7 +104,7 @@ static func make(id: String) -> HelpDemo:
 
 # Drag a crate along its tier; with nothing under it, it drops.
 static func _slide_demo(d: HelpDemo) -> void:
-	d.loop = 4.5
+	d.loop = 6.0
 	var s := bay([
 		"........",
 		"........",
@@ -118,7 +118,7 @@ static func _slide_demo(d: HelpDemo) -> void:
 
 # Fill a tier wall to wall and the crane lifts it out.
 static func _tier(d: HelpDemo) -> void:
-	d.loop = 4.5
+	d.loop = 6.0
 	var s := bay([
 		"........",
 		"........",
@@ -133,7 +133,7 @@ static func _tier(d: HelpDemo) -> void:
 
 # Gold crates are her manifest: clear their tier to move them.
 static func _gold(d: HelpDemo) -> void:
-	d.loop = 4.5
+	d.loop = 6.0
 	var s := bay([
 		"........",
 		"........",
@@ -148,7 +148,7 @@ static func _gold(d: HelpDemo) -> void:
 
 # Every move, the lift brings the waiting tier up.
 static func _lift(d: HelpDemo) -> void:
-	d.loop = 5.0
+	d.loop = 6.5
 	var s := bay([
 		"........",
 		"........",
@@ -165,7 +165,7 @@ static func _lift(d: HelpDemo) -> void:
 
 # A second clear in one move: the crane grabs the lowest gold crate too.
 static func _chain(d: HelpDemo) -> void:
-	d.loop = 5.0
+	d.loop = 6.5
 	var s := bay([
 		"........",
 		"........",
@@ -180,7 +180,7 @@ static func _chain(d: HelpDemo) -> void:
 
 # A sling takes the tiers above and below with it.
 static func _sling(d: HelpDemo) -> void:
-	d.loop = 5.0
+	d.loop = 6.5
 	var s := bay([
 		"........",
 		"........",
@@ -194,7 +194,7 @@ static func _sling(d: HelpDemo) -> void:
 
 # Ballast won't slide: it drops, and goes with its tier.
 static func _ballast(d: HelpDemo) -> void:
-	d.loop = 4.5
+	d.loop = 6.0
 	var s := bay([
 		"........",
 		"........",
@@ -211,7 +211,7 @@ static func _ballast(d: HelpDemo) -> void:
 	d.leave(2.0)
 
 static func _batch(d: HelpDemo, n: int) -> void:
-	d.loop = 4.0
+	d.loop = 5.5
 	var rows := ["........", "........", "........", "........", "aa.AA.bb", "AAA.cc.d"]
 	var s := bay(rows)
 	_board(d, s)

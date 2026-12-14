@@ -83,3 +83,16 @@ and does nothing for any ship.
   restow the stacks with no ship involved.
 - The tally reads RESTOW, the manifest gauge stays dark, and the chit reads
   HOLD RESTOWED · nominal pay.
+
+## Chains play as beats (Tim, 14 Dec 2026)
+
+Tim: everything cleared at once and you couldn't tell why. The board now
+keeps its own picture of the hold and plays a move's events one beat at a
+time, as Logjam did: the slide, the fall, each full tier marked and held
+(cream for the first, gold for chain links) before the crane lifts it out,
+what was above drops, the next tier is marked, and so on; then the new tier
+comes up and anything it sets off plays on as part of the same chain. Each
+link is called out on the board (TIER LIFTED, CHAIN x2, +1 GOLD, THE CRANE
+TAKES 1 GOLD, BATCH MOVED). Input and the lift clock wait while a move plays
+out. Timings are the `T_*` constants in `hoist_board.gd`.
+shots/cargo_chains.gif is a bot playing it.

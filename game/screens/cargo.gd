@@ -85,6 +85,7 @@ func build() -> void:
 	machine.turn = {} if restow else World.turnaround(ship, voyage, Game.now())
 	board = machine.board
 	board.slide_requested.connect(_slide)
+	board.played.connect(_played)
 	board.refused.connect(_say)
 	machine.pass_held.connect(_pass)
 	machine.pass_tapped.connect(func(): _say("Hold to bring the next tier up now"))
@@ -173,26 +174,20 @@ func _pass() -> void:
 
 func _events(ev: Array) -> void:
 	board.on_events(ev)
-	for e in ev:
-		match e.t:
-			"clear":
-				_hoisting()
-				if not e.key_ids.is_empty() and restow:
-					_say("Gold crate restowed!" if e.key_ids.size() == 1 else "%d gold crates restowed!" % e.key_ids.size())
-				elif not e.key_ids.is_empty():
-					_say("Gold crate moved!" if e.key_ids.size() == 1 else "%d gold crates moved!" % e.key_ids.size())
-				elif int(e.wave) == 1:
-					_say("Tier lifted")
-			"strike":
-				_say("CHAIN x%d · the crane takes %d gold" % [int(e.wave), e.ids.size()])
-			"batch":
-				_say("Batch moved! The lift clears down")
-			"timeout":
-				_say("The lift came up")
-			"over":
-				_say("The stack hit the hatch")
-			"done":
-				_say("All stowed!")
+
+## Notes and the room follow the board's beats, one link at a time.
+func _played(e: Dictionary) -> void:
+	# the board calls out each tier, chain link, crane and batch itself
+	match e.t:
+		"clear":
+			_hoisting()
+		"timeout":
+			_say("The lift came up")
+		"over":
+			_say("The stack hit the hatch")
+		"done":
+			_say("All stowed!")
+
 ## The room's hoist works for a moment after a tier goes.
 func _hoisting() -> void:
 	hoist_t = 1.6
@@ -224,6 +219,12 @@ func _process(d: float) -> void:
 			return
 	if not started or paused or done:
 		return
+	if board.busy():
+		# the lift clock waits while a move plays out
+		return
+	if not s.live():
+		_finish()
+		return
 	acc += minf(d, 0.25)
 	var n := int(acc / Hoist.STEP)
 	if n > 0:
@@ -235,8 +236,6 @@ func _process(d: float) -> void:
 			_events(ev)
 		if demo and s.live():
 			_demo_step()
-	if not s.live():
-		_finish()
 
 ## Dev: the one-move bot plays, through the same log the screen keeps.
 func _demo_step() -> void:
