@@ -21,6 +21,8 @@ var look := {}
 var power := 1.0:
 	set(v):
 		power = clampf(v, 0.0, 1.0)
+		if motion:
+			motion.state["powered"] = power >= 0.5
 		_dim_people()
 		queue_redraw()
 var caption := ""
@@ -46,9 +48,8 @@ var _shade_dark: Image
 var action := "idle"
 var facing := 1
 var stack: Array = []              # paintings stacked above, bottom first (names in art/rooms, or res:// paths)
-var _anim := {}                    # optional ambient loop (e.g. the fan)
-var _anim_tex: Texture2D
-var _t := 0.0
+## The painting's moving parts (Motion: steam, the fan, lamps), if it has any.
+var motion: Motion
 var _above: Array = []
 
 func setup(room_name: String, foot_pos: Vector2i, player_look: Dictionary) -> void:
@@ -61,12 +62,7 @@ func setup(room_name: String, foot_pos: Vector2i, player_look: Dictionary) -> vo
 		_lit = _load(room)
 	if _dark == null:
 		_dark = _lit
-	var aj := "res://art/rooms/%s_anim.json" % room
-	if FileAccess.file_exists(aj):
-		var j = JSON.parse_string(FileAccess.get_file_as_string(aj))
-		if j is Dictionary:
-			_anim = j
-			_anim_tex = _load(room + "_anim")
+	motion = Motion.for_painting(room)
 	_fg = _load(room + "_fg")
 	_finish_setup()
 
@@ -77,6 +73,7 @@ func setup_texture(tex: Texture2D, foot_pos: Vector2i, player_look: Dictionary) 
 	look = player_look
 	_lit = tex
 	_dark = tex
+	motion = Motion.for_painting(painting_key(tex.resource_path) if tex else "")
 	_finish_setup()
 
 func _finish_setup() -> void:
@@ -94,14 +91,44 @@ func _finish_setup() -> void:
 		_me.action = action
 		_me.facing = facing
 		add_child(_me)
-	if _fg:
+	if motion:
+		motion.state["powered"] = power >= 0.5
+		motion.tick()
+	if _fg or (motion and motion.has_layer("front")):
 		_fg_layer = Control.new()
 		_fg_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_fg_layer.draw.connect(func(): _fg_layer.draw_texture(_fg, Vector2(_origin())))
+		_fg_layer.draw.connect(_draw_front)
 		add_child(_fg_layer)
 	resized.connect(_place)
 	_place()
 	_dim_people()
+
+## A painting's name for its sidecars: its path under art/rooms or
+## art/ships, without the extension (brassmoor_noodles, foundry_tug/deck_helm).
+static func painting_key(path: String) -> String:
+	for pre in ["res://art/rooms/", "res://art/ships/"]:
+		if path.begins_with(pre):
+			return path.trim_prefix(pre).get_basename()
+	return ""
+
+## Scene facts the painting's moving parts may react to (Motion), e.g.
+## set_state("mining", true). "powered" follows the room's power.
+func set_state(key: String, value) -> void:
+	if motion:
+		motion.state[key] = value
+		_tick_motion()
+
+func _draw_front() -> void:
+	if _fg:
+		_fg_layer.draw_texture(_fg, Vector2(_origin()))
+	if motion:
+		motion.draw(_fg_layer, _origin(), "front")
+
+func _tick_motion() -> void:
+	if motion and motion.tick():
+		queue_redraw()
+		if _fg_layer:
+			_fg_layer.queue_redraw()
 
 func _load(n: String) -> Texture2D:
 	var p := n if n.begins_with("res://") else ART % n
@@ -187,14 +214,9 @@ func _place() -> void:
 	queue_redraw()
 
 func _process(d: float) -> void:
-	if _anim_tex and power >= 0.5:
-		var before := _frame()
-		_t += d
-		if _frame() != before:
-			queue_redraw()
-
-func _frame() -> int:
-	return int(_t * 1000.0 / float(_anim.get("frame_ms", 120))) % _anim.frames_xywh.size()
+	if motion:
+		Motion.advance(d)
+	_tick_motion()
 
 func _draw() -> void:
 	var o := _origin()
@@ -241,10 +263,8 @@ func _draw() -> void:
 			var b: int = order[i]
 			var r := Rect2(b * 8, 0, mini(8, w - b * 8), _lit.get_height())
 			draw_texture_rect_region(_lit, Rect2(Vector2(o) + r.position, r.size), r)
-	if _anim_tex and power >= 0.5 and _lit:
-		var fr: Array = _anim.frames_xywh[_frame()]
-		var dst: Array = _anim.destination_xy
-		draw_texture_rect_region(_anim_tex, Rect2(o.x + dst[0], o.y + dst[1], fr[2], fr[3]), Rect2(fr[0], fr[1], fr[2], fr[3]))
+	if motion and _lit:
+		motion.draw(self, o, "back")
 	_draw_shadows()
 	# captions sit inside the safe area, clear of the notch and corners
 	var sa := Safe.insets(self)

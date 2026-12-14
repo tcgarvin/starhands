@@ -1,0 +1,50 @@
+# Animation: the motion layer
+
+Agreed with Tim, 14 Dec 2026 (strategy doc: https://claude.ai/artifact/Up6mvLgrsLPDM6qTsKFDAG).
+
+## Rules
+
+- Substantially all art gets gentle motion: DECK rooms, port venues, the SHIP plan, NAV, port exteriors.
+- Subtle by default. The workshop fan and the background walkers are the bar. No hard budget and no
+  reduce-motion switch: if a scene gets too busy, we change it together.
+- Declarative first. A painting's moving parts are data in a sidecar, reacting to state through simple
+  rules. Custom code only where it can't be helped (walkers, which real ships pass a window, live screens
+  like the helm monitor).
+- Every moving pixel is hand-drawn by Astra; code only times, places and chooses.
+- No character equipment animation for now.
+
+## How it works
+
+`game/ui/motion.gd`. A painting's sidecar is `game/art/motion/<painting>.json` (+ its `.png` strip
+atlas), where `<painting>` is the path under `art/rooms` or `art/ships` without the extension
+(`brassmoor_noodles`, `foundry_tug/deck_helm`). RoomView loads it for any painting, named or by texture.
+
+Each prop: `id`, `at` (painting pixels), `size`, `frames`, `src` (atlas offset), and behaviour:
+
+| key | meaning |
+|---|---|
+| `play` | `loop`, `pingpong`, or `now_and_then` (one pass somewhere in each `every` slot, else `rest`) |
+| `ms` | frame time, or a list per frame (holds) |
+| `every` | `[min, max]` seconds between passes for `now_and_then` |
+| `when` | `{key: value}` the state must match, e.g. `{"powered": true}`, `{"alert": true}`, `{"mining": true}` |
+| `clock` | a shared clock name: props on it keep in step (alert lamps pulse together, across rooms) |
+| `layer` | `back` (behind people, default) or `front` (over them) |
+| `rest` | frame between passes; `-1` shows nothing |
+
+Variants (a screen off / idle / active) are props at the same spot with different `when`.
+
+State is a plain dictionary: the scene's own facts over the shared `Motion.world`. RoomView sets
+`powered` from its power; screens call `room.set_state(key, value)`. Red alert is just
+`Motion.world.alert = true`: art that has an alarm lamp declares a prop with `when: {alert: true}`; art
+without one ignores it. The clock runs on frame time, so `tools/snapshot.sh` captures real motion.
+
+## Making art for it
+
+`tools/art_src/motion/motion.py`:
+
+1. `crop <painting> <prop> x y w h` writes `<prop>.base.txt`, the painting's pixels as letters (key.txt).
+2. Astra draws `<prop>.txt` (`w h frames`, then the frames; `.` = painting shows through; baked-in
+   motion such as still steam must be painted back to background in every frame) and `props.json`.
+3. `build <painting>` checks and packs into `game/art/motion/`.
+4. Review: `tools/snapshot.sh ... ` then `python3 tools/art_src/motion/gif.py <frames> <out.gif>`; Tim
+   sees a GIF before it ships.

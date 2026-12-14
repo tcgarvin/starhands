@@ -482,9 +482,9 @@ def fan_anim():
         c = workshop(phase=n)
         for j in range(23):
             strip.a[j][23*n:23*n+23] = c.a[y+j][x:x+23]
-    return strip, dict(texture='workshop_anim.png', target='workshop_lit.png',
-                       destination_xy=[x, y], frames_xywh=[[i*23, 0, 23, 23] for i in range(4)],
-                       frame_ms=115, loop=True, blend='replace')
+    # The motion sidecar (game/ui/motion.gd): the fan turns while the room has power.
+    return strip, dict(texture='res://art/rooms/workshop_anim.png', props=[
+        dict(id='fan', at=[x, y], size=[23, 23], frames=4, ms=115, when=dict(powered=True))])
 
 
 def herbs(c, x, y):
@@ -646,7 +646,9 @@ def write_all(out):
     save_alpha(foreground(), out/'workshop_fg.png')
     strip, meta = fan_anim()
     strip.save(out/'workshop_anim.png')
-    (out/'workshop_anim.json').write_text(json.dumps(meta, indent=2))
+    motion = Path(out).parent/'motion'
+    motion.mkdir(exist_ok=True)
+    (motion/'workshop.json').write_text(json.dumps(meta, indent=1) + '\n')
     upper_deck().save(out/'upper_deck.png')
     hull_top().save(out/'hull_top.png')
 
