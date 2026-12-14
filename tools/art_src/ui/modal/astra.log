@@ -1,0 +1,2383 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a274d4-525e-7d53-a873-cdfe3fcaf342
+--------
+user
+# Brief for Astra: the Spacehands modal frame (a 9-slice), hand-drawn
+
+You are the pixel artist. Tim wants every piece of art hand-placed, and this frame will be
+used everywhere in the game, again and again: unlock cards, puzzle help, confirmations. Tim:
+"ornate, following our Starbound-inspired art direction." Read docs/art-direction-v3.md
+(sections on light and palette) and docs/art/v4-quality-bar.md first. Starbound is the bar
+for care, not a style to copy. Look at mock_ref.png (the current mock card at 3x: plain
+brass stripes; Tim likes its shape, not its frame).
+
+The game is 180x320 logical pixels, shown at 3x on phones. The modal sits centred over the
+dimmed screen. Typical size 168x224, also as small as 120x80 (a confirmation).
+
+## What to draw (write these files in tools/art_src/ui/modal/)
+
+1. `frame.txt` 48x48: the 9-slice source.
+   - Corners are the four 12x12 squares. Draw them richly: these carry the ornament
+     (rivets, scrollwork in brass, a cut gem or lamp, whatever reads as a built,
+     cared-for brass-and-enamel instrument bezel on a working spaceship).
+   - Edges are the 24 px between the corners (x 12-35 on top/bottom, y 12-35 on the sides).
+     The code TILES them with a period of 8 px, so each edge must be exactly three repeats
+     of an 8 px pattern and must join seamlessly to itself and to the corners.
+   - The border band (the frame itself) should be 8-10 px thick, so content inside starts
+     about 12 px in. It must not eat the 180 px screen width.
+   - The centre (x 12-35, y 12-35) is the panel ground behind text and demo boards. It also
+     tiles with period 8. Keep it quiet and dark (NIGHT/DUSK family) so text and boards
+     read; at most a very faint 8 px texture. The inner edge of the frame should cast a
+     1 px shadow onto the ground (top and left) per the 10 o'clock key light.
+   - Light from the upper left: lit edges top/left, shadow bottom/right.
+   - Outside the frame's silhouette use '.' (transparent); stepped/clipped outer corners
+     are welcome.
+2. `crest.txt` up to 48 wide x 18 tall: a centrepiece that sits on the middle of the top
+   edge, overlapping it (not stretched, placed once). It frames a short heading word or a
+   station badge; leave a dark plaque about 30x8 in it for that text, and say in your
+   reply where the plaque is (x, y, w, h within crest.txt) and where the crest's top-left
+   should sit relative to the frame (e.g. its plaque centred on the top edge).
+
+## Format and palette
+Each grid file: first line "w h", then h rows of w characters. Spaces are ignored, so
+group rows in 8s. Use only letters in key.txt (Spacehands 96 names); you may add letters
+to key.txt for other Spacehands 96 colours (the full list is in game/core/palette.gd).
+'.' is transparent. No transparency or blending: shading is ramp steps. Budget about
+12-18 colours.
+
+Check your work with: python3 tools/art_src/ships/grid.py tools/art_src/ui/modal
+(writes preview/*.png, 4x with a ruler, and reports bad rows). Fix every problem it
+reports. Reply with a short note: the idea, the colours, plaque position, and anything you
+want the code to do (e.g. a lamp in a corner that could blink between two colours).
+
+codex
+I’ll read the art direction and quality bar first, then inspect the mock and palette before drawing the frame and crest by hand. I’ll check the tiles at both modal sizes and run the supplied grid checker.
+exec
+/bin/zsh -lc 'cat docs/art-direction-v3.md docs/art/v4-quality-bar.md' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Spacehands art direction v3: depth
+
+13 Dec 2026. Claude and Codex, from Tim's feedback that the game looked "very, very flat": too right-angled, too boxy, characters too small, scenes too short. v3 keeps v2's "inhabited machine" (docs/art-direction-v2.md) and every pixel rule from v1 (one grid, integer scaling, Spacehands 40 only, no alpha, no mixels). It changes how space, light and people are drawn.
+
+**Sentence:** look through the open side of a working ship, and you should be able to imagine stepping onto the deck, walking behind someone, and leaning on the machinery.
+
+Spend the new pixels on **volume, overlap, atmosphere and people**, in that order.
+
+Generators: `tools/art_src/v3/` (`canvas.py` primitives, `rooms.py` paintings, `chars.py` crew). Runtime: `game/ui/crew.gd`, `sprite_view.gd`, `room_view.gd`. Comparison images: `docs/art/v3/`.
+
+## 1. Numbers
+
+| Thing | v2 | v3 |
+|---|---|---|
+| Default scene height (`RoomView.SCENE_H`) | 128 | **176** |
+| Brassmoor painting | 216×128 | **216×192** (port screen owns its height: 160 on 180×320, 192 on tall phones; keep the concourse and people in the lower 150) |
+| Aboard stack | hull 16 + deck 48 + workshop 64 | **hull 16 + upper deck 56 + workshop 104 = 176** |
+| Painting width | 216 (180 design + 18 bleed each side) | same |
+| Crew cell | 9×12 microsprite | **32×40, anchor (16, 39)**, soles on row 38 |
+| Standing body | 12 px | **30 px** crown to sole (hair and hats up to 34) |
+| Workshop floor | flat strip | walking surface y 80–94, feet **y 91** |
+| Upper deck floor | | y 38–47, feet **y 46** (−10 in workshop coordinates) |
+| Brassmoor floor | | y 112–127, feet 118–124 |
+
+Why 176 and not 192 for the default: on an iPhone 14 (195×422 logical) 176 leaves 246 px for the port and aboard controls; 192 squeezes the berths board to three rows. Electrical keeps its 256 px machine, so its room is whatever is left (166 on iPhone 14, 64 on a 320-tall phone): the workshop keeps all its action in local y 40–103 so the shortest crop still shows the player at the cabinet.
+
+Why Starbound size: Tim asked for it and it survived the test. A 30 px figure in a 104 px workshop takes 29% of the room height, about what Starbound's 3.5–4 tile people take of a room. Faces (sclera + pupil), hands and garments read at 1×. Four figures fit in the workshop without merging. We did not need to shrink.
+
+## 2. Space: one-point perspective inside a cutaway
+
+- Shallow one-point perspective. Verticals stay vertical, deck edges horizontal. Vanishing point at the room's horizontal centre, about 60 px above the floor (workshop VP (108, 30)).
+- **Walking surfaces are 14–16 px deep** (10 on minor decks), lightening in bands toward the viewer, with plate seams converging on the VP and cross seams spreading apart toward the front.
+- Every deck ends in a **front lip**: 1 px lit edge (HAZE), 1 px STEEL, 2 px SLATE face, then a dark services band (VOID, a conduit) — the cut through the ship.
+- Ceilings show 5–9 px of underside with converging seams and a lit fascia.
+- Objects below eye level show their **top plane** (3–5 px, one step lighter, lit edge) and, where the VP allows, a **side return** 2–3 px (left of the VP you see right sides; right of it, left sides).
+- Side walls appear only as a few px at the extreme edges (bleed).
+
+## 3. Shape: one curve, one diagonal, one overlap per room
+
+Chamfering everything just makes another kind of box. Instead, every room gets:
+
+- **one dominant curve**: a big porthole, a vaulted roof, structural ribs whose tops sweep into the ceiling with a radius-9–20 knee, a sweeping pipe elbow;
+- **one diagonal**: a cable across the floor, a hanging chain, the perspective of the floor itself;
+- **one meaningful overlap**: a pipe behind the fan housing, a coat hung on a rib, a ladder running through the deck.
+
+| Feature | Construction |
+|---|---|
+| Small corners (< 8 px objects) | square, or 1 px cut |
+| Cabinets, crates, doorways | 2–5 px chamfer or radius 2–3 |
+| Pressure doors, capsule bunks | radius 5–9 |
+| Structural ribs | 8 px banded column, knee radius 9–20 |
+| Pipes | 5–7 px diameter, bands across the diameter, elbows radius 6–12 drawn as continuous bends |
+| Windows | round or round-headed, radius 8–16 |
+
+Square welded construction stays elsewhere: it's still a machine.
+
+## 4. Light
+
+- **Key from the upper left** (about 10 o'clock) for rooms. Lit edges top and left, shadow planes bottom and right, cast shadows down-right.
+- **Characters carry their own light**: key from the side they face. They are simply mirrored when they turn (as Starbound does); no per-facing shading. The room's light still wins: in an unlit room every material on a person drops one ramp step, `Pal.darker` (eyes keep their whites) until the power comes back (`SpriteView.dim`).
+- **Cylinders** get asymmetric bands, never concentric pillow highlights: an elbow reads `RUST COPPER GOLD BRASS RUST`; a rib `HAZE STEEL STEEL SLATE SLATE DUSK NIGHT VOID`.
+- **Ambient occlusion**: one darker step (the `DOWN` ramp in `canvas.py`) in every inside corner (ceiling/wall, wall/floor), 1 px under fittings, 2–3 px under furniture. Reserve VOID for genuinely deep gaps.
+- **People get contact shadows**: RoomView darkens the floor one step in a flattened 10–14×3 patch under each pair of boots, read from the painting so it stays on palette.
+- **Lamps**: 2–4 px CREAM/BONE core under a banded shade; the wall it strikes is relit in **two solid bands** (outer: the `WARM` table, e.g. DUSK→MAUVE, SLATE→MAUVE, STEEL→SIENNA; inner: one step brighter); an **elliptical floor pool** about 48×12 outer, 28×7 inner. No triangular beams, no checkerboard dither.
+- Glows (beacons, guide lights) are a core pixel plus 1–2 solid palette rings.
+
+### Lit vs needs-work: the shared material treatment
+
+Tim's rule for the Shunt grid (and for anything that can be "working" or "needs work"): only two states.
+
+| State | Treatment | Example ramp |
+|---|---|---|
+| **Lit / healthy** | sits in a warm light pool: the surface around it relit with the `WARM` table, full material ramp on the object, one lit highlight pixel on its upper-left, a CREAM/GOLD contact under it | well SOOT→`UMBER`/`ESPRESSO`, part at its own ramp, highlight CREAM or its lightest step |
+| **Unlit / needs work** | shifted **down 1–2 ramp steps toward cool** (`Pal.darker`, then `Pal.cooler`; see §12), **no highlight**, no warm contact; silhouette and identity colour kept so it still reads | well NIGHT/VOID, part `Pal.step(n, -2)`: each component stays inside its own ramp (ORANGE→EMBER, CYAN→TEAL, GREEN→PINE, RED→WINE, YELLOW→MUSTARD, BLUE→ABYSS, VIOLET→GRAPE) |
+
+The difference must read in greyscale at 1×. The workshop uses the same pair: `workshop_lit` vs `workshop_dark` (everything one `DOWN` step, lamp off, fault lamps red), revealed in 8 px bands as the shift restores power.
+
+## 5. Atmosphere and layers
+
+| Plane | Values | Notes |
+|---|---|---|
+| Distant (ring, other ships, space) | STEEL, HAZE, occasional MIST on VOID | no black contours, low contrast |
+| Behind glass | SLATE–HAZE | |
+| Interior shell | NIGHT–STEEL (PLUM–MAUVE for living quarters) | |
+| People and working props | full ramps | the most contrast and colour in the scene |
+| Foreground | VOID, SOOT, NIGHT, a DUSK rim | ≤ 10% of the picture, enters 8–14 px from an edge, never over faces or working hands |
+
+Foregrounds are separate `<room>_fg.png` layers that RoomView draws **over** the people.
+
+## 6. Crew (game/ui/crew.gd, tools/art_src/v3/chars.py)
+
+- 3/4 view facing right, mirrored to face left. 32×40 cell, anchor (16, 39) = the row under the soles.
+- Head 12×11 (big, Starbound-ish), neck 2, torso 9 rows with belt, legs 6, boots 3 (5 long, toe forward).
+- Near eye 2×2 (BONE sclera + VOID pupil), far eye 1×2; brows in the hair colour; 2 px mouth; nose a single light pixel on the profile.
+- Hands 3×3 with a darker cuff row; the resting hand overlaps the trousers.
+- Selective 1 px outline: every empty pixel touching the figure takes the **darkest step of the material it touches** (skin outline CHESTNUT/ESPRESSO, hair outline its own dark, and so on), never flat black.
+- Materials are slots with 4-step ramps `[outline, shadow, base, light]` from Spacehands 40: 5 skins, 8 hair colours, 8 cloth colours, 4 trouser colours, fixed boots/belt/metal/lens/trim.
+- Layers, back to front: back hair → far arm → legs and boots → torso → garment overlay → neck/head/face → beard → front hair → hat → near arm (apron over it).
+- Options: hair `crop swept long tail bun bald curls`; outfit `jacket overalls coat vest apron jumpsuit`; beard `none stubble moustache beard`; hat `none cap goggles beanie hardhat headset`.
+- Frames: idle, breathe (shoulders and chest 1 px; the head stays), walk ×4 (110 ms; passing frames lift the trailing boot 2 px), reach, press; blink is an overlay (about every 2–5 s, 120 ms). SpriteView actions: `idle`, `walk`, `work`.
+- Old v2 looks (`{skin, hair, style, outfit}` numbers) map onto v3 in `Crew.normalize`.
+- Always 1×. The sign-on figure stands at 1× on a small deck plate rather than being blown up 3–4×: one pixel grid.
+
+## 7. UI frames
+
+Modest. `PixelPanel` gets 2 px clipped corners, a lit top edge and a 1 px VOID underside. `PixelButton` gets a 2 px underside that collapses to 1 px while held. Cards, rows, labels and separators stay flat: printed on their parent surface. One hero machine per screen still gets the heavy frame.
+
+## 8. Acceptance tests
+
+1. **Greyscale at 1×**: distant view, room, crew and foreground separate; you can say where each person stands.
+2. **The crew don't overwhelm the ship**: four aboard figures fit without merging silhouettes or hiding the fan, cabinet and window; the same worker is recognisable on every screen.
+3. **Cropping**: 180×320, 195×422 and 216 wide, dark and lit; faces, hands and boot contact intact; palette lint passes.
+4. Cover the caption: Brassmoor is still Brassmoor (ring, noodle counter, clock, freight, the tug in its berth).
+
+## 9. Where Codex and Claude differed
+
+- **Mirroring**: Codex first wanted shade slots corrected after mirroring; Claude argued for self-lit figures that simply mirror. Codex agreed.
+- **Eyes**: Codex proposed a 3×2 near eye; the 2×2 draft read better and Codex agreed.
+- **Room depth**: Claude proposed chamfering corners everywhere; Codex argued that just makes another kind of box and proposed the curve/diagonal/overlap rule and deeper (14–16 px) floors. Adopted.
+- **Sign-on portrait**: Claude kept a 3× portrait at first; Codex held to one pixel grid. Adopted: 1× on a deck plate.
+- **Title key art**: both agreed to leave the ship painting for a later pass.
+- **Priorities**: Codex would give people equal billing with volume, and warns the curve/diagonal/overlap rule is a diagnostic, not a stopping point: a room can pass it and still feel shallow.
+
+## 10. Next pass (Codex's final review)
+
+v3 "mostly solves" flat and right-angled and solves character size and scene height; lock the crew scale, grid, scene heights and palette. Next, in order:
+
+1. **Light on people**: done for dark/lit; next, warm the crown, shoulder and sleeve of anyone standing in a lamp pool.
+2. **The workshop is still a display wall**: give the bench real projected depth, bring a stool or cart forward, let something hide the foot of a rib, so you could walk around something.
+3. **Brassmoor's scale**: bring back a faint, enormous curved silhouette of the station, distant lights and a passing vessel through the tall windows, kept subordinate to the crowd.
+4. The upper deck is still fairly orthogonal.
+
+## 11. Brassmoor's venues (home view)
+
+Each location shows three venues, each its own painting: Social = **Noodle Bar** (`brassmoor_noodles`), Ships = **Docks** (`brassmoor_docks`), Trade = **Freight Exchange** (`brassmoor_freight`), generated by `tools/art_src/v3/venues.py`. Paintings are never tappable.
+
+- **216×264, bottom-anchored.** The bottom 160 px must compose on its own (180×320 phones show only that), so each venue's identity sits below y 104: the noodle counter, cook and low lamps; the tug in its berth with a nearer lit arc of the station; the price board. Taller phones add the ceiling, the round window, the great ring and gantry arch, the hall's windows.
+- **y 240–263 is a calm backing band** (wood counter front, or a dark deck edge) under the three code-drawn nav buttons. Nothing important there.
+- **Two human scales, kept apart by a rail.** The Noodle Bar is intimate: 32×40 crew on the floor (feet y 213–220), the cook baked in behind the counter. Docks and Freight are architectural: code-drawn crowd specks (about 3×6) walk lanes behind a rail; a few 32×40 people stand on a near observation deck (y 211–239) in front of it, so the size difference reads as distance.
+- JSON beside each painting: `feet` [[x, y]] (x in the 180 design frame, y in the painting), `crowd` [[facing, action]] one per foot with the player first, `lanes` [[x0, x1, y]] speck walk lines (x in the 216 frame, y = the speck's feet).
+- Sheet: `docs/art/v3/venues.png` (full painting, the 195×192 iPhone 14 scene, the 180×160 small-phone scene).
+
+## 12. Palette: Spacehands 96
+
+13 Dec 2026. The 40 colours ran out of steps: teal, green and purple had no middles, there was no neutral grey, lamp light looked the same on every material, and crew clothes reused wall colours. Spacehands 96 is **24 material ramps of 4** `[outline, shadow, base, light]`, the Starbound model. The 40 old colours keep their exact values (and their order in `Pal.ALL`), so no existing art changed; 56 colours are new. Swatches, step tables and a 40-vs-96 demo: `docs/art/v3/palette96.png` (drawn by `tools/art_src/v3/palette96.py`).
+
+| Group | Ramps |
+|---|---|
+| Structure | NAVY (VOID–SLATE), STEEL (STEEL–PALE), IRON (SOOT, GUNMETAL, IRON, PEWTER), ASH (true neutral grey) |
+| Warm materials | SAND (canvas, paper → BONE), BRASS (RUST–GOLD), FLAME (heat, lamp bands → CREAM), COCOA (leather, wood) |
+| Skin | SHELL (fair), PEACH (warm), COCOA (brown), DEEP (deep; also dark wood and hair) |
+| Cool and colour | PLUM, VIOLET, NEBULA (space haze, holograms), BLUE, ICE (windows, frost, screen glow), CYAN (teal paint, coolant), ENAMEL, GREEN, MOSS (olive drab), LIME (acid, alien growth), RED, NEON (magenta signage) |
+| Shunt components | each identity colour now sits in a full ramp: VIOLET, BLUE, RED, GREEN, ORANGE (in FLAME), CYAN, YELLOW |
+
+**One source.** `game/core/palette.gd` holds the colours and `RAMPS` (per ramp: its four colours, the colour one step past each end, and a warm and a cool partner ramp). `tools/art_src/v3/ramps.py` reads that same table; the Godot and Python step tables agree on all 96 colours × 4 steps (checked by diffing both), `test_kit.gd` checks the ramps, and art_lint checks against all 96.
+
+**Step tables, generated, never hand-written:**
+- `Pal.darker(n)` / `Pal.lighter(n)` / `Pal.step(n, k)`: along the ramp, then into the ramp's below/above colour (VOID is the floor). AO, contact shadows, dim people, unlit Shunt parts.
+- `Pal.warmer(n)` / `Pal.cooler(n)`: across to the partner ramp at matching lightness, order kept (outline stays outline). Lamp pools and wall washes (`lighter` then `warmer`), window spill and night (`cooler`).
+- `Pal.table(kind)` gives a whole `Color → Color` table for recolouring images; Python has `DARKER`, `LIGHTER`, `WARMER`, `COOLER` in `canvas.py`.
+- RoomView contact shadows and crew dimming now use `Pal.darker`. The v3 paintings keep the frozen hand tables in `canvas.py` (`UP`, `DOWN`, `WARM`) so re-running them gives identical pictures.
+
+**Still strict.** No transparency or blending in art: light, shadow, glow and fades in art are ramp steps. The only exception is a screen-wide fade (scene transitions), done in code over finished frames.
+
+**Budgets stay small.** A palette of 96 is a vocabulary, not a licence: a crew member uses about 20 colours, a room about 25–35, an icon 3–6.
+
+**Codex's review (applied):** warm partners for STEEL and PEACH moved to SAND (ASH flattened chrome, BRASS made skin metallic); INDIGO, GRAPE, MOCHA and ASH re-picked for contrast; ramp mapping keeps order so warmed ENAMEL keeps its outline and BRASS warms to ORANGE; demo redrawn from real material ramps instead of nearest-colour quantising, with a two-band wall wash, shown at 1× too. **Not applied:** swapping LIME for a "patina" teal ramp, because it would sit on top of ENAMEL and CYAN.
+
+**Next:** give the crew generator new skin, hair and cloth options from these ramps (added at the end of each list so saved looks don't change), and use SAND/ASH/ICE when rooms are next repainted.
+# Spacehands v4: the quality bar
+
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+
+References were studied, not copied, and are **not in the repo** (copyright). They live on Tim's Mac in `~/code/spacehands-refs/starbound/` with `sources.txt`: the Steam store screenshots (app 211820), and starbounder.org images of the player ships, the Outpost, the Ark and a station corridor.
+
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+
+| Picture | size | edge% | largest flat | flat>64 |
+|---|---|---|---|---|
+| Starbound Outpost office | 216×216 | 56 | 2584 px (5.5%) | 31 |
+| Starbound Outpost bay | 216×216 | 59 | 968 px (2.1%) | 42 |
+| Starbound Outpost corridor | 216×104 | 65 | 148 px (0.7%) | 8 |
+| v3 workshop | 216×104 | 49 | 1765 px (7.9%) | 75 |
+| v3 Noodle Bar | 216×264 | 29 | 4254 px (7.5%) | 143 |
+| v3 Docks | 216×264 | 27 | 7999 px (14.0%) | 103 |
+| v3 Freight Exchange | 216×264 | 34 | 4095 px (7.2%) | 123 |
+
+**Numeric targets for v4 paintings** (excluding sky/space and glass): edge% **≥ 45** for interiors, largest flat region **≤ 3%** of the picture, flat>64 **≤ 50** per 216×264 painting. These catch "big flat areas", not care itself; the checklist below is the real test.
+
+## 1. What makes Starbound read as high-care
+
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+
+**Edges and depth.** Character contours follow local material colours and sometimes disappear into lit edges. Machines use dark 1 px recesses paired with bright bevels. Architecture uses thicker, nested borders at structural joints. Background panels have much quieter seams. In the tech crop, a sampled bare wall spans roughly 24–36 on a 0–255 greyscale, while the console spans 9–230. Saturated cyan and red belong to functioning equipment.
+
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+
+**Density and material.** A roughly 180 px-wide Outpost office contains about ten recognisable furnishings and fixtures, including paired workstations, seating, plant, drawers and lamps. The ship cutaway adds personal belongings, greenery and mismatched furniture. Doors have tracks, seals, recessed plates and hazard markings. Pipes have collars. Grime accumulates at joints. The hidden bedroom tells a complete story with very few objects.
+
+**Implied life.** Fan blades, illuminated indicators, steam, sleeping marks and a technician holding a tablet suggest movement and ongoing work even in stills.
+
+## 2. Where v3 falls short
+
+| Area | Spacehands v3 |
+|---|---|
+| Crew | Scale is already right. The ten sample figures measure 32–37 px including outlines and headwear. Their shared straight-legged stance, cylindrical sleeves and nearly identical boots make them feel assembled from the same mannequin. |
+| Construction | The 26×46 breaker cabinet approaches the reference's complexity. The 12×8 toolbox, 11×7 vice and 5×7 noodle jars remain diagrammatic. The vice lacks a readable jaw or screw. |
+| Edges | Crew receive an almost continuous generated outline. Props often switch directly from a bright face to the wall. The cabinet, bench and floor occupy insufficiently distinct depths. |
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+| Density | Sixteen evenly spaced jars express less individuality than three different containers beside a stained recipe card. Freight stacks and dock supports repeat similarly. |
+| Texture | The noodle bar contains a 25×25 uninterrupted mauve patch. Counter panels, tug plating and dock walls lack evidence of fastening, repairs or handling. |
+| Life | Walking, blinking, reaching and the fan are good foundations. Most possessions and machinery reveal little about their owners or current activity. |
+
+## 3. Spacehands v4 acceptance checklist
+
+Review at native 1× and nearest-neighbour 4×. Count within the visible 180 px width, excluding UI.
+
+### Rooms and stations
+
+- [ ] **10–16 distinct props** per full workshop, 14–22 per venue. Count identical repeated sets once. Include 2–3 major fixtures (24–56 px), 4–7 medium objects (10–23 px) and 4–8 small belongings (4–9 px), measured along their longest dimension.
+- [ ] Every major machine has ≥5 readable components, a mounting method, a control and a visible connection to the ship.
+- [ ] Four shades per principal material, three on medium props, two on tiny details. Give metal a narrow glint, cloth a broad fold and enamel a chipped edge.
+- [ ] No uninterrupted 16×16 solid patch on working surfaces or machinery. Allow 24×24 on quiet walls. Exempt space, glass and deliberate negative space. Place wear at handles, feet, seams and leaks.
+- [ ] At least three meaningful overlaps, including one furnishing projecting onto the walking plane. Retain 14–16 px deck depth, converging seams and contact shadows.
+- [ ] Keep distant structures within two adjacent value steps, shell predominantly NIGHT–SLATE, raised structure STEEL–HAZE, working props full ramps. Foreground predominantly VOID–DUSK, ≤10% coverage. Check separation in greyscale.
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+
+### Crew
+
+- [ ] Keep **32×40 cells**, anchor (16,39), soles on row 38. Preserve the 30 px body and 12×11 head.
+- [ ] Near eye 2×2, far eye 1×2, 2 px mouth, distinct ear and jaw shadow. Hair has 3–5 directional clusters and ≥3 shades where visible.
+- [ ] Hands occupy 3×3 to 4×4 px with thumb, cuff and shadow. Boots have a separate 1 px sole, projecting toe and heel break.
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+- [ ] Ship ≥10 outfit cuts, 12 hairstyles, 8 skin ramps and 4 distinct body silhouettes. A five-person lineup remains distinguishable as solid silhouettes.
+- [ ] Inspect idle, breathe, four walk poses, reach, press and blink on the PNG sheet. Verify hand contact and planted soles.
+
+**Hard constraints.** Spacehands 96 only, 24 four-step ramps, no alpha blending, no mixels, integer scaling. Aim for 25–35 colours per room and roughly 20 per person. Verify both phone extremes, including the 64 px workshop crop.
+
+## 4. What NOT to take from Starbound
+
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+
+Keep the Puzzle Pirates sociability. A player should recognise their shipmate across the room, see what they were fixing, and suspect who left the noodles on the bench.
+
+## 5. v4 pass: results (13 Dec 2026)
+
+Codex (gpt-6.3-astra) drew everything below; Claude reviewed it against this checklist, and Codex revised it twice (crew: cloth noise and mouths; Docks and Freight: the lattice texture flattened the value hierarchy and lost the sense of scale).
+
+- **Crew v4** (`tools/art_src/v4/chars.py` → `game/art/chars/crew.json`): new faces, hair clusters, hands with thumbs, soled boots, folds, fastenings and collars. Options are appended so saved looks keep their meaning: 8 skin ramps, 14 hair colours, 12 hairstyles, 10 outfit cuts, 16 cloth colours, and 4 body shapes (a new `body` key; the default is the old build). Sheets: `docs/art/v4/crew_sheet.png`, `docs/art/v4/crew_before_after.png`.
+- **Robots** (code name `robot`, `tools/art_src/v4/robot.py`): a Crew look `{"kind": "robot", "variant": n}` with 8 variants in 4 silhouettes and every crew frame. `Crew.robot_look(seat)` is deterministic; `Crew.random_robot(rng)`; works with `RoomView.add_figure`. Preview: `docs/art/v4/robot_workshop.png`.
+- **Backgrounds** (`tools/art_src/v4/rooms.py`, `tools/art_src/v4/venues.py`): workshop (lit, dark, fg and fan), upper deck, hull top and the three Brassmoor venues. Same files, sizes, feet, lanes and contracts. Sheets: `docs/art/v4/rooms_before_after.png`, and in game at 195×422: `docs/art/v4/ingame.png`.
+
+| Painting | edge% | largest flat | flat>64 |
+|---|---|---|---|
+| Workshop | 79 | 1.7% | 48 |
+| Upper deck | 79 | 1.5% | 22 |
+| Noodle Bar | 73 (79 above the band) | band only | 51 |
+| Docks | 50 (55 above the band) | band only | 104 |
+| Freight Exchange | 55 (60 above the band) | band only | 116 |
+
+The venues' largest flat region is the calm button band (y 240–263), which is meant to be flat. The Docks and Freight Exchange deliberately sit near Starbound's 55–65% edge density, with quiet far structure, rather than the first pass's 73–81%. **Lesson:** the metrics are a floor, not a goal. Above about 70%, a big hall turns to noise; value hierarchy and one focal point per scene matter more.
+
+**Not done yet:** lamp spill onto live crew in rooms (needs RoomView code), and robots on the aboard screen (to be wired after the robot-crews change lands).
+
+exec
+/bin/zsh -lc "git status --short
+ls -la tools/art_src/ui/modal
+cat tools/art_src/ui/modal/key.txt tools/art_src/ships/grid.py
+head -140 game/core/palette.gd
+rg --files -g 'AGENTS.md' -g 'mock_ref.png' -g 'tools/art_src/ui/**' | head -100" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+?? tools/art_src/ui/
+total 136
+drwxr-xr-x@ 7 timg  staff    224 Dec 14 08:53 .
+drwxr-xr-x@ 3 timg  staff     96 Dec 14 08:53 ..
+-rw-r--r--@ 1 timg  staff  31886 Dec 14 08:53 astra.log
+-rw-r--r--@ 1 timg  staff      0 Dec 14 08:53 astra_out.md
+-rw-r--r--@ 1 timg  staff   3191 Dec 14 08:53 brief.md
+-rw-r--r--@ 1 timg  staff    451 Dec 14 08:53 key.txt
+-rw-r--r--@ 1 timg  staff  26088 Dec 14 08:53 mock_ref.png
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+        print('%s: %dx%d, %s' % (v, w, h, 'ok' if not bad else '%d problems' % bad))
+class_name Pal
+extends RefCounted
+## "Spacehands 96": the one fixed palette (art direction v3, 13 Dec 2026).
+## 24 material ramps of 4 colours, darkest first: [outline, shadow, base,
+## light]. The 40 colours of Spacehands 40 keep their exact values; 56 were
+## added to give every material its own ramp. Every pixel the game draws
+## must be one of these (tools/art_lint.sh checks). Lighting moves colours
+## along ramps (darker/lighter) or across them (warmer/cooler) with the
+## step functions below, never with transparency.
+## Swatches: docs/art/v3/palette96.png. Rules: docs/art-direction-v3.md.
+
+# NAVY: hull navy: the structural backbone, most pixels on most screens
+const VOID := Color("090c21")  # deep space, recesses, darkest outlines
+const NIGHT := Color("111735")  # console wells, puzzle sockets
+const DUSK := Color("1c274b")  # main navy panels
+const SLATE := Color("30416a")  # raised navy surfaces, workwear
+
+# STEEL: painted steel and chrome; lifts out of NAVY
+const STEEL := Color("4d6086")  # painted steel, panel edges
+const HAZE := Color("7788a8")  # unpowered pipes, hull faces
+const MIST := Color("abb9cc")  # steel highlights, secondary text
+const PALE := Color("d9dfdc")  # chrome, small markings
+
+# IRON: dark iron, rubber, gunmetal fittings (cool neutral)
+const SOOT := Color("171b29")  # rubber, machine recesses, dark iron
+const GUNMETAL := Color("343945")  # worn iron, mounting plates, sockets
+const IRON := Color("555b69")  # new
+const PEWTER := Color("8a8b90")  # new
+
+# ASH: true neutral grey: soot-stained concrete, ash, worn paint
+const CHAR := Color("2a221f")  # new
+const ASH := Color("514540")  # new
+const STONE := Color("6f6963")  # new
+const CHALK := Color("a59e94")  # new
+
+# SAND: canvas, paper, cargo sacks, dust; ends in BONE (text, glints)
+const DUNE := Color("5e462c")  # new
+const SAND := Color("84694a")  # new
+const PARCHMENT := Color("c4ac80")  # new
+const BONE := Color("fff3d6")  # primary text, brightest reflections
+
+# BRASS: foundry brass, the signature material and UI frame
+const RUST := Color("773329")  # brass underside, worn fittings
+const COPPER := Color("b85627")  # bevel shadows, heated pipe edges
+const BRASS := Color("dc842d")  # main gold frame surface, credits
+const GOLD := Color("f5bd4d")  # lit brass edges, active controls
+
+# FLAME: heat and warm emissive: resistor, lamp bands, hot cores
+const EMBER := Color("6e2214")  # new
+const FLARE := Color("d4481a")  # new
+const ORANGE := Color("ffa336")  # resistor, heat
+const CREAM := Color("ffe39a")  # glints, hot pipe cores
+
+# YELLOW: battery, hazard paint, blond hair, sodium light
+const OCHRE := Color("7a5a18")  # new
+const MUSTARD := Color("bc9a2a")  # new
+const LEMON := Color("e8d04a")  # new
+const YELLOW := Color("fff188")  # battery, charge
+
+# SHELL: fair skin, pink-cream upholstery
+const CLAY := Color("9a4a4a")  # new
+const BLUSH := Color("cc8678")  # new
+const SHELL := Color("efb9a3")  # new
+const IVORY := Color("ffe0cc")  # new
+
+# PEACH: warm skin, light leather
+const CHESTNUT := Color("854333")
+const SIENNA := Color("bd6c48")
+const PEACH := Color("efa477")
+const APRICOT := Color("ffce96")  # D. Deep space & utility
+
+# COCOA: brown skin, leather, polished wood
+const ESPRESSO := Color("4b2935")
+const COCOA := Color("6c4232")  # new
+const BRONZE := Color("9a6340")  # new
+const TAWNY := Color("c69261")  # new
+
+# DEEP: deep skin, dark wood, dark hair
+const SABLE := Color("1f1016")  # new
+const UMBER := Color("402039")  # metal shadows, dark leather, hair
+const MAHOGANY := Color("633129")  # new
+const MOCHA := Color("905a50")  # new
+
+# PLUM: warm interior shadow, furniture, dusk light
+const PLUM := Color("35243f")  # warm interior shadow
+const MAUVE := Color("67405a")  # furniture, dusk light
+const ORCHID := Color("966282")  # new
+const LILAC := Color("c69ab4")  # new
+
+# VIOLET: inductor, dyed cloth
+const GRAPE := Color("260f35")  # new
+const INDIGO := Color("392064")  # new
+const VIOLET := Color("6333a2")  # inductor
+const AMETHYST := Color("9a6ad8")  # new
+
+# NEBULA: blue-violet: space haze, holograms, night signage
+const NEBULA := Color("2a1b66")  # new
+const COBALT := Color("343681")  # new
+const PERIWINKLE := Color("5a5cba")  # new
+const LAVENDER := Color("9a9ce8")  # new
+
+# BLUE: capacitor, glass, planets, blue cloth
+const ABYSS := Color("10245c")  # planet shadow, nebulae
+const ORBIT := Color("19469a")  # planet surface, glass
+const BLUE := Color("2864d9")  # capacitor
+const SKY := Color("6ea0f2")  # new
+
+# ICE: cool light: windows, frost, screen glow, coolant glass
+const DEEPSEA := Color("17395e")  # new
+const GLASS := Color("4a7a98")  # new
+const FROST := Color("80c4d8")  # new
+const ICE := Color("d2eef2")  # new
+
+# CYAN: oscillator, electricity, coolant, teal paint
+const PETROL := Color("12505f")  # coolant, cyan shadows
+const TEAL := Color("1b7d88")  # new
+const AQUA := Color("36b2c0")  # new
+const CYAN := Color("6be4f2")  # oscillator, electricity
+
+# ENAMEL: green machine enamel
+const OXIDE := Color("224348")  # enamel shadow edge
+const ENAMEL := Color("367069")  # green machine paint
+const SEAFOAM := Color("65a28a")  # enamel facing up
+const CELADON := Color("a5c6a2")  # worn enamel edges, stencils
+
+# GREEN: transistor, success, hydroponic leaves
+const PINE := Color("246044")  # success shadow, vegetation
+const LEAF := Color("368a4f")  # new
+const GREEN := Color("50b56b")  # transistor, good
+const MINT := Color("a2e6a0")  # new
+
+# MOSS: olive drab, moss, khaki workwear
+const BOG := Color("262c1a")  # new
+const MOSS := Color("485428")  # new
+const OLIVE := Color("788436")  # new
+const LICHEN := Color("acb468")  # new
+
+# LIME: acid, chemical hazard, alien growth
+const FERN := Color("2c4612")  # new
+const ACID := Color("5a8616")  # new
+tools/art_src/ui/modal/astra_out.md
+tools/art_src/ui/modal/brief.md
+tools/art_src/ui/modal/astra.log
+tools/art_src/ui/modal/key.txt
+tools/art_src/ui/modal/mock_ref.png
+
+exec
+/bin/zsh -lc 'head -200 tools/art_src/mock_ship_views/kit.py
+ls tools/art_src/ships
+cat tools/art_src/ui/modal/brief.md
+python3 -c "import PIL;print(PIL.__version__)"' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+"""Shared mockup kit: palette, 5x7 font, 3x5 digits, primitives, console, specks."""
+import os, re, sys, random
+ROOT = os.path.expanduser('~/code/spacehands')
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v3'))
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v4'))
+import pix  # noqa
+
+SRC = open(os.path.join(ROOT, 'game/core/palette.gd')).read()
+PAL = dict(re.findall(r'const (\w+) := Color\("(\w+)"\)', SRC))
+RGB = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in PAL.items()}
+
+FSRC = open(os.path.join(ROOT, 'game/core/pixel_font.gd')).read()
+GLYPHS = {}
+for ch, body in re.findall(r'^\t"(\\.|.)": \[(.*?)\],?$', FSRC, re.M):
+    ch = ch[1] if ch.startswith('\\') else ch
+    GLYPHS[ch] = re.findall(r'"([.#]+)"', body)
+
+# 3x5 digits and a few marks for tight console cells
+MICRO = {
+    '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#.', '##.', '.#.', '.#.', '###'],
+    '2': ['##.', '..#', '.#.', '#..', '###'], '3': ['##.', '..#', '.#.', '..#', '##.'],
+    '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '##.', '..#', '##.'],
+    '6': ['.##', '#..', '###', '#.#', '###'], '7': ['###', '..#', '.#.', '.#.', '.#.'],
+    '8': ['###', '#.#', '###', '#.#', '###'], '9': ['###', '#.#', '###', '..#', '##.'],
+    '%': ['#.#', '..#', '.#.', '#..', '#.#'], 'x': ['...', '#.#', '.#.', '#.#', '...'],
+    '.': ['...', '...', '...', '...', '.#.'], '-': ['...', '...', '###', '...', '...'],
+    ' ': ['.', '.', '.', '.', '.'],
+}
+
+
+class Img:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[RGB[fill] if fill else (0, 0, 0, 0)] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h and c:
+            self.a[y][x] = RGB[c] if isinstance(c, str) else c
+
+    def r(self, x, y, w, h, c):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                self.p(i, j, c)
+
+    def hl(self, x, y, w, c): self.r(x, y, w, 1, c)
+    def vl(self, x, y, h, c): self.r(x, y, 1, h, c)
+
+    def frame(self, x, y, w, h, c):
+        self.hl(x, y, w, c); self.hl(x, y + h - 1, w, c); self.vl(x, y, h, c); self.vl(x + w - 1, y, h, c)
+
+    def paste(self, src, x, y):
+        if isinstance(src, Img):
+            src = src.a
+        pix.paste(self.a, src, x, y)
+
+    def stamp(self, rows, x, y, c, flip=False):
+        for j, row in enumerate(rows):
+            if flip:
+                row = row[::-1]
+            for i, ch in enumerate(row):
+                if ch == '#':
+                    self.p(x + i, y + j, c)
+
+    def text(self, s, x, y, c, shadow=None):
+        """5x7 proportional font. y is the cap top. Returns end x."""
+        cx = x
+        for ch in s:
+            if ch == ' ':
+                cx += 3; continue
+            g = GLYPHS.get(ch) or GLYPHS.get(ch.upper())
+            if not g:
+                cx += 4; continue
+            cols = [i for i in range(len(g[0])) if any(r[i] == '#' for r in g)] or [0]
+            l, rgt = min(cols), max(cols)
+            trimmed = [r[l:rgt + 1] for r in g]
+            if shadow:
+                self.stamp(trimmed, cx, y + 1, shadow)
+            self.stamp(trimmed, cx, y, c)
+            cx += (rgt - l + 1) + 1
+        return cx
+
+    def tw(self, s):
+        n = 0
+        for ch in s:
+            if ch == ' ':
+                n += 3; continue
+            g = GLYPHS.get(ch) or GLYPHS.get(ch.upper())
+            if not g:
+                n += 4; continue
+            cols = [i for i in range(len(g[0])) if any(r[i] == '#' for r in g)] or [0]
+            n += max(cols) - min(cols) + 2
+        return n - 1
+
+    def micro(self, s, x, y, c):
+        cx = x
+        for ch in s:
+            g = MICRO[ch]
+            self.stamp(g, cx, y, c)
+            cx += len(g[0]) + 1
+        return cx
+
+    def mw(self, s):
+        return sum(len(MICRO[ch][0]) + 1 for ch in s) - 1
+
+    def crop(self, x, y, w, h):
+        o = Img(w, h, None)
+        o.a = [row[x:x + w] for row in self.a[y:y + h]]
+        return o
+
+    def save(self, path, k=1):
+        pix.write(path, pix.scale(self.a, k) if k > 1 else self.a)
+
+
+def load(path):
+    a = pix.read(path)
+    o = Img(len(a[0]), len(a), None)
+    o.a = [list(r) for r in a]
+    return o
+
+
+# ---------------------------------------------------------------- panels
+def panel(im, x, y, w, h, face='NIGHT', edge='SLATE', lit='STEEL'):
+    """PixelPanel-ish: 2px clipped corners, lit top, VOID underside."""
+    im.r(x + 1, y, w - 2, h, face); im.r(x, y + 1, w, h - 2, face)
+    im.hl(x + 2, y, w - 4, lit)
+    im.vl(x, y + 2, h - 4, edge); im.vl(x + w - 1, y + 2, h - 4, edge)
+    im.p(x + 1, y + 1, lit); im.p(x + w - 2, y + 1, lit)
+    im.hl(x + 2, y + h - 1, w - 4, edge)
+    im.p(x + 1, y + h - 2, edge); im.p(x + w - 2, y + h - 2, edge)
+    im.hl(x + 2, y + h, w - 4, 'VOID')
+
+
+def button(im, x, y, w, h, label, pressed=False, dark=False):
+    face = 'ORANGE' if pressed else ('NIGHT' if dark else 'DUSK')
+    edge = 'RUST' if pressed else 'SLATE'
+    lit = 'CREAM' if pressed else 'STEEL'
+    im.r(x + 1, y, w - 2, h - 2, face); im.r(x, y + 1, w, h - 4, face)
+    im.hl(x + 1, y, w - 2, lit)
+    im.hl(x + 1, y + h - 2, w - 2, edge); im.hl(x + 1, y + h - 1, w - 2, 'VOID')
+    col = 'VOID' if pressed else ('SLATE' if dark else 'HAZE')
+    tx = x + (w - im.tw(label)) // 2
+    im.text(label, tx, y + (h - 2 - 7) // 2, col)
+
+
+def band(im, y, labels, pressed, h=16):
+    """The view band: same skin as the venue band, but on a ship."""
+    im.r(0, y, im.w, h, 'VOID')
+    im.hl(0, y, im.w, 'NIGHT')
+    n = len(labels)
+    gap = 2
+    w = (im.w - 4 - gap * (n - 1)) // n
+    for i, l in enumerate(labels):
+        button(im, 2 + i * (w + gap), y + 2, w, h - 3, l, pressed=(i == pressed))
+
+
+# ---------------------------------------------------------------- icons 7x7
+ICONS = {
+    'speed':  ['.......', '#..#...', '.#..#..', '..#..#.', '.#..#..', '#..#...', '.......'],
+    'hull':   ['#######', '#.....#', '#.....#', '#.....#', '.#...#.', '..#.#..', '...#...'],
+    'elec':   ['...##..', '..##...', '.##....', '#####..', '...##..', '..##...', '.##....'],
+    'engine': ['.####..', '#....#.', '#.##.##', '#.##.#.', '#.##.##', '#....#.', '.####..'],
+    'helm':   ['...#...', '.#.#.#.', '..###..', '####.##', '..###..', '.#.#.#.', '...#...'],
+    'cargo':  ['.#####.', '#.#.#.#', '#######', '#.#.#.#', '#######', '#.#.#.#', '.#####.'],
+    'weapons': ['...#...', '..###..', '.#...#.', '###.###', '.#...#.', '..###..', '...#...'],
+    'sensors': ['#......', '.#..##.', '..##..#', '..#.#.#', '..#..#.', '.#.##..', '#......'],
+    'shields': ['.#####.', '#.....#', '#..#..#', '#.###.#', '#..#..#', '.#...#.', '..###..'],
+    'life':   ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
+    'mining': ['#......', '.#.....', '..#.###', '...###.', '...##..', '...#.#.', '......#'],
+}
+
+# crew marks 3x5: a person, a robot
+MARK = {
+    'hand':  ['.#.', '###', '.#.', '#.#', '...'],
+    'robot': ['###', '#.#', '###', '#.#', '...'],
+}
+
+STATE = {
+    # icon colour, bar on, bar off
+    'hand':    ('GOLD', 'GOLD', 'DUSK'),
+    'you':     ('CREAM', 'GOLD', 'DUSK'),
+    'robot':   ('STEEL', 'TEAL', 'DUSK'),
+    'damaged': ('RED', 'RED', 'WINE'),
+    'offline': ('SLATE', 'DUSK', 'NIGHT'),
+}
+
+
+def seg(im, x, y, n, level, on, off, w=3, h=2, gap=1):
+    lit = round(level * n)
+    for i in range(n):
+        im.r(x + i * (w + gap), y, w, h, on if i < lit else off)
+
+
+# ---------------------------------------------------------------- specks
+def speck(im, x, y, cols, frame=0, me=False, robot=False):
+    """x, y = feet (bottom middle), cols = [top, skin, outfit, shade, legs]."""
+    x -= 1; y -= 5
+    im.hl(x - 1, y + 6, 5, 'VOID')
+    if robot:
+        im.r(x, y, 3, 2, 'PEWTER'); im.p(x + 1, y + 1, 'CYAN')
+        im.r(x, y + 2, 3, 2, 'IRON'); im.p(x + 1, y + 2, 'PEWTER')
+blueprint.py
+foundry_tug
+foundry_tug.json
+frames_tug.py
+grid.py
+rooms_check.py
+# Brief for Astra: the Spacehands modal frame (a 9-slice), hand-drawn
+
+You are the pixel artist. Tim wants every piece of art hand-placed, and this frame will be
+used everywhere in the game, again and again: unlock cards, puzzle help, confirmations. Tim:
+"ornate, following our Starbound-inspired art direction." Read docs/art-direction-v3.md
+(sections on light and palette) and docs/art/v4-quality-bar.md first. Starbound is the bar
+for care, not a style to copy. Look at mock_ref.png (the current mock card at 3x: plain
+brass stripes; Tim likes its shape, not its frame).
+
+The game is 180x320 logical pixels, shown at 3x on phones. The modal sits centred over the
+dimmed screen. Typical size 168x224, also as small as 120x80 (a confirmation).
+
+## What to draw (write these files in tools/art_src/ui/modal/)
+
+1. `frame.txt` 48x48: the 9-slice source.
+   - Corners are the four 12x12 squares. Draw them richly: these carry the ornament
+     (rivets, scrollwork in brass, a cut gem or lamp, whatever reads as a built,
+     cared-for brass-and-enamel instrument bezel on a working spaceship).
+   - Edges are the 24 px between the corners (x 12-35 on top/bottom, y 12-35 on the sides).
+     The code TILES them with a period of 8 px, so each edge must be exactly three repeats
+     of an 8 px pattern and must join seamlessly to itself and to the corners.
+   - The border band (the frame itself) should be 8-10 px thick, so content inside starts
+     about 12 px in. It must not eat the 180 px screen width.
+   - The centre (x 12-35, y 12-35) is the panel ground behind text and demo boards. It also
+     tiles with period 8. Keep it quiet and dark (NIGHT/DUSK family) so text and boards
+     read; at most a very faint 8 px texture. The inner edge of the frame should cast a
+     1 px shadow onto the ground (top and left) per the 10 o'clock key light.
+   - Light from the upper left: lit edges top/left, shadow bottom/right.
+   - Outside the frame's silhouette use '.' (transparent); stepped/clipped outer corners
+     are welcome.
+2. `crest.txt` up to 48 wide x 18 tall: a centrepiece that sits on the middle of the top
+   edge, overlapping it (not stretched, placed once). It frames a short heading word or a
+   station badge; leave a dark plaque about 30x8 in it for that text, and say in your
+   reply where the plaque is (x, y, w, h within crest.txt) and where the crest's top-left
+   should sit relative to the frame (e.g. its plaque centred on the top edge).
+
+## Format and palette
+Each grid file: first line "w h", then h rows of w characters. Spaces are ignored, so
+group rows in 8s. Use only letters in key.txt (Spacehands 96 names); you may add letters
+to key.txt for other Spacehands 96 colours (the full list is in game/core/palette.gd).
+'.' is transparent. No transparency or blending: shading is ramp steps. Budget about
+12-18 colours.
+
+Check your work with: python3 tools/art_src/ships/grid.py tools/art_src/ui/modal
+(writes preview/*.png, 4x with a ruler, and reports bad rows). Fix every problem it
+reports. Reply with a short note: the idea, the colours, plaque position, and anything you
+want the code to do (e.g. a lamp in a corner that could blink between two colours).
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+codex
+I’m using a four-point compass star as the corner motif, set into sea-green enamel with a raised brass rim. I’ll keep the repeating rails quieter and use solid NIGHT behind the text, as in the mock.
+apply patch
+patch: completed
+/Users/timg/code/spacehands/tools/art_src/ui/modal/frame.txt
+diff --git a/tools/art_src/ui/modal/frame.txt b/tools/art_src/ui/modal/frame.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..40822a2de5183f1fd6926fe69c8bc7e9637c54e7
+--- /dev/null
++++ b/tools/art_src/ui/modal/frame.txt
+@@ -0,0 +1,49 @@
++48 48
++...errrr eee..... ........ ........ .....eee rrrre...
++..rGCCGG Ggreeeee eeeeeeee eeeeeeee eeeeerbG GGCGGr..
++.rCgeeee bgGGGGGG GGGGGGGG GGGGGGGG GGGGGGge eeegGgr.
++eGgeffCf Eebggggg gggggggg gggggggg ggggggef fCfEorb e
++rCefoCGE oernnnno onnnnnno onnnnnno onnnr efo CGEooreb
++rGeCCBGG ger ooEEE EooooEEE EooooEEE Eooob eCC BGGgoerg
++rGoEEGgo orgooooo oooooooo oooooooo oooogoEE Ggooorbr
++rgoEEgoo ebgggggg gggggggg gggggggg ggggbeEE goooerbr
++eGbeoooe ggrrrrrr rrrrrrrr rrrrrrrr rrrrgg eo ooebrbre
++eggbeebb grvvvvvv vvvvvvvv vvvvvvvv vvvvrgbb eerbbrre
++erbbrrgg rvnnnnnn nnnnnnnn nnnnnnnn nnnnvrgb rrrrreee
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++erGggGGG gvnnnnnn nnnnnnnn nnnnnnnn nnnnnvgg GGGggbre
++egGGCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnvgGG CCGGg bre
++eGgeoooe ggGggggg gggggggg gggggggg gggGGgeo ooeggbre
++rGef fCfE oerbbbbb bbbbbbbb bbbbbbbb bbbbreff CfEoerbr
++rCofCCGE oernnnnn nnnnnnnn nnnnnnnn nnnnrefo CGEo oerb
++rGeCCBGG ger ooEEE EooooEEE EooooEEE EooobeCC BGGgoerb
++rgoEEGgo orgoo ooo oo oooooo oooooooo oooogoEE Ggooorbr
++eg oEEgoo ebb bbbbb bbbbbbbb bbbbbbbb bbbbbeEE goooerbe
++.rb eoooe gbrrrrrr rrrrrrrr rrrrrrrr rrrrbg eo ooebrre.
++..ebbbbg breeeeee eeeeeeee eeeeeeee eeeeerbb bbbrre..
++...eeeee eee..... ........ ........ .....eee eeeee...
+
+exec
+/bin/zsh -lc 'python3 tools/art_src/ships/grid.py tools/art_src/ui/modal' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+frame: 48x48, ok
+
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/frame.txt
+ls -l tools/art_src/ui/modal/preview
+head -120 tools/art_src/v4/pix.py' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+48 48
+...errrr eee..... ........ ........ .....eee rrrre...
+..rGCCGG Ggreeeee eeeeeeee eeeeeeee eeeeerbG GGCGGr..
+.rCgeeee bgGGGGGG GGGGGGGG GGGGGGGG GGGGGGge eeegGgr.
+eGgeffCf Eebggggg gggggggg gggggggg ggggggef fCfEorb e
+rCefoCGE oernnnno onnnnnno onnnnnno onnnr efo CGEooreb
+rGeCCBGG ger ooEEE EooooEEE EooooEEE Eooob eCC BGGgoerg
+rGoEEGgo orgooooo oooooooo oooooooo oooogoEE Ggooorbr
+rgoEEgoo ebgggggg gggggggg gggggggg ggggbeEE goooerbr
+eGbeoooe ggrrrrrr rrrrrrrr rrrrrrrr rrrrgg eo ooebrbre
+eggbeebb grvvvvvv vvvvvvvv vvvvvvvv vvvvrgbb eerbbrre
+erbbrrgg rvnnnnnn nnnnnnnn nnnnnnnn nnnnvrgb rrrrreee
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+erGggGGG gvnnnnnn nnnnnnnn nnnnnnnn nnnnnvgg GGGggbre
+egGGCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnvgGG CCGGg bre
+eGgeoooe ggGggggg gggggggg gggggggg gggGGgeo ooeggbre
+rGef fCfE oerbbbbb bbbbbbbb bbbbbbbb bbbbreff CfEoerbr
+rCofCCGE oernnnnn nnnnnnnn nnnnnnnn nnnnrefo CGEo oerb
+rGeCCBGG ger ooEEE EooooEEE EooooEEE EooobeCC BGGgoerb
+rgoEEGgo orgoo ooo oo oooooo oooooooo oooogoEE Ggooorbr
+eg oEEgoo ebb bbbbb bbbbbbbb bbbbbbbb bbbbbeEE goooerbe
+.rb eoooe gbrrrrrr rrrrrrrr rrrrrrrr rrrrbg eo ooebrre.
+..ebbbbg breeeeee eeeeeeee eeeeeeee eeeeerbb bbbrre..
+...eeeee eee..... ........ ........ .....eee eeeee...
+head: tools/art_src/v4/pix.py: No such file or directory
+total 16
+-rw-r--r--@ 1 timg  staff  3584 Dec 14 08:54 frame.png
+-rw-r--r--@ 1 timg  staff   578 Dec 14 08:54 frame_1x.png
+
+exec
+/bin/zsh -lc "rg --files | grep '/pix.py"'$'"'
+python3 - <<'PY'
+for i, l in enumerate(open('tools/art_src/ui/modal/frame.txt').readlines()[1:]):
+ r=''.join(l.split())
+ if i < 13 or i>=36: print('%02d'%i,r[:12],r[12:20],r[20:28],r[28:36],r[36:])
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+tools/art_src/v3/pix.py
+00 ...errrreee. ........ ........ ........ .eeerrrre...
+01 ..rGCCGGGgre eeeeeeee eeeeeeee eeeeeeee erbGGGCGGr..
+02 .rCgeeeebgGG GGGGGGGG GGGGGGGG GGGGGGGG GGgeeeegGgr.
+03 eGgeffCfEebg gggggggg gggggggg gggggggg ggeffCfEorbe
+04 rCefoCGEoern nnnoonnn nnnoonnn nnnoonnn refoCGEooreb
+05 rGeCCBGGgero oEEEEooo oEEEEooo oEEEEooo beCCBGGgoerg
+06 rGoEEGgoorgo oooooooo oooooooo oooooooo goEEGgooorbr
+07 rgoEEgooebgg gggggggg gggggggg gggggggg beEEgoooerbr
+08 eGbeoooeggrr rrrrrrrr rrrrrrrr rrrrrrrr ggeoooebrbre
+09 eggbeebbgrvv vvvvvvvv vvvvvvvv vvvvvvvv rgbbeerbbrre
+10 erbbrrggrvnn nnnnnnnn nnnnnnnn nnnnnnnn vrgbrrrrreee
+11 .eGgnoogrvnn nnnnnnnn nnnnnnnn nnnnnnnn nnngbnoobre.
+12 .eGgnoogrvnn nnnnnnnn nnnnnnnn nnnnnnnn nnngbnoobre.
+36 .eGgnoogrvnn nnnnnnnn nnnnnnnn nnnnnnnn nnngbnoobre.
+37 erGggGGGgvnn nnnnnnnn nnnnnnnn nnnnnnnn nvggGGGggbre
+38 egGGCCGGGgvn nnnnnnnn nnnnnnnn nnnnnnnn vgGGCCGGgbre
+39 eGgeoooeggGg gggggggg gggggggg gggggggG Ggeoooeggbre
+40 rGeffCfEoerb bbbbbbbb bbbbbbbb bbbbbbbb reffCfEoerbr
+41 rCofCCGEoern nnnnnnnn nnnnnnnn nnnnnnnn refoCGEooerb
+42 rGeCCBGGgero oEEEEooo oEEEEooo oEEEEooo beCCBGGgoerb
+43 rgoEEGgoorgo oooooooo oooooooo oooooooo goEEGgooorbr
+44 egoEEgooebbb bbbbbbbb bbbbbbbb bbbbbbbb beEEgoooerbe
+45 .rbeoooegbrr rrrrrrrr rrrrrrrr rrrrrrrr bgeoooebrre.
+46 ..ebbbbgbree eeeeeeee eeeeeeee eeeeeeee erbbbbbrre..
+47 ...eeeeeeee. ........ ........ ........ .eeeeeeee...
+
+codex
+The first frame passes the grid checker. In the preview, a few star points run into the brass rim, so I’ll give them more contrast and line up the enamel pattern across all four sides.
+apply patch
+patch: completed
+/Users/timg/code/spacehands/tools/art_src/ui/modal/crest.txt
+diff --git a/tools/art_src/ui/modal/crest.txt b/tools/art_src/ui/modal/crest.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..32d101dd4e70f414a3df0754ebe842aba09dc7b9
+--- /dev/null
++++ b/tools/art_src/ui/modal/crest.txt
+@@ -0,0 +1,19 @@
++48 18
++........ ........ ....errr rrre.... ........ ........
++........ ..errrrr rrrrGCCC CCGgrrrr rrrrre.. ........
++........ erGCCCCC GGGgooff EEoobgGG GGGGGgre ........
++.......r CGggrrrr rrrbgGgg ggggbrre rrrrbbgg r.......
++..errrrG grvvvvvv vvvvvvvv vvvvvvvv vvvvvvre Ggrrrre.
++.rCCGGgb evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bggGGGgr
++eGgbbbgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggbbbbre
++ebroooeg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr geoooerg
++.rGofFEo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gofFEorb
++.ebozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gozYTore
++..rgoToe evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ge oToer.
++..ebGggr evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bgGgbr..
++...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
++.....erg gsdddddd dddddddd dddddddd ddddddsb gbre....
++......eb GGgggggg ggggGggg gggGgggg ggggggbb bre.....
++.......e rbbbbbbb bbbrbGCC Ggb rbbbb bbbbbbre e.......
++........ .eeeeeee eeeerrbg gbreeeee eeeeeee. ........
++........ ........ ....eeee eeee.... ........ ........
+diff --git a/tools/art_src/ui/modal/frame.txt b/tools/art_src/ui/modal/frame.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..40822a2de5183f1fd6926fe69c8bc7e9637c54e7
+--- /dev/null
++++ b/tools/art_src/ui/modal/frame.txt
+@@ -0,0 +1,49 @@
++48 48
++...errrr eee..... ........ ........ .....eee rrrre...
++..rGCCGG Ggreeeee eeeeeeee eeeeeeee eeeeerbG GGCGGr..
++.rCgeeee bgGGGGGG GGGGGGGG GGGGGGGG GGGGGGge eeegGgr.
++eGgeffCf Eebggggg gggggggg gggggggg ggggggef fCfEorb e
++rCefoCGE oernnnno onnnnnno onnnnnno onnnr efo CGEooreb
++rGeCCBGG ger ooEEE EooooEEE EooooEEE Eooob eCC BGGgoerg
++rGoEEGgo orgooooo oooooooo oooooooo oooogoEE Ggooorbr
++rgoEEgoo ebgggggg gggggggg gggggggg ggggbeEE goooerbr
++eGbeoooe ggrrrrrr rrrrrrrr rrrrrrrr rrrrgg eo ooebrbre
++eggbeebb grvvvvvv vvvvvvvv vvvvvvvv vvvvrgbb eerbbrre
++erbbrrgg rvnnnnnn nnnnnnnn nnnnnnnn nnnnvrgb rrrrreee
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++erGggGGG gvnnnnnn nnnnnnnn nnnnnnnn nnnnnvgg GGGggbre
++egGGCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnvgGG CCGGg bre
++eGgeoooe ggGggggg gggggggg gggggggg gggGGgeo ooeggbre
++rGef fCfE oerbbbbb bbbbbbbb bbbbbbbb bbbbreff CfEoerbr
++rCofCCGE oernnnnn nnnnnnnn nnnnnnnn nnnnrefo CGEo oerb
++rGeCCBGG ger ooEEE EooooEEE EooooEEE EooobeCC BGGgoerb
++rgoEEGgo orgoo ooo oo oooooo oooooooo oooogoEE Ggooorbr
++eg oEEgoo ebb bbbbb bbbbbbbb bbbbbbbb bbbbbeEE goooerbe
++.rb eoooe gbrrrrrr rrrrrrrr rrrrrrrr rrrrbg eo ooebrre.
++..ebbbbg breeeeee eeeeeeee eeeeeeee eeeeerbb bbbrre..
++...eeeee eee..... ........ ........ .....eee eeeee...
+
+exec
+/bin/zsh -lc 'python3 tools/art_src/ships/grid.py tools/art_src/ui/modal' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+crest: 48x18, ok
+frame: 48x48, ok
+
+exec
+/bin/zsh -lc 'head -130 tools/art_src/v3/pix.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+"""Tiny standard-library PNG helpers for the v3 art scripts.
+
+Images are lists of rows of (r, g, b, a) tuples. read() handles 8-bit
+RGB/RGBA/palette PNGs (all filter types); write() saves RGBA.
+"""
+import struct
+import zlib
+
+
+def read(path):
+    b = open(path, 'rb').read()
+    assert b[:8] == b'\x89PNG\r\n\x1a\n', path
+    i = 8
+    idat = b''
+    plte = None
+    trns = None
+    while i < len(b):
+        n, = struct.unpack('>I', b[i:i + 4])
+        t = b[i + 4:i + 8]
+        d = b[i + 8:i + 8 + n]
+        if t == b'IHDR':
+            w, h, depth, ct, _, _, lace = struct.unpack('>IIBBBBB', d)
+            assert depth == 8 and lace == 0, (path, depth, lace)
+        elif t == b'PLTE':
+            plte = [tuple(d[j:j + 3]) for j in range(0, len(d), 3)]
+        elif t == b'tRNS':
+            trns = d
+        elif t == b'IDAT':
+            idat += d
+        i += 12 + n
+    k = {2: 3, 6: 4, 3: 1, 0: 1, 4: 2}[ct]
+    raw = zlib.decompress(idat)
+    stride = w * k
+    rows = []
+    prev = bytearray(stride)
+    p = 0
+    for _ in range(h):
+        f = raw[p]
+        line = bytearray(raw[p + 1:p + 1 + stride])
+        p += 1 + stride
+        for x in range(stride):
+            a = line[x - k] if x >= k else 0
+            c = prev[x - k] if x >= k else 0
+            u = prev[x]
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + u) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + u) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(u - c), abs(a - c), abs(a + u - 2 * c)
+                pr = a if pa <= pb and pa <= pc else (u if pb <= pc else c)
+                line[x] = (line[x] + pr) & 255
+        prev = line
+        row = []
+        for x in range(w):
+            px = line[x * k:x * k + k]
+            if ct == 2:
+                row.append((px[0], px[1], px[2], 255))
+            elif ct == 6:
+                row.append(tuple(px))
+            elif ct == 3:
+                al = trns[px[0]] if trns and px[0] < len(trns) else 255
+                row.append(plte[px[0]] + (al,))
+            elif ct == 0:
+                row.append((px[0], px[0], px[0], 255))
+            else:
+                row.append((px[0], px[0], px[0], px[1]))
+        rows.append(row)
+    return rows
+
+
+def write(path, img):
+    h = len(img)
+    w = len(img[0])
+
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    data = b''.join(b'\0' + bytes(v for px in row for v in px) for row in img)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n'
+                           + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(data, 9)) + chunk(b'IEND', b''))
+
+
+def blank(w, h, c=(0, 0, 0, 0)):
+    return [[c] * w for _ in range(h)]
+
+
+def scale(img, k):
+    return [[px for px in row for _ in range(k)] for row in img for _ in range(k)]
+
+
+def paste(dst, src, x, y):
+    for j, row in enumerate(src):
+        if 0 <= y + j < len(dst):
+            d = dst[y + j]
+            for i, px in enumerate(row):
+                if 0 <= x + i < len(d) and px[3] > 0:
+                    d[x + i] = px
+
+
+def crop(img, x, y, w, h):
+    return [row[x:x + w] for row in img[y:y + h]]
+
+
+def hstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+    h = max(len(i) for i in imgs)
+    w = sum(len(i[0]) for i in imgs) + gap * (len(imgs) + 1)
+    out = blank(w, h + 2 * gap, bg)
+    x = gap
+    for i in imgs:
+        paste(out, i, x, gap)
+        x += len(i[0]) + gap
+    return out
+
+
+def vstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+    w = max(len(i[0]) for i in imgs)
+    h = sum(len(i) for i in imgs) + gap * (len(imgs) + 1)
+    out = blank(w + 2 * gap, h, bg)
+    y = gap
+    for i in imgs:
+        paste(out, i, gap, y)
+        y += len(i) + gap
+    return out
+
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/frame.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 48
+...errrr eee..... ........ ........ .....eee rrrre...
+..rGCCGG Ggreeeee eeeeeeee eeeeeeee eeeeerbG GGCGGr..
+.rCgeeee bgGGGGGG GGGGGGGG GGGGGGGG GGGGGGge eeegGgr.
+eGgeffCf Eebggggg gggggggg gggggggg ggggggef fCfEorb e
+rCefoCGE oernnnno onnnnnno onnnnnno onnnr efo CGEooreb
+rGeCCBGG ger ooEEE EooooEEE EooooEEE Eooob eCC BGGgoerg
+rGoEEGgo orgooooo oooooooo oooooooo oooogoEE Ggooorbr
+rgoEEgoo ebgggggg gggggggg gggggggg ggggbeEE goooerbr
+eGbeoooe ggrrrrrr rrrrrrrr rrrrrrrr rrrrgg eo ooebrbre
+eggbeebb grvvvvvv vvvvvvvv vvvvvvvv vvvvrgbb eerbbrre
+erbbrrgg rvnnnnnn nnnnnnnn nnnnnnnn nnnnvrgb rrrrreee
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+erGggGGG gvnnnnnn nnnnnnnn nnnnnnnn nnnnnvgg GGGggbre
+egGGCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnvgGG CCGGg bre
+eGgeoooe ggGggggg gggggggg gggggggg gggGGgeo ooeggbre
+rGef fCfE oerbbbbb bbbbbbbb bbbbbbbb bbbbreff CfEoerbr
+rCofCCGE oernnnnn nnnnnnnn nnnnnnnn nnnnrefo CGEo oerb
+rGeCCBGG ger ooEEE EooooEEE EooooEEE EooobeCC BGGgoerb
+rgoEEGgo orgoo ooo oo oooooo oooooooo oooogoEE Ggooorbr
+eg oEEgoo ebb bbbbb bbbbbbbb bbbbbbbb bbbbbeEE goooerbe
+.rb eoooe gbrrrrrr rrrrrrrr rrrrrrrr rrrrbg eo ooebrre.
+..ebbbbg breeeeee eeeeeeee eeeeeeee eeeeerbb bbbrre..
+...eeeee eee..... ........ ........ .....eee eeeee...
+
+exec
+/bin/zsh -lc "cat > tools/art_src/ui/modal/frame.txt <<'GRID'
+48 48
+...errrr e....... ........ ........ .......e rrrre...
+..rGCCCG greeeeee eeeeeeee eeeeeeee eeeeeerg GCCCGb..
+.rGvooEo vGGGGGGG GGGGGGGG GGGGGGGG GGGGGGGr vooEovb.
+eGvofCEo ovbggggg gggggggg gggggggg gggggbGv ofCEoovb
+rCofGCGo oernnnno onnnnnno onnnnnno onnnnrCo fGCGooob
+rGECCBGg EbroooEE EEooooEE EEooooEE EEooobGE CCBGgEbr
+rGoEgGbo oobooooo oooooooo oooooooo ooooobgo EgGboobr
+rGvoogoo ebgggggg gggggggg gggggggg gggggggv oogooebr
+egbvooov ggrrrrrr rrrrrrrr rrrrrrrr rrrrrrgg vooovbre
+.rGgbbbg rvvvvvvv vvvvvvvv vvvvvvvv vvvvvvvr gbbbbbr.
+.eGbrrrb vvnnnnnn nnnnnnnn nnnnnnnn nnnnnnvv brrrbre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGGgggG rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr GGgggre.
+.rGCCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnnvgG CCCGGbr.
+egGvooEo vgGggggg gggggggg gggggggg gggggGGg vooEovbe
+rGvofCEo ovbbbbbb bbbbbbbb bbbbbbbb bbbbbbGv ofCEoovr
+rCofGCGo oernnnnn nnnnnnnn nnnnnnnn nnnnnrGo fGCGooob
+rGECCBGg EbroooEE EEooooEE EEooooEE EEooobgE CCBGgEbr
+rgoEgGbo oobooooo oooooooo oooooooo ooooobgo EgGboobr
+egvoogoo ebbbbbbb bbbbbbbb bbbbbbbb bbbbbbgv oogooebr
+.rgvooov gbrrrrrr rrrrrrrr rrrrrrrr rrrrrrbg vooovbr.
+..rbgggb rreeeeee eeeeeeee eeeeeeee eeeeeerb bggbbr..
+...eeeee ........ ........ ........ ........ eeeee...
+GRID" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'python3 tools/art_src/ships/grid.py tools/art_src/ui/modal' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+crest: 48x18, ok
+frame: 48x48, ok
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import sys
+sys.path.insert(0, 'tools/art_src/mock_ship_views')
+from kit import Img,load,pix
+path='tools/art_src/ui/modal/preview/'
+f=load(path+'frame_1x.png')
+c=load(path+'crest_1x.png')
+def tile(i,n):
+    if i<12:return i
+    if i>=n-12:return 48-n+i
+    return 12+(i-12)%8
+def panel(w,h,title):
+    m=Img(w+12,h+18)
+    for y in range(h):
+        for x in range(w):
+            p=f.a[tile(y,h)][tile(x,w)]
+            if p[3]:m.p(x+6,y+10,p)
+    m.paste(c,6+w//2-24,6)
+    m.text(title,(m.w-m.tw(title))//2,11,'CREAM')
+    return m
+s=panel(120,80,'HELM')
+l=panel(168,224,'SHIFT')
+s.save('/private/tmp/asmall.png',4)
+l.save('/private/tmp/abig.png',3)
+l.save('/private/tmp/anative.png')
+f.save('/private/tmp/acorner.png',12)
+c.save('/private/tmp/abadge.png',12)
+PY" in /Users/timg/code/spacehands
+ succeeded in 67ms:
+exec
+/bin/zsh -lc "python3 - <<'PY'
+for name in ('frame','crest'):
+ for i,l in enumerate(open('tools/art_src/ui/modal/'+name+'.txt').readlines()[1:]):
+    r=''.join(l.split())
+    if name=='frame':
+        if i<20 or i>=36: print('%02d'%i,r[:2],r[2:9],r[9:12],r[12:20],r[28:36],r[36:39],r[39:46],r[46:])
+    else:
+        print('%02d'%i,r[:3],r[3:6],r[6:9],r[9:19],r[19:29],r[29:39],r[39:42],r[42:45],r[45:])
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+00 .. .errrre ... ........ ........ ... errrre. ..
+01 .. rGCCCGg ree eeeeeeee eeeeeeee eer gGCCCGb ..
+02 .r GvooEov GGG GGGGGGGG GGGGGGGG GGG rvooEov b.
+03 eG vofCEoo vbg gggggggg gggggggg gbG vofCEoo vb
+04 rC ofGCGoo ern nnnoonnn nnnoonnn nrC ofGCGoo ob
+05 rG ECCBGgE bro ooEEEEoo ooEEEEoo obG ECCBGgE br
+06 rG oEgGboo obo oooooooo oooooooo obg oEgGboo br
+07 rG voogooe bgg gggggggg gggggggg ggg voogooe br
+08 eg bvooovg grr rrrrrrrr rrrrrrrr rrg gvooovb re
+09 .r Ggbbbgr vvv vvvvvvvv vvvvvvvv vvv rgbbbbb r.
+10 .e Gbrrrbv vnn nnnnnnnn nnnnnnnn nnv vbrrrbr e.
+11 .e Ggnoogr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+12 .e Ggnoogr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+13 .e Ggnoogr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+14 .e GgnEogr vnn nnnnnnnn nnnnnnnn nnn gbEnobr e.
+15 .e GgoEogr vnn nnnnnnnn nnnnnnnn nnn gbEoobr e.
+16 .e GgoEogr vnn nnnnnnnn nnnnnnnn nnn gbEoobr e.
+17 .e GgnEogr vnn nnnnnnnn nnnnnnnn nnn gbEnobr e.
+18 .e Ggnoogr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+19 .e Ggnoogr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+36 .e Ggnoogr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+37 .e GGgggGr vnn nnnnnnnn nnnnnnnn nnn rGGgggr e.
+38 .r GCCCGGG gvn nnnnnnnn nnnnnnnn nvg GCCCGGb r.
+39 eg GvooEov gGg gggggggg gggggggg gGG gvooEov be
+40 rG vofCEoo vbb bbbbbbbb bbbbbbbb bbG vofCEoo vr
+41 rC ofGCGoo ern nnnnnnnn nnnnnnnn nrG ofGCGoo ob
+42 rG ECCBGgE bro ooEEEEoo ooEEEEoo obg ECCBGgE br
+43 rg oEgGboo obo oooooooo oooooooo obg oEgGboo br
+44 eg voogooe bbb bbbbbbbb bbbbbbbb bbg voogooe br
+45 .r gvooovg brr rrrrrrrr rrrrrrrr rrb gvooovb r.
+46 .. rbgggbr ree eeeeeeee eeeeeeee eer bbggbbr ..
+47 .. .eeeee. ... ........ ........ ... .eeeee. ..
+00 ... ... ... .......... .errrrrre. .......... ... ... ...
+01 ... ... ... .errrrrrrr rGCCCCCGgr rrrrrrrre. ... ... ...
+02 ... ... ..e rGCCCCCGGG gooffEEoob gGGGGGGGgr e.. ... ...
+03 ... ... .rC Gggrrrrrrr bgGggggggb rrerrrrbbg gr. ... ...
+04 ..e rrr rGg rvvvvvvvvv vvvvvvvvvv vvvvvvvvvr eGg rrr re.
+05 .rC CGG gbe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rbg gGG Ggr
+06 eGg bbb gGe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rGg bbb bre
+07 ebr ooo ege vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rge ooo erg
+08 .rG ofF Eoe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rgo fFE orb
+09 .eb ozY Toe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rgo zYT ore
+10 ..r goT oee vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rge oTo er.
+11 ..e bGg gre vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rbg Ggb r..
+12 ... err bGe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rgb rre ...
+13 ... ..e rgg sddddddddd dddddddddd ddddddddds bgb re. ...
+14 ... ... ebG Gggggggggg gGggggggGg gggggggggb bbr e.. ...
+15 ... ... .er bbbbbbbbbb rbGCCGgbrb bbbbbbbbbr ee. ... ...
+16 ... ... ... eeeeeeeeee errbggbree eeeeeeeeee ... ... ...
+17 ... ... ... .......... .eeeeeeee. .......... ... ... ...
+
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/crest.txt; git status --short -uall tools/art_src/ui/modal' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CCGgrrrr rrrrre.. ........
+........ erGCCCCC GGGgooff EEoobgGG GGGGGgre ........
+.......r CGggrrrr rrrbgGgg ggggbrre rrrrbbgg r.......
+..errrrG grvvvvvv vvvvvvvv vvvvvvvv vvvvvvre Ggrrrre.
+.rCCGGgb evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bggGGGgr
+eGgbbbgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggbbbbre
+ebroooeg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr geoooerg
+.rGofFEo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gofFEorb
+.ebozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gozYTore
+..rgoToe evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ge oToer.
+..ebGggr evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bgGgbr..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg gsdddddd dddddddd dddddddd ddddddsb gbre....
+......eb GGgggggg ggggGggg gggGgggg ggggggbb bre.....
+.......e rbbbbbbb bbbrbGCC Ggb rbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbreeeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+?? tools/art_src/ui/modal/astra.log
+?? tools/art_src/ui/modal/astra_out.md
+?? tools/art_src/ui/modal/brief.md
+?? tools/art_src/ui/modal/crest.txt
+?? tools/art_src/ui/modal/frame.txt
+?? tools/art_src/ui/modal/key.txt
+?? tools/art_src/ui/modal/mock_ref.png
+?? tools/art_src/ui/modal/preview/crest.png
+?? tools/art_src/ui/modal/preview/crest_1x.png
+?? tools/art_src/ui/modal/preview/frame.png
+?? tools/art_src/ui/modal/preview/frame_1x.png
+
+codex
+I checked the crest over both modal sizes with the game’s font. The 30×8 plaque fits “SHIFT,” and placing the crest four pixels above the frame keeps the heading clear of the content. I’ll refine the side lamps and check how the rails read at phone scale.
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/crest.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CCGgrrrr rrrrre.. ........
+........ erGCCCCC GGGgooff EEoobgGG GGGGGgre ........
+.......r CGggrrrr rrrbgGgg ggggbrre rrrrbbgg r.......
+..errrrG grvvvvvv vvvvvvvv vvvvvvvv vvvvvvre Ggrrrre.
+.rCCGGgb evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bggGGGgr
+eGgbbbgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggbbbbre
+ebroooeg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr geoooerg
+.rGofFEo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gofFEorb
+.ebozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gozYTore
+..rgoToe evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ge oToer.
+..ebGggr evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bgGgbr..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg gsdddddd dddddddd dddddddd ddddddsb gbre....
+......eb GGgggggg ggggGggg gggGgggg ggggggbb bre.....
+.......e rbbbbbbb bbbrbGCC Ggb rbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbreeeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+
+exec
+/bin/zsh -lc "cat > tools/art_src/ui/modal/crest.txt <<'GRID'
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errre..r CGgbbrrr rrrbgoEE Eogbrrrr rrrbbggr ..errrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr oYTobre.
+.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg gsdddddd dddddddd dddddddd ddddddsb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC GGgbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+GRID" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/frame.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 48
+...errrr e....... ........ ........ .......e rrrre...
+..rGCCCG greeeeee eeeeeeee eeeeeeee eeeeeerg GCCCGb..
+.rGvooEo vGGGGGGG GGGGGGGG GGGGGGGG GGGGGGGr vooEovb.
+eGvofCEo ovbggggg gggggggg gggggggg gggggbGv ofCEoovb
+rCofGCGo oernnnno onnnnnno onnnnnno onnnnrCo fGCGooob
+rGECCBGg EbroooEE EEooooEE EEooooEE EEooobGE CCBGgEbr
+rGoEgGbo oobooooo oooooooo oooooooo ooooobgo EgGboobr
+rGvoogoo ebgggggg gggggggg gggggggg gggggggv oogooebr
+egbvooov ggrrrrrr rrrrrrrr rrrrrrrr rrrrrrgg vooovbre
+.rGgbbbg rvvvvvvv vvvvvvvv vvvvvvvv vvvvvvvr gbbbbbr.
+.eGbrrrb vvnnnnnn nnnnnnnn nnnnnnnn nnnnnnvv brrrbre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGGgggG rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr GGgggre.
+.rGCCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnnvgG CCCGGbr.
+egGvooEo vgGggggg gggggggg gggggggg gggggGGg vooEovbe
+rGvofCEo ovbbbbbb bbbbbbbb bbbbbbbb bbbbbbGv ofCEoovr
+rCofGCGo oernnnnn nnnnnnnn nnnnnnnn nnnnnrGo fGCGooob
+rGECCBGg EbroooEE EEooooEE EEooooEE EEooobgE CCBGgEbr
+rgoEgGbo oobooooo oooooooo oooooooo ooooobgo EgGboobr
+egvoogoo ebbbbbbb bbbbbbbb bbbbbbbb bbbbbbgv oogooebr
+.rgvooov gbrrrrrr rrrrrrrr rrrrrrrr rrrrrrbg vooovbr.
+..rbgggb rreeeeee eeeeeeee eeeeeeee eeeeeerb bggbbr..
+...eeeee ........ ........ ........ ........ eeeee...
+
+exec
+/bin/zsh -lc "cat > tools/art_src/ui/modal/frame.txt <<'GRID'
+48 48
+...errrr e....... ........ ........ .......e rrrre...
+..rGCCCG Greeeeee eeeeeeee eeeeeeee eeeeeerG CCCGGr..
+.rGvooEo vgGGGGGG GGGGGGGG GGGGGGGG GGGGGGgv ooEovgb.
+eGvofCEo ovbggggg gggggggg gggggggg gggggbGo fCEoovbe
+rCofECgo oernnnno oonnnnno oonnnnno oonnnrCo fECgooob
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobGE CCBGgEbr
+rGoEgGbo ogrEEEoo oooEEEoo oooEEEoo oooEEbgo EgGboobr
+rGvoogoo ebgggggg gggggggg gggggggg gggggggv oogooebr
+egbvooov gGbrrrrr rrrrrrrr rrrrrrrr rrrrrbgG vooovbre
+.rGgbbgG rvvvvvvv vvvvvvvv vvvvvvvv vvvvvvvr gbgbbbr.
+.eGbrerb vvnnnnnn nnnnnnnn nnnnnnnn nnnnnnvv brebrre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgbrbG rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Gbrbgre.
+.rGCCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnnvgG CCCGGbr.
+egGvooEo vgGggggg gggggggg gggggggg gggggGGg vooEovbe
+rGvofCEo ovbbbbbb bbbbbbbb bbbbbbbb bbbbbbGo fCEoovbr
+rCofECgo oernnnno oonnnnno oonnnnno oonnnrGo fECgooob
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobgE CCBGgEbr
+rgoEgGbo ogrooooo Eooooooo Eooooooo Eoooobgo EgGboobr
+egvoogoo ebbbbbbb bbbbbbbb bbbbbbbb bbbbbbgv oogooebr
+.rgvooov gbrrrrrr rrrrrrrr rrrrrrrr rrrrrrbg vooovbr.
+..rbgggb rreeeeee eeeeeeee eeeeeeee eeeeeerb bggbbr..
+...eeeee ........ ........ ........ ........ eeeee...
+GRID" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'python3 tools/art_src/ships/grid.py tools/art_src/ui/modal' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+crest: 48x18, ok
+frame: 48x48, ok
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import sys
+sys.path.insert(0, 'tools/art_src/mock_ship_views')
+from kit import Img,load,pix
+path='tools/art_src/ui/modal/preview/'
+f=load(path+'frame_1x.png')
+c=load(path+'crest_1x.png')
+def tile(i,n):
+    if i<12:return i
+    if i>=n-12:return 48-n+i
+    return 12+(i-12)%8
+def panel(w,h,title):
+    m=Img(w+12,h+18)
+    for y in range(h):
+        for x in range(w):
+            p=f.a[tile(y,h)][tile(x,w)]
+            if p[3]:m.p(x+6,y+10,p)
+    m.paste(c,6+w//2-24,6)
+    m.text(title,(m.w-m.tw(title))//2,11,'CREAM')
+    return m
+s=panel(120,80,'HELM')
+l=panel(168,224,'SHIFT')
+s.save('/private/tmp/asmall.png',4)
+l.save('/private/tmp/abig.png',3)
+l.save('/private/tmp/anative.png')
+f.save('/private/tmp/acorner.png',12)
+c.save('/private/tmp/abadge.png',12)
+PY" in /Users/timg/code/spacehands
+ succeeded in 36ms:
+exec
+/bin/zsh -lc "cat tools/art_src/ui/modal/crest.txt
+python3 - <<'PY'
+for name in ('frame','crest'):
+ rows=[''.join(l.split()) for l in open('tools/art_src/ui/modal/'+name+'.txt').readlines()[1:]]
+ print(set(''.join(rows)))
+ for i,r in enumerate(rows):
+    if name=='frame':
+        if i<13 or i>=36: print('%02d'%i,r[:2],r[2:9],r[9:12],r[12:20],r[28:36],r[36:39],r[39:46],r[46:])
+    else:print('%02d'%i,r[:3],r[3:6],r[6:9],r[9:19],r[19:29],r[29:39],r[39:42],r[42:45],r[45:])
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errre..r CGgbbrrr rrrbgoEE Eogbrrrr rrrbbggr ..errrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr oYTobre.
+.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg gsdddddd dddddddd dddddddd ddddddsb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC GGgbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+{'g', 'e', 'o', 'f', 'n', 'v', 'G', '.', 'C', 'b', 'B', 'E', 'r'}
+00 .. .errrre ... ........ ........ ... errrre. ..
+01 .. rGCCCGG ree eeeeeeee eeeeeeee eer GCCCGGr ..
+02 .r GvooEov gGG GGGGGGGG GGGGGGGG GGg vooEovg b.
+03 eG vofCEoo vbg gggggggg gggggggg gbG ofCEoov be
+04 rC ofECgoo ern nnnooonn nnnooonn nrC ofECgoo ob
+05 rG ECCBGgE bro ooEEoEEo ooEEoEEo obG ECCBGgE br
+06 rG oEgGboo grE EEoooooE EEoooooE Ebg oEgGboo br
+07 rG voogooe bgg gggggggg gggggggg ggg voogooe br
+08 eg bvooovg Gbr rrrrrrrr rrrrrrrr rbg Gvooovb re
+09 .r GgbbgGr vvv vvvvvvvv vvvvvvvv vvv rgbgbbb r.
+10 .e Gbrerbv vnn nnnnnnnn nnnnnnnn nnv vbrebrr e.
+11 .e GgnoEgr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+12 .e GgnoEgr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+36 .e GgnoEgr vnn nnnnnnnn nnnnnnnn nnn gbnoobr e.
+37 .e GgbrbGr vnn nnnnnnnn nnnnnnnn nnn rGbrbgr e.
+38 .r GCCCGGG gvn nnnnnnnn nnnnnnnn nvg GCCCGGb r.
+39 eg GvooEov gGg gggggggg gggggggg gGG gvooEov be
+40 rG vofCEoo vbb bbbbbbbb bbbbbbbb bbG ofCEoov br
+41 rC ofECgoo ern nnnooonn nnnooonn nrG ofECgoo ob
+42 rG ECCBGgE bro ooEEoEEo ooEEoEEo obg ECCBGgE br
+43 rg oEgGboo gro ooooEooo ooooEooo obg oEgGboo br
+44 eg voogooe bbb bbbbbbbb bbbbbbbb bbg voogooe br
+45 .r gvooovg brr rrrrrrrr rrrrrrrr rrb gvooovb r.
+46 .. rbgggbr ree eeeeeeee eeeeeeee eer bbggbbr ..
+47 .. .eeeee. ... ........ ........ ... .eeeee. ..
+{'T', 'g', 'e', 'o', 'f', 'n', 'd', 'v', 'G', '.', 'C', 'F', 'b', 'z', 's', 'E', 'r', 'Y'}
+00 ... ... ... .......... .errrrrre. .......... ... ... ...
+01 ... ... ... .errrrrrrr rGCCCCGGgr rrrrrrrre. ... ... ...
+02 ... ... ..e rGCCCGGGGg roofFfEoor GGGGGGgggr e.. ... ...
+03 err re. .rC Ggbbrrrrrr bgoEEEogbr rrrrrrbbgg r.. err rre
+04 rCC GGr eGg rvvvvvvvvv vrgbbbbrrv vvvvvvvvvr bgr egG Ggr
+05 egb ggG gge vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rbb Ggg bbe
+06 .er bbr gGe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rGg rrb br.
+07 rGG goo oge vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rgo oog gbr
+08 ebg ozY Toe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn roz YTo gre
+09 .er goY Toe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn roY Tob re.
+10 .rG goo oge vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rgo oog br.
+11 ..e bGG gge vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rgg ggb e..
+12 ... err bGe vnnnnnnnnn nnnnnnnnnn nnnnnnnnnn rgb rre ...
+13 ... ..e rgg sddddddddd dddddddddd ddddddddds bbr e.. ...
+14 ... ... ebG Gggggggggg GgbrrrrbgG gggggggggb bre ... ...
+15 ... ... .er bbbbbbbbbb bgGCCGGgbb bbbbbbbbbr ee. ... ...
+16 ... ... ... eeeeeeeeee errbggbrre eeeeeeeeee ... ... ...
+17 ... ... ... .......... .eeeeeeee. .......... ... ... ...
+
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/frame.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 48
+...errrr e....... ........ ........ .......e rrrre...
+..rGCCCG Greeeeee eeeeeeee eeeeeeee eeeeeerG CCCGGr..
+.rGvooEo vgGGGGGG GGGGGGGG GGGGGGGG GGGGGGgv ooEovgb.
+eGvofCEo ovbggggg gggggggg gggggggg gggggbGo fCEoovbe
+rCofECgo oernnnno oonnnnno oonnnnno oonnnrCo fECgooob
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobGE CCBGgEbr
+rGoEgGbo ogrEEEoo oooEEEoo oooEEEoo oooEEbgo EgGboobr
+rGvoogoo ebgggggg gggggggg gggggggg gggggggv oogooebr
+egbvooov gGbrrrrr rrrrrrrr rrrrrrrr rrrrrbgG vooovbre
+.rGgbbgG rvvvvvvv vvvvvvvv vvvvvvvv vvvvvvvr gbgbbbr.
+.eGbrerb vvnnnnnn nnnnnnnn nnnnnnnn nnnnnnvv brebrre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgbrbG rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Gbrbgre.
+.rGCCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnnvgG CCCGGbr.
+egGvooEo vgGggggg gggggggg gggggggg gggggGGg vooEovbe
+rGvofCEo ovbbbbbb bbbbbbbb bbbbbbbb bbbbbbGo fCEoovbr
+rCofECgo oernnnno oonnnnno oonnnnno oonnnrGo fECgooob
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobgE CCBGgEbr
+rgoEgGbo ogrooooo Eooooooo Eooooooo Eoooobgo EgGboobr
+egvoogoo ebbbbbbb bbbbbbbb bbbbbbbb bbbbbbgv oogooebr
+.rgvooov gbrrrrrr rrrrrrrr rrrrrrrr rrrrrrbg vooovbr.
+..rbgggb rreeeeee eeeeeeee eeeeeeee eeeeeerb bggbbr..
+...eeeee ........ ........ ........ ........ eeeee...
+
+exec
+/bin/zsh -lc "cat > tools/art_src/ui/modal/frame.txt <<'GRID'
+48 48
+...errre ........ ........ ........ ........ errre...
+..rGCCCG Greeeeee eeeeeeee eeeeeeee eeeeeerG CCCGbr..
+.rGvooov gGGGGGGG GGGGGGGG GGGGGGGG GGGGGGgG vooovgb.
+eGvofCEo vgbggggg gggggggg gggggggg gggggbGv ofCEovbe
+rCofECgo ogrnnnno oonnnnno oonnnnno oonnnrGo fECgoobr
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobGE CCBGgEbr
+rGoEgGbo ogrEEEoo oooEEEoo oooEEEoo oooEEbgo EgGboobr
+rGvoogoo ebgggggg gggggggg gggggggg gggggggv oogooebr
+egbvooov gGbrrrrr rrrrrrrr rrrrrrrr rrrrrbgG vooovbre
+.rGgbbgG rvvvvvvv vvvvvvvv vvvvvvvv vvvvvvvr gbgbbbr.
+.eGbrerb vvnnnnnn nnnnnnnn nnnnnnnn nnnnnnvv brebrre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgooog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng booEbre.
+.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng boEobre.
+.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnEobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgbrbG rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Gbrbgre.
+.rGCCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnnvgG CCCGGbr.
+egGvooov gGGggggg gggggggg gggggggg gggggGGG vooovgbe
+rGvofCEo vgbbbbbb bbbbbbbb bbbbbbbb bbbbbbGv ofCEovbr
+rCofECgo ogrnnnno oonnnnno oonnnnno oonnnrGo fECgoobr
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobgE CCBGgEbr
+rgoEgGbo ogrooooo Eooooooo Eooooooo Eoooobgo EgGboobr
+egvoogoo ebbbbbbb bbbbbbbb bbbbbbbb bbbbbbgv oogooebr
+.rgvooov gbrrrrrr rrrrrrrr rrrrrrrr rrrrrrbg vooovbr.
+..rbgggb rreeeeee eeeeeeee eeeeeeee eeeeeerb bggbbr..
+...eeeee ........ ........ ........ ........ eeeee...
+GRID" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/crest.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errre..r CGgbbrrr rrrbgoEE Eogbrrrr rrrbbggr ..errrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr oYTobre.
+.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg gsdddddd dddddddd dddddddd ddddddsb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC GGgbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/crest.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errre..r CGgbbrrr rrrbgoEE Eogbrrrr rrrbbggr ..errrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr oYTobre.
+.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg gsdddddd dddddddd dddddddd ddddddsb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC GGgbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+
+exec
+/bin/zsh -lc "cat > tools/art_src/ui/modal/crest.txt <<'GRID'
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errrre.r CGgbbrrr rrrbgoEE EEogbrrr rrrbbggr .errrrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr oYTobre.
+.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg dddddddd dddddddd dddddddd dddddddb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC Gggbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+GRID" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'python3 tools/art_src/ships/grid.py tools/art_src/ui/modal' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+crest: 48x18, ok
+frame: 48x48, ok
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import sys
+sys.path.insert(0, 'tools/art_src/mock_ship_views')
+from kit import Img,load,pix
+path='tools/art_src/ui/modal/preview/'
+f=load(path+'frame_1x.png')
+c=load(path+'crest_1x.png')
+def tile(i,n):
+    if i<12:return i
+    if i>=n-12:return 48-n+i
+    return 12+(i-12)%8
+def panel(w,h,title):
+    m=Img(w+12,h+18)
+    for y in range(h):
+        for x in range(w):
+            p=f.a[tile(y,h)][tile(x,w)]
+            if p[3]:m.p(x+6,y+10,p)
+    m.paste(c,6+w//2-24,6)
+    m.text(title,(m.w-m.tw(title))//2,11,'CREAM')
+    return m
+s=panel(120,80,'HELM')
+l=panel(168,224,'SHIFT')
+s.save('/private/tmp/asmall.png',4)
+l.save('/private/tmp/abig.png',3)
+l.save('/private/tmp/anative.png')
+f.save('/private/tmp/acorner.png',12)
+c.save('/private/tmp/abadge.png',12)
+PY" in /Users/timg/code/spacehands
+ succeeded in 36ms:
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/crest.txt; head -14 tools/art_src/ui/modal/frame.txt; tail -12 tools/art_src/ui/modal/frame.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errrre.r CGgbbrrr rrrbgoEE EEogbrrr rrrbbggr .errrrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr oYTobre.
+.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg dddddddd dddddddd dddddddd dddddddb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC Gggbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+48 48
+...errre ........ ........ ........ ........ errre...
+..rGCCCG Greeeeee eeeeeeee eeeeeeee eeeeeerG CCCGbr..
+.rGvooov gGGGGGGG GGGGGGGG GGGGGGGG GGGGGGgG vooovgb.
+eGvofCEo vgbggggg gggggggg gggggggg gggggbGv ofCEovbe
+rCofECgo ogrnnnno oonnnnno oonnnnno oonnnrGo fECgoobr
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobGE CCBGgEbr
+rGoEgGbo ogrEEEoo oooEEEoo oooEEEoo oooEEbgo EgGboobr
+rGvoogoo ebgggggg gggggggg gggggggg gggggggv oogooebr
+egbvooov gGbrrrrr rrrrrrrr rrrrrrrr rrrrrbgG vooovbre
+.rGgbbgG rvvvvvvv vvvvvvvv vvvvvvvv vvvvvvvr gbgbbbr.
+.eGbrerb vvnnnnnn nnnnnnnn nnnnnnnn nnnnnnvv brebrre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgnoEg rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
+.eGgbrbG rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Gbrbgre.
+.rGCCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnnvgG CCCGGbr.
+egGvooov gGGggggg gggggggg gggggggg gggggGGG vooovgbe
+rGvofCEo vgbbbbbb bbbbbbbb bbbbbbbb bbbbbbGv ofCEovbr
+rCofECgo ogrnnnno oonnnnno oonnnnno oonnnrGo fECgoobr
+rGECCBGg EbroooEE oEEoooEE oEEoooEE oEEoobgE CCBGgEbr
+rgoEgGbo ogrooooo Eooooooo Eooooooo Eoooobgo EgGboobr
+egvoogoo ebbbbbbb bbbbbbbb bbbbbbbb bbbbbbgv oogooebr
+.rgvooov gbrrrrrr rrrrrrrr rrrrrrrr rrrrrrbg vooovbr.
+..rbgggb rreeeeee eeeeeeee eeeeeeee eeeeeerb bggbbr..
+...eeeee ........ ........ ........ ........ eeeee...
+
+codex
+The enamel rails now have a shallow wave pattern, and the lamps sit in the crest’s wing tips. I’ll run a final pixel-by-pixel check for exact repeats, clear plaque space, and the one-pixel shadow along the top and left.
+apply patch
+patch: completed
+/Users/timg/code/spacehands/tools/art_src/ui/modal/crest.txt
+diff --git a/tools/art_src/ui/modal/crest.txt b/tools/art_src/ui/modal/crest.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..0199f2e7ab118a066c724f0ba125f2652bb083dc
+--- /dev/null
++++ b/tools/art_src/ui/modal/crest.txt
+@@ -0,0 +1,19 @@
++48 18
++........ ........ ....errr rrre.... ........ ........
++........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
++........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
++errrre.r CGgbbrrr rrrbgoEE EEogbrrr rrrbbggg r.errrre
++rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
++egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
++.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
++rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
++ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
++.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ooYTore.
++.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
++..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
++...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
++.....erg dddddddd dddddddd dddddddd dddddddb bre.....
++......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
++.......e rbbbbbbb bbbbgGCC Gggbbbbb bbbbbbre e.......
++........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
++........ ........ ....eeee eeee.... ........ ........
+diff --git a/tools/art_src/ui/modal/frame.txt b/tools/art_src/ui/modal/frame.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..40822a2de5183f1fd6926fe69c8bc7e9637c54e7
+--- /dev/null
++++ b/tools/art_src/ui/modal/frame.txt
+@@ -0,0 +1,49 @@
++48 48
++...errrr eee..... ........ ........ .....eee rrrre...
++..rGCCGG Ggreeeee eeeeeeee eeeeeeee eeeeerbG GGCGGr..
++.rCgeeee bgGGGGGG GGGGGGGG GGGGGGGG GGGGGGge eeegGgr.
++eGgeffCf Eebggggg gggggggg gggggggg ggggggef fCfEorb e
++rCefoCGE oernnnno onnnnnno onnnnnno onnnr efo CGEooreb
++rGeCCBGG ger ooEEE EooooEEE EooooEEE Eooob eCC BGGgoerg
++rGoEEGgo orgooooo oooooooo oooooooo oooogoEE Ggooorbr
++rgoEEgoo ebgggggg gggggggg gggggggg ggggbeEE goooerbr
++eGbeoooe ggrrrrrr rrrrrrrr rrrrrrrr rrrrgg eo ooebrbre
++eggbeebb grvvvvvv vvvvvvvv vvvvvvvv vvvvrgbb eerbbrre
++erbbrrgg rvnnnnnn nnnnnnnn nnnnnnnn nnnnvrgb rrrrreee
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgoEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEoobre.
++.eGgnEog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bEnobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++.eGgnoog rvnnnnnn nnnnnnnn nnnnnnnn nnnnnnng bnoobre.
++erGggGGG gvnnnnnn nnnnnnnn nnnnnnnn nnnnnvgg GGGggbre
++egGGCCGG Ggvnnnnn nnnnnnnn nnnnnnnn nnnnvgGG CCGGg bre
++eGgeoooe ggGggggg gggggggg gggggggg gggGGgeo ooeggbre
++rGef fCfE oerbbbbb bbbbbbbb bbbbbbbb bbbbreff CfEoerbr
++rCofCCGE oernnnnn nnnnnnnn nnnnnnnn nnnnrefo CGEo oerb
++rGeCCBGG ger ooEEE EooooEEE EooooEEE EooobeCC BGGgoerb
++rgoEEGgo orgoo ooo oo oooooo oooooooo oooogoEE Ggooorbr
++eg oEEgoo ebb bbbbb bbbbbbbb bbbbbbbb bbbbbeEE goooerbe
++.rb eoooe gbrrrrrr rrrrrrrr rrrrrrrr rrrrbg eo ooebrre.
++..ebbbbg breeeeee eeeeeeee eeeeeeee eeeeerbb bbbrre..
++...eeeee eee..... ........ ........ .....eee eeeee...
+
+exec
+/bin/zsh -lc "python3 tools/art_src/ships/grid.py tools/art_src/ui/modal
+python3 - <<'PY'
+from pathlib import Path
+d=Path('tools/art_src/ui/modal')
+key=dict(r.split() for r in (d/'key.txt').read_text().splitlines() if r.strip() and not r.startswith('#'))
+def read(name,h):
+    head,*rows=(d/(name+'.txt')).read_text().splitlines()
+    assert head==f'48 {h}' and len(rows)==h
+    assert all([len(g) for g in l.split()]==[8]*6 for l in rows)
+    return [l.replace(' ','') for l in rows]
+f=read(\"frame\",48)
+c=read(\"crest\",18)
+for row in f+[''.join(col) for col in zip(*f)]:
+    assert row[12:36]==row[12:20]*3
+assert all(r[12:36]=='n'*24 for r in f[12:36])
+assert f[9][12:36]=='v'*24 and all(r[9]=='v' for r in f[12:36])
+assert all(row[9:39]=='n'*30 for row in c[5:13])
+for grid in (c,f):
+    for y,r in enumerate(grid):
+        if r.replace('.',' ').strip() and any((a=='.')"'!=(b=='"'.') for a,b in zip(r,r[::-1])): print('silhouette asymmetry',y,r)
+for w,h in ((168,224),(120,80)):
+    def ix(i,size): return i if i<12 else 48+i-size if i>=size-12 else 12+(i-12)%8
+    rows=[''.join(f[ix(y,h)][ix(x,w)] for x in range(w)) for y in range(h)]
+    assert all(r[12:12+w-24]=='n'*(w-24) for r in rows[12:-12])
+    assert all('.' not in r[3:-3] for r in rows[1:-1])
+    assert c[16][9:39]=='e'*30
+    print(w,h, 'ground OK, clear with crest from y=14')
+colors=set(''.join(c+f))-{'.'}
+print(len(colors),[k for l,k in key.items() if l in colors])
+print('ICE lamp pixels', [(x,y) for y,r in enumerate(c) for x,l in enumerate(r) if l=='z'])
+print('all checks passed')
+PY" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+crest: 48x18, ok
+frame: 48x48, ok
+Traceback (most recent call last):
+  File "<stdin>", line 15, in <module>
+AssertionError
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+for r in open('tools/art_src/ui/modal/crest.txt').read().splitlines()[1:]:
+ l=r.replace(\" \",\"\")
+ print(l[:9],l[9:39],l[39:])
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+......... ...........errrrrre........... .........
+......... .errrrrrrrrGCCCCGGgrrrrrrrrre. .........
+........e rGCCCGGGGgroofFfEoorGGGGGGgggr e........
+errrre.rC GgbbrrrrrrbgoEEEEogbrrrrrrbbgg gr.errrre
+rCCGGreGg rvvvvvvvvvvrgbbbbrrvvvvvvvvvvr bgregGGgr
+egbggGgge vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rbbGggbbe
+.erbbrgGe vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rGgrrbbr.
+rGGgoooge vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rgoooggbr
+ebgozYToe vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rozYTogre
+.ergoYToe vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rooYTore.
+.rGgoooge vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rgooogbr.
+..ebGGgge vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rggggbe..
+...errbGe vnnnnnnnnnnnnnnnnnnnnnnnnnnnnn rgbrre...
+.....ergd dddddddddddddddddddddddddddddd bbre.....
+......ebG GgggggggggGgbrrrrbgGgggggggggb bre......
+.......er bbbbbbbbbbbgGCCGggbbbbbbbbbbbr ee.......
+......... eeeeeeeeeeerrbggbrreeeeeeeeeee .........
+......... ...........eeeeeeee........... .........
+
+exec
+/bin/zsh -lc 'cat tools/art_src/ui/modal/crest.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errrre.r CGgbbrrr rrrbgoEE EEogbrrr rrrbbggg r.errrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ooYTore.
+.rGgooog evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG evnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg dddddddd dddddddd dddddddd dddddddb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC Gggbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+
+exec
+/bin/zsh -lc "cat > tools/art_src/ui/modal/crest.txt <<'GRID'
+48 18
+........ ........ ....errr rrre.... ........ ........
+........ ..errrrr rrrrGCCC CGGgrrrr rrrrre.. ........
+........ erGCCCGG GGgroofF fEoorGGG GGGgggre ........
+errrre.r CGgbbrrr rrrbgoEE EEogbrrr rrrbbggg r.errrre
+rCCGGreG grvvvvvv vvvvrgbb bbrrvvvv vvvvvvrb gregGGgr
+egbggGgg vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr bbGggbbe
+.erbbrgG vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr Ggrrbbr.
+rGGgooog vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr goooggbr
+ebgozYTo vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ozYTogre
+.ergoYTo vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ooYTore.
+.rGgooog vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gooogbr.
+..ebGGgg vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr ggggbe..
+...errbG vnnnnnnn nnnnnnnn nnnnnnnn nnnnnnnr gbrre...
+.....erg dddddddd dddddddd dddddddd dddddddb bre.....
+......eb GGgggggg gggGgbrr rrbgGggg ggggggbb re......
+.......e rbbbbbbb bbbbgGCC Gggbbbbb bbbbbbre e.......
+........ .eeeeeee eeeerrbg gbrreeee eeeeeee. ........
+........ ........ ....eeee eeee.... ........ ........
+GRID" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "python3 tools/art_src/ships/grid.py tools/art_src/ui/modal
+python3 - <<'PY'
+from pathlib import Path
+d=Path('tools/art_src/ui/modal')
+key=dict(r.split() for r in (d/'key.txt').read_text().splitlines() if r.strip() and not r.startswith('#'))
+def read(name,h):
+    head,*rows=(d/(name+'.txt')).read_text().splitlines()
+    assert head==f'48 {h}' and len(rows)==h
+    assert all([len(g) for g in l.split()]==[8]*6 for l in rows)
+    return [l.replace(' ','') for l in rows]
+f=read(\"frame\",48)
+c=read(\"crest\",18)
+for row in f+[''.join(col) for col in zip(*f)]:
+    assert row[12:36]==row[12:20]*3
+assert all(r[12:36]=='n'*24 for r in f[12:36])
+assert f[9][12:36]=='v'*24 and all(r[9]=='v' for r in f[12:36])
+assert all(row[9:39]=='n'*30 for row in c[5:13])
+for grid in (c,f):
+    for y,r in enumerate(grid):
+        if any((a=='.')"'!=(b=='"'.') for a,b in zip(r,r[::-1])): print('silhouette asymmetry',y,r)
+for w,h in ((168,224),(120,80)):
+    def ix(i,size): return i if i<12 else 48+i-size if i>=size-12 else 12+(i-12)%8
+    rows=[''.join(f[ix(y,h)][ix(x,w)] for x in range(w)) for y in range(h)]
+    assert all(r[12:12+w-24]=='n'*(w-24) for r in rows[12:-12])
+    assert all('.' not in r[3:-3] for r in rows[1:-1])
+    assert c[16][9:39]=='e'*30
+    print(w,h, 'ground OK, clear with crest from y=14')
+colors=set(''.join(c+f))-{'.'}
+print(len(colors),[k for l,k in key.items() if l in colors])
+print('ICE lamp pixels', [(x,y) for y,r in enumerate(c) for x,l in enumerate(r) if l=='z'])
+print('all checks passed')
+PY" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+crest: 48x18, ok
+frame: 48x48, ok
+Traceback (most recent call last):
+  File "<stdin>", line 24, in <module>
+AssertionError
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import sys
+sys.path.insert(0, 'tools/art_src/mock_ship_views')
+from kit import Img,load,pix
+path='tools/art_src/ui/modal/preview/'
+f=load(path+'frame_1x.png')
+c=load(path+'crest_1x.png')
+def tile(i,n):
+    if i<12:return i
+    if i>=n-12:return 48-n+i
+    return 12+(i-12)%8
+def panel(w,h,title):
+    m=Img(w+12,h+18)
+    for y in range(h):
+        for x in range(w):
+            p=f.a[tile(y,h)][tile(x,w)]
+            if p[3]:m.p(x+6,y+10,p)
+    m.paste(c,6+w//2-24,6)
+    m.text(title,(m.w-m.tw(title))//2,11,'CREAM')
+    return m
+s=panel(120,80,'HELM')
+l=panel(168,224,'SHIFT')
+s.save('/private/tmp/asmall.png',4)
+l.save('/private/tmp/abig.png',3)
+l.save('/private/tmp/anative.png')
+f.save('/private/tmp/acorner.png',12)
+c.save('/private/tmp/abadge.png',12)
+PY" in /Users/timg/code/spacehands
+ succeeded in 38ms:
+exec
+/bin/zsh -lc "python3 tools/art_src/ships/grid.py tools/art_src/ui/modal
+python3 - <<'PY'
+from pathlib import Path
+d=Path('tools/art_src/ui/modal')
+key=dict(r.split() for r in (d/'key.txt').read_text().splitlines() if r.strip() and not r.startswith('#'))
+def read(name,h):
+    head,*rows=(d/(name+'.txt')).read_text().splitlines()
+    assert head==f'48 {h}' and len(rows)==h
+    assert all([len(g) for g in l.split()]==[8]*6 for l in rows)
+    return [l.replace(' ','') for l in rows]
+f=read(\"frame\",48)
+c=read(\"crest\",18)
+for row in f+[''.join(col) for col in zip(*f)]:
+    assert row[12:36]==row[12:20]*3
+assert all(r[12:36]=='n'*24 for r in f[12:36])
+assert f[9][12:36]=='v'*24 and all(r[9]=='v' for r in f[12:36])
+assert all(row[9:39]=='n'*30 for row in c[5:13])
+for grid in (c,f):
+    for y,r in enumerate(grid):
+        if any((a=='.')"'!=(b=='"'.') for a,b in zip(r,r[::-1])): print('silhouette asymmetry',y,r)
+for w,h in ((168,224),(120,80)):
+    def ix(i,size): return i if i<12 else 48+i-size if i>=size-12 else 12+(i-12)%8
+    rows=[''.join(f[ix(y,h)][ix(x,w)] for x in range(w)) for y in range(h)]
+    assert all(r[12:12+w-24]=='n'*(w-24) for r in rows[12:-12])
+    assert all('.' not in r[3:-3] for r in rows[1:-1])
+    assert '.' not in c[16][9:39]
+    print(w,h, 'ground OK, clear with crest from y=14')
+colors=set(''.join(c+f))-{'.'}
+print(len(colors),[k for l,k in key.items() if l in colors])
+print('ICE lamp pixels', [(x,y) for y,r in enumerate(c) for x,l in enumerate(r) if l=='z'])
+print('all checks passed')
+PY" in /Users/timg/code/spacehands
+ succeeded in 10ms:
+crest: 48x18, ok
+frame: 48x48, ok
+168 224 ground OK, clear with crest from y=14
+120 80 ground OK, clear with crest from y=14
+17 ['VOID', 'NIGHT', 'DUSK', 'ESPRESSO', 'RUST', 'COPPER', 'BRASS', 'GOLD', 'CREAM', 'BONE', 'OXIDE', 'ENAMEL', 'SEAFOAM', 'CELADON', 'ICE', 'TEAL', 'CYAN']
+ICE lamp pixels [(4, 8), (41, 8)]
+all checks passed
+
+codex
+Hand-drew both assets in `tools/art_src/ui/modal/`.
+
+- [frame.txt](tools/art_src/ui/modal/frame.txt) — 48×48 brass bezel with compass-star medallions, enamel wave inlays and a recessed NIGHT ground.
+- [crest.txt](tools/art_src/ui/modal/crest.txt) — 48×18 winged nameplate with twin cyan lamps.
+
+**Palette** — 17 Spacehands colours, using the existing key. Brass, gold, cream, sea-green enamel and deep navy.
+
+**Placement** — Plaque `(9, 5, 30, 8)`. Place the crest at `(frame_width / 2 - 24, -4)` relative to the frame. Keep centred content below y=13.
+
+Optional animation: pulse the ICE lamp pixels at `(4, 8)` and `(41, 8)` to CYAN on unlock.
+
+Both grids pass validation, including exact eight-pixel repeats. Checked at 120×80 and 168×224.
+tokens used
+60,359
+Hand-drew both assets in `tools/art_src/ui/modal/`.
+
+- [frame.txt](tools/art_src/ui/modal/frame.txt) — 48×48 brass bezel with compass-star medallions, enamel wave inlays and a recessed NIGHT ground.
+- [crest.txt](tools/art_src/ui/modal/crest.txt) — 48×18 winged nameplate with twin cyan lamps.
+
+**Palette** — 17 Spacehands colours, using the existing key. Brass, gold, cream, sea-green enamel and deep navy.
+
+**Placement** — Plaque `(9, 5, 30, 8)`. Place the crest at `(frame_width / 2 - 24, -4)` relative to the frame. Keep centred content below y=13.
+
+Optional animation: pulse the ICE lamp pixels at `(4, 8)` and `(41, 8)` to CYAN on unlock.
+
+Both grids pass validation, including exact eight-pixel repeats. Checked at 120×80 and 168×224.
+exit 0

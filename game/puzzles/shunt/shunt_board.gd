@@ -40,7 +40,21 @@ func _init() -> void:
 
 func bind(engine: Shunt) -> void:
 	s = engine
+	custom_minimum_size = Vector2(side_w(), side_h())
 	_sync()
+
+## The board's size: SIDE for the live 6x6 panel; demo panels can be smaller.
+func cols() -> int:
+	return s.w if s else 6
+
+func rows_n() -> int:
+	return s.h if s else 6
+
+func side_w() -> int:
+	return RIM * 2 + C * cols()
+
+func side_h() -> int:
+	return RIM * 2 + C * rows_n()
 
 func _sync() -> void:
 	dg = []
@@ -50,11 +64,11 @@ func _sync() -> void:
 	queue_redraw()
 
 func origin() -> Vector2i:
-	return Vector2i(floori((size.x - SIDE) / 2.0), floori((size.y - SIDE) / 2.0))
+	return Vector2i(floori((size.x - side_w()) / 2.0), floori((size.y - side_h()) / 2.0))
 
 func cell_pos(i: int) -> Vector2i:
 	var o := origin()
-	return Vector2i(o.x + RIM + (i % 6) * C, o.y + RIM + (i / 6) * C)
+	return Vector2i(o.x + RIM + (i % cols()) * C, o.y + RIM + (i / cols()) * C)
 
 # --- playback ------------------------------------------------------------------
 var _in_tile := {}
@@ -91,7 +105,7 @@ func _next() -> void:
 			"fall":
 				var rows := 1
 				for mv in e.moved:
-					rows = maxi(rows, (mv[2] - mv[1]) / 6)
+					rows = maxi(rows, (mv[2] - mv[1]) / cols())
 				_cur = {"t": "fall", "e": e, "dur": T_FALL_ROW * rows}
 			"refill":
 				_cur = {"t": "drop", "e": e, "dur": T_DROP}
@@ -162,7 +176,7 @@ func _draw() -> void:
 					flash[j] = on
 			"fall":
 				for mv in _cur.e.moved:
-					var rows: int = (mv[2] - mv[1]) / 6
+					var rows: int = (mv[2] - mv[1]) / cols()
 					off[mv[1]] = Vector2i(0, floori(k * rows * C))
 			"drop":
 				for b in _cur.e.born:
@@ -178,7 +192,7 @@ func _draw() -> void:
 			var unit := Vector2i(1, 0) if _drag.axis == "r" else Vector2i(0, 1)
 			var entry: int = line[0] if amt > 0 else line[-1]
 			drag_in = {"p": cell_pos(entry) + unit * (-C if amt > 0 else C) + d + Vector2i(I, I)}
-	for i in 36:
+	for i in cols() * rows_n():
 		var p := cell_pos(i)
 		# two kinds of cell: needs work (dark) or fine (warm)
 		draw_texture(ShuntArt.socket("dark" if ddark[i] else "lit"), p + Vector2i(1, 1))
@@ -192,7 +206,7 @@ func _draw() -> void:
 		draw_rect(Rect2(a.x, b.y - 1, b.x - a.x, 1), col)
 		draw_rect(Rect2(a.x, a.y, 1, b.y - a.y), col)
 		draw_rect(Rect2(b.x - 1, a.y, 1, b.y - a.y), col)
-	for i in 36:
+	for i in cols() * rows_n():
 		var t = dg[i]
 		if t == null or hide.has(i):
 			continue
@@ -255,13 +269,13 @@ func _dark_at(p: Vector2i) -> bool:
 	var o := origin()
 	var cx := floori(float(p.x + ShuntArt.COMP / 2 - o.x - RIM) / C)
 	var cy := floori(float(p.y + ShuntArt.COMP / 2 - o.y - RIM) / C)
-	if cx < 0 or cx > 5 or cy < 0 or cy > 5:
+	if cx < 0 or cx >= cols() or cy < 0 or cy >= rows_n():
 		return false
-	return ddark[cy * 6 + cx]
+	return ddark[cy * cols() + cx]
 
 func _clip(tex: Texture2D, p: Vector2i) -> void:
 	var o := origin()
-	var well := Rect2i(o.x + RIM, o.y + RIM, C * 6, C * 6)
+	var well := Rect2i(o.x + RIM, o.y + RIM, C * cols(), C * rows_n())
 	var r := Rect2i(p, Vector2i(ShuntArt.COMP, ShuntArt.COMP)).intersection(well)
 	if r.size.x <= 0 or r.size.y <= 0:
 		return
@@ -272,16 +286,16 @@ func _cell_at(pt: Vector2) -> int:
 	var o := origin()
 	var x := floori((pt.x - o.x - RIM) / C)
 	var y := floori((pt.y - o.y - RIM) / C)
-	if x < 0 or y < 0 or x > 5 or y > 5:
+	if x < 0 or y < 0 or x >= cols() or y >= rows_n():
 		return -1
-	return y * 6 + x
+	return y * cols() + x
 
 func _line(d: Dictionary) -> Array:
-	var i: int = d.cell / 6 if d.axis == "r" else d.cell % 6
+	var i: int = d.cell / cols() if d.axis == "r" else d.cell % cols()
 	return s.line_cells({"axis": d.axis, "i": i, "dir": 1})
 
 func _move_for(d: Dictionary) -> Dictionary:
-	var i: int = d.cell / 6 if d.axis == "r" else d.cell % 6
+	var i: int = d.cell / cols() if d.axis == "r" else d.cell % cols()
 	return {"axis": d.axis, "i": i, "dir": 1 if d.amt > 0 else -1}
 
 func _can_drag() -> bool:

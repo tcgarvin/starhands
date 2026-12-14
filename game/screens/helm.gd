@@ -72,6 +72,7 @@ func build() -> void:
 	machine.position = Vector2(floori((vp.x - HelmMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
 	add_child(machine)
+	HelpTap.attach(machine, machine.title, "helm", int(shift.grade))
 	machine.bind(s)
 	board = machine.board
 	board.mark_requested.connect(_mark)
@@ -118,6 +119,7 @@ func _show_ready() -> void:
 		p.add_child(label(line, Pal.PALE))
 	var r: float = shift.rested
 	p.add_child(label("You're %s.%s" % [Fmt.rested_word(r), "" if r >= 0.99 else " Less rested bonus this shift."], Pal.HAZE))
+	p.add_child(label("Tap %s up top any time for help." % machine.title, Pal.BRASS))
 	var go := PixelButton.new("START SHIFT", "primary")
 	go.custom_minimum_size = Vector2(0, 15)
 	go.pressed.connect(func():
