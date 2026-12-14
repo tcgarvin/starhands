@@ -67,3 +67,19 @@ clear-down relief inside one shift, the chit's headline, keeping Cargo out of Sh
 kept: slings/ballast names, capping a shift by what's left. Not built yet: Codex's preview of the
 second clear in a softer colour (Tim found chains a windfall in Logjam; worth trying if he wants
 them findable), committing clears against the manifest live while two hands work at once.
+
+## Restowing (Tim, 14 Dec 2026: every puzzle is always playable)
+
+When no manifest needs a hand, Cargo is still there: the same Hoist shift,
+uncapped, settled as **restowing**. It pays a nominal wage
+(`GameService.RESTOW_RATE` = 0.5, against 1.3 dockside), trains your grade,
+and does nothing for any ship.
+
+- Aboard any ship, Cargo always drops you straight into the puzzle: her
+  manifest while she's docked with crates left, otherwise restowing her hold
+  (underway, or after her turnaround is done).
+- At any port, the Cargo sheet lists ships that need loading first, then
+  always a **<Port> sheds** card (context `{kind: "warehouse", port}`) to
+  restow the stacks with no ship involved.
+- The tally reads RESTOW, the manifest gauge stays dark, and the chit reads
+  HOLD RESTOWED · nominal pay.

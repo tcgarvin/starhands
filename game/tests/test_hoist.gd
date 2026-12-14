@@ -141,8 +141,28 @@ func test_cargo_not_in_flight_and_not_a_berth() -> void:
 		var w := World.ship_at(id, g.now())
 		if w.state == "transit" and "cargo" in World.SHIPS[id].slots:
 			var r := g.begin_shift({"kind": "dockside", "ship": id, "station": "cargo"})
-			assert_true(not r.ok, "can't work her hold in flight")
+			assert_true(not r.ok, "no dockside shift on a ship in flight")
+			# aboard her, though, the hold can always be restowed
+			g._state.location = {"kind": "ship", "ship": id, "voyage": int(w.voyage)}
+			var a := g.begin_shift({"kind": "aboard", "ship": id, "station": "cargo"})
+			assert_true(a.ok, "restowing in flight")
+			assert_true(a.restow and int(a.cap) == 0, "no manifest, a full shift")
 			break
+
+func test_port_sheds_always_have_restowing() -> void:
+	var g := _svc()
+	g.dev_place("brassmoor")
+	assert_true(not g.begin_shift({"kind": "warehouse", "port": "vessa", "station": "cargo"}).ok, "only where you are")
+	var sh := g.begin_shift({"kind": "warehouse", "port": "brassmoor", "station": "cargo"})
+	assert_true(sh.ok and sh.restow, "the sheds take a hand any time")
+	var r := HoistBots.play("one", int(sh.seed), int(sh.grade), 0.0, 0)
+	g.advance_time(90)
+	var res := g.submit_shift(sh.id, r.log, 90.0)
+	assert_true(res.ok and res.restow, "settled as restowing")
+	assert_true(not res.ship.applied, "nothing for any ship")
+	# nominal: less than a dockside shift of the same work
+	var full := ShiftRules.pay(int(sh.grade), r.share, r.cleared, 0.0, g.DOCKSIDE_RATE)
+	assert_true(int(res.base) < int(full.base), "restowing pays less")
 
 func test_stores_follow_the_turnaround() -> void:
 	var id := "molly"

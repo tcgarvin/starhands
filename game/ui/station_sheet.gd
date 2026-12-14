@@ -17,10 +17,9 @@ var _shade: ImageTexture
 static func open_on(parent: Control, st: String) -> StationSheet:
 	var loc := Game.location()
 	if loc.kind == "ship" and World.STATIONS[st].get("docked_only", false) and st in World.SHIPS[loc.ship].slots:
-		# Cargo: worked from your berth, and only while she's in port
-		if World.ship_at(loc.ship, Game.now()).state == "docked":
-			Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
-			return null
+		# Cargo: worked from your berth; her manifest in port, else restowing
+		Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
+		return null
 	elif loc.kind == "ship" and World.STATIONS[st].open and st in World.SHIPS[loc.ship].slots:
 		if Game.take_seat(st).ok:
 			Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
@@ -81,9 +80,7 @@ func _fill(vp: Vector2) -> void:
 		var sh: Dictionary = World.SHIPS[loc.ship]
 		_section("RIGHT HERE", Pal.GOLD)
 		var where := ("In space %s more" % Fmt.dur(w.arrive - t)) if w.state == "transit" else "At the dock"
-		if World.STATIONS[station].get("docked_only", false) and station in sh.slots:
-			board.note = "The hold stays lashed in flight. Cargo is worked in port: she docks at %s in %s." % [World.port_name(w.to), Fmt.dur(w.arrive - t)]
-		elif Game.berth_station() == station:
+		if Game.berth_station() == station:
 			var c := Card.new(sh.name, ["Your berth: %s" % sname, where],
 				"%d CR" % _here_pay(offers.grade, float(sh.rate)), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
@@ -102,13 +99,28 @@ func _fill(vp: Vector2) -> void:
 		# aboard, the work is here: no berths on other ships to jump to
 		_close_button()
 		return
+	if loc.kind == "port" and World.STATIONS[station].get("docked_only", false):
+		# the port's sheds always have stacks to restow (Tim, 14 Dec: every
+		# puzzle is always playable), below any ship that needs loading
+		_section("AT THE DOCK", Pal.GOLD)
+		for d in offers.dockside.slice(0, mini(2, room - 2)):
+			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname,
+				"%d crates to move · sails in %s" % [World.turnaround(d.ship, int(d.voyage), t).left, Fmt.dur(d.left)]],
+				"%d CR" % d.pay, Pal.BONE)
+			c.pressed.connect(func(): Router.go_station(station, {"kind": "dockside", "ship": d.ship}))
+			board.add_child(c)
+			room -= 1
+		var shed := Card.new("%s sheds" % World.port_name(loc.port), ["Restow the stacks, any time",
+			"No ship to load · nominal pay"], "%d CR" % _here_pay(offers.grade, Game.RESTOW_RATE), Pal.BONE)
+		shed.pressed.connect(func(): Router.go_station(station, {"kind": "warehouse", "port": loc.port}))
+		board.add_child(shed)
+		board.note = "Crates moved for a ship get her away sooner."
+		_close_button()
+		return
 	elif not offers.dockside.is_empty():
 		_section("AT THE DOCK", Pal.GOLD)
 		for d in offers.dockside.slice(0, mini(2, room - 1)):
-			var sub := "Sails in %s" % Fmt.dur(d.left)
-			if World.STATIONS[station].get("docked_only", false):
-				sub = "%d crates to move · sails in %s" % [World.turnaround(d.ship, int(d.voyage), t).left, Fmt.dur(d.left)]
-			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname, sub], "%d CR" % d.pay, Pal.BONE)
+			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname, "Sails in %s" % Fmt.dur(d.left)], "%d CR" % d.pay, Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "dockside", "ship": d.ship}))
 			board.add_child(c)
 			room -= 1

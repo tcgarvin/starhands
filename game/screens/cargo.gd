@@ -6,6 +6,9 @@ extends Screen
 ## have that much less to do and she casts off sooner. Time moves in the
 ## engine's fixed steps; every step, slide and pass goes into the action log,
 ## which the game service replays to settle pay, skill and the crates.
+## With no manifest to work (she's underway, her turnaround is done, or
+## you're in a port's sheds) the shift is restowing: the same puzzle for a
+## nominal wage and the practice (Tim, 14 Dec: every puzzle always playable).
 
 var ctx := {}
 var shift := {}
@@ -27,6 +30,8 @@ var voyage := -1
 var demo := false
 var demo_rng := RandomNumberGenerator.new()
 var demo_next := 1.5
+var restow := false
+var ship := ""
 
 ## The tug's cargo hold (Astra's painting); you stand at the lift controls.
 const WORK_X := 100
@@ -43,7 +48,9 @@ func build() -> void:
 		v.add_child(back)
 		return
 	s = Hoist.create(int(shift.seed), int(shift.grade), int(shift.get("cap", 0)))
-	voyage = int(World.ship_at(ctx.ship, Game.now()).voyage)
+	restow = bool(shift.get("restow", false))
+	ship = str(ctx.get("ship", ""))
+	voyage = int(World.ship_at(ship, Game.now()).voyage) if ship != "" else -1
 	var vp := get_viewport_rect().size
 	var top := int(vp.y) - CargoMachine.H
 
@@ -74,7 +81,8 @@ func build() -> void:
 	add_child(machine)
 	HelpTap.attach(machine, machine.title, "cargo", int(shift.grade))
 	machine.bind(s)
-	machine.turn = World.turnaround(ctx.ship, voyage, Game.now())
+	machine.restow = restow
+	machine.turn = {} if restow else World.turnaround(ship, voyage, Game.now())
 	board = machine.board
 	board.slide_requested.connect(_slide)
 	board.refused.connect(_say)
@@ -101,16 +109,34 @@ func build() -> void:
 
 func _show_ready() -> void:
 	var ta: Dictionary = machine.turn
-	var vt := World.voyage_times(ctx.ship, voyage)
 	var lines := []
+	if restow:
+		_show_book("RESTOWING", _restow_lines())
+		return
+	var vt := World.voyage_times(ship, voyage)
 	var unloading := String(ta.get("phase", "unload")) == "unload"
 	if unloading:
 		lines.append(["In from %s. Unload her, then load her for %s." % [World.port_name(_came_from()), World.port_name(vt.to)], Pal.PALE])
 	else:
 		lines.append(["Loading for %s: her stores and contract cargo." % World.port_name(vt.to), Pal.PALE])
 	lines.append(["%d crates to move. Each gold crate you move is one less for the robots." % int(ta.get("left", 0)), Pal.GOLD])
+	_show_book("UNLOADING" if unloading else "LOADING", lines)
+
+## Nothing on a manifest to move: say why, and what the work is.
+func _restow_lines() -> Array:
+	var lines := []
+	if ship == "":
+		lines.append(["No ship here needs loading. The port's sheds always want stacks restowed.", Pal.PALE])
+	elif World.ship_at(ship, Game.now()).state == "docked":
+		lines.append(["Her manifest is done. Restow the hold so it rides well.", Pal.PALE])
+	else:
+		lines.append(["Underway: restow the hold so nothing shifts in flight.", Pal.PALE])
+	lines.append(["Nominal pay, and the practice counts toward your grade.", Pal.GOLD])
+	return lines
+
+func _show_book(head: String, lines: Array) -> void:
 	lines.append(rested_line(shift.rested))
-	var book := HelpBook.briefing_for("cargo", int(shift.grade), {"head": "UNLOADING" if unloading else "LOADING", "lines": lines})
+	var book := HelpBook.briefing_for("cargo", int(shift.grade), {"head": head, "lines": lines})
 	if book == null:
 		started = true
 		return
@@ -119,7 +145,7 @@ func _show_ready() -> void:
 
 ## The port she came in from (the voyage before this one ended here).
 func _came_from() -> String:
-	return World.voyage_times(ctx.ship, voyage - 1).from
+	return World.voyage_times(ship, voyage - 1).from
 
 func _flush() -> void:
 	if pending > 0:
@@ -151,7 +177,9 @@ func _events(ev: Array) -> void:
 		match e.t:
 			"clear":
 				_hoisting()
-				if not e.key_ids.is_empty():
+				if not e.key_ids.is_empty() and restow:
+					_say("Gold crate restowed!" if e.key_ids.size() == 1 else "%d gold crates restowed!" % e.key_ids.size())
+				elif not e.key_ids.is_empty():
 					_say("Gold crate moved!" if e.key_ids.size() == 1 else "%d gold crates moved!" % e.key_ids.size())
 				elif int(e.wave) == 1:
 					_say("Tier lifted")
@@ -186,10 +214,10 @@ func _process(d: float) -> void:
 		if hoist_t <= 0.0:
 			room.set_state("hoisting", false)
 	turn_t -= d
-	if turn_t <= 0.0 and not done:
+	if turn_t <= 0.0 and not done and not restow:
 		turn_t = 1.0
-		machine.turn = World.turnaround(ctx.ship, voyage, Game.now())
-		var w := World.ship_at(ctx.ship, Game.now())
+		machine.turn = World.turnaround(ship, voyage, Game.now())
+		var w := World.ship_at(ship, Game.now())
 		if started and (w.state != "docked" or int(w.voyage) != voyage):
 			_say("She's casting off!")
 			_finish()

@@ -51,6 +51,8 @@ func _still_possible(ctx: Dictionary) -> bool:
 	var loc := Game.location()
 	if ctx.get("kind") == "aboard":
 		return loc.kind == "ship" and loc.ship == ctx.ship
+	if ctx.get("kind") == "warehouse":
+		return loc.kind == "port" and loc.port == ctx.get("port", "")
 	var w := World.ship_at(ctx.get("ship", ""), Game.now())
 	return loc.kind == "port" and w.state == "docked" and w.at == loc.port
 
@@ -87,7 +89,8 @@ class Chit extends Control:
 		var head := ""
 		if station == "cargo":
 			var n := int(r.get("crates", 0))
-			head = ("All %d stowed!" % n) if r.cleared else "Moved %d of %d gold crates." % [n, int(r.get("keys", 0))]
+			var verb := "Restowed" if r.get("restow", false) else "Moved"
+			head = ("All %d stowed!" % n) if r.cleared else "%s %d of %d gold crates." % [verb, n, int(r.get("keys", 0))]
 			if r.chain >= 2:
 				head += " Chain of %d." % r.chain
 		elif station == "helm":
@@ -161,6 +164,12 @@ class Chit extends Control:
 	## Cargo: crates off her manifest and how much sooner she casts off
 	## (Codex: lead with "12 CRATES MOVED · CASTING OFF 4 MIN SOONER").
 	func _cargo_block(f: Font, m: Dictionary, y: int, w: int) -> int:
+		if m.get("restow", false):
+			# no manifest: the stacks are tidier, and that's all it changes
+			_text(f, "HOLD RESTOWED", 7, y, Pal.RUST)
+			y += 11
+			_text(f, "No manifest to move: nominal pay.", 7, y, Pal.STEEL)
+			return y + 22
 		if not m.get("applied", false):
 			_text(f, m.get("why", "The robots had it all in hand."), 7, y, Pal.STEEL)
 			return y + 33

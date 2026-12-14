@@ -30,6 +30,8 @@ var grade := 1
 var s: Hoist
 ## The ship's turnaround: {total, left, unload, phase} (World.turnaround).
 var turn := {}
+## Restowing: no manifest, so the tally reads RESTOW and the gauge stays dark.
+var restow := false
 var _hold := -1.0            # seconds the PASS bar has been held (-1: not)
 var _flash := 0.0
 
@@ -136,9 +138,9 @@ func _tally(r: Rect2i) -> void:
 		return
 	var f := PixelFont.get_font()
 	var moved := int(turn.get("total", 0)) - int(turn.get("left", 0)) + s.freed()
-	var word := "LOAD" if moved >= int(turn.get("unload", 0)) and int(turn.get("total", 0)) > 0 else "UNLOAD"
+	var word := "RESTOW" if restow else "LOAD" if moved >= int(turn.get("unload", 0)) and int(turn.get("total", 0)) > 0 else "UNLOAD"
 	draw_string(f, Vector2(r.position.x + 3, r.position.y + 3 + PixelFont.ASCENT), word, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MUSTARD)
-	var x0 := r.position.x + 8 + int(f.get_string_size("UNLOAD", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
+	var x0 := r.position.x + 8 + int(f.get_string_size("RESTOW" if restow else "UNLOAD", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
 	var n: int = int(s.sizes[mini(s.batch, s.sizes.size() - 1)])
 	var done: int = n - maxi(0, s.batch_left) if s.live() or s.cleared() else n - maxi(0, s.batch_left)
 	var pitch := mini(11, (r.end.x - 4 - x0) / maxi(1, n))
