@@ -79,3 +79,27 @@ static func replay_burn(seed: int, grade: int, log: Array) -> Burn:
 			_:
 				return null
 	return s
+
+## Replay a Sweep (Helm) shift from its log. Entries: ["s", n] run n fixed
+## steps (the sweep clock), ["m", cell] mark or unmark a sector, ["l"] lock
+## the sweep's marks. A refused mark or lock is harmless. Returns the engine,
+## or null if the log is malformed or runs past the end.
+const SWEEP_MAX_STEPS := 60 * 60 * 15
+static func replay_sweep(seed: int, grade: int, log: Array) -> Sweep:
+	var s := Sweep.create(seed, grade)
+	for a in log:
+		if not (a is Array) or a.is_empty() or not s.live():
+			return null
+		match String(a[0]):
+			"s":
+				var n := int(a[1])
+				if n < 0 or s.steps + n > SWEEP_MAX_STEPS:
+					return null
+				s.advance(n)
+			"m":
+				s.mark(int(a[1]))
+			"l":
+				s.lock()
+			_:
+				return null
+	return s

@@ -69,9 +69,9 @@ func _ready() -> void:
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
 	var params := {}
-	if start == "electrical" or start == "engine":
+	if start in ["electrical", "engine", "helm"]:
 		params = {"context": _dev_dockside(start)}
-	if (start == "electrical" or start == "engine") and OS.get_cmdline_user_args().has("--join"):
+	if start in ["electrical", "engine", "helm"] and OS.get_cmdline_user_args().has("--join"):
 		for o in Game.station_offers(start).underway:
 			if o.ok and Game.join_underway(o.ship, int(o.voyage), start).ok:
 				params = {"context": {"kind": "aboard", "ship": o.ship, "station": start}, "teleport": true}
@@ -108,7 +108,7 @@ func _board_any_ship() -> void:
 				return
 		Game.advance_time(60)
 
-## Dev helper for --screen=electrical|engine: wait for a ship at the dock
+## Dev helper for --screen=electrical|engine|helm: wait for a ship at the dock
 ## with that station.
 func _dev_dockside(station: String) -> Dictionary:
 	for i in 200:

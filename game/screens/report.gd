@@ -84,7 +84,9 @@ class Chit extends Control:
 			_text(f, r.get("why", "Something went wrong."), 7, y, Pal.WINE)
 			return
 		var head := ""
-		if station == "engine":
+		if station == "helm":
+			head = "Course plotted! %d of %d found." % [int(r.get("found", 0)), int(r.get("contacts", 0))] if r.cleared else "Found %d of %d. She'll weave." % [int(r.get("found", 0)), int(r.get("contacts", 0))]
+		elif station == "engine":
 			head = "Drive lit!" if r.cleared else "Flame-out, drive %d%% lit." % roundi(100 * r.lit)
 			if int(r.get("best_boost", 0)) >= 6:
 				head += " Boost of %d." % int(r.best_boost)
@@ -111,7 +113,7 @@ class Chit extends Control:
 			g += ", easing from %d" % r.grade_before
 		_text(f, g, 7, y, faint)
 		# rubber stamp, slightly off-square in spirit (drawn square: no rotation)
-		var stamp := ("LIT" if station == "engine" else "RESTORED") if r.cleared else "LOGGED"
+		var stamp: String = ({"engine": "LIT", "helm": "PLOTTED"}.get(station, "RESTORED")) if r.cleared else "LOGGED"
 		var col := Pal.RED if r.cleared else Pal.STEEL
 		var sw := int(f.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 8
 		var sx := w - sw - 8

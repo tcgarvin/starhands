@@ -411,7 +411,7 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	_commit()
 	return {"ok": true, "station": sh.station, "cleared": o.cleared, "lit": o.share, "score": o.score,
 		"chain": o.chain, "best_boost": o.get("best_boost", 0), "trips": o.get("trips", 0),
-		"why_ended": o.get("why", ""), "base": pay.base, "bonus": pay.bonus, "rested": pay.rested,
+		"why_ended": o.get("why", ""), "found": o.get("found", 0), "contacts": o.get("contacts", 0), "target": o.get("target", 0), "base": pay.base, "bonus": pay.bonus, "rested": pay.rested,
 		"grade_before": int(sh.grade), "grade_after": StationSkill.grade(after),
 		"rating": after, "rated_up": after > before, "context": sh.context, "ship": impact}
 
@@ -434,6 +434,13 @@ func _settle_puzzle(sh: Dictionary, log: Array) -> Dictionary:
 			return {"cleared": b.cleared(), "share": b.share(), "spare": b.spare_share(), "score": b.score,
 				"chain": 0, "best_boost": int(b.stats.best_dash), "trips": b.tripped, "why": b.why,
 				"what": "lit the drive" if b.cleared() else "kept the drive %d%% lit" % roundi(100 * b.share())}
+		"helm":
+			var w := ShiftRules.replay_sweep(int(sh.seed), int(sh.grade), log)
+			if w == null or w.live():
+				return {}
+			return {"cleared": w.cleared(), "share": w.share(), "spare": w.spare_share(), "score": w.score(),
+				"chain": 0, "found": w.right, "contacts": w.mines, "target": w.target, "lost": w.lost,
+				"what": "plotted a clean course" if w.cleared() else "found %d of %d contacts" % [w.right, w.mines]}
 	return {}
 
 ## Add a shift's boost to a voyage and measure what it did for her:

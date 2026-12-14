@@ -25,7 +25,7 @@ const PORTS := {
 const STATIONS := {
 	"electrical": {"name": "Electrical", "puzzle": "shunt", "open": true, "screen": "electrical"},
 	"cargo": {"name": "Cargo", "puzzle": "", "open": false},
-	"helm": {"name": "Helm", "puzzle": "", "open": false},
+	"helm": {"name": "Helm", "puzzle": "sweep", "open": true, "screen": "helm"},
 	"engine": {"name": "Engine", "puzzle": "burn", "open": true, "screen": "engine"},
 }
 
@@ -46,7 +46,7 @@ const SHIPS := {
 		"slots": ["electrical", "helm"], "fare": 24, "rate": 1.2, "grade": 3},
 	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp",
 		"route": ["brassmoor", "kettle"], "leg": 7200, "dwell": 1200, "phase": 1300,
-		"slots": ["electrical", "cargo", "engine"], "fare": 38, "rate": 1.0, "grade": 1},
+		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 38, "rate": 1.0, "grade": 1},
 	"lantern": {"name": "Lantern", "hull": "hauler", "owner": "npc:vey",
 		"route": ["kettle", "brassmoor"], "leg": 6000, "dwell": 900, "phase": 2100,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 38, "rate": 1.1, "grade": 2},
@@ -70,11 +70,11 @@ const SHIPS := {
 		"slots": ["electrical", "cargo", "cargo", "engine"], "fare": 77, "rate": 1.25, "grade": 6},
 }
 
-## Stations a hand can work. Electrical (Shunt) and Engine (Burn) have puzzles.
+## Stations a hand can work. Electrical (Shunt), Engine (Burn) and Helm (Sweep) have puzzles.
 const STATION_INFO := {
 	"electrical": {"blurb": "Keep the ship's power up: push modules into the panel and match four alike to light the sockets."},
 	"cargo": {"blurb": "Stow the hold so nothing shifts in flight. Coming soon."},
-	"helm": {"blurb": "Hold the course through traffic and debris. Coming soon."},
+	"helm": {"blurb": "Plot a course through the drift: read the scanner's sweeps, mark the contacts, lock them in before the next sweep."},
 	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn, fill the gauge, then run it out the exhaust port."},
 }
 
