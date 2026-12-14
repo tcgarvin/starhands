@@ -26,7 +26,16 @@ const BRIDGE_AT := Vector2i(79, 12)
 const HELM_SEAT := Vector2i(22, 14)
 ## SHIP's layers, top down, and what the corner label calls them.
 const LAYERS := ["top", "bridge", "main"]
-const LAYER_NAMES := {"top": "OUTSIDE  tap to look in", "bridge": "BRIDGE DECK", "main": "MAIN DECK"}
+## Rooms on the main deck plan (x0, y0, x1, y1), for tapping into DECK.
+const ROOM_RECTS := {
+	"engine": Rect2i(14, 10, 37, 32), "workshop": Rect2i(51, 5, 23, 20), "cargo": Rect2i(51, 26, 23, 20),
+	"bunks": Rect2i(74, 5, 17, 20), "galley": Rect2i(74, 26, 17, 20), "hall": Rect2i(91, 5, 18, 41),
+	"forepeak": Rect2i(109, 10, 23, 31),
+}
+
+## A room tapped on a lifted deck: open it in DECK.
+signal room_picked(id: String)
+const LAYER_NAMES := {"top": "OUTSIDE  tap to look in", "bridge": "BRIDGE DECK  tap a room", "main": "MAIN DECK  tap a room"}
 
 const HAND := [".hhh.", ".hsh.", "aOOOa", "aOoOa", "s...s"]
 const ROBOT := ["#####", "#ccc#", "#####", "x###x", "x...x"]
@@ -64,9 +73,35 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
 			or (e is InputEventScreenTouch and e.pressed):
+		accept_event()
+		var r := _room_at(Vector2i(e.position))
+		if r != "":
+			room_picked.emit(r)
+			return
 		layer = (layer + 1) % LAYERS.size()
 		queue_redraw()
-		accept_event()
+
+## The room under a tap on the deck you're looking at, or "" (the tap then
+## lifts the next deck).
+func _room_at(at: Vector2i) -> String:
+	var lay: String = LAYERS[layer]
+	var base := _art("plan" if lay == "main" else "top")
+	if base == null or lay == "top":
+		return ""
+	var o := _origin_for(base)
+	if lay == "bridge":
+		var b := _art("plan_bridge")
+		if b and Rect2i(o + BRIDGE_AT, b.get_size()).has_point(at):
+			return "helm"
+		return ""
+	for id in ROOM_RECTS:
+		var r: Rect2i = ROOM_RECTS[id]
+		if Rect2i(o + r.position, r.size).has_point(at):
+			return id
+	return ""
+
+func _origin_for(base: Texture2D) -> Vector2i:
+	return Vector2i(int((size.x - base.get_width()) / 2.0), int((size.y - base.get_height()) / 2.0))
 
 func _process(d: float) -> void:
 	_t += d
@@ -112,7 +147,7 @@ func _draw_ship(w: int, h: int) -> void:
 	var base := _art("plan" if lay == "main" else "top")
 	if base == null:
 		return
-	var o := Vector2i(int((w - base.get_width()) / 2.0), int((h - base.get_height()) / 2.0))
+	var o := _origin_for(base)
 	draw_texture(base, Vector2(o))
 	if lay == "bridge":
 		var b := _art("plan_bridge")
