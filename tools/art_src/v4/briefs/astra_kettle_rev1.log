@@ -1,0 +1,1409 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a276bc-48a3-73b3-9944-c159d9b3e952
+--------
+user
+# Kettle Reach, revision 1 (Claude's review)
+
+You did it: at a quarter size all three read as one place and nothing like Brassmoor. Green
+enamel, firebox orange, the sails across the Steam, the chalk board and the lit fuel bottles are
+exactly the identity. The NAV port is now unmistakably Kettle. Keep all of that. This round is
+about care and density, not identity. Read your first brief (`kettle.md`) and your notes
+(`kettle_out.md`) again, then revise `tools/art_src/v4/kettle.py` (and nothing in venues.py or
+rooms.py; other painters are working at the same time).
+
+## All three
+- **Flat regions.** flat>64 is 125-167 against a target of 50 (Brassmoor 51-116). The big
+  culprits are the broad enamel walls and tank bodies, which read as smooth plastic. Give the
+  enamel what the bar asks: riveted seams on the tanks' bands, chipped edges (CELADON flecks
+  where hands and boots touch), weld lines, drip stains under valves, a patch plate, stencilled
+  numbers. Quiet walls may stay quiet up to 24x24, working surfaces never above 16x16. Don't
+  push edge% past ~65: value hierarchy first.
+- **The cold light from above** is clear in the Cantina but almost absent in the Dock and the
+  Co-op. Each needs a visible cold key from high up (FROST/ICE spill on tank tops, catwalk rails,
+  the tops of heads' positions), against the warm firebox light from below. Two lights.
+- **Belongings and signs of use** (quality bar: 14-22 distinct props per venue, 4-8 small
+  belongings, three signs of recent use). Today the Cantina has roughly the kettle, mugs, cards
+  and stools; the Dock and the Co-op have few small things. Some ideas, use your own: Cantina: a
+  coat and helmet on a peg, a coal or ice-pellet scuttle with a shovel by the firebox, a
+  pipe-and-tobacco tin, a dart board or a pinned photo, socks drying on the boiler's rail, an
+  old wireless. Dock: a hose reel, drip tray, wheel chocks, a clipboard on a hook, a gauge panel
+  with a tag, a lunch tin on a bollard, a dented fuel drum, warning chalk on the deck. Co-op: a
+  coin tray, a queue rope or rail, a stool behind the hatch, crates of empties, a tally slate,
+  a cat asleep on the warm counter, a notice board with pinned slips.
+- **Floor glow:** the orange spill on the floor in the Dock and the Co-op reads like flames on the
+  deck rather than light. Keep it to two solid spill bands with a hot core (as in the bar), and
+  give it a visible source (a firebox, a heater grille, a lit hatch) nearby.
+
+## Each
+- **Cantina:** good. Make the drum feel round and low overhead too (a curved ceiling rib, the
+  flue going up through it). Fill the bare wall panels left and right with life.
+- **Fuel Dock:** the booms are the hero and they read. The far tank row repeats one shape: vary
+  heights, a column, a flare stack, a lit window. The bottom third (y 180-240) is thin: that's
+  where people stand, so give it the deck furniture listed above, and a projecting foreground
+  piece (a bollard, a hose loop) for depth.
+- **Co-op Counter:** the far tanks repeat too; vary them and add life to the catwalk (a lamp, a
+  hanging hose, a valve wheel). The hatch is great.
+
+Then: rebuild, `tools/art_lint.sh game/art/rooms`, metrics, look at 1x, 3x and quarter size.
+Update `kettle_out.md` (add a "Revision 1" section with before/after numbers) and give a short
+summary in your final message. No git.
+
+codex
+I’ll reread the brief and notes, then revise only `kettle.py` and `kettle_out.md`. I’ll check the rebuilt rooms at all three sizes and compare the metrics with the originals.
+exec
+/bin/zsh -lc "find . -name 'kettle*.md'; wc -l tools/art_src/v4/kettle.py; cat kettle*.md" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+./tools/art_src/v4/briefs/kettle.md
+./tools/art_src/v4/briefs/kettle_out.md
+./tools/art_src/v4/briefs/kettle_rev1.md
+     473 tools/art_src/v4/kettle.py
+zsh:1: no matches found: kettle*.md
+
+exec
+/bin/zsh -lc 'cd tools/art_src/v4; cat briefs/kettle{,_out}.md kettle.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Brief for Astra: Kettle Reach, three fresh venues and its port exterior
+
+You are the pixel artist; Claude reviews. You painted the v4 Brassmoor venues (Noodle Bar, Docks,
+Freight Exchange) in `tools/art_src/v4/venues.py`, and drew the NAV ports in
+`tools/art_src/space/`. Thank you: they are the bar.
+
+Tim (14 Dec 2026) wants every location to feel different and unique: its own kind of place,
+palette, structures and light. "Aggressive fresh art." Kettle Reach's venues today are recoloured
+crops of Brassmoor; they go. Read first, in this order:
+
+1. `docs/art/locations.md`: the rules and the register. **The Kettle Reach column is your spec.**
+2. `docs/art/v4-quality-bar.md`: the quality bar (checklist, metrics, the lesson that above ~70%
+   edge density a big hall turns to noise).
+3. `docs/economy/README.md`, the Kettle parts: a warm refinery town among the ice collectors at the
+   belt's edge; fuel is refined from local ice; it's where fuel comes from.
+4. `tools/art_src/v4/venues.py` and `tools/art_src/v4/rooms.py`: your Brassmoor code, the helpers,
+   the 216x264 contract, feet/crowd/lanes, and `game/core/places.gd` for how a venue is shown.
+
+## Kettle Reach, from the register
+
+- **Kind:** a refinery cluster on an ice-collector spar.
+- **Dominant ramps:** ENAMEL (OXIDE ENAMEL SEAFOAM CELADON) and FLAME (EMBER FLARE ORANGE CREAM).
+  **Accent:** ICE (DEEPSEA GLASS FROST ICE).
+- **Not allowed as dominants here:** NAVY and BRASS (Brassmoor's), GREEN and YELLOW (Sunstead's),
+  DEEP and ASH (Cinder Cut's). This is the big change from your Brassmoor work: the shell is not
+  navy. Shell and recesses go to OXIDE, SOOT/GUNMETAL/IRON (shared cool neutrals) and VOID. Small
+  brass or navy details are fine (a valve wheel, a gauge rim), never a large field.
+- **Shape family:** cylinders and domes: pressure tanks, boilers, fat pipes with collars, riveted
+  bands, domed hatches, round manways. No big ring arches, no round-window-in-a-curved-wall look
+  (that's Brassmoor), no long parallel vaults (Sunstead), no jagged rock and diagonals (Cinder Cut).
+- **Key light:** firebox glow from below (FLAME, low and warm, lighting undersides, faces from
+  under the chin, the floor), and cold window light from above (ICE/FROST, falling from high
+  ports or skylights). Two lights, warm under and cold over. Overall value: darker than Sunstead,
+  lighter than Cinder Cut; distinct from Brassmoor in greyscale.
+- **Crowd:** a few regulars, unhurried. Fewer people than Brassmoor.
+- **Outside (windows, any open sky):** the ice collectors' sails (big thin pale membranes on
+  booms, catching ice), drifting ice shards, and **the Steam**: Kettle's sky landmark, a
+  reflection nebula of soft ICE and CYAN billows, like breath on glass. Tim (14 Dec): the things
+  in the star field are map markers, so a player looks out and thinks "I know that nebula, we must
+  be near Kettle". So any window at Kettle shows a piece of the Steam, and no other port shows it.
+  Keep it soft and low contrast behind the sails; no navy-violet nebula (that's the Wheel).
+- **Button band skin:** OXIDE and CELADON (see `game/data/locations/kettle.json`). The band
+  backing in the bottom 24 px should sit with that, not Brassmoor's NIGHT/UMBER.
+
+## The three venues
+
+Each is 216x264, bottom anchored, the button band at y 240-263, the small phone shows from y 104
+down, the 180-wide design frame is centred (x 18-197). Same contract as Brassmoor: PNG plus json
+{feet, crowd, lanes} (feet in the 180-wide frame; crowd entries (facing, action), player first;
+lanes (left, right, sole row) in the full painting). Use `tools/art_src/v4/chars.py` only through
+the game (people are drawn by code at the feet spots); don't bake people in except as distant
+silhouettes if a scene wants them.
+
+The same slot at two ports must not share a structure. Brassmoor's are: Noodle Bar (a long
+counter with shelves under a round window and lanterns), Docks (a gantry berth with a hoist over
+the tug, side-on, under a great arch window), Freight Exchange (a crane between cradles, a big
+ticker board, a clock).
+
+1. **Cantina** (social, `kettle_cantina`, size "full", 3-4 feet spots, people 32x40). Round, low,
+   built around a boiler: the room is a squat drum, a big riveted boiler in the middle or to one
+   side is the stove and the heat, its firebox door glowing; stools and a curved bench around it;
+   mugs warming on the boiler's collar; a kettle (it's Kettle Reach); a few regulars' things
+   (a pipe, a hat on a hook, a card game left mid-hand). High small round skylight or ports
+   overhead letting in cold light and a sliver of the Steam. Unhurried, warm at the bottom, cold
+   at the top. No long bar counter with shelves (that's the Noodle Bar).
+2. **Fuel Dock** (ships, `kettle_dock`, size "mixed": 2 people at feet spots, specks on lanes).
+   Hose booms swing out to the hull: a ship lies against the spar while fat articulated fuel booms
+   (cylinder joints, collars, hose loops) reach out and couple to her tank port. Pressure tanks
+   and a refinery column behind. Show the ice collectors' sails and the Steam beyond. Pick a
+   viewpoint that is NOT Brassmoor's side-on gantry berth: e.g. looking along the spar with the
+   ship's flank close and partial, or from inside the fuelling gallery out through a manway.
+   The ship can be the Foundry tug (her portrait is `tug()` in venues.py) or any hull, partly in
+   view. Real passing ships are drawn into window rects whose open sky is VOID
+   (`WINDOWS` in venues.py); include a window rect for this venue too if it has open sky.
+3. **Co-op Counter** (trade, `kettle_coop`, size "mixed"). A hatch and a chalk board in the tank
+   farm: among the big squat tanks, a service hatch in a tank's side with a shelf counter, a
+   co-operative's chalk board of prices (FUEL 11, RATIONS 9, PARTS 55 are today's prices; chalk
+   lettering in CELADON/BONE on OXIDE or SOOT), a scale or a sample rack of fuel jars glowing, a
+   bell to ring for service, a ledger. It sells fuel: make fuel the hero (sample bottles lit from
+   behind, a meter, a pump). The tank farm stretches back with catwalks; specks walk them.
+   Not a crane, not a ticker board, not a clock (Freight Exchange).
+
+## The port exterior (NAV)
+
+`tools/art_src/space/port_kettle.txt` and `port_kettle_front.txt` (96x80; you drew them) read as
+navy and brass with orange windows: Brassmoor's palette. Redraw them to the register: ENAMEL
+tanks and domes on a long spar, FLAME firebox windows, ICE accents, and the ice-collector sails on
+booms. Keep the size, the `# bay 18 40` and `# inside 34` notes (`game/ui/ship_view.gd` BAYS) so
+ships still dock, and keep the front layer's job (the parts in front of a docking ship). Then
+redo its motion props (`tools/art_src/motion/port_kettle*`, see `tools/art_src/motion/common_brief.md`
+for the tools) so they sit on the new art, and rebuild `game/art/space/port_kettle*.png` and
+`game/art/motion/port_kettle*`. Hold a sail glint or an ice shard drift if it's natural.
+
+## Deliverables and rules
+
+- New file `tools/art_src/v4/kettle.py` (import helpers from venues.py and rooms.py; **do not
+  edit venues.py or rooms.py**: other painters are working on Sunstead and Cinder Cut at the same
+  time). `python3 tools/art_src/v4/kettle.py` writes `game/art/rooms/kettle_cantina`,
+  `kettle_dock`, `kettle_coop` (.png and .json).
+- Spacehands 96 only, no alpha, `tools/art_lint.sh game/art/rooms game/art/space game/art/motion`
+  must pass. Run `python3 tools/art_src/v4/metrics.py` on each; aim at the quality-bar numbers.
+- Look at your own work zoomed (render a 3x copy into /tmp and view it), at 1x and at a quarter
+  size, and in greyscale next to the Brassmoor venue of the same slot. At a quarter size in colour,
+  someone should name the port without reading anything.
+- Don't touch game/data, docs, or git. Don't commit.
+- When done, write `tools/art_src/v4/briefs/kettle_out.md`: what each painting shows, how it differs
+  from Brassmoor's same slot, metrics, what you'd like Tim to look at. Keep a short summary in your
+  final message.
+# Kettle Reach review
+
+Run `python3 tools/art_src/v4/kettle.py` to rebuild the three opaque 216×264 rooms and their placement data. Each has an oxide button band from y240. The people are live game figures.
+
+- **Cantina** seats the regulars around a riveted stove. Two cold roof lights pick out the steam, mugs and cap. The fire shines through the grate onto the deck between the stools and the unfinished hand of cards. The Noodle Bar runs horizontally along its counter. Here the flue, gauge and firebox stack vertically.
+- **Fuel Dock** looks along the spar into a close, cropped flank. Twin jointed booms and hanging hoses connect the refinery to hull 08. Sails cross the Steam over the distant column. Passing ships use the VOID mask in the upper left. Brassmoor shows a whole tug under a hoist.
+- **Co-op Counter** puts a service hatch directly into a tank below the high catwalk. The backlit fuel samples sit beside the bell and ledger. Chalk prices read FUEL 11, RATIONS 9 and PARTS 55. The bottles take the focal position occupied by the Freight Exchange's market machinery.
+- **NAV** has three collector sails around a long spar with enamel pressure vessels above and below. Both 96×80 layers retain bay 18 40 and inside 34. The near lip, gate and lit cabin cover incoming ships. The rebuilt atlases contain six rear and two front props, including a brief sail glint.
+
+## Measurements
+
+Mean grey uses 0.30 R + 0.59 G + 0.11 B above the band. The comparison column gives Brassmoor's corresponding slot.
+
+| Room | Colours | Edge | Edge above band | Flat >64 | Mean grey | Brassmoor |
+|---|---:|---:|---:|---:|---:|---:|
+| Cantina | 36 | 52.8% | 56.9% | 138 | 81.9 | 70.8 |
+| Fuel Dock | 25 | 45.9% | 49.3% | 125 | 72.2 | 46.3 |
+| Co-op Counter | 23 | 51.4% | 55.3% | 167 | 76.9 | 49.9 |
+
+The largest flat in each full image is the 4,752 px band backing (8.3%). Above the band, including sky, the largest flats are 881, 3,761 and 2,189 px respectively. All three exceed the target of 50 regions over 64 px. I kept broad enamel shading and quiet sky around the silhouettes. NAV rear and front measure 79.7% and 78.8% edge on opaque pixels. The motion atlases measure 50.0% and 34.1%.
+
+Both grids and motion builds passed. Palette lint reported zero failures. I reviewed the rooms at 3×, native and quarter size, including colour and greyscale comparisons with Brassmoor. Temporary comparison sheets are /tmp/k.png and /tmp/kq.png. The NAV composite is /tmp/kport.png.
+
+## For Tim
+
+Please check the small phone with figures present. Can you still see the stove between the regulars and read the chalk prices over the queue? Watch a passing ship through the dock sky and a mirrored arrival behind the NAV gate. I checked static composites and sampled motion frames, without running a live arrival.
+"""Kettle Reach. Run from the repo root with python3 tools/art_src/v4/kettle.py."""
+import json
+import math
+import random
+
+from venues import Canvas, OUT, letters, box, dial, wire, kettle, mug, steam, stool
+from v4.rooms import INK
+
+COL = dict(INK, k='SOOT', K='GUNMETAL', l='IRON', L='PEWTER', D='DEEPSEA',
+           z='ICE', T='TEAL', Y='CYAN', M='EMBER', A='FLARE', O='ORANGE')
+
+
+class Plate(Canvas):
+    def __init__(self):
+        super().__init__(216, 264)
+        self.rng = random.Random(119)
+
+    def p(self, x, y, c):
+        super().p(x, y, COL.get(c, c))
+
+    def strip(self, x, y, n, keys, vert=False):
+        self.bands(x, y, n, keys, not vert)
+
+    def stamp(self, x, y, pattern):
+        for j, row in enumerate(pattern.split()):
+            for i, k in enumerate(row):
+                if k != '.':
+                    self.p(x+i, y+j, k)
+
+
+def sky(c, h):
+    # Scalloped vapour, feathered only at the boundary of each condensation.
+    for y in range(h):
+        for x in range(216):
+            d = max(r-math.hypot(x-u, (y-v)*1.5) for u, v, r in
+                    [(7, 78, 48), (53, 66, 33), (76, 68, 22), (102, 48, 24),
+                     (141, 30, 38), (177, 19, 26), (208, 3, 35)])
+            d += 2*math.sin(x*.27+y*.14)+c.rng.uniform(-2, 2)
+            if d > 0:
+                c.p(x, y, 'DDDDTTqqQ'[min(8, int(d/4))])
+            if c.rng.random() < .008:
+                c.p(x, y, c.rng.choice('qqQz'))
+    for x, y in [(17, 13), (59, 31), (95, 11), (129, 67), (82, 84)]:
+        c.stamp(x, y, '..z .zQ .Qq qD')
+
+
+def sail(c, x, y, w, h):
+    for s in (-1, 1):
+        for i in range(1, w+1):
+            t = i/w
+            u = x+s*i
+            a = y+round(h*(.62*t+.12*math.sin(t*math.pi)))
+            b = y+h-round(h*(.38*t+.09*math.sin(t*math.pi)))
+            c.vl(u, a, b-a, 'Q' if s < 0 else 'q')
+            c.vl(u, a, (b-a)//3, 'z' if s < 0 else 'Q')
+            c.p(u, a, 'z')
+            c.p(u, b, 'Q')
+        c.line(x, y+h//2, x+s*w, y+round(h*.62), 'D')
+        for t in (.34, .68):
+            i = round(w*t)
+            c.line(x, y+round(h*.62), x+s*i, y+round(h*(.62*t+.12*math.sin(t*math.pi))), 'Q' if s > 0 else 'q')
+            c.line(x, y+round(h*.62), x+s*i, y+h-round(h*(.38*t+.09*math.sin(t*math.pi))), 'D' if s > 0 else 'q')
+    c.strip(x-1, y-2, h+22, 'qk', True)
+    c.r(x-2, y+h//2, 4, 3, 'o')
+    c.p(x, y+h//2, 'O')
+
+
+def tank(c, x, top, r, base, far=False):
+    """Lathed pressure vessel with a cold shoulder and reflected furnace light."""
+    h = int(.67*r)
+    for y in range(top, base):
+        a = max(0, 1-(y-top)/h)
+        w = round(r*math.sqrt(1-a*a))
+        for i in range(-w, w+1):
+            t = i/max(w, 1)
+            light = .72-.52*t-.69*t*t+.55*a
+            k = ('koEEf' if far else 'koEfF')[min(4, max(0, int(light*3.45)))]
+            if abs(i) == w:
+                k = 'q' if i < 0 else 'k'
+            elif y < top+3:
+                k = 'Q' if not far else 'f'
+            elif -.69 < t < -.59 and (y-top) % 29 < 18 and not far:
+                k = 'F'
+            c.p(x+i, y, k)
+    for y in range(top+h, base-3, max(13, r)):
+        for i in range(-r-1, r+2):
+            j = y+round((1-(i/r)**2)*min(5, r/6))
+            c.strip(x+i, j, 1, 'Eok' if far else ('FfEok' if i < 0 else 'fEokk'))
+            if not far and i % 8 == 0:
+                c.strip(x+i, j+1, 1, 'Fk')
+    if far:
+        c.strip(x-3, top-4, 7, 'fEoko')
+        c.strip(x-1, top-9, 5, 'qk', True)
+        c.p(x, top-10, 'Q')
+        for i in range(top+h+5, base-4, 19):
+            c.strip(x-r//2, i, r, 'okE')
+            for j in range(x-r//2+1, x+r//2, 5):
+                c.hl(j, i+1, 2, 'f')
+    if not far:
+        for i in range(-r+6, r, 12):
+            j = top+h-round(h*math.sqrt(1-(i/r)**2))
+            c.strip(x+i, j+4, 2, 'fE')
+        for i in range(-r+8, r, 19):
+            for j in range(top+h+8, base-6, 10):
+                c.strip(x+i, j, 1, 'ko' if i>0 else 'Ef')
+        for _ in range(r):
+            i = c.rng.randrange(-r+2, r-1)
+            j = c.rng.randrange(top+h, base)
+            c.hl(x+i, j, c.rng.randint(1, 3), 'E' if i < 0 else 'k')
+        c.strip(x-r, base-4, r*2, 'kMAv')
+
+
+def pipe(c, x, y, n, vert=True, hot=False):
+    c.strip(x, y, n, 'kMCOOAMkv' if hot else 'kqFfEEokv', vert)
+    for i in range(5, n-3, 29):
+        u, v = (x-2, y+i) if vert else (x+i, y-2)
+        c.strip(u, v, 13, 'klofkv', not vert)
+        c.p(u+1, v+1, 'Q')
+
+
+def gauge(c, x, y, r):
+    dial(c, x, y, r, 'B', 'ofEo')
+    for i in range(-3, 4):
+        a = i*.62
+        c.p(x+round((r-5)*math.sin(a)), y-round((r-5)*math.cos(a)), 'A' if i > 1 else 'K')
+    c.line(x-1, y+1, x+r-6, y-3, 'M')
+    c.r(x-1, y-1, 3, 3, 'k')
+
+
+def walk(c, y, x=0, w=216):
+    c.strip(x, y-11, w, 'fk')
+    c.hl(x, y-6, w, 'K')
+    for u in range(x, x+w, 12):
+        c.strip(u, y-10, 11, 'Ek', True)
+        c.line(u, y+3, u+6, y+9, 'l', 2)
+    c.strip(x, y+1, w, 'Fovsov')
+
+
+def floor(c, focus, top):
+    c.r(0, top, 216, 240-top, 'K')
+    for y in range(top, 240):
+        for x in range(216):
+            t = y-top
+            dx = x-focus
+            u = round(dx*40/(40+t)) % 18
+            d = abs(dx)+t*.92+3*math.sin(y*1.2)+c.rng.random()*3
+            ramp = 'kKlo' if d > 85 else 'oElf' if d > 63 else 'kMca' if d > 43 else 'MAOC'
+            k = 1 if u > 1 else u*2
+            if t in (0, 7, 18, 34, 56):
+                k = 0
+            elif t in (1, 8, 19, 35, 57) or c.rng.random() < .043:
+                k = 2
+            c.p(x, y, ramp[k])
+    for i in (4, 211):
+        c.ell(i, 238, 19, 7, 'k')
+    for y in range(top+4, 237, 11):
+        for x in range(4, 215, 24):
+            c.strip(x, y, 2, 'kl' if abs(x-focus)>65 else 'MO')
+    for x in (6, 168):
+        c.strip(x, 231, 42, 'lokvk')
+        for i in range(x+1, x+41, 4):
+            c.strip(i, 232, 2, 'KlK')
+    c.strip(0, 237, 216, 'lKvkE')
+    c.r(0, 242, 216, 22, 'o')
+
+
+def cantina():
+    c = Plate()
+    sky(c, 56)
+    for x, y, r in [(19, 38, 12), (31, 39, 9), (45, 34, 8), (52, 30, 11)]:
+        c.ell(x, y, r, r, 'D')
+        c.ell(x, y+2, r-3, r-3, 'T')
+    sail(c, 27, 18, 10, 15)
+    sail(c, 189, 21, 9, 13)
+    # Tilted roof lights set into the squat drum.
+    for x in range(216):
+        bend = round(24*((x-108)/108)**2)
+        for y in range(185):
+            d = math.hypot((x%72-36)*.77, y-23-bend//2)
+            if d < 16 and x//72 != 1:
+                continue
+            if d < 23 and x//72 != 1:
+                k = 'QqkofEk'[int(d)-16]
+            else:
+                t = y-bend
+                k = 'oEEo'[x//46 % 4] if t > 54 else 'loE'[x//25 % 3]
+                if (x-108)%36 in (1, 2, 3):
+                    k = 'kof'[(x-109)%36]
+                if t in range(49, 58) or t in range(119, 128):
+                    k = 'kKlofEokv'[t-(49 if t < 100 else 119)]
+                if 41 < y-bend//2 < 137 and abs(x%72-36) < (y-18)//3 and k in 'koE':
+                    k = dict(k='E', o='f', E='F')[k]
+            c.p(x, y, k)
+    for x in (34, 181):
+        c.strip(x-13, 61, 27, 'kqQzQqE')
+        for i in (-10, 0, 10):
+            c.vl(x+i, 61, 6, 'o')
+    for x in range(0, 216, 9):
+        c.strip(x, 53+round(24*((x-108)/108)**2), 2, 'Fo')
+    for x in (5, 56, 142, 199):
+        pipe(c, x, 0, 173)
+    wire(c, 6, 63, 94, 76, 14, 'ov')
+    wire(c, 125, 71, 205, 63, 21, 'ov')
+    pipe(c, 0, 131, 216, False, True)
+    for x in (21, 161):
+        box(c, x, 98, 32, 28, 'voEfF')
+        for j in range(4):
+            c.strip(x+5, 103+5*j, 22, 'koE')
+    # Cap on its peg and a long scarf.
+    c.stamp(30, 95, '..kk....k ..Ll....l .kMMMMMMM.k .MAAAAAAMvk MAOOOOAAMkk MMMMMMMMMMM kkkkkkkk...')
+    c.stamp(24, 92, '.....ll.... ....kllk... ...kMMMMk.. ..kMAAAAMk. .kMAOOAAAMk kMMMMMMMMMk kAAAMkkkkkk')
+    c.strip(38, 102, 28, 'kMAOMk', True)
+    for j in (123, 126):
+        c.hl(39, j, 4, 'C')
+    floor(c, 103, 176)
+    for x in range(216):
+        y = 141+round(30*((x-108)/108)**2)
+        c.strip(x, y, 1, 'kafEM'+'c'*10+'eMk'+'a'*3+'cMekKokMAk')
+        if x%13 == 2:
+            c.vl(x, y+4, 11, 'e')
+            c.p(x, y+9, 'a')
+    c.ell(105, 188, 53, 7, 'M')
+    c.ell(105, 185, 49, 6, 'k')
+    for x in (73, 127):
+        box(c, x, 169, 10, 18, 'vurbg')
+    c.strip(88, 0, 76, 'koEEffFffEEEEEEooookKKoooooookkv', True)
+    for y in (7, 34, 48):
+        c.strip(84, y, 40, 'kQfEokv')
+    tank(c, 104, 57, 43, 178)
+    pipe(c, 52, 90, 79, True, True)
+    for x in (66, 136):
+        c.strip(x, 136, 34, 'oEMAO', True)
+        for y in (138, 149, 166):
+            c.strip(x, y, 4, 'kOf')
+    for x in range(62, 147, 7):
+        c.strip(x, 82+round(5*(1-((x-104)/43)**2)), 2, 'Fk')
+    gauge(c, 104, 99, 15)
+    for x in (76, 125):
+        box(c, x, 93, 8, 19, 'voEfF')
+        c.strip(x+3, 96, 12, 'kv', True)
+        c.strip(x+3, 102, 6, 'CO', True)
+    c.strip(48, 123, 113, 'FflKkMAOk')
+    for x in range(50, 160, 8):
+        c.strip(x, 125, 2, 'Fk')
+    kettle(c, 61, 112)
+    steam(c, 59, 105)
+    for x in (84, 120, 131, 146):
+        mug(c, x, 118)
+    for r, col in enumerate('kMOAMvk'):
+        c.rrect(75+r, 133+r, 58-2*r, 44-2*r, 13-r, col)
+    c.rrect(82, 140, 44, 30, 6, 'A')
+    for x in range(84, 124):
+        y = round(151+4*math.sin(x*.53)+3*math.cos(x*.88))
+        c.vl(x, y, 169-y, 'O')
+        c.vl(x, y+6, 169-y-6, 'C')
+    for x in range(88, 124, 7):
+        c.strip(x, 140, 30, 'MkA', True)
+    for y in (143, 160):
+        c.strip(71, y, 10, 'OlKMk')
+    c.strip(129, 150, 13, 'kCOAMk')
+    c.strip(83, 179, 43, 'MAMk')
+    for x in range(88, 125, 5):
+        c.strip(x, 179, 2, 'OCO')
+    for x, y in [(49, 198), (173, 183), (128, 226)]:
+        stool(c, x, y)
+    # Card table.
+    c.ell(175, 215, 21, 4, 'k')
+    pipe(c, 170, 190, 25)
+    for j, k in enumerate('kMcaE'):
+        c.ell(175, 194-j, 23, 6, k)
+    for x, y in [(161, 189), (165, 188), (177, 191), (180, 187)]:
+        c.stamp(x, y, 'BBBBk BMBBk BBBBk kkkkk')
+    mug(c, 187, 185)
+    return c
+
+
+def boom(c, points, radius):
+    for (x, y), (u, v) in zip(points, points[1:]):
+        wire(c, x, y, u, v, radius*3, 'vovvov')
+        wire(c, x, y, u, v, radius*3+5, 'vEov')
+        for j, key in enumerate('kFffEEoMk'):
+            c.line(x, y-radius+j*radius//4, u, v-radius+j*radius//4, key, radius//4+1)
+        for t in (.22, .29, .72):
+            i = round(x+t*(u-x))
+            j = round(y+t*(v-y))
+            c.line(i-2, j-radius-2, i+1, j+radius, 'k', 5)
+            c.line(i-1, j-radius-1, i+2, j+radius, 'l', 2)
+            c.hl(i-1, j-radius, 3, 'Q')
+    for x, y in points:
+        dial(c, x, y, radius+5, 'E', 'oFfov')
+        dial(c, x, y, radius-2, 'C', 'rb')
+        if radius > 5:
+            c.stamp(x-4, y-4, '...COO... .CCOOMMM. .COOMMAM. COOMMAMMM OOMMAMMOO OMMAMMOOC .MAMMOOC. .MMOOOCC. ...OOC...')
+        for i in range(6):
+            c.p(x+round(radius*math.cos(i*1.047)), y+round(radius*math.sin(i*1.047)), 'F')
+
+
+def dock():
+    c = Plate()
+    sky(c, 210)
+    sail(c, 47, 9, 34, 53)
+    sail(c, 89, 62, 17, 28)
+    for x, y, r in [(105, 105, 20), (66, 120, 23), (9, 55, 13), (39, 79, 17)]:
+        tank(c, x, y, r, 209, True)
+    for y in (73, 89, 106, 123):
+        walk(c, y, 0, 25)
+    c.strip(3, 51, 14, 'QfEok')
+    for x in (5, 11):
+        c.strip(x, 38, 14, 'qEok', True)
+        c.strip(x-1, 41, 6, 'fok')
+        c.hl(x, 37, 2, 'O')
+    pipe(c, 24, 89, 117)
+    tank(c, 17, 132, 26, 210)
+    walk(c, 126, 26, 90)
+    # Cut into the near bow. Plates fan towards the distant end of the spar.
+    for x in range(108, 216):
+        t = (x-108)/108
+        y = round(106-148*math.sqrt(t))
+        c.vl(x, y, 215-y, 'k')
+        for j in range(y, 200):
+            a = (j-y)/(201-y)
+            k = 'QqLllKKooEoKkkkM'[min(15, int(a*16))]
+            if (x+int(9*a))%35 in (0, 1):
+                k = 'kl'[(x+int(9*a))%35]
+            if abs(a-.38) < .045:
+                k = 'F' if a < .35 else 'f'
+            if .22 < a < .29 and (x//3)%5:
+                k = 'D' if a < .27 else 'q'
+            if int(a*100) in (6, 17, 33, 48, 61, 84, 93):
+                k = 'o' if a < .61 else 'K'
+            if int(a*100) in (7, 49, 85) and x%8<2:
+                k = 'L' if a < .61 else 'A'
+            c.p(x, j, k)
+    for x in range(117, 216, 14):
+        y = 189-(x-117)//7
+        c.strip(x, y, 12, 'KkMAOMk')
+        c.vl(x+2, y+2, 3, 'k')
+    for x, y in [(143, 86), (201, 58), (188, 167), (131, 161)]:
+        for j in range(3):
+            c.strip(x, y+3*j, 11, 'ko')
+    for x, y in [(133, 79), (161, 52), (194, 23)]:
+        box(c, x, y, 21, 10, 'voEfF')
+        c.strip(x+4, y+3, 13, 'kMAO')
+    letters(c, 170, 70, '08', 'F', 3)
+    for x, y, r in [(124, 121, 12), (178, 134, 32)]:
+        dial(c, x, y, r, 'o', 'ofEov')
+        dial(c, x, y, r-6, 'v', 'rgbre')
+        for i in range(12):
+            a = math.pi*i/6
+            c.r(x+round((r-4)*math.cos(a)), y+round((r-4)*math.sin(a)), 2, 2, 'L')
+    boom(c, [(57, 150), (91, 113), (124, 121)], 4)
+    walk(c, 197)
+    for x in range(0, 216, 17):
+        c.strip(x, 204, 14, 'kMAOCAMk')
+    boom(c, [(34, 183), (99, 147), (178, 134)], 10)
+    box(c, 13, 189, 42, 25, 'voEfF')
+    gauge(c, 33, 200, 9)
+    floor(c, 101, 213)
+    for x in range(0, 216, 9):
+        c.strip(x, 215, 8, 'kloKk')
+        c.hl(x+1, 216, 4, 'O' if 60<x<140 else 'f')
+    for x in (85, 119):
+        for i in range(3):
+            c.line(x-3, 227+i*3, x, 225+i*3, 'C')
+            c.line(x, 225+i*3, x+3, 227+i*3, 'C')
+    # Service chest, sockets and a spanner on the lip.
+    box(c, 166, 198, 23, 16, 'voEfF')
+    c.strip(169, 202, 17, 'okMOk')
+    c.stamp(169, 195, 'L..L...... .LLL....ll ..llllllll .ll.....ll')
+    for x in (3, 190):
+        box(c, x, 194, 23, 28, 'voEfF')
+        c.strip(x+4, 198, 15, 'kkAOOk')
+        for j in range(3):
+            c.strip(x+4, 208+3*j, 14, 'ko')
+        c.r(x+5, 205, 3, 2, 'C')
+    return c
+
+
+def coop():
+    c = Plate()
+    sky(c, 115)
+    sail(c, 112, 0, 23, 34)
+    for x, y, r in [(25, 7, 24), (66, 27, 19), (104, 45, 16),
+                    (147, 25, 24), (192, 10, 28)]:
+        tank(c, x, y, r, 119, True)
+    walk(c, 62)
+    for x in (12, 177):
+        pipe(c, x, 1, 111)
+    for x, y, r in [(45, 80, 48), (151, 78, 64)]:
+        tank(c, x, y, r, 212)
+    pipe(c, 0, 104, 216, False)
+    pipe(c, 86, 97, 115, True, True)
+    pipe(c, 194, 83, 129)
+    for x in (7, 202):
+        for y in range(115, 210, 8):
+            c.strip(x, y, 9, 'kEfok')
+        c.strip(x, 112, 99, 'kE', True)
+        c.strip(x+8, 112, 99, 'ko', True)
+    for x in (40, 154):
+        c.strip(x-9, 75, 18, 'FfEok')
+        c.strip(x-4, 69, 9, 'kffEoo')
+    # Slates on chains.
+    for x in (32, 68):
+        c.strip(x, 96, 29, 'klo', True)
+    box(c, 19, 116, 63, 56, 'voEfF')
+    c.r(23, 120, 55, 47, 'k')
+    letters(c, 27, 125, 'FUEL', 'F', 2)
+    letters(c, 60, 125, '11', 'B', 2)
+    c.hl(23, 138, 55, 'E')
+    for j, (item, price) in enumerate([('RATIONS', '9'), ('PARTS', '55')]):
+        letters(c, 28, 143+j*11, item, 'F')
+        letters(c, 73-len(price)*4, 143+j*11, price, 'B')
+        for i in range(56, 64, 3):
+            c.p(i, 147+j*11, 'l')
+    c.hl(23, 151, 55, 'o')
+    c.hl(34, 166, 8, 'B')
+    gauge(c, 145, 103, 12)
+    for i, k in enumerate('koFfEokMAk'):
+        c.rrect(99+i, 116+i, 92-2*i, 70-2*i, 17-i, k)
+    c.strip(108, 131, 73, 'MAOCOMk')
+    for x in range(112, 180, 9):
+        c.strip(x, 139, 32, 'KoEok', True)
+    c.strip(109, 165, 72, 'MAAOOOCCOOMk')
+    for x, y in [(114, 149), (127, 143), (140, 146), (153, 143), (166, 150)]:
+        c.strip(x+3, y, 5, 'kFfok', True)
+        c.strip(x+2, y-1, 7, 'lKk')
+        c.rrect(x, y+4, 11, 171-y, 3, 'M')
+        c.strip(x+1, y+7, 166-y, 'OCBOOOAAO', True)
+        c.strip(x+1, y+9, 9, 'CCO')
+        c.strip(x+2, 161, 7, 'MCCCM')
+        c.hl(x+4, 163, 3, 'M')
+        c.hl(x+2, 173, 7, 'C')
+    c.strip(82, 176, 116, 'FflKkMOAAAMk')
+    for x in (99, 179):
+        c.line(x, 186, x+7, 204, 'k', 5)
+        c.line(x+1, 187, x+8, 204, 'A')
+    c.stamp(91, 165, '.....CC .....Ml ...CCCCO. ..CBOOOOA. .CBOOOOOAM CBOOOOOOAAM kkkkkkkkkkk MMMMMMMMMMM')
+    c.strip(90, 173, 13, 'kOM')
+    for x in (107, 118):
+        c.strip(x, 169, 10, 'BBBBCCace')
+        c.hl(x+2, 171, 6, 'K')
+        c.hl(x+2, 173, 4, 'K')
+    c.line(123, 175, 131, 168, 'k')
+    for x in range(114, 174, 9):
+        c.strip(x, 195, 7, 'okMAAOkE')
+        c.hl(x+2, 198, 3, 'C')
+    for x in (111, 180):
+        c.strip(x, 126, 3, 'Fk')
+    c.stamp(68, 174, '....llLl. ...lKk... ..lK..... .kkk..... oEfo..... oEEo..... koook....')
+    # Meter with a hose returned to the hook.
+    wire(c, 42, 184, 78, 177, 27, 'vsov')
+    box(c, 21, 175, 41, 35, 'voEfF')
+    gauge(c, 35, 189, 11)
+    c.strip(26, 202, 20, 'kMAOk')
+    c.strip(50, 181, 20, 'kOCAk', True)
+    for y in range(185, 200, 4):
+        c.hl(49, y, 3, 'k')
+    floor(c, 137, 212)
+    return c
+
+
+if __name__ == '__main__':
+    for name, paint, feet, lanes in [
+        ('cantina', cantina, [[54, 221], [126, 212], [15, 224]], []),
+        ('dock', dock, [[127, 235], [47, 231]], [[54, 157, 197]]),
+        ('coop', coop, [[61, 234], [150, 232]], [[31, 168, 62]])]:
+        c = paint()
+        meta = dict(feet=feet, crowd=[[1 if x < 90 else -1, 'idle'] for x, y in feet], lanes=lanes)
+        if name == 'dock':
+            meta['windows'] = [dict(rect=[0, 0, 123, 94], sky=['VOID'])]
+        out = OUT / ('kettle_'+name)
+        c.save(out.with_suffix('.png'))
+        out.with_suffix('.json').write_text(json.dumps(meta)+'\n')
+
+exec
+/bin/zsh -lc "cat tools/art_src/v4/metrics.py; head -65 tools/art_src/v4/rooms.py; ls game/art/rooms/*.png | head -30; python3 -c 'import PIL'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+"""Quality-bar metrics for a painting or sprite PNG (docs/art/v4-quality-bar.md).
+
+  python3 tools/art_src/v4/metrics.py file.png [...]
+
+colours   distinct opaque colours
+edge%     share of opaque pixels whose right or lower neighbour differs:
+          a rough "detail density" (flat art is low, noise is very high)
+flat      the biggest single-colour connected region, in px and as % of the
+          picture: large flat areas are what read as "rudimentary"
+flat>64   how many single-colour regions are bigger than 64 px (an 8x8 tile)
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'v3'))
+import pix  # noqa: E402
+
+
+def metrics(path):
+    img = pix.read(path)
+    h, w = len(img), len(img[0])
+    op = [[img[y][x][3] > 0 for x in range(w)] for y in range(h)]
+    n = sum(map(sum, op))
+    cols = {img[y][x][:3] for y in range(h) for x in range(w) if op[y][x]}
+    edge = 0
+    for y in range(h):
+        for x in range(w):
+            if not op[y][x]:
+                continue
+            c = img[y][x]
+            if (x + 1 < w and op[y][x + 1] and img[y][x + 1] != c) or (y + 1 < h and op[y + 1][x] and img[y + 1][x] != c):
+                edge += 1
+    seen = [[False] * w for _ in range(h)]
+    sizes = []
+    for y in range(h):
+        for x in range(w):
+            if seen[y][x] or not op[y][x]:
+                continue
+            c, st, k = img[y][x], [(x, y)], 0
+            seen[y][x] = True
+            while st:
+                i, j = st.pop()
+                k += 1
+                for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    if 0 <= a < w and 0 <= b < h and not seen[b][a] and op[b][a] and img[b][a] == c:
+                        seen[b][a] = True
+                        st.append((a, b))
+            sizes.append(k)
+    big = max(sizes) if sizes else 0
+    return dict(size=f'{w}x{h}', colours=len(cols), edge=round(100 * edge / max(n, 1), 1), flat=big,
+                flat_pct=round(100 * big / max(n, 1), 1), flat64=sum(1 for s in sizes if s > 64))
+
+
+if __name__ == '__main__':
+    for p in sys.argv[1:]:
+        m = metrics(p)
+        print(f"{os.path.basename(p):28s} {m['size']:>8s} colours {m['colours']:3d}  edge {m['edge']:5.1f}%  "
+              f"flat {m['flat']:5d}px ({m['flat_pct']:4.1f}%)  flat>64 {m['flat64']:3d}")
+"""Bucket of Bolts cutaway. Run python3 tools/art_src/v4/rooms.py [outdir].
+
+Coordinates are in the full 216-wide painting throughout. The lamp wash is
+applied as we paint each plane, before the next object occludes it.
+"""
+import json
+import math
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from v3.canvas import Canvas, DARKER, WARMER, COOLER, ROOT  # noqa: E402
+from v3.rooms import save_alpha  # noqa: E402
+
+OUT = Path(ROOT) / 'game/art/rooms'
+W = 216
+# Swatches for small hand-pixelled parts, in order of material value.
+INK = dict(zip('vndsihmupecatrbgGCBoEfFwWRPqQ', (
+    'VOID NIGHT DUSK SLATE STEEL HAZE MIST '
+    'UMBER PLUM ESPRESSO CHESTNUT SIENNA PEACH '
+    'RUST COPPER BRASS GOLD CREAM BONE '
+    'OXIDE ENAMEL SEAFOAM CELADON WINE CRIMSON RED ROSE GLASS FROST').split()))
+
+
+def ink(c, x, y, rows):
+    for j, row in enumerate(rows.split()):
+        for i, k in enumerate(row):
+            if k != '.':
+                c.p(x+i, y+j, INK[k])
+
+
+def bands(c, x, y, length, keys, vertical=False):
+    c.bands(x, y, length, [INK[k] for k in keys], not vertical)
+
+
+def path(c, pts, key, width=1):
+    for a, b in zip(pts, pts[1:]):
+        c.line(*a, *b, INK[key], width)
+
+
+def wire(c, x, y, u, v, sag, keys='dvn'):
+    for i in range(x, u+1):
+        t = (i-x)/(u-x)
+        h = round(y + (v-y)*t + 4*sag*t*(1-t))
+        bands(c, i, h, 1, keys)
+
+
+def shadow(c, x, y, rx, ry=2):
+    c.ell(x, y, rx, ry, lambda i, j, col: DARKER[col])
+    c.ell(x-1, y, rx*.82, ry*.55, lambda i, j, col: DARKER[col])
+
+
+def pool(c, x, y, rx, ry, depth=1):
+    """Warm navy through plum to copper, keeping the seams in both bands."""
+    outer = {k: WARMER[k] for k in ('NIGHT', 'SLATE', 'MIST')}
+    outer.update(DUSK='MAUVE', STEEL='SIENNA', HAZE='PEACH', PLUM='ESPRESSO',
+                 MAUVE='CHESTNUT', ESPRESSO='CHESTNUT', CHESTNUT='SIENNA')
+    hot = dict(PLUM='MAUVE', ESPRESSO='CHESTNUT', MAUVE='SIENNA',
+               CHESTNUT='SIENNA', SIENNA='PEACH', PEACH='CREAM')
+    for scale, table in ((1, outer), (.59, hot)):
+        c.ell(x, y, rx*scale, ry*scale, lambda i, j, col: table.get(col))
+    if depth > 1:
+        c.ell(x, y, rx*.32, ry*.32, lambda i, j, col: hot.get(col))
+
+
+game/art/rooms/brassmoor.png
+game/art/rooms/brassmoor_docks.png
+game/art/rooms/brassmoor_fg.png
+game/art/rooms/brassmoor_freight.png
+game/art/rooms/brassmoor_noodles.png
+game/art/rooms/hull_top.png
+game/art/rooms/kettle_cantina.png
+game/art/rooms/kettle_coop.png
+game/art/rooms/kettle_dock.png
+game/art/rooms/sunstead_seed.png
+game/art/rooms/sunstead_table.png
+game/art/rooms/sunstead_terrace.png
+game/art/rooms/title.png
+game/art/rooms/upper_deck.png
+game/art/rooms/workshop_dark.png
+game/art/rooms/workshop_fg.png
+game/art/rooms/workshop_lit.png
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc "grep '"'^def '"' tools/art_src/v3/pix.py; head -45 tools/art_src/v3/canvas.py; python3 tools/art_src/v4/metrics.py game/art/rooms/kettle*.png" in /Users/timg/code/spacehands
+ succeeded in 144ms:
+def read(path):
+def write(path, img):
+def blank(w, h, c=(0, 0, 0, 0)):
+def scale(img, k):
+def paste(dst, src, x, y):
+def crop(img, x, y, w, h):
+def hstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+def vstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+"""Indexed canvas for the v3 room paintings: every pixel is a Spacehands 40
+colour name, so nothing off-palette can be drawn. Primitives favour the v3
+rules: rounded and chamfered shapes, bands for cylinders, solid light rings.
+"""
+import math
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import pix  # noqa: E402
+from ramps import DARKER, LIGHTER, WARMER, COOLER, RAMPS, RAMP_OF  # noqa: E402,F401  (Spacehands 96 steps)
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+PAL = {k: v for k, v in re.findall(r'const (\w+) := Color\("(\w+)"\)',
+                                     open(os.path.join(ROOT, 'game/core/palette.gd')).read())}
+RGB = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in PAL.items()}
+
+
+class Canvas:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[fill] * w for _ in range(h)]
+        self.clip = None
+
+    # -- basics
+    def p(self, x, y, c):
+        x, y = int(x), int(y)
+        if c is None or not (0 <= x < self.w and 0 <= y < self.h):
+            return
+        if self.clip and not (self.clip[0] <= x < self.clip[2] and self.clip[1] <= y < self.clip[3]):
+            return
+        if callable(c):
+            c = c(x, y, self.a[y][x])
+            if c is None:
+                return
+        assert c in PAL, c
+        self.a[y][x] = c
+
+    def get(self, x, y):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            return self.a[y][x]
+        return None
+
+    def r(self, x, y, w, h, c):
+kettle_cantina.png            216x264 colours  36  edge  52.8%  flat  4752px ( 8.3%)  flat>64 138
+kettle_coop.png               216x264 colours  23  edge  51.4%  flat  4752px ( 8.3%)  flat>64 167
+kettle_dock.png               216x264 colours  25  edge  45.9%  flat  4752px ( 8.3%)  flat>64 125
+
+exec
+/bin/zsh -lc "cat >/tmp/reach.py <<'PY'
+from pix import *
+a,b=[hstack([read('game/art/rooms/'+n+'.png') for n in names.split()]) for names in ('kettle_cantina kettle_dock kettle_coop','brassmoor_noodles brassmoor_docks brassmoor_freight')]
+write('/tmp/reach.png',a)
+write('/tmp/reach3.png',scale(a,3))
+write('/tmp/reachq.png',[[tuple(sum(v)//16 for v in zip(*(row[i:i+4][k] for row in a[j:j+4] for k in range(4)))) for i in range(0,len(a[0]),4)] for j in range(0,len(a),4)])
+write('/tmp/reachg.png',[[(round(.3*r+.59*g+.11*b),)*3+(255,) for r,g,b,_ in row] for row in vstack([a,b])])
+PY
+PYTHONPATH=tools/art_src/v3 python3 /tmp/reach.py" in /Users/timg/code/spacehands
+ succeeded in 684ms:
+codex
+The rebuild baseline matches the notes. I’ll add seams and wear where the tanks and deck see use, and keep the open sky clear for the sails and passing ships.
+exec
+/bin/zsh -lc "cat >/tmp/revise.py <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/kettle.py')
+s=p.read_text()
+def before(key,t):
+    global s
+    assert key in s
+    s=s.replace(key,t+key,1)
+before('    for y in range(top+h, base', '''    # Rolled gores on the shoulder, then staggered shell courses.
+    for i in range(-r+4, r, 9):
+        for j in range(h//3, h):
+            u = x+round(i*math.sqrt(1-(1-j/h)**2))
+            if j % 5 "'!= 2:
+                c.p(u, top+j, '"'f' if i < 0 else 'E')
+        for j in range(top+h, base):
+            if (j-top-h)%14 == 0:
+                c.hl(x+i-4, j, min(9, r-i+4), 'E' if i < 0 else 'o')
+            elif (i+r)%18 == 4:
+                c.p(x+i, j, 'E' if i < 0 else 'o')
+                if j%7 == 1:
+                    c.strip(x+i+1, j, 1, 'fo')
+    for i in range(-r+1, r//2):
+        j = top+h-round(h*math.sqrt(1-(i/r)**2))
+        c.strip(x+i, j, 1, 'zQq' if -r*.78 < i < 0 else 'Qq')
+    for i in range(-r+3, r-2, 6):
+        j = top+h-round(h*math.sqrt(1-(i/r)**2))
+        c.strip(x+i, j+3, 2, 'Qe' if i < 0 else 'fo')
+''')
+s=s.replace(\"if not far and i % 8 == 0:\", \"if i % 7 == 0:\").replace(\"c.strip(x+i, j+1, 1, 'Fk')\",\"c.strip(x+i, j+1, 2, 'qk' if far else 'Fk')\\n            if i % 11 == 3:\\n                c.vl(x+i, j, 4, 'o')\")
+before('def walk(','''def patch(c, x, y, number):
+    box(c, x, y, 18, 12, 'koEfF')
+    c.r(x+2, y+2, 14, 8, 'o')
+    letters(c, x+5, y+3, number, 'F')
+    for u in (x+1, x+15):
+        for v in (y+1, y+9):
+            c.strip(u, v, 2, 'Fk')
+
+
+def valve(c, x, y):
+    for i, n in [(-3, 10), (0, 14), (2, 8)]:
+        c.vl(x+i, y+3, n, 'o')
+    dial(c, x, y, 7, 'o', 'MOk')
+    for i in (-1, 1):
+        c.line(x-4, y-4*i, x+4, y+4*i, 'A')
+    c.strip(x-1, y-1, 3, 'Clk')
+
+
+def still(c, x, y, base):
+    c.strip(x, y, base-y, 'kqfEfooKkoov', True)
+    for j in range(y, base-7, 15):
+        c.strip(x-2, j, 16, 'Qfok')
+        c.strip(x+2, j+6, 7, 'kAOk')
+        c.vl(x+5, j+6, 4, 'o')
+    c.strip(x+3, y-10, 10, 'kqEok', True)
+    c.stamp(x+2, y-17, '...O ..OA.A .AOC.O .OCCA. .OCOA. ..OA.. kfffffk')
+
+
+''')
+s=s.replace(\"c.strip(x, y-11, w, 'fk')\",\"c.strip(x, y-11, w, 'Qk')\").replace(\"c.strip(x, y+1, w, 'Fovsov')\",\"\"\"c.strip(x, y+1, w, 'qovsov')
+    for u in range(x+3, x+w-4, 12):
+        c.hl(u, y-11, 4, 'z')
+        c.strip(u, y+1, 2, 'FkoEkk')\"\"\")
+before('            k = 1 if u', '''            if top > 200:
+                # A low reflection widens away from the heater.
+                d = abs(dx)-t*.32
+                ramp = ('kKlo' if d > 37 else 'kcae' if d > 25 else
+                        'MAOc' if d > 12 or t > 12 else 'AOCA')
+''')
+before('    for i in (4, 211):','''    for y in range(top+4, 237, 6):
+        for x in range((y//6%2)*8, 216, 16):
+            warm = abs(x-focus) < (39 if top > 200 else 70-(y-top)*.6)
+            c.hl(x, y, 15, 'M' if warm else 'k')
+            c.hl(x+1, y+1, 3, 'O' if warm else 'l')
+            c.p(x+5, y+1, 'a' if warm else 'F')
+''')
+before('    for x in (34, 181):','''    for x in range(216):
+        bend = round(24*((x-108)/108)**2)
+        for y in range(4, 139, 8):
+            if abs(x%72-36) < 25 and x//72 "'!= 1 and y+bend//2 < 48:
+                continue
+            if x%12:
+                c.p(x, y+bend, '"'f' if y > 55 else 'o')
+            if x%12 == 2:
+                c.strip(x, y+bend+1, 2, 'Ek')
+        c.strip(x, 2*bend-5, 1, 'vkofEok')
+        c.strip(x, 46+bend, 1, 'koq')
+        if x%8 == 3:
+            c.strip(x, 2*bend-3, 2, 'Fk')
+''')
+before('    floor(c, 103', '''    # Oilskin on a hook, pinned snapshots and a wireless with a bent aerial.
+    c.stamp(15, 100, '....Lk ...kLk ..kccack .kacceeck kaccceccck kaccceccck kacecececk kacecececk')
+    c.strip(15, 108, 19, 'kacecccecak', True)
+    c.strip(15, 124, 11, 'kkaeek')
+    for x, y in [(154, 84), (166, 81), (180, 79)]:
+        c.stamp(x, y, 'BBBBBBBBB BqqqMqqqB BqQqqqqqB BqqqqqqqB BqEqqqEqB BEoEoEooB BoooooooB BBBBBBBBB BBBBBBBBB')
+    c.line(184, 113, 193, 95, 'k', 2)
+    box(c, 161, 111, 29, 19, 'vecat')
+    for x in range(165, 177, 3):
+        c.strip(x, 115, 11, 'ek', True)
+    c.strip(178, 115, 8, 'kCOAM')
+    for x in (180, 185):
+        dial(c, x, 124, 2, 'l', 'k')
+    valve(c, 49, 76)
+''')
+before('    tank(c, 104','''    for x in range(74, 136):
+        c.strip(x, 3+round(7*(1-((x-105)/31)**2)), 1, 'koEfEok')
+    for x in range(89, 120, 6):
+        c.strip(x, 13, 2, 'Fk')
+        c.strip(x, 36, 2, 'Fk')
+''')
+before('    # Card table.', '''    # Pellet scuttle with scoop.
+    c.ell(17, 216, 15, 3, 'k')
+    c.strip(7, 201, 14, 'kqfEEoEEookoEEookAMk', True)
+    c.ell(16, 201, 11, 4, 'F')
+    c.ell(16, 201, 10, 3, 'k')
+    for x in range(9, 24, 4):
+        c.stamp(x, 198+x%3, '.Qq qDo ooo')
+    c.line(19, 200, 28, 182, 'e', 3)
+    c.line(19, 200, 28, 182, 'a')
+    c.stamp(25, 179, 'kLLLLk kK..Kk .kllk. ..kk.')
+    c.strip(7, 211, 20, 'lfok')
+''')
+s=s.replace('(66, 120, 23)', '(70, 103, 16)')
+before('    for y in (73,', '''    still(c, 50, 80, 144)
+    patch(c, 27, 97, '12')
+''')
+before('    walk(c, 126','''    valve(c, 14, 161)
+    patch(c, 21, 154, '04')
+''')
+s=s.replace(\"for j, key in enumerate('kFffEEoMk')\",\"for j, key in enumerate('kQffEEoMk')\")
+before('    floor(c, 101', '''    # Open heater louvres below the rail.
+    box(c, 76, 198, 51, 17, 'voEfF')
+    c.strip(79, 202, 45, 'MAOOCCCOOAM')
+    for x in range(81, 124, 5):
+        c.strip(x, 202, 11, 'Mk', True)
+''')
+before('    return c\\n\\n\\ndef coop', '''    # Reel and returned hose, wet catch pan, tagged clipboard.
+    for r in (16, 12, 8):
+        dial(c, 45, 204, r, 'o', 'kqEo')
+    dial(c, 45, 204, 5, 'A', 'kMO')
+    wire(c, 42, 213, 78, 206, 13, 'kEok')
+    c.strip(28, 224, 31, 'qEkkDqok')
+    c.hl(35, 227, 9, 'Q')
+    c.stamp(15, 180, '....L ...kLk kcccLLccck kBBllBBBBk kBBBBBBBBk kBKKKKKBBk kBBBBBBBBk kBKKKBBBBk kBBBBBBBBk kBKKKKKBBk kBBBBBBBBk kBBBBBAABk keeeeeeeek')
+    for x in (69, 125):
+        for j in range(6):
+            c.hl(x-j, 224+j, j+6, 'kOOAMA'[j])
+    # Near mooring bit with lunch pail.
+    c.ell(191, 235, 24, 4, 'k')
+    c.strip(180, 214, 21, 'kqfEEoEEoookkkkoookkAMk', True)
+    for y in (231, 209):
+        c.strip(174, y, 34, 'qfEook')
+    c.stamp(181, 196, '....kkkkkk ....l....l ....l....l .kQQQQQQQQQQk kfEEEEEEEEEEEk kkkkkkkkkkkkkk kOAAAAAllAAAMk kOAAAAAkkAAAMk kOAAAAAAAAAAMk kOAAAAAMAAAAMk kMMMMMMMMMMMMk kkkkkkkkkkkkkk')
+    wire(c, 155, 211, 188, 220, 15, 'koEok')
+''')
+s=s.replace('(66, 27, 19)', '(66, 39, 15)').replace('(147, 25, 24)', '(147, 16, 21)')
+before('    walk(c, 62)', '''    still(c, 72, 19, 90)
+    patch(c, 26, 30, '03')
+    valve(c, 140, 38)
+''')
+before('    for x, y, r in [(45','''    wire(c, 89, 52, 114, 51, 30, 'kEok')
+    for x in (55, 160):
+        c.strip(x, 29, 33, 'kqok', True)
+        c.stamp(x-5, 26, '....kqqqk ...kffEEEk ..kEEEEEook .klllllllllk kkkkkkkkkkkkk ..qQzzzzzQq ...qQQQQQq')
+''')
+before('    # Slates', '''    patch(c, 165, 88, '17')
+    valve(c, 21, 100)
+''')
+before('    return c\\n\\n\\nif __name__', '''    # Tray of change, curled shop cat and tally slate.
+    c.strip(131, 173, 15, 'kqEok')
+    for x in (133, 137, 140):
+        c.strip(x, 172, 3, 'CO')
+    c.stamp(157, 165, 'k....k kAkkAk....kkkkkk kOAAAk..kAAccccck kOOOOOkOAAAccAccck kOeOOeOAAAccAccAcck kOOCCOOAAAAccAccAck .kOCCOAAAAccAccAAck ..kAAOCOOAAAAccccck .kCCkkCCkkkkAAAAck .kkkkkkkkkOOOOOck')
+    box(c, 5, 147, 13, 21, 'voEfF')
+    c.r(7, 150, 9, 15, 'k')
+    for y in (152, 159):
+        for x in range(8, 16, 2):
+            c.vl(x, y, 4, 'F')
+        c.line(8, y+4, 14, y, 'B')
+    for x in (4, 181):
+        for i in range(4):
+            u = x+2+i*7
+            c.stamp(u, 200-i%2*3, '.qQQ. ..qE. ..qE. .qQEE qQEook qQEook qQEook qQEook qQEook qQEook')
+        c.strip(x, 208, 32, 'FfEokooEEokEEokk')
+        for u in range(x+1, x+32, 9):
+            c.strip(u, 209, 14, 'fok', True)
+            c.strip(u, 210, 2, 'Fk')
+    for x in (41, 104):
+        c.ell(x, 230, 7, 2, 'k')
+        c.strip(x-2, 208, 22, 'kqEok', True)
+        dial(c, x, 206, 4, 'f', 'kQ')
+    wire(c, 41, 210, 104, 210, 10, 'kAMk')
+''')
+p.write_text(s)
+PY
+python3 /tmp/revise.py" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'python3 tools/art_src/v4/kettle.py && python3 tools/art_src/v4/metrics.py game/art/rooms/kettle*.png && PYTHONPATH=tools/art_src/v3 python3 /tmp/reach.py' in /Users/timg/code/spacehands
+ exited 1 in 44ms:
+Traceback (most recent call last):
+  File "/Users/timg/code/spacehands/tools/art_src/v4/kettle.py", line 633, in <module>
+    c = paint()
+  File "/Users/timg/code/spacehands/tools/art_src/v4/kettle.py", line 303, in cantina
+    dial(c, x, 124, 2, 'l', 'k')
+  File "/Users/timg/code/spacehands/tools/art_src/v4/rooms.py", line 81, in dial
+    c.ell(x+.5, y+.5, r-i, r-i, INK[k])
+KeyError: 'k'
+
+exec
+/bin/zsh -lc "sed -n '74,86p' tools/art_src/v4/rooms.py; grep -nE 'dial\\(|box\\(|wire\\(' tools/art_src/v4/kettle.py" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+    c.vl(x+1, y+rad+1, min(h-2*rad-2, 3), glint)
+
+
+def dial(c, x, y, r, face='d', rim='bgGr'):
+    for i, k in enumerate('v'+rim):
+        if i >= r:
+            break
+        c.ell(x+.5, y+.5, r-i, r-i, INK[k])
+    inner = max(1, r-1-len(rim))
+    c.ell(x+.5, y+.5, inner, inner, INK[face])
+
+
+def panels(c, top, bottom, pitch=24, warm=False):
+143:    dial(c, x, y, r, 'B', 'ofEo')
+152:    box(c, x, y, 18, 12, 'koEfF')
+163:    dial(c, x, y, 7, 'o', 'MOk')
+278:    wire(c, 6, 63, 94, 76, 14, 'ov')
+279:    wire(c, 125, 71, 205, 63, 21, 'ov')
+282:        box(c, x, 98, 32, 28, 'voEfF')
+298:    box(c, 161, 111, 29, 19, 'vecat')
+303:        dial(c, x, 124, 2, 'l', 'k')
+315:        box(c, x, 169, 10, 18, 'vurbg')
+334:        box(c, x, 93, 8, 19, 'voEfF')
+385:        wire(c, x, y, u, v, radius*3, 'vovvov')
+386:        wire(c, x, y, u, v, radius*3+5, 'vEov')
+396:        dial(c, x, y, radius+5, 'E', 'oFfov')
+397:        dial(c, x, y, radius-2, 'C', 'rb')
+452:        box(c, x, y, 21, 10, 'voEfF')
+456:        dial(c, x, y, r, 'o', 'ofEov')
+457:        dial(c, x, y, r-6, 'v', 'rgbre')
+466:    box(c, 13, 189, 42, 25, 'voEfF')
+469:    box(c, 76, 198, 51, 17, 'voEfF')
+482:    box(c, 166, 198, 23, 16, 'voEfF')
+486:        box(c, x, 194, 23, 28, 'voEfF')
+493:        dial(c, 45, 204, r, 'o', 'kqEo')
+494:    dial(c, 45, 204, 5, 'A', 'kMO')
+495:    wire(c, 42, 213, 78, 206, 13, 'kEok')
+508:    wire(c, 155, 211, 188, 220, 15, 'koEok')
+525:    wire(c, 89, 52, 114, 51, 30, 'kEok')
+547:    box(c, 19, 116, 63, 56, 'voEfF')
+593:    wire(c, 42, 184, 78, 177, 27, 'vsov')
+594:    box(c, 21, 175, 41, 35, 'voEfF')
+606:    box(c, 5, 147, 13, 21, 'voEfF')
+623:        dial(c, x, 206, 4, 'f', 'kQ')
+624:    wire(c, 41, 210, 104, 210, 10, 'kAMk')
+
+exec
+/bin/zsh -lc "sed -i '' -e \"/dial(c,\\|wire(c,\\|box(c,/s/'koEfF'/'voEfF'/g\" -e \"s/'MOk')"'$/'"'rbv')/;s/2, 'l', 'k'/2, 'i', 'v'/;s/'kqEo')"'$/'"'vqEo')/;s/5, 'A', 'kMO'/5, 't', 'vrb'/; /wire(c,/s/'kEok'/'vEov'/; /wire(c,/s/'koEok'/'voEov'/;s/'kQ')"'$/'"'vQ')/;s/'kAMk')"'$/'"'vbrv')/\" tools/art_src/v4/kettle.py
+python3 tools/art_src/v4/kettle.py && python3 tools/art_src/v4/metrics.py game/art/rooms/kettle*.png && PYTHONPATH=tools/art_src/v3 python3 /tmp/reach.py" in /Users/timg/code/spacehands
+ exited 1 in 180ms:
+Traceback (most recent call last):
+  File "/Users/timg/code/spacehands/tools/art_src/v4/kettle.py", line 633, in <module>
+    c = paint()
+  File "/Users/timg/code/spacehands/tools/art_src/v4/kettle.py", line 412, in dock
+    patch(c, 27, 97, '12')
+  File "/Users/timg/code/spacehands/tools/art_src/v4/kettle.py", line 152, in patch
+    box(c, x, y, 18, 12, 'koEfF')
+  File "/Users/timg/code/spacehands/tools/art_src/v4/rooms.py", line 68, in box
+    line, low, face, edge, glint = (INK[k] for k in shades)
+  File "/Users/timg/code/spacehands/tools/art_src/v4/rooms.py", line 68, in <genexpr>
+    line, low, face, edge, glint = (INK[k] for k in shades)
+KeyError: 'k'
+
+exec
+/bin/zsh -lc "sed -i '' \"s/'koEfF'/'voEfF'/g\" tools/art_src/v4/kettle.py; python3 tools/art_src/v4/kettle.py && python3 tools/art_src/v4/metrics.py game/art/rooms/kettle*.png && PYTHONPATH=tools/art_src/v3 python3 /tmp/reach.py" in /Users/timg/code/spacehands
+ succeeded in 1509ms:
+kettle_cantina.png            216x264 colours  38  edge  61.2%  flat  4752px ( 8.3%)  flat>64 126
+kettle_coop.png               216x264 colours  25  edge  59.7%  flat  4752px ( 8.3%)  flat>64 146
+kettle_dock.png               216x264 colours  27  edge  49.5%  flat  4752px ( 8.3%)  flat>64 110
+
+codex
+The first pass brought edge density to 61.2% in the Cantina, 49.5% in the Dock and 59.7% in the Co-op. Flat counts are still high, so I’ll check which surfaces account for them before adding more detail.
+exec
+/bin/zsh -lc "sed '/sizes.append(k)/a\\            if k>64: print(\"%s,%s:%sx%s\"%(x,y,k,0),end=\" \")
+' tools/art_src/v4/metrics.py >/tmp/flat.py
+PYTHONPATH=tools/art_src/v3 python3 /tmp/flat.py game/art/rooms/kettle_coop.png" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+sed: 1: "/sizes.append(k)/a\     ...": extra characters after \ at the end of a command
+
+exec
+/bin/zsh -lc "python3 -c 's=open(\"tools/art_src/v4/metrics.py\").read();open(\"/tmp/flat.py\",\"w\").write(s.replace(\"sizes.append(k)\",\"sizes.append(k)\\n            if k>64: print(f\\\"{x},{y}:{k}\\\",end=\\\" \\\")\"))'
+PYTHONPATH=tools/art_src/v3 python3 /tmp/flat.py game/art/rooms/kettle_coop.png" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+0,0:192 26,0:1677 113,0:332 176,0:370 196,0:156 113,2:65 140,3:226 37,9:88 26,10:200 36,11:85 177,12:65 193,13:275 206,13:80 9,14:76 205,14:125 176,16:116 149,19:277 126,24:67 48,25:168 2,26:204 120,27:202 104,28:303 21,30:97 29,32:101 165,32:199 212,32:91 127,33:137 160,33:127 188,35:177 198,36:134 148,38:100 12,41:80 177,41:83 68,42:91 206,43:80 37,52:65 144,52:73 205,52:68 113,68:65 54,69:168 90,69:69 165,69:116 175,69:142 206,71:125 119,73:85 186,73:151 2,74:172 89,74:174 198,74:100 142,81:285 154,81:228 169,82:185 37,83:148 48,83:363 54,83:223 60,84:188 69,85:137 21,87:117 117,87:445 212,88:403 168,90:111 194,94:386 161,96:86 142,97:134 9,102:103 97,102:72 184,102:67 86,108:82 8,112:112 71,112:96 203,112:162 211,112:106 98,113:87 112,116:66 80,117:114 81,117:409 112,117:66 0,118:257 21,118:538 112,118:66 112,119:66 17,120:71 23,120:782 112,120:72 214,122:70 113,125:1167 212,125:171 95,126:133 107,130:112 108,131:73 108,133:73 108,134:73 108,135:73 108,136:73 23,139:577 128,147:398 7,150:95 23,152:746 0,166:271 117,166:72 8,168:110 15,168:71 17,168:235 55,172:248 23,177:526 82,178:116 82,179:116 81,180:117 82,181:116 82,182:116 69,183:206 82,183:348 33,184:97 99,186:517 104,186:75 214,186:195 97,190:101 106,192:449 172,193:222 86,195:110 75,197:123 41,202:106 7,209:605 107,209:74 107,210:74 107,211:74 51,221:97 117,221:91 165,221:73 87,222:101 2,223:65 36,223:89 156,223:84 186,224:93 185,225:179 112,227:72 109,231:71 61,232:90 113,232:93 140,232:75 82,235:225 0,238:216 0,239:216 0,240:216 0,241:216 0,242:4752 kettle_coop.png               216x264 colours  25  edge  59.7%  flat  4752px ( 8.3%)  flat>64 146
+
+exec
+/bin/zsh -lc "cat >/tmp/detail.py <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/kettle.py')
+s=p.read_text().replace(\"if j % 5 "'!= 2:'"\\n                c.p(u, top+j, 'f' if i < 0 else 'E')\",\"\"\"c.p(u, top+j, 'o' if far else 'E')
+            if j%7 == 4:
+                c.p(u+1, top+j, 'f' if far else 'F')\"\"\").replace('range(-r+4, r, 9)','range(-r+4, r, 8)').replace('j-top-h)%14','j-top-h)%8').replace(\"min(9, r-i+4), 'E' if i < 0 else 'o'\",\"min(8, r-i+4), 'k' if i > r//2 else 'o'\").replace(\"elif (i+r)%18 == 4:\",'else:').replace(\"c.p(x+i, j, 'E' if i < 0 else 'o')\",\"c.p(x+i, j, 'k' if i > r//2 else 'o')\")
+s=s.replace('    for y in range(top+h, base-3',\"\"\"    for j in range(8, h, 8):
+        w = round(r*math.sqrt(1-(1-j/h)**2))
+        for i in range(-w+3, w-2):
+            c.p(x+i, top+j+round(3*(1-(i/w)**2)), 'o' if far or i > 0 else 'E')
+    for y in range(top+h, base-3\"\"\")
+s=s.replace(\"    c.strip(0, 237, 216, 'lKvkE')\",\"\"\"    c.strip(0, 237, 216, 'lKvkE')
+    for x in range(8, 216, 24):
+        c.strip(x, 237, 2, 'Fokvo')\"\"\")
+s=s.replace('    for x in (34, 181):',\"\"\"    for x in range(3, 216, 8):
+        for y in range(145):
+            if abs(x%72-36) < 25 and x//72 "'!= 1 and y < 59:
+                continue
+            if c.get(x,y) in ('"'IRON','SEAFOAM','ENAMEL','OXIDE'):
+                c.p(x, y, 'o' if c.get(x,y) == 'SEAFOAM' else 'k')
+    for x in (34, 181):\"\"\")
+s=s.replace('    kettle(c, 61',\"\"\"    for x in range(52, 161, 16):
+        c.strip(x, 123, 2, 'qEkoEMkMk')
+    kettle(c, 61\"\"\")
+s=s.replace('    gauge(c, 104',\"\"\"    for x in range(89,120,8):
+        c.vl(x, 16, 18, 'o')
+        c.vl(x, 41, 7, 'k')
+    gauge(c, 104\"\"\")
+s=s.replace('    c.ell(105, 188',\"\"\"    for x in range(0, 216):
+        y = 141+round(30*((x-108)/108)**2)
+        c.p(x, y+12, 'e')
+        if x%13 == 4:
+            c.hl(x, y+6, 3, 'a')
+            c.hl(x, y+19, 2, 't')
+    c.ell(105, 188\"\"\")
+s=s.replace('    for x in range(117, 216, 14):',\"\"\"    # Welded bow strakes and inspection marks, following the hull curvature.
+    for x in range(109, 216):
+        y = round(106-148*math.sqrt((x-108)/108))
+        for j in range(y+6, 198):
+            a = (j-y)/(201-y)
+            if .22 < a < .29:
+                continue
+            if (x+int(9*a))%12 == 0 or (j-round(y*(1-a)))%8 == 0:
+                k = {'IRON':'K', 'GUNMETAL':'k', 'SOOT':'K', 'SEAFOAM':'E',
+                     'OXIDE':'k', 'ENAMEL':'o', 'GLASS':'D'}.get(c.get(x,j))
+                if k:
+                    c.p(x,j,k)
+    for x in range(117, 216, 14):\"\"\")
+s=s.replace(\"    c.stamp(157, 165,\", \"\"\"    for x in range(87, 196, 17):
+        c.strip(x, 176, 2, 'qEkoEMkMkMAk')
+    for x in (119, 145, 171):
+        c.strip(x, 131, 2, 'kMAMMkk')
+    for x in (110, 145, 178):
+        c.strip(x, 117, 2, 'koFkoEMMk')
+    for x in (35, 65):
+        c.strip(x, 116, 2, 'FkEo')
+        c.strip(x, 167, 2, 'koFk')
+    c.strip(110, 205, 63, 'kMAOOCC')
+    for x in range(111, 173, 6):
+        c.strip(x, 205, 6, 'ko', True)
+    c.stamp(157, 165,\"\"\")
+s=s.replace('    box(c, 5, 147',\"\"\"    box(c, 5, 147\"\"\")
+i=s.index('    c.stamp(157, 165')
+j=s.index('\\n',i)
+s=s[:i]+s[i:j].replace('157, 165','164, 165').replace('A','f').replace('c','o').replace('o.stamp','c.stamp').replace('O','F')+s[j:]
+s=s.replace(\"    # Reel and returned\", \"\"\"    for x in (2, 52, 141, 193):
+        c.strip(x, 188, 10, 'zQq')
+    # Reel and returned\"\"\")
+p.write_text(s)
+PY
+python3 /tmp/detail.py; python3 tools/art_src/v4/kettle.py && python3 tools/art_src/v4/metrics.py game/art/rooms/kettle*.png && PYTHONPATH=tools/art_src/v3 python3 /tmp/reach.py" in /Users/timg/code/spacehands
+ succeeded in 1591ms:
+kettle_cantina.png            216x264 colours  38  edge  64.6%  flat  4770px ( 8.4%)  flat>64 115
+kettle_coop.png               216x264 colours  25  edge  63.3%  flat  4770px ( 8.4%)  flat>64 104
+kettle_dock.png               216x264 colours  27  edge  54.6%  flat  4770px ( 8.4%)  flat>64 110
+
+exec
+/bin/zsh -lc "PYTHONPATH=tools/art_src/v3 python3 /tmp/flat.py game/art/rooms/kettle_{cantina,dock}.png; grep -n 'rbv\\|vbrv\\|vqEo\\|vQ\\|stamp(164' tools/art_src/v4/kettle.py" in /Users/timg/code/spacehands
+ succeeded in 69ms:
+14,0:139 25,0:87 56,0:199 83,0:129 135,0:706 156,0:112 184,0:142 212,0:108 135,7:227 68,8:185 199,11:66 41,12:72 124,14:97 97,15:227 48,16:84 164,16:356 98,17:85 49,19:211 49,24:142 194,33:101 183,34:100 29,35:76 156,39:119 56,40:78 14,48:116 197,50:69 96,60:94 106,60:79 119,61:255 156,63:207 166,65:109 38,68:71 117,68:83 172,68:107 5,69:69 69,71:346 196,74:225 18,75:107 20,75:145 193,77:115 28,79:95 36,82:79 178,86:68 146,87:233 62,90:89 100,90:296 156,93:147 119,94:335 132,94:134 5,98:221 154,99:72 23,100:71 41,100:141 163,100:191 193,100:73 18,102:105 43,102:555 163,113:221 90,118:66 199,127:67 48,128:113 36,129:326 162,129:78 152,132:253 65,134:83 70,136:83 85,139:232 86,140:110 90,140:72 97,140:93 104,140:83 111,140:78 118,140:92 82,142:66 188,143:227 150,151:66 159,153:81 210,154:103 172,157:81 39,158:81 185,161:81 26,163:81 51,167:99 198,167:81 13,169:81 176,172:104 61,177:102 119,178:700 144,178:76 166,184:336 154,185:459 63,196:581 80,196:119 145,196:98 196,196:118 28,199:124 60,199:67 108,199:117 184,199:136 170,201:354 63,204:94 143,204:98 199,205:65 34,212:209 38,212:66 54,212:75 75,212:615 191,212:345 47,216:352 79,216:191 0,217:221 150,217:356 0,231:94 210,231:97 8,241:4770 kettle_cantina.png            216x264 colours  38  edge  64.6%  flat  4770px ( 8.4%)  flat>64 115
+0,0:3761 163,0:346 184,0:88 198,0:302 140,3:2107 174,8:118 45,12:105 48,12:177 141,14:207 173,18:289 139,19:141 189,23:143 155,24:71 192,25:127 136,27:302 195,33:75 179,34:126 46,38:73 165,39:69 26,40:71 99,41:136 213,42:79 42,43:76 49,43:66 48,44:93 164,44:105 44,45:86 23,47:289 152,48:129 211,48:81 138,50:207 131,52:110 200,53:87 54,56:228 149,56:107 42,58:205 186,60:82 13,63:66 96,63:1122 69,67:204 134,70:96 170,70:108 182,70:117 129,71:110 164,72:79 199,72:72 210,77:75 199,81:82 47,82:98 187,86:77 140,89:115 163,89:76 175,91:67 198,91:87 186,95:65 151,96:139 163,97:67 45,98:80 35,99:74 24,100:87 77,106:68 171,108:254 100,109:116 151,111:70 178,114:481 75,116:221 97,124:96 154,126:551 151,130:84 85,133:602 151,133:143 28,136:116 12,138:142 151,138:142 213,143:68 151,145:85 209,149:89 77,151:68 79,153:115 42,154:118 24,156:102 164,156:139 0,157:95 146,157:174 79,158:115 97,164:85 161,164:72 79,165:69 197,165:234 156,172:116 126,178:101 84,179:309 145,179:76 45,192:121 5,196:276 45,196:84 192,196:281 194,198:123 78,200:109 135,202:165 167,212:75 174,214:235 15,222:123 116,222:94 129,222:65 147,222:67 204,224:65 0,231:104 210,231:173 8,241:4770 kettle_dock.png               216x264 colours  27  edge  54.6%  flat  4770px ( 8.4%)  flat>64 110
+168:    dial(c, x, y, 7, 'o', 'rbv')
+531:        dial(c, 45, 204, r, 'o', 'vqEo')
+655:    c.stamp(164, 165, 'k....k kfkkfk....kkkkkk kFfffk..kffoooook kFFFFFkFfffoofoook kFeFFeFfffoofoofook kFFCCFFffffoofoofok .kFCCFffffoofooffok ..kffFCFFffffoooook .kCCkkCCkkkkffffok .kkkkkkkkkFFFFFok')
+673:        dial(c, x, 206, 4, 'f', 'vQ')
+674:    wire(c, 41, 210, 104, 210, 10, 'vbrv')
+
+codex
+The new tank seams and hull plates put all three rooms within Brassmoor’s flat-count range, though they’re still above 50. The Cantina is close to the edge-density ceiling. I’ll refine the deck reflections and a few long uninterrupted strips, then check the final images and lint.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/kettle.py')
+s=p.read_text().replace(\"'Fokvo'\",\"'Fokvk'\").replace(\"if j%7 == 4:\", \"if j%7 == 4:\").replace(\"c.p(u, top+j, 'o' if far else 'E')\",\"c.p(u, top+j, 'o' if far or i > 0 else 'E')\")
+s=s.replace(\"    for i in range(5, n-3, 29):\",\"\"\"    for i in range(20, n-1, 29):
+        u, v = (x, y+i) if vert else (x+i, y)
+        c.strip(u, v, 9, 'M' if hot else 'o', not vert)
+        c.p(u+int(vert), v+int(not vert), 'C' if hot else 'F')
+    for i in range(5, n-3, 29):\"\"\")
+s=s.replace('range(4, 139, 8)','range(4, 139, 8)').replace(\"if x%12:\\n                c.p(x, y+bend, 'f' if y > 55 else 'o')\",\"if x%12:\\n                c.p(x, y+bend, 'E' if y > 55 else 'o')\")
+s=s.replace(\"c.p(x, y+12, 'e')\",\"c.p(x, y+10, 'e')\").replace(\"    for y in (143, 160):\",\"\"\"    c.strip(82, 146, 44, 'MA')
+    for y in (143, 160):\"\"\")
+s=s.replace('for x in range((y//6%2)*8, 216, 16):','for x in range((y//6%2)*6, 216, 12):').replace(\"c.hl(x, y, 15, 'M' if warm else 'k')\",\"\"\"c.hl(x, y, 12, 'M' if warm else 'k')
+            c.vl(x, y-4, 5, 'M' if warm else 'k')\"\"\").replace(\"c.rng.random() < .043\",\"c.rng.random() < .012\").replace(\"if t in (0, 7, 18, 34, 56):\",\"if t in (0, 18, 56):\").replace(\"elif t in (1, 8, 19, 35, 57)\",\"elif t in (1, 19, 57)\")
+s=s.replace(\"if (x+int(9*a))%12 == 0 or (j-round(y*(1-a)))%8 == 0:\", \"if (x+int(9*a))%9 == 0 or (j-round(y*(1-a)))%7 == 0:\")
+s=s.replace(\"    for x in (2, 52, 141, 193):\",\"    for x in (2, 52, 141, 193):\").replace('    for x in (85, 119):','    for x in (85, 119):')
+s=s.replace(\"        for t in (.22, .29, .72):\",\"\"\"        if radius > 5:
+            for t in (.14, .43, .59, .86):
+                i = round(x+t*(u-x))
+                j = round(y+t*(v-y))
+                c.line(i-2, j-radius, i+1, j+radius, 'o')
+                c.strip(i-2, j-radius+1, 2, 'zq')
+                c.strip(i, j+4, 2, 'Fk')
+        for t in (.22, .29, .72):\"\"\")
+p.write_text(s)
+PY
+python3 tools/art_src/v4/kettle.py && python3 tools/art_src/v4/metrics.py game/art/rooms/kettle*.png && PYTHONPATH=tools/art_src/v3 python3 /tmp/reach.py
+tools/art_lint.sh game/art/rooms | tail -4" in /Users/timg/code/spacehands
+ succeeded in 1877ms:
+kettle_cantina.png            216x264 colours  38  edge  65.6%  flat  4752px ( 8.3%)  flat>64  72
+kettle_coop.png               216x264 colours  25  edge  63.2%  flat  4752px ( 8.3%)  flat>64  84
+kettle_dock.png               216x264 colours  27  edge  55.5%  flat  4752px ( 8.3%)  flat>64  83
+ERROR: Failed to open 'user://logs/godot2026-12-14T17.49.25.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+OK   workshop_lit.png
+OK   workshop_dark.png
+OK   hull_top.png
+art_lint: 0 file(s) failed
+
+exec
+/bin/zsh -lc "sed -i '' 's/range(4, 139, 8)/range(4, 139, 11)/;s/range(3, 216, 8)/range(3, 216, 11)/' tools/art_src/v4/kettle.py
+python3 tools/art_src/v4/kettle.py && python3 tools/art_src/v4/metrics.py game/art/rooms/kettle*.png && PYTHONPATH=tools/art_src/v3 python3 /tmp/reach.py" in /Users/timg/code/spacehands
+ succeeded in 1578ms:
+kettle_cantina.png            216x264 colours  38  edge  64.7%  flat  4752px ( 8.3%)  flat>64  79
+kettle_coop.png               216x264 colours  25  edge  63.2%  flat  4752px ( 8.3%)  flat>64  84
+kettle_dock.png               216x264 colours  27  edge  55.5%  flat  4752px ( 8.3%)  flat>64  83
+
+exec
+/bin/zsh -lc "tools/art_lint.sh game/art/rooms >/tmp/reachlint; tail -1 /tmp/reachlint; grep kettle /tmp/reachlint
+cat >>tools/art_src/v4/briefs/kettle_out.md <<'EOF'
+
+## Revision 1
+
+Full 216×264 PNG measurements, including the button band.
+
+| Room | Colours before → after | Edge before → after | Flat >64 before → after |
+|---|---:|---:|---:|
+| Cantina | 36 → 38 | 52.8% → 64.7% | 138 → 79 |
+| Fuel Dock | 25 → 27 | 45.9% → 55.5% | 125 → 83 |
+| Co-op Counter | 23 → 25 | 51.4% → 63.2% | 167 → 84 |
+
+All three remain above the target of 50 and within Brassmoor’s 51–116 range. The largest flat remains the 4,752 px band backing. I kept the passing-ship sky, chalk field and gauge faces clear. The count includes long single-pixel runs as well as broad panels.
+
+- **Cantina** gained a curved roof rib and flue collar, an oilskin, snapshots, a wireless and a pellet scuttle with a scoop.
+- **Fuel Dock** gained welded hull plates, a lit column, a reel and catch pan, chocks, and a foreground bollard with a lunch tin and trailing hose.
+- **Co-op Counter** gained catwalk lamps, a hose and valve wheel, a tally slate, empties, a queue rope, coins and a sleeping cat.
+
+Cold highlights pick out the shoulders of the tanks and the rails. Heater grilles cast two bands of warm light around a hot centre on the Dock and Co-op decks.
+
+Rebuilt and reviewed at 1×, 3× and quarter size, plus greyscale against Brassmoor. Room palette lint passed with zero failures. The previews are static. Check the foreground hose and queue rope with live figures on the smallest phone. Placement data and NAV art are unchanged.
+EOF" in /Users/timg/code/spacehands
+ succeeded in 142ms:
+ERROR: Failed to open 'user://logs/godot2026-12-14T17.49.44.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+art_lint: 0 file(s) failed
+OK   kettle_coop.png
+OK   kettle_dock.png
+OK   kettle_cantina.png
+
+codex
+Revision 1 complete. All three rooms have richer enamel detailing, stronger cold highlights, more belongings and visible sources for the warm floor reflections.
+
+| Venue | Flat >64 | Edge |
+|---|---:|---:|
+| Cantina | 138 → 79 | 64.7% |
+| Fuel Dock | 125 → 83 | 55.5% |
+| Co-op | 167 → 84 | 63.2% |
+
+All three are within Brassmoor’s flat-count range, though still above the target of 50.
+
+Rebuilt, reviewed at 1×, 3× and quarter size, and compared in greyscale. **Palette lint passed with zero failures.** Live figures remain untested.
+
+Updated `kettle_out.md`. Left `venues.py`, `rooms.py`, NAV and git untouched.
+tokens used
+44,377
+Revision 1 complete. All three rooms have richer enamel detailing, stronger cold highlights, more belongings and visible sources for the warm floor reflections.
+
+| Venue | Flat >64 | Edge |
+|---|---:|---:|
+| Cantina | 138 → 79 | 64.7% |
+| Fuel Dock | 125 → 83 | 55.5% |
+| Co-op | 167 → 84 | 63.2% |
+
+All three are within Brassmoor’s flat-count range, though still above the target of 50.
+
+Rebuilt, reviewed at 1×, 3× and quarter size, and compared in greyscale. **Palette lint passed with zero failures.** Live figures remain untested.
+
+Updated `kettle_out.md`. Left `venues.py`, `rooms.py`, NAV and git untouched.

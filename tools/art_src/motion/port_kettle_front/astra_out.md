@@ -1,5 +1,5 @@
-# Kettle near gate
+# Kettle Reach near lip
 
-The two green catches recover together 580 ms after the outer guides on the 4.6 s kettle_bay cycle. A soft shadow crosses the middle pane in 2.12 s with every set to [9, 22]. Both neighbours hold their light. No state conditions.
+The gate follows the outer guides on the 4.6 second kettle_bay cycle. A shadow crosses one warm cabin pane over 2.12 seconds every 9–22 seconds. No state conditions.
 
-Tim, check that the shadow reads as movement inside the cabin while the ship passes behind it.
+Tim, watch the hull slip under the near lip and behind the gate at x34.

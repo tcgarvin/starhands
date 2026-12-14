@@ -1,11 +1,4 @@
-2 9 1
-# gate at 34,36 in port_kettle_front
-Ef
-Ff
-Eo
-rn
-br
-br
-rn
-Ef
-Ff
+5 2 1
+# gate at 34,37 in port_kettle_front
+OOOOO
+CCCCC

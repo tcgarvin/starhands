@@ -1,4 +1,4 @@
-2 2 1
-# outer at 18,34 in port_kettle
-ff
-Ff
+3 2 1
+# outer at 18,31 in port_kettle
+OOO
+CCC

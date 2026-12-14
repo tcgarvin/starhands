@@ -1,4 +1,3 @@
-2 2 1
-# mast at 28,7 in port_kettle
-PR
-Ww
+1 1 1
+# mast at 92,31 in port_kettle
+C

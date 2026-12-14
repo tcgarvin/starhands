@@ -1,4 +1,3 @@
-2 2 1
-# lower at 18,45 in port_kettle
-ff
-Ff
+1 1 1
+# lower at 21,42 in port_kettle
+f

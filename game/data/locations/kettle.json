@@ -38,29 +38,17 @@
 		"social": {
 			"name": "Cantina",
 			"art": "kettle_cantina",
-			"size": "full",
-			"placeholder": {
-				"src": "brassmoor_noodles",
-				"notes": "brassmoor_noodles",
-				"map": "cool",
-				"band": true
-			}
+			"size": "full"
 		},
 		"ships": {
 			"name": "Fuel Dock",
 			"art": "kettle_dock",
-			"size": "mixed",
-			"placeholder": {
-				"src": "brassmoor_docks",
-				"notes": "brassmoor_docks",
-				"map": "cool",
-				"band": true
-			}
+			"size": "mixed"
 		},
 		"trade": {
-			"name": "Market",
-			"dark": true,
-			"note": "No market at Kettle Reach"
+			"name": "Co-op Counter",
+			"art": "kettle_coop",
+			"size": "mixed"
 		}
 	}
 }

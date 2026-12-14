@@ -4,19 +4,19 @@
   {
    "id": "mast",
    "at": [
-    28,
-    7
+    92,
+    31
    ],
    "play": "loop",
    "ms": [
-    3290,
-    160,
-    780,
-    180
+    3650,
+    180,
+    550,
+    170
    ],
    "size": [
-    2,
-    2
+    1,
+    1
    ],
    "frames": 4,
    "src": [
@@ -28,56 +28,82 @@
    "id": "outer",
    "at": [
     18,
-    34
+    31
    ],
    "play": "loop",
-   "clock": "kettle_bay",
    "ms": [
     4000,
     160,
     440
    ],
+   "clock": "kettle_bay",
    "size": [
-    2,
+    3,
     2
    ],
    "frames": 3,
    "src": [
     0,
-    2
+    1
    ]
   },
   {
    "id": "lower",
    "at": [
-    18,
-    45
+    21,
+    42
    ],
    "play": "loop",
-   "clock": "kettle_bay",
    "ms": [
-    4000,
-    160,
-    440
+    180,
+    100,
+    4020,
+    140,
+    160
    ],
+   "clock": "kettle_bay",
    "size": [
-    2,
-    2
+    1,
+    1
    ],
-   "frames": 3,
+   "frames": 5,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "inner",
+   "at": [
+    26,
+    36
+   ],
+   "play": "loop",
+   "ms": [
+    180,
+    100,
+    4020,
+    140,
+    160
+   ],
+   "clock": "kettle_bay",
+   "size": [
+    1,
+    1
+   ],
+   "frames": 5,
    "src": [
     0,
     4
    ]
   },
   {
-   "id": "inner",
+   "id": "bend",
    "at": [
     25,
-    28
+    51
    ],
    "play": "loop",
-   "clock": "kettle_bay",
    "ms": [
     180,
     100,
@@ -85,39 +111,44 @@
     140,
     160
    ],
+   "clock": "kettle_bay",
    "size": [
-    4,
-    2
+    2,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    5
+   ]
+  },
+  {
+   "id": "glint",
+   "at": [
+    19,
+    8
+   ],
+   "play": "now_and_then",
+   "ms": [
+    250,
+    160,
+    270,
+    310,
+    190
+   ],
+   "every": [
+    12,
+    26
+   ],
+   "rest": -1,
+   "size": [
+    3,
+    3
    ],
    "frames": 5,
    "src": [
     0,
     6
-   ]
-  },
-  {
-   "id": "bend",
-   "at": [
-    23,
-    51
-   ],
-   "play": "loop",
-   "clock": "kettle_bay",
-   "ms": [
-    180,
-    100,
-    4020,
-    140,
-    160
-   ],
-   "size": [
-    3,
-    2
-   ],
-   "frames": 5,
-   "src": [
-    0,
-    8
    ]
   }
  ]

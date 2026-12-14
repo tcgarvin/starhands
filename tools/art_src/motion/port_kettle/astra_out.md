@@ -1,5 +1,5 @@
-# Kettle exterior
+# Kettle Reach spar
 
-The little mast dips every 4.41 s. The green pairs recover 280 ms apart every 4.6 s on kettle_bay, leading into the near gate. No state conditions.
+The mast dips every 4.55 seconds. The mouth lights lead the recess markers and lower bend on the shared 4.6 second kettle_bay cycle. Every 12–26 seconds the upper left sail catches light for 1.18 seconds. No state conditions.
 
-Tim, check the approach mirrored. The lights should still lead inward toward the warm cabin.
+Tim, watch the glint on a mirrored approach and check whether the bay lights still lead the eye inward.
