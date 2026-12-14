@@ -204,10 +204,11 @@ Reward 54 CR · loaded
   **9 FUEL CELLS LOADED · 3M SOONER**. Restowing stays as it is.
 - Ship speed now moves goods: a well-crewed Molly makes more crossings, so more fuel reaches
   Brassmoor in a day.
-- Hand pay stays as it is, independent of cargo. A completed contract adds a bonus of about 10%
-  of the qualifying shift pay to every hand who worked that voyage, paid on delivery even if
-  they've logged off. The berth list shows it: "Lantern · FUEL CONTRACT +10%". The 7,500 CR tug
-  stays the goal; measure how many hours it actually takes.
+- Hand pay is set by whoever underwrites the voyage, which in practice is the ship's owner
+  (Tim, 14 Dec). The contract fee goes to the owner. NPC owners pay hands a flat rate, as today,
+  whatever the cargo. A player owner sets their own terms (flat pay, a share of the contract
+  fee, or both), and the berth list shows those terms before you sign on. The 7,500 CR tug stays
+  the goal; measure how many hours it actually takes.
 
 ### The Exchange screen
 Three rows under the tug ticket in the existing counter: the port's export, its worst shortage,
@@ -226,7 +227,7 @@ words and where each good comes from.
 - Every captain is guaranteed passage home and emergency fuel for one crossing.
 
 ## Money
-Credits are created on purpose by shift pay, berth fares and contract bonuses (NPC owners and
+Credits are created on purpose by shift pay, berth fares and contract fees (NPC owners and
 ports have bottomless purses). They leave through the tug, later hulls and upgrades, cosmetics,
 your own ship's fuel, rations and spares, the warehouse spread and port fees. Track faucets
 against sinks per player-hour from day one, and don't disguise a subsidy as a simulated
@@ -255,7 +256,7 @@ endogenous wages, money created by government work, random planet resources, and
 every crossing must pay for itself. A Spacehands ship sails on schedule with a light hold.
 
 ## Risks
-1. **Freight is invisible bookkeeping.** Mitigation: goods on crates, contracts on berths,
+1. **Freight is invisible bookkeeping.** Mitigation: goods on crates, the cargo named on berths,
    shortages on the Exchange. Test whether a newcomer remembers where fuel comes from without a
    guide.
 2. **Stocks pile up or run dry.** Mitigation: a headless calibration test (below) and the
@@ -280,7 +281,8 @@ ports, when there's an economy worth painting.
    recoloured copies of Brassmoor. Every location must look different: see
    `docs/art/locations.md`. Kettle's market opens as the Co-op Counter.
 5. Sky landmarks mark the map: see "The map and the sky".
-6. Still open: hand pay independent of cargo, plus a ~10% contract bonus.
+6. Hand pay is set by the voyage's owner: flat for NPC owners, player owners set their own
+   terms.
 
 ## Claude and Codex
 Codex's ideas adopted: two ports, not three, with ice local to Kettle; five goods with parts
@@ -288,6 +290,6 @@ made from ore and fuel; the warehouse as counterparty with a linear ±30% price;
 walk the curve; ports projecting shortages and posting contracts with reservations; real cargo
 lists (its catch on today's manifest arithmetic); pay kept independent of cargo; the one-contract
 vertical slice as the first build. Claude's kept: the no-stranding emergency fuel; goods named
-on Hoist crates; contract bonuses shown on the berth list; faucet and sink tracking; owned ships
+on Hoist crates; contracts shown on the berth list; faucet and sink tracking; owned ships
 on standing routes as timetables. Where we differed: Claude had seven goods (metal and ice as
 separate goods), three new ports and a wider price swing; the swing is left for Tim.
