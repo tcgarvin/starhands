@@ -17,6 +17,7 @@ var ashore: PixelButton
 var room: RoomView
 var outside: ShipView
 var band: ViewBand
+var status: StatusStrip
 ## The view you were last on, kept while the game runs. DECK by default.
 static var view := "deck"
 ## Your character's walk through the ship, kept while the game runs:
@@ -69,6 +70,14 @@ func build() -> void:
 	outside.size = Vector2(vp.x, top)
 	add_child(outside)
 
+	# the ship's state over the top of the picture, in every view
+	status = StatusStrip.new()
+	status.position = Vector2(0, Safe.insets(self).top)
+	status.size = Vector2(vp.x, StatusStrip.H)
+	status.ship = _ship
+	status.voyage = _voyage
+	add_child(status)
+	status.refresh()
 	band = ViewBand.new()
 	band.position = Vector2(2, top + 1)
 	band.size = Vector2(vp.x - 4, ViewBand.H)
@@ -212,6 +221,7 @@ func _make_room() -> void:
 		room.setup_texture(load("res://art/ships/foundry_tug/deck_%s.png" % id), at, look)
 	room.caption = ROOM_NAMES.get(id, "")
 	room.caption_plate = true
+	room.caption_top = StatusStrip.H + 1
 	room.visible = view == "deck"
 	_show_robots(_crew)
 

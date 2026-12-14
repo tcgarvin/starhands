@@ -48,6 +48,11 @@ func build() -> void:
 	flanks.position = Vector2(0, top)
 	flanks.size = Vector2(vp.x, vp.y - top)
 	add_child(flanks)
+	var bar := DutyBar.new()
+	bar.setup(ctx, vp.x, Safe.insets(self).top)
+	bar.leave.connect(_leave)
+	add_child(bar)
+	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
 	machine = ElectricalMachine.new()
 	machine.position = Vector2(floori((vp.x - ElectricalMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
@@ -197,3 +202,12 @@ func _pause() -> void:
 		paused = false)
 	cover.add_child(b)
 	add_child(cover)
+
+## Leave the duty unfinished and go back to the ship. An unfinished shift
+## doesn't settle, so nothing is paid or logged.
+func _leave() -> void:
+	if done:
+		return
+	done = true
+	Game.abandon_shift(shift.id)
+	Router.go_home()

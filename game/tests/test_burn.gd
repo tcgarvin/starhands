@@ -271,6 +271,16 @@ func test_truncated_engine_log_is_refused() -> void:
 	var res := g.submit_shift(sh.id, [["s", 10]], 1.0)
 	assert_true(not res.ok, "a shift that hasn't ended doesn't settle")
 
+func test_leaving_a_shift_unfinished() -> void:
+	var g := _svc()
+	var ship := _dock_engine(g)
+	var sh := g.begin_shift({"kind": "dockside", "ship": ship, "station": "engine"})
+	var before := g.skill("engine")
+	g.abandon_shift(sh.id)
+	assert_true(not g.submit_shift(sh.id, [], 1.0).ok, "nothing left to hand in")
+	assert_eq(g.skill("engine"), before, "no skill for an unfinished shift")
+	assert_true(g.begin_shift({"kind": "dockside", "ship": ship, "station": "engine"}).ok, "free to start another")
+
 func test_take_seat_aboard() -> void:
 	var g := _svc()
 	for i in 200:

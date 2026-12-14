@@ -368,6 +368,13 @@ func begin_shift(context: Dictionary) -> Dictionary:
 	return {"ok": true, "id": id, "seed": seed, "grade": grade, "station": station,
 		"rested": ShiftRules.rested(float(_state.fatigue.min))}
 
+## Walk away from a shift unfinished: nothing is paid or logged.
+func abandon_shift(id: String) -> void:
+	var sh = _state.get("open_shift")
+	if sh != null and sh.id == id:
+		_state.open_shift = null
+		_commit()
+
 ## Hand in a shift: its action log and the seconds it took. The authority
 ## replays the log, so the result never depends on what the client claims.
 func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:

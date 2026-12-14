@@ -27,6 +27,8 @@ var caption := ""
 var caption_right := ""
 ## Dark plates behind the captions, for busy paintings.
 var caption_plate := false
+## Extra room above the captions (a status strip over the picture).
+var caption_top := 0
 var plate_extra := 0      # widen the right plate (room for the goal ticket)
 var placeholder_h := 64
 ## Pixels kept clear under the painting (a venue's button band, when the
@@ -246,7 +248,7 @@ func _draw() -> void:
 	_draw_shadows()
 	# captions sit inside the safe area, clear of the notch and corners
 	var sa := Safe.insets(self)
-	var cy: int = sa.top
+	var cy: int = int(sa.top) + caption_top
 	if caption != "":
 		var hf := HeadingFont.get_font()
 		if caption_plate:
