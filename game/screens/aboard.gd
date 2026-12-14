@@ -5,20 +5,21 @@ extends Screen
 ## each room, DECK the room your character is in, side-on. Your character
 ## walks there (Tim): aboard from the gangway hall to your station, and room
 ## by room to a new station when you change. The work never waits for the
-## walk; it starts the moment you take the seat. Then the ship's own
-## instruments: a route plate showing where she's bound, how far along and
-## how fast (x1 = her robots alone), the duty roster (robots on every seat
-## but yours), the log, and your station. The fare is paid when she arrives.
+## walk; it starts the moment you take the seat. Under the picture each view
+## has its own counter (see _counters): NAV her route and orders, SHIP her
+## papers and stores, DECK every seat and who's on it, and the log. The fare
+## is paid when she arrives.
 
 var route: RoutePlate
-var stations: StationStrip
+var nav: NavBoard
+var papers: ShipPapers
 var log_board: DeparturesBoard
 var ashore: PixelButton
 var room: RoomView
 var outside: ShipView
 var band: ViewBand
 var status: StatusStrip
-var board: ShipBoard
+var board: CrewBoard
 var speed_plate: Label
 ## The view you were last on, kept while the game runs. DECK by default.
 static var view := "deck"
@@ -103,16 +104,25 @@ func build() -> void:
 	v.size = Vector2(vp.x - 8, vp.y - top - maxi(4, Safe.insets(self).bottom))
 	v.add_theme_constant_override("separation", 3)
 	add_child(v)
+	# NAV: where she's bound and her orders
 	route = RoutePlate.new()
 	v.add_child(route)
-	# the duty roster is the station strip: who's on each station
-	stations = StationStrip.new()
-	stations.picked.connect(func(st): StationSheet.open_on(self, st))
-	v.add_child(stations)
-	# SHIP's counter: the full status roster in place of the duty strip
-	board = ShipBoard.new()
+	nav = NavBoard.new()
+	nav.ship = _ship
+	nav.voyage = _voyage
+	v.add_child(nav)
+	# SHIP: whose she is, her flag, stores and perks
+	papers = ShipPapers.new()
+	papers.ship = _ship
+	papers.voyage = _voyage
+	v.add_child(papers)
+	papers.refresh()
+	# DECK: every seat, who holds it and how it's running; tap for the station
+	board = CrewBoard.new()
 	board.ship = _ship
 	board.voyage = _voyage
+	for st in STATION_ROOM:
+		board.rooms[st] = String(ROOM_NAMES[STATION_ROOM[st]]).capitalize()
 	board.picked.connect(func(st): StationSheet.open_on(self, st))
 	v.add_child(board)
 	board.refresh()
@@ -141,18 +151,23 @@ func _show_view(v: String) -> void:
 		outside.mode = v
 	_counters()
 
-## Each distance has its own counter (Tim, 14 Dec): NAV stays quiet with
-## just a speed plate, SHIP carries the full status roster in place of the
-## duty strip, DECK keeps the compact strip over the picture.
+## Each distance has its own counter (Tim, 14 Dec): NAV is control (where
+## she's bound, her orders), SHIP her papers (owner, flag, stores, perks)
+## with the status strip over the picture, DECK the nitty-gritty (every seat,
+## who's on it, how it's running) and the ship's log. STEP ASHORE shows in
+## every view while she's docked.
 func _counters() -> void:
 	if board == null:
 		return
-	status.visible = view != "ship"
-	status.compact = view == "nav"
-	status.size.x = 36 if view == "nav" else get_viewport_rect().size.x
+	status.visible = true
+	status.compact = view != "ship"
+	status.size.x = 36 if status.compact else get_viewport_rect().size.x
 	status.queue_redraw()
-	board.visible = view == "ship"
-	stations.visible = view != "ship"
+	route.visible = view == "nav"
+	nav.visible = view == "nav"
+	papers.visible = view == "ship"
+	board.visible = view == "deck"
+	log_board.visible = view == "deck"
 	if room:
 		room.caption_top = StatusStrip.H + 1
 
@@ -305,23 +320,10 @@ func _refresh() -> void:
 		sig += "%s%s," % [c.station, "*" if c.you else ""]
 	if sig != _crew_shown:
 		_crew_shown = sig
-		var subs := {}
-		var cols := {}
 		_crew = crew
 		_show_robots(crew)
-		for c in crew:
-			# robots work every seat no hand holds
-			var who: String = "You" if c.you else "Robot"
-			if not subs.has(c.station) or c.you:
-				subs[c.station] = who
-				cols[c.station] = Pal.GOLD if c.you else Pal.STEEL
-		for st in StationStrip.ORDER:
-			if not subs.has(st):
-				subs[st] = "None"
-				cols[st] = Pal.GUNMETAL
-		stations.subs = subs
-		stations.sub_colours = cols
-		stations.queue_redraw()
+		board.refresh()
+		papers.refresh()
 	for ch in log_board.get_children():
 		ch.queue_free()
 	var entries := Game.ship_log(_ship, _voyage)

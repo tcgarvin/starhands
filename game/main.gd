@@ -9,7 +9,8 @@ extends Node2D
 ## there), --venue=<social|ships|trade>, --open=<sheet> (goals, allwork,
 ## chart, comms, locker, fleet, join: open a venue sheet), --tap-band=<slot>, --arrive (ride a
 ## berth to the other port first, for the dispatch), --no-devbar,
-## --alert (red alert for the motion layer), --next-sighting (skip to a passing ship), --room=<id> (with --screen=aboard).
+## --alert (red alert for the motion layer), --next-sighting (skip to a passing ship), --room=<id> (with --screen=aboard),
+## --board=<ship id> (which ship --screen=aboard boards), --underway (a third of the way across).
 
 const BACKDROPS := {"title": "hull", "port": "port"}
 
@@ -71,6 +72,10 @@ func _ready() -> void:
 			Game.advance_time(World.voyage_times(loc.ship, int(loc.voyage)).arrive - Game.now() + 30)
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
+	if "--underway" in args and Game.location().kind == "ship":
+		var lv := Game.location()
+		var vt := World.voyage_times(lv.ship, int(lv.voyage))
+		Game.advance_time(int(vt.depart) + (int(vt.arrive) - int(vt.depart)) / 3 - Game.now())
 	if "--next-sighting" in args:
 		_skip_to_sighting()
 	var params := {}
@@ -107,9 +112,13 @@ func _add_dev_bar() -> void:
 
 ## Dev helper for --screen=aboard: sign on to the first ship with a berth.
 func _board_any_ship() -> void:
-	for i in 200:
+	var want := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--board="):
+			want = a.trim_prefix("--board=")   # dev: wait for this ship's berth
+	for i in 1000 if want != "" else 200:
 		for p in Game.postings(Game.location().port):
-			if p.kind == "berth" and Game.sign_berth(p.ship, int(p.voyage)).ok:
+			if p.kind == "berth" and (want == "" or p.ship == want) and Game.sign_berth(p.ship, int(p.voyage)).ok:
 				return
 		Game.advance_time(60)
 
