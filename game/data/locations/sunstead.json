@@ -29,11 +29,6 @@
 			"text": "GUNMETAL"
 		}
 	},
-	"goods": {
-		"fuel": 17,
-		"rations": 7,
-		"parts": 56
-	},
 	"venues": {
 		"social": {
 			"name": "The Long Table",

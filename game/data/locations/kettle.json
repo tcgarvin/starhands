@@ -29,11 +29,6 @@
 			"text": "GUNMETAL"
 		}
 	},
-	"goods": {
-		"fuel": 11,
-		"rations": 9,
-		"parts": 55
-	},
 	"venues": {
 		"social": {
 			"name": "Cantina",

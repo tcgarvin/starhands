@@ -29,11 +29,6 @@
 			"text": "ASH"
 		}
 	},
-	"goods": {
-		"fuel": 17,
-		"rations": 11,
-		"parts": 58
-	},
 	"venues": {
 		"social": {
 			"name": "Lamp Room",

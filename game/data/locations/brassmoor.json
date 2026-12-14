@@ -29,11 +29,6 @@
 			"text": "GUNMETAL"
 		}
 	},
-	"goods": {
-		"fuel": 14,
-		"rations": 6,
-		"parts": 42
-	},
 	"venues": {
 		"social": {
 			"name": "Noodle Bar",

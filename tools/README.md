@@ -9,6 +9,8 @@
 | `tools/ios_mac.sh` | iOS build for this Mac; launch with Xcode Run (My Mac) | Xcode |
 | `tools/ios_device.sh` | Build, install and launch on Tim's iPhone | phone connected, unlocked |
 
+Economy calibration: `$GODOT --headless --path game --script res://tools/economy_sim.gd -- [days=30] [every=24]` prints every warehouse against target over a month of robots.
+
 Tests extend `TestCase` (`game/tests/test_case.gd`) and define `test_*` methods.
 The iOS Simulator does not work with Godot 4.8's stock export templates.
 

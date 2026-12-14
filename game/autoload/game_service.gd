@@ -12,11 +12,12 @@ extends Node
 ## What is authority-side here and will move to the server: the galaxy
 ## clock, the world (World), who holds which crew seat, shift seeds and the
 ## replay that settles a shift (ShiftRules), wages, the rested bonus, skills,
-## and the shift events that make ships faster (ShipStats, World.fleet).
+## the shift events that make ships faster (ShipStats, World.fleet), and the
+## ports' warehouses and freight (Economy, docs/economy/README.md).
 
 signal state_changed
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const START_CREDITS := 120
 const DOCKSIDE_RATE := 1.3   # dockside shifts pay better right now (Codex)
 ## Restowing: Cargo work when no manifest needs a hand (Tim, 14 Dec 2026:
@@ -118,6 +119,51 @@ func settle() -> void:
 			_state.berths.erase("%s:%d" % [loc.ship, int(loc.voyage)])
 			state_changed.emit()
 	_compact_fleet()
+	_settle_economy()
+
+## The ports' warehouses and freight, settled up to now. Cheap when nothing
+## is due (the next due time is cached until a timetable moves).
+var _econ_due := 0
+func _settle_economy() -> void:
+	var t := now()
+	if not _state.has("economy"):
+		_state["economy"] = Economy.started(t)
+		_econ_due = 0
+	if t < _econ_due:
+		return
+	Economy.advance(_state.economy, t)
+	_econ_due = Economy.next_due(_state.economy)
+
+## A shift moved a ship's timetable: look again for what's due.
+func _timetable_moved() -> void:
+	_econ_due = 0
+
+## The trade counter's three rows at a port (Economy.exchange).
+func exchange(port: String) -> Dictionary:
+	_settle_economy()
+	return Economy.exchange(_state.economy, port, now()).duplicate(true)
+
+## Every good's quote at a port: [{good, name, buy, sell, stock, word, from}].
+func quotes(port: String) -> Array:
+	_settle_economy()
+	var out := []
+	for g in Economy.goods():
+		out.append(Economy.quote(_state.economy, port, g))
+	return out
+
+## A voyage's freight: [{good, qty, from, to, state, fee}].
+func cargo(ship: String, voyage: int) -> Array:
+	_settle_economy()
+	return Economy.cargo(_state.economy, ship, voyage)
+
+## Who sets a hand's pay aboard: the voyage's owner (Tim, 14 Dec 2026). NPC
+## owners pay a flat rate whatever the cargo; the contract fee is theirs.
+## Player owners will set their own terms. {kind: "flat"|"share", owner, who, text}
+func pay_terms(ship: String) -> Dictionary:
+	var owner: String = World.SHIPS[ship].owner
+	var who: String = ShipInfo.OWNERS.get(owner, {}).get("name", "her owner")
+	return {"kind": "flat", "owner": owner, "who": who,
+		"text": "%s pays a flat %d CR a crossing. The freight fee is the owner's." % [who, int(World.SHIPS[ship].fare)]}
 
 ## Fold worked voyages that ended a while ago into each ship's timetable
 ## anchor, so the walk from the anchor stays short. Keeps their times.
@@ -544,6 +590,7 @@ func _apply_work(ship: String, voyage: int, station: String, seat: int, g: float
 		"speed_before": ShipStats.speed(sh, ev, dep, t)}
 	ev.append({"t": t, "station": station, "seat": maxi(0, seat), "gain": g})
 	rt.ev[str(voyage)] = ev
+	_timetable_moved()
 	var vt2 := World.voyage_times(ship, voyage)
 	out.level_after = ShipStats.station_level(sh, ev, dep, t, station)
 	out.speed_after = ShipStats.speed(sh, ev, dep, t)
@@ -569,15 +616,19 @@ func _apply_cargo(ship: String, voyage: int, seat: int, crates: int) -> Dictiona
 	var n := mini(crates, int(ta.left))
 	if n <= 0:
 		return {"applied": false, "cargo": true, "ship": ship, "crates": 0}
+	_settle_economy()
+	var goods := Economy.name_crates(_state.economy, ship, voyage, int(ta.total) - int(ta.left), n)
 	if not _state.fleet.has(ship):
 		_state.fleet[ship] = {"av": voyage, "as": vt.dwell_start, "ev": {}, "done": {}}
 	var rt: Dictionary = _state.fleet[ship]
 	var ev: Array = rt.ev.get(str(voyage), [])
 	ev.append({"t": t, "station": "cargo", "seat": maxi(0, seat), "gain": 0.0, "crates": n})
 	rt.ev[str(voyage)] = ev
+	_timetable_moved()
 	var vt2 := World.voyage_times(ship, voyage)
 	var ta2 := World.turnaround(ship, voyage, t)
 	return {"applied": true, "cargo": true, "ship": ship, "station": "cargo", "crates": n,
+		"goods": goods, "phase": ta.phase,
 		"saved": int(vt.depart) - int(vt2.depart), "left": int(ta2.left), "total": int(ta2.total),
 		"depart_in": int(vt2.depart) - t, "docked": true, "to": vt2.to}
 
@@ -886,12 +937,32 @@ func load_or_new() -> void:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 	if parsed is Dictionary and int(parsed.get("version", 0)) == SAVE_VERSION:
 		_state = parsed
+	elif parsed is Dictionary and int(parsed.get("version", 0)) == 3:
+		_state = _from_v3(parsed)
 	_bind_fleet()
-	# Older saves are dropped for now; migrations come once there are players.
+	_econ_due = 0
+	# Saves older than 3 are dropped; proper migrations come once there are players.
+
+## Version 3 knew two ports. The ships have new lanes, so their timetables
+## start over: you keep your name, money, skills and logs, and a hand who was
+## aboard steps ashore at Brassmoor.
+func _from_v3(old: Dictionary) -> Dictionary:
+	var st: Dictionary = old.duplicate(true)
+	st.version = SAVE_VERSION
+	st.fleet = {}
+	st.berths = {}
+	st.joined = {}
+	st.open_shift = null
+	st.erase("economy")
+	if st.get("location", {}).get("kind", "") != "port" or not World.PORTS.has(st.location.get("port", "")):
+		st.location = {"kind": "port", "port": "brassmoor"}
+		st.venue = "ships"
+	return st
 
 func reset() -> void:
 	_state = _new_state()
 	_bind_fleet()
+	_econ_due = 0
 	_commit()
 
 ## The world's timetable reads this hand's view of the fleet (shared, not

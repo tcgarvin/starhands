@@ -321,7 +321,8 @@ func _motion(key: String) -> Motion:
 ## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
 ## tools/art_src/space/port_<id>.txt): where her nose centreline enters,
 ## and the x past which her tail is out of sight.
-const BAYS := {"brassmoor": {"x": 19, "y": 55, "inside": 38}, "kettle": {"x": 18, "y": 40, "inside": 34}}
+const BAYS := {"brassmoor": {"x": 19, "y": 55, "inside": 38}, "kettle": {"x": 18, "y": 40, "inside": 34},
+	"sunstead": {"x": 13, "y": 67, "inside": 34}, "cinder": {"x": 18, "y": 53, "inside": 12}}
 func _bay(port: String) -> Dictionary:
 	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
 

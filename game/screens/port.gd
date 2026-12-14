@@ -203,9 +203,9 @@ func _social_counter() -> void:
 func _trade_counter() -> void:
 	tug = TugGoal.new()
 	counter.add_child(tug)
-	board = RowsBoard.new("PRICES")
+	board = RowsBoard.new("EXCHANGE")
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board.note = "Trading opens soon."
+	board.row_tapped.connect(func(id): if id == "goods": open_sheet("goods"))
 	counter.add_child(board)
 
 # --- updating in place ---------------------------------------------------------
@@ -270,21 +270,7 @@ func _refresh() -> void:
 			tug.sub = "You have %s. %s to go." % [Fmt.cr(c).trim_suffix(" CR"), Fmt.cr(maxi(0, World.TUG_PRICE - c)).trim_suffix(" CR")] \
 				if c < World.TUG_PRICE else "You can afford her."
 			tug.queue_redraw()
-			var rows := []
-			for p in Places.prices(_port, t):
-				var word: String = {1: "rising", -1: "falling", 0: "steady"}[p.trend]
-				rows.append({"title": p.name, "right": "%d CR" % p.price, "line": "%s, %s" % [p.unit, word],
-					"right_colour": Pal.GREEN if p.trend > 0 else (Pal.RED if p.trend < 0 else Pal.GOLD)})
-			# the same goods elsewhere, for a sense of where they're cheap
-			for other in World.PORTS:
-				if other == _port:
-					continue
-				rows.append({"head": "AT %s" % World.port_name(other).to_upper(), "colour": Pal.HAZE})
-				var bits := []
-				for p in Places.prices(other, t):
-					bits.append("%s %d" % [p.name, p.price])
-				rows.append({"text": "  ".join(bits) + " CR", "colour": Pal.MIST})
-			board.set_rows(rows)
+			board.set_rows(CounterRows.exchange(_port, t))
 
 # --- actions ---------------------------------------------------------------------
 
@@ -303,7 +289,7 @@ func _sign(id: String) -> void:
 		board.note = r.why
 		board.queue_redraw()
 
-## Open a venue sheet by name: goals, allwork, chart, comms, locker, fleet.
+## Open a venue sheet by name: goals, allwork, chart, comms, goods, locker, fleet.
 func open_sheet(n: String) -> Sheet:
 	var s: Sheet
 	match n:
@@ -316,6 +302,8 @@ func open_sheet(n: String) -> Sheet:
 			s = ChartSheet.new()
 		"comms":
 			s = CommsSheet.new()
+		"goods":
+			s = GoodsSheet.new()
 		"locker":
 			s = LockerSheet.new()
 			s.closed.connect(func(): Router.go("port", {"venue": venue}))

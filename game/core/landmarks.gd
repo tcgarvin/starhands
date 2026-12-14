@@ -6,15 +6,6 @@ class_name Landmarks
 ## docs/art/locations.md ("Sky landmarks"). Art: Astra's grids in
 ## tools/art_src/space/sky/, exported to res://art/space/sky_<name>.png.
 
-## Port positions on the map (map units). Brassmoor is the origin; map -y is
-## sunward. The economy build will move these into World.PORTS.
-const PORTS := {
-	"brassmoor": Vector2(0, 0),
-	"kettle": Vector2(10, 0),
-	"sunstead": Vector2(5, -6),
-	"cinder": Vector2(5, 6),
-}
-
 ## Each landmark: map position, distance class (near/regional/far), its
 ## sprites by size (nearest first, with the distance it switches at), and how
 ## far off the horizon it sits as fractions of the picture: base always, plus
@@ -39,8 +30,9 @@ const LANDMARKS := {
 ## Drawn back to front: far things behind regional behind near.
 const ORDER := ["wheel", "needle", "lamp", "veil", "steam", "tallow"]
 
+## Port positions live in World.PORTS.
 static func port_at(port: String) -> Vector2:
-	return PORTS.get(port, Vector2.ZERO)
+	return World.port_at(port)
 
 ## Where a ship is on the map between two ports, 0..1 of the way.
 static func ship_at(from_port: String, to_port: String, progress: float) -> Vector2:

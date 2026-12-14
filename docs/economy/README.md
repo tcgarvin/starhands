@@ -1,7 +1,10 @@
 # Ports and a simple freight economy
 
-14 Dec 2026. Agreed with Tim (decisions below); nothing here is built yet. Two independent takes are in this
+14 Dec 2026. Agreed with Tim (decisions below). Two independent takes are in this
 folder (claude-take.md, codex-take.md, written from brief.md); this is the merge.
+
+**Built 14 Dec 2026** (see "What's built" at the end): the four ports and five lanes, the 2D chart,
+warehouses, prices, contracts on NPC voyages, named Hoist crates, the Exchange and flat NPC hand pay.
 
 ## In one paragraph
 Each port runs a public warehouse that holds a stock of every good and always quotes a price
@@ -81,9 +84,8 @@ How they show, as a pure function of where you are (no state):
   each other.
 
 Built 14 Dec (`game/core/landmarks.gd`, art in `game/art/space/sky_*`); it replaced the three
-looping backdrops in `ShipView`. Port positions live in `Landmarks.PORTS` until the economy build
-moves them into `World.PORTS`. The chart still runs the trunk as one vertical line, so landmarks off
-the page sit at its edge; a 2D chart comes with the new ports.
+looping backdrops in `ShipView`. Port positions live in `World.PORTS`; the chart is 2D (trunk down the
+page, sunward to the right).
 
 ## Goods: five, and three recipes
 
@@ -293,3 +295,33 @@ vertical slice as the first build. Claude's kept: the no-stranding emergency fue
 on Hoist crates; contracts shown on the berth list; faucet and sink tracking; owned ships
 on standing routes as timetables. Where we differed: Claude had seven goods (metal and ice as
 separate goods), three new ports and a wider price swing; the swing is left for Tim.
+
+## What's built (14 Dec 2026)
+- **Map**: `World.PORTS` (with `at`), `World.LANES`, `World.lane_length`. Ten ships on five lanes, a quick
+  hull and a slow one per lane, each lane with one hold: trunk Molly's Folly and Hearthstone;
+  Brassmoor to Sunstead Thimble and Magpie; Brassmoor to Cinder Cut Paper Dart and Long Auger;
+  Kettle to Sunstead Grey Tern and Slow Wick; Kettle to Cinder Cut Lantern and Bucket of Bolts.
+  Each ship has a `pace` (seconds per map unit) and `leg` is pace times lane length.
+- **Economy**: `game/core/economy.gd`, data in `game/data/economy.json` (goods, recipes, use, the
+  twenty warehouse rows). Rates are per galaxy day, settled every 15 minutes through integer
+  accumulators. Contracts are made when a ship docks for a voyage (the port she's bound for takes
+  what it's short of, up to `robot_fill` 85% of target, worst shortage first, never more than the
+  origin can spare above a quarter of target, and only downhill), loaded at cast-off, delivered on
+  arrival. Ships fill their tanks from port stock (tenths of a cell per departure by hull size) and
+  take a crate of parts every twelfth voyage. The state lives in the save (`economy`); a fresh one
+  starts a day back so holds are full at once; absences past a week replay only the last week.
+  Real numbers had to be much smaller than the guesses above: a lane carries 80 to 370 crates a day.
+- **Calibration**: `game/tools/economy_sim.gd` (a month, robots only) and `test_economy.gd` (rows stay
+  0.3 to 2.5 times target, nothing at capacity more than six hours, freight conserved, replay in
+  pieces matches one go). Robots leave importers at about 0.6 to 0.85 of target; producers sit at 1.3
+  to 1.9.
+- **Exchange**: the trade counter shows the export, the worst shortage and the next contracted
+  departure, and a row opens the goods sheet (all five goods, both prices, stock word, source, and
+  who pays most). `Places.price`'s sine drift is gone. Player trading (`Economy.trade`, quotes that
+  walk the curve) is in the model but has no screen yet.
+- **Hands**: berth rows show the hold ("18 fuel, 6 rations") and "flat" pay; `Game.pay_terms` says
+  who pays (NPC owners, flat). Hoist chits name the goods ("9 FUEL CELLS LOADED").
+- **Saves**: version 4. A version 3 save keeps the hand, money, skills and logs; timetables start
+  over and a hand who was aboard steps ashore at Brassmoor.
+- Not yet: emergency fuel (no player ships), supplied-freight contracts for owners, the receipt and
+  hands' bonus on delivery, faucet and sink tracking.

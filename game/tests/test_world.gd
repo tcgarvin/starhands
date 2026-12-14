@@ -141,7 +141,7 @@ func test_sightings_are_real_shared_and_few() -> void:
 	var shown := 0
 	var both := 0
 	var t0 := World.EPOCH + 20000
-	for i in 120:
+	for i in 240:
 		var t := t0 + i * World.SIGHT_WINDOW
 		for s in World.sightings_aboard("molly", t):
 			shown += 1
@@ -151,7 +151,7 @@ func test_sightings_are_real_shared_and_few() -> void:
 			if not back.is_empty():
 				both += 1
 				assert_true(absf(float(back[0].mid) - float(s.mid)) < 1.0, "same moment from both decks")
-	assert_true(shown > 0 and shown < 60, "some, not all (%d in 4 hours)" % shown)
+	assert_true(shown > 0 and shown < 60, "some, not all (%d in 8 hours)" % shown)
 	assert_true(both > 0, "pairs see each other")
 	var port := 0
 	for i in 240:

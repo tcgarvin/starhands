@@ -175,14 +175,34 @@ class Chit extends Control:
 			return y + 33
 		var saved := int(m.saved)
 		var head := "%d CRATE%s MOVED" % [int(m.crates), "" if int(m.crates) == 1 else "S"]
+		# the crates are real goods (docs/economy: "9 FUEL CELLS LOADED")
+		var goods: Dictionary = m.get("goods", {})
+		var top := ""
+		for g in goods:
+			if top == "" or int(goods[g]) > int(goods[top]):
+				top = g
+		if top != "" and top != "mail" and top != "stores":
+			var n := int(goods[top])
+			head = "%d %s %s" % [n, crate_word(top, n), "LOADED" if m.get("phase", "load") == "load" else "UNLOADED"]
 		if saved >= 30:
 			head += " · %s SOONER" % Fmt.dur(saved).to_upper()
 		_text(f, head, 7, y, Pal.RUST)
 		y += 11
+		if goods.size() > 1 or (top != "" and int(goods[top]) < int(m.crates)):
+			var bits := []
+			for g in goods:
+				bits.append("%d %s" % [int(goods[g]), g])
+			y = _row(f, "In the crates", ", ".join(bits), y, w, Pal.SOOT)
 		y = _row(f, "Still to move", "%d of %d" % [int(m.left), int(m.total)], y, w, Pal.SOOT)
 		var dep := "now!" if int(m.depart_in) <= 5 else "in %s" % Fmt.dur(int(m.depart_in))
 		y = _row(f, "She casts off", dep, y, w, Pal.SOOT)
 		return y
+
+	## FUEL CELLS, ORE, RATIONS...
+	static func crate_word(good: String, n: int) -> String:
+		if good == "fuel":
+			return "FUEL CELL" if n == 1 else "FUEL CELLS"
+		return good.to_upper()
 
 	func _text(f: Font, t: String, x: int, y: int, c: Color) -> void:
 		draw_string(f, Vector2(x, y + PixelFont.ASCENT), t, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 6, PixelFont.SIZE, c)

@@ -114,7 +114,7 @@ func test_dispatch_reports_arrival_until_seen() -> void:
 	g.advance_time(vt.arrive - g.now() + 10)
 	assert_eq(g.venue(), "ships", "arriving lands you at the docks")
 	var d := g.dispatch()
-	assert_eq(d.headline, "ARRIVED · KETTLE REACH")
+	assert_eq(d.headline, "ARRIVED · " + World.port_name(vt.to).to_upper())
 	assert_eq(d.items[0][0], World.SHIPS[loc.ship].name, "the wage is credited to the ship")
 	assert_true(int(d.items[0][1]) > 0)
 	g.mark_seen()
@@ -135,23 +135,29 @@ func test_venue_persists_across_reloads() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func test_dark_slots() -> void:
-	assert_true(Places.is_dark("kettle", "trade"), "no market at Kettle Reach")
-	assert_eq(Places.dark_note("kettle", "trade"), "No market at Kettle Reach")
-	assert_eq(Places.resolve("kettle", "trade"), "ships", "a dark venue opens Ships instead")
-	for s in Places.SLOTS:
-		assert_true(not Places.is_dark("brassmoor", s), "Brassmoor has all three")
+	# every real port has all three venues now (Kettle's market opened as the
+	# Co-op Counter); a made-up outpost with no market
+	Places._data["outpost"] = {"name": "Outpost", "venues": {"social": {"name": "Bar"}, "ships": {"name": "Dock"},
+		"trade": {"name": "Market", "dark": true, "note": "No market at the outpost"}}}
+	assert_true(Places.is_dark("outpost", "trade"), "no market at the outpost")
+	assert_eq(Places.dark_note("outpost", "trade"), "No market at the outpost")
+	assert_eq(Places.resolve("outpost", "trade"), "ships", "a dark venue opens Ships instead")
+	for port in World.PORTS:
+		for s in Places.SLOTS:
+			assert_true(not Places.is_dark(port, s), "%s has all three" % port)
 	assert_eq(Places.venue_name("brassmoor", "social"), "Noodle Bar")
 	assert_eq(Places.venue_name("brassmoor", "trade"), "Freight Exchange")
 	var band := ButtonBand.new()
-	band.setup("kettle", "ships")
+	band.setup("outpost", "ships")
 	var got := []
 	band.picked.connect(func(s): got.append(s))
 	band.tap("trade")
 	assert_true(got.is_empty(), "a dark slot goes nowhere")
-	assert_eq(band.note, "No market at Kettle Reach", "it says why")
+	assert_eq(band.note, "No market at the outpost", "it says why")
 	band.tap("social")
 	assert_eq(got, ["social"])
 	band.free()
+	Places._data.erase("outpost")
 
 func test_every_venue_has_a_painting_and_spots() -> void:
 	for port in World.PORTS:
@@ -174,14 +180,18 @@ func test_owned_ships_mock() -> void:
 	assert_eq(f.filter(func(s): return s.docked).size(), 2, "two docked")
 	g.free()
 
-func test_prices_are_deterministic_and_drift() -> void:
-	var t := World.EPOCH + 50000
-	assert_eq(Places.price("brassmoor", "fuel", t), Places.price("brassmoor", "fuel", t))
-	var seen := {}
-	for h in 12:
-		seen[Places.price("brassmoor", "fuel", t + h * 3600)] = true
-	assert_true(seen.size() > 2, "prices drift with galaxy time")
-	assert_true(Places.price("brassmoor", "parts", t) != Places.price("kettle", "parts", t), "ports differ")
+func test_exchange_quotes_come_from_stock() -> void:
+	var g: GameService = load("res://autoload/game_service.gd").new()
+	g.persist = false
+	g.reset()
+	var k := g.quotes("kettle")
+	var b := g.quotes("brassmoor")
+	var i := Economy.goods().find("fuel")
+	assert_true(int(k[i].buy) < int(b[i].buy), "fuel is cheaper where it's made")
+	var ex := g.exchange("kettle")
+	assert_eq(ex.export.good, "fuel", "Kettle exports fuel")
+	assert_true(not ex.short.is_empty(), "a shortage to show")
+	g.free()
 
 func test_crowd_is_shared_and_split_by_venue() -> void:
 	var t := World.EPOCH + 77777

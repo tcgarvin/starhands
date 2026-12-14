@@ -149,27 +149,4 @@ const MAPS := {
 		"GOLD": "CELADON", "ABYSS": "SOOT", "ORBIT": "PETROL"},
 }
 
-# --- prices ------------------------------------------------------------------
-
-const GOODS := ["fuel", "rations", "parts"]
-const GOOD_NAMES := {"fuel": "Fuel", "rations": "Rations", "parts": "Parts"}
-const GOOD_UNITS := {"fuel": "per tonne", "rations": "per crate", "parts": "per crate"}
-
-## Price of a good at a port at galaxy time t: the port's base price
-## drifting on two slow swells. Deterministic, so every client agrees.
-static func price(port: String, good: String, t: int) -> int:
-	var base := float(data(port).get("goods", {}).get(good, 10))
-	var h := float(t - World.EPOCH) / 3600.0
-	var ph := float(hash(port + good) % 1000) / 1000.0 * TAU
-	var f := 1.0 + 0.12 * sin(TAU * h / 7.0 + ph) + 0.05 * sin(TAU * h / 1.7 + ph * 2.0)
-	return maxi(1, roundi(base * f))
-
-## [{good, name, unit, price, trend (-1, 0, 1)}] at a port now.
-static func prices(port: String, t: int) -> Array:
-	var out := []
-	for g in GOODS:
-		var p := price(port, g, t)
-		var before := price(port, g, t - 1800)
-		out.append({"good": g, "name": GOOD_NAMES[g], "unit": GOOD_UNITS[g], "price": p,
-			"trend": signi(p - before)})
-	return out
+## Prices are the warehouses' quotes (Economy, via Game.quotes).

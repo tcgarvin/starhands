@@ -8,8 +8,8 @@ plus Astra's `review.png` and `docking.png`.
 
 - Lamp Room (social, full), The Mouth (ships, mixed, traffic window over the cut's mouth with the
   Ember Veil), Assay Office (trade, mixed). Location data: `game/data/locations/cinder.json`
-  (port id `cinder`; goods prices are placeholders: it imports fuel, rations and parts).
+  (port id `cinder`; prices come from its warehouse, `game/data/economy.json`).
 - Exterior 116x96, `# bay 18 53`, `# inside 12` (the code's convention: her left edge goes 12 px in).
 
-Not wired yet (a later build): `World.PORTS` and lanes, `ship_view.gd` BAYS entry
-`"cinder": {"x": 18, "y": 53, "inside": 12}`, motion sidecars.
+Wired 14 Dec: `World.PORTS` and lanes (Brassmoor and Kettle Reach), `ship_view.gd` BAYS. Still to do:
+motion sidecars.

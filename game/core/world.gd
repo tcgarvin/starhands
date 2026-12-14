@@ -15,12 +15,43 @@ extends RefCounted
 
 const EPOCH := 1797000000          # galaxy time zero (unix seconds)
 
+## Ports, with their place on the map (map units; Brassmoor is the origin,
+## map -y is sunward). docs/economy/README.md, "The map".
 const PORTS := {
-	"brassmoor": {"name": "Brassmoor", "kind": "HUB",
+	"brassmoor": {"name": "Brassmoor", "kind": "HUB", "at": Vector2(0, 0),
 		"blurb": "A busy ring port. Everyone passes through Brassmoor sooner or later."},
-	"kettle": {"name": "Kettle Reach", "kind": "FRONTIER",
-		"blurb": "A refuelling station on the edge of the belt. Quiet, warm, one good cantina."},
+	"kettle": {"name": "Kettle Reach", "kind": "FRONTIER", "at": Vector2(10, 0),
+		"blurb": "A warm refinery town among the ice collectors at the belt's edge. Fuel comes from here."},
+	"sunstead": {"name": "Sunstead", "kind": "FARM", "at": Vector2(5, -6),
+		"blurb": "Long glasshouses turning slowly under an artificial summer. Crops and rations come from here."},
+	"cinder": {"name": "Cinder Cut", "kind": "MINE", "at": Vector2(5, 6),
+		"blurb": "A mining settlement in the hollow end of an asteroid. Ore comes from here."},
 }
+
+## The five lanes. No Sunstead to Cinder Cut lane: rations for the miners go
+## through a crossroads.
+const LANES := [["brassmoor", "kettle"], ["brassmoor", "sunstead"], ["brassmoor", "cinder"],
+	["kettle", "sunstead"], ["kettle", "cinder"]]
+
+static func port_at(port: String) -> Vector2:
+	return PORTS[port].at if PORTS.has(port) else Vector2.ZERO
+
+## A lane's length in map units (crossing times scale with it).
+static func lane_length(a: String, b: String) -> float:
+	return port_at(a).distance_to(port_at(b))
+
+static func has_lane(a: String, b: String) -> bool:
+	return [a, b] in LANES or [b, a] in LANES
+
+## Ports one lane away.
+static func neighbours(port: String) -> Array:
+	var out := []
+	for l in LANES:
+		if l[0] == port:
+			out.append(l[1])
+		elif l[1] == port:
+			out.append(l[0])
+	return out
 
 const STATIONS := {
 	"electrical": {"name": "Electrical", "puzzle": "shunt", "open": true, "screen": "electrical"},
@@ -31,7 +62,8 @@ const STATIONS := {
 
 ## Ships run a two-port route: dwell at A, fly to B, dwell, fly back.
 ## leg is the crossing in seconds with only her robots working (x1); hands
-## make her faster (ShipStats). dwell is in seconds; phase offsets the
+## make her faster (ShipStats). A hull's pace is seconds per map unit, so
+## leg is about pace x the lane's length (test_economy checks it). dwell is in seconds; phase offsets the
 ## timetable. fare is the berth pay for a whole leg (paid by the share of
 ## the distance you were aboard for, so a fast ship never pays less); rate
 ## multiplies shift pay aboard; grade is the Electrical grade a ship asks of
@@ -39,37 +71,44 @@ const STATIONS := {
 ## ship's robot works any seat no hand holds. Every ship has at least one seat
 ## at every duty station (Tim, 14 Dec); specialised hulls that lack one will be
 ## rare exceptions. New seats go on the end, so seat numbers in saves hold.
+## Two ships per lane, a quick hull paired with a slow one (14 Dec 2026), and
+## each lane has one ship with a hold, so every lane carries freight.
 const SHIPS := {
-	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly",
+	# the trunk, Brassmoor - Kettle Reach (10 units)
+	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly", "pace": 480,
 		"route": ["brassmoor", "kettle"], "leg": 4800, "dwell": 900, "phase": 0,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
-	"tern": {"name": "Grey Tern", "hull": "courier", "owner": "npc:okafor",
-		"route": ["kettle", "brassmoor"], "leg": 2880, "dwell": 600, "phase": 500,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 24, "rate": 1.2, "grade": 3},
-	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp",
-		"route": ["brassmoor", "kettle"], "leg": 7200, "dwell": 1200, "phase": 1300,
-		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 38, "rate": 1.0, "grade": 1},
-	"lantern": {"name": "Lantern", "hull": "hauler", "owner": "npc:vey",
-		"route": ["kettle", "brassmoor"], "leg": 6000, "dwell": 900, "phase": 2100,
-		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 38, "rate": 1.1, "grade": 2},
-	"wick": {"name": "Slow Wick", "hull": "barge", "owner": "npc:hollis",
-		"route": ["brassmoor", "kettle"], "leg": 9600, "dwell": 1200, "phase": 3000,
-		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 40, "rate": 0.9, "grade": 1},
-	"dart": {"name": "Paper Dart", "hull": "skiff", "owner": "npc:imre",
-		"route": ["kettle", "brassmoor"], "leg": 2400, "dwell": 900, "phase": 800,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 25, "rate": 1.3, "grade": 4},
-	"magpie": {"name": "Magpie", "hull": "salvager", "owner": "npc:quill",
-		"route": ["brassmoor", "kettle"], "leg": 10800, "dwell": 900, "phase": 400,
-		"slots": ["electrical", "cargo", "engine", "helm"], "fare": 56, "rate": 1.05, "grade": 1},
-	"hearth": {"name": "Hearthstone", "hull": "liner", "owner": "npc:adaeze",
+	"hearth": {"name": "Hearthstone", "hull": "liner", "owner": "npc:adaeze", "pace": 1440,
 		"route": ["kettle", "brassmoor"], "leg": 14400, "dwell": 1500, "phase": 1700,
 		"slots": ["electrical", "electrical", "helm", "engine", "cargo"], "fare": 105, "rate": 1.15, "grade": 2},
-	"thimble": {"name": "Thimble", "hull": "shuttle", "owner": "npc:bo",
-		"route": ["brassmoor", "kettle"], "leg": 3600, "dwell": 600, "phase": 2500,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 23, "rate": 1.0, "grade": 1},
-	"auger": {"name": "Long Auger", "hull": "miner", "owner": "npc:sev",
-		"route": ["kettle", "brassmoor"], "leg": 16800, "dwell": 1200, "phase": 3300,
-		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 77, "rate": 1.25, "grade": 6},
+	# Brassmoor - Sunstead (7.8 units)
+	"thimble": {"name": "Thimble", "hull": "shuttle", "owner": "npc:bo", "pace": 360,
+		"route": ["brassmoor", "sunstead"], "leg": 2820, "dwell": 600, "phase": 2500,
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 20, "rate": 1.0, "grade": 1},
+	"magpie": {"name": "Magpie", "hull": "salvager", "owner": "npc:quill", "pace": 1080,
+		"route": ["sunstead", "brassmoor"], "leg": 8460, "dwell": 900, "phase": 400,
+		"slots": ["electrical", "cargo", "engine", "helm"], "fare": 44, "rate": 1.05, "grade": 1},
+	# Brassmoor - Cinder Cut (7.8 units)
+	"dart": {"name": "Paper Dart", "hull": "skiff", "owner": "npc:imre", "pace": 240,
+		"route": ["cinder", "brassmoor"], "leg": 1860, "dwell": 900, "phase": 800,
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 20, "rate": 1.3, "grade": 4},
+	"auger": {"name": "Long Auger", "hull": "miner", "owner": "npc:sev", "pace": 1680,
+		"route": ["brassmoor", "cinder"], "leg": 13140, "dwell": 1200, "phase": 3300,
+		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 60, "rate": 1.25, "grade": 6},
+	# Kettle Reach - Sunstead (7.8 units)
+	"tern": {"name": "Grey Tern", "hull": "courier", "owner": "npc:okafor", "pace": 288,
+		"route": ["kettle", "sunstead"], "leg": 2280, "dwell": 600, "phase": 500,
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 19, "rate": 1.2, "grade": 3},
+	"wick": {"name": "Slow Wick", "hull": "barge", "owner": "npc:hollis", "pace": 960,
+		"route": ["sunstead", "kettle"], "leg": 7500, "dwell": 1200, "phase": 3000,
+		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 31, "rate": 0.9, "grade": 1},
+	# Kettle Reach - Cinder Cut (7.8 units)
+	"lantern": {"name": "Lantern", "hull": "hauler", "owner": "npc:vey", "pace": 600,
+		"route": ["kettle", "cinder"], "leg": 4680, "dwell": 900, "phase": 2100,
+		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.1, "grade": 2},
+	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp", "pace": 720,
+		"route": ["cinder", "kettle"], "leg": 5640, "dwell": 1200, "phase": 1300,
+		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
 }
 
 ## Stations a hand can work. Electrical (Shunt), Engine (Burn) and Helm (Sweep) have puzzles.
@@ -316,7 +355,7 @@ static func port_traffic(port: String, t: int, since: int) -> Array:
 ## and the choice for a pair of ships is the same from either deck.
 
 const SIGHT_WINDOW := 120          # galaxy seconds per sampling window
-const SIGHT_CHANCE := 0.3          # share of real crossings shown aboard
+const SIGHT_CHANCE := 1.0          # share of real crossings shown aboard (two ships a lane: show them all)
 const PORT_SIGHT_CHANCE := 0.6     # share of arrivals/departures shown at a port
 const SIGHT_SECS := 10.0           # seconds a passing ship is in view (about)
 
@@ -329,13 +368,18 @@ static func lane_pos(id: String, t: int) -> float:
 	var p: float = w.progress
 	return p if w.from == SHIPS[id].route[0] else 1.0 - p
 
-## Lane position on a shared axis for a pair of ports (brassmoor→kettle = 0→1).
+## Lane position on a shared axis for a lane (its ports in name order: brassmoor→kettle = 0→1).
 static func _axis(id: String, t: int) -> float:
 	var x := lane_pos(id, t)
 	if x < 0.0:
 		return -1.0
 	var r: Array = SHIPS[id].route
 	return x if str(r[0]) <= str(r[1]) else 1.0 - x
+
+static func _same_lane(a: String, b: String) -> bool:
+	var ra: Array = SHIPS[a].route
+	var rb: Array = SHIPS[b].route
+	return (ra[0] == rb[0] and ra[1] == rb[1]) or (ra[0] == rb[1] and ra[1] == rb[0])
 
 ## Ships passing `id` around galaxy time t, as she sees them: [{ship, mid
 ## (galaxy time it's abeam), secs (time in view), dir (+1 it moves left to
@@ -356,7 +400,7 @@ static func sightings_aboard(id: String, t: int) -> Array:
 		var my_dir := signf(me_b - me_a)
 		var best := {}
 		for o in SHIPS:
-			if o == id or SHIPS[o].route.has(SHIPS[id].route[0]) == false:
+			if o == id or not _same_lane(o, id):
 				continue
 			var oa := _axis(o, a)
 			var ob := _axis(o, b)

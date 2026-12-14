@@ -1,9 +1,14 @@
 class_name ChartSheet
 extends Sheet
-## The chart: both ports and the lane between them, the sky landmarks
-## faint at their map spots, every ship in transit
-## as a moving dot (World.ship_at), ships at the dock listed by each port,
-## and you marked in gold.
+## The chart: the four ports at their map positions and the five lanes
+## between them (World.PORTS, World.LANES), the sky landmarks faint at their
+## map spots (so the sky and the chart teach each other), every ship in
+## transit as a moving dot (World.ship_at), you marked in gold, and below the
+## map who's underway and who's at the dock.
+##
+## Orientation: the trunk runs down the page, Brassmoor at the top and
+## Kettle Reach below it; sunward (map -y) is to the right, so Sunstead sits
+## right of the trunk and Cinder Cut left.
 
 func _init() -> void:
 	title = "CHART"
@@ -16,85 +21,80 @@ func build_body(a: Rect2) -> void:
 
 class ChartView extends Control:
 	var _stars: Array = []
+	var _s := 14.0           # pixels per map unit
+	var _o := Vector2.ZERO   # page position of map (0, 0)
+	var _map_h := 0.0
+
+	const PORT_STYLE := {
+		"HUB": {"r": 10, "ring": "BRASS", "core": "RUST"},
+		"FRONTIER": {"r": 7, "ring": "SEAFOAM", "core": "OXIDE"},
+		"FARM": {"r": 7, "ring": "LEAF", "core": "PINE"},
+		"MINE": {"r": 7, "ring": "ROSE", "core": "MAHOGANY"},
+	}
 
 	func _ready() -> void:
+		# the map takes the top of the page; the lists below it
+		var span := Vector2(12.0, 10.0)   # map y -6..6 across, x 0..10 down
+		_s = floorf(minf((size.x - 40.0) / span.x, (size.y * 0.6 - 44.0) / span.y))
+		_o = Vector2(roundf(size.x / 2.0), 22.0)
+		_map_h = _o.y + span.y * _s + 24.0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
-		for i in int(size.x * size.y / 120):
-			_stars.append([Vector2(rng.randi_range(0, int(size.x) - 1), rng.randi_range(0, int(size.y) - 1)), rng.randf() < 0.2])
+		for i in int(size.x * _map_h / 120):
+			_stars.append([Vector2(rng.randi_range(0, int(size.x) - 1), rng.randi_range(0, int(_map_h) - 1)), rng.randf() < 0.2])
 
 	func _process(_d: float) -> void:
 		queue_redraw()
 
+	## Page position of a map position.
+	func page(m: Vector2) -> Vector2:
+		return (_o + Vector2(-m.y, m.x) * _s).round()
+
 	func _draw() -> void:
 		var w := size.x
-		var h := size.y
 		var f := PixelFont.get_font()
 		draw_rect(Rect2(Vector2.ZERO, size), Pal.VOID)
 		for s in _stars:
 			draw_rect(Rect2(s[0], Vector2.ONE), Pal.STEEL if not s[1] else Pal.MIST)
+		draw_rect(Rect2(0, _map_h, w, 1), Pal.DUSK)
 		var t := Game.now()
 		var loc := Game.location()
-		var ports := {"brassmoor": Vector2(46, 40), "kettle": Vector2(46, int(h) - 40)}
-		_landmarks(ports.brassmoor, (ports.kettle.y - ports.brassmoor.y) / 10.0)
-		var a: Vector2 = ports.brassmoor
-		var b: Vector2 = ports.kettle
-		# the lane: a dotted line of beacons
-		for y in range(int(a.y) + 16, int(b.y) - 12, 4):
-			draw_rect(Rect2(a.x, y, 1, 1), Pal.SLATE)
-		# ships in transit: a dot on the lane, a leader out to its name on the
-		# right; names stack so they never overlap
+		_landmarks()
+		# the lanes: dotted lines of beacons
+		for l in World.LANES:
+			var a := page(World.port_at(l[0]))
+			var b := page(World.port_at(l[1]))
+			var n := int(a.distance_to(b) / 4.0)
+			for i in range(3, n - 2):
+				draw_rect(Rect2(a.lerp(b, float(i) / n).round(), Vector2.ONE), Pal.SLATE)
+		# ships in flight: a dot on the lane; yours gold
 		var moving := []
 		for id in World.SHIPS:
 			var s := World.ship_at(id, t)
-			if s.state == "transit":
-				moving.append([ports.get(s.from, a).lerp(ports.get(s.to, b), s.progress).round(), id, s])
-		moving.sort_custom(func(x, y): return x[0].y < y[0].y)
-		# label rows: as near each dot as they can be, 10 px apart, inside the lane
-		var ys := []
-		var lo := a.y + 26
-		var hi := b.y - 22
-		for m in moving:
-			ys.append(maxf(m[0].y - 4, lo if ys.is_empty() else ys[-1] + 10))
-		for i in range(ys.size() - 1, -1, -1):
-			ys[i] = minf(ys[i], hi if i == ys.size() - 1 else ys[i + 1] - 10)
-		var mi := 0
-		for m in moving:
-			var p: Vector2 = m[0]
-			var id: String = m[1]
-			var s: Dictionary = m[2]
+			if s.state != "transit":
+				continue
+			moving.append([s.arrive - t, id, s])
+			var p := page(World.port_at(s.from)).lerp(page(World.port_at(s.to)), s.progress).round()
 			var mine: bool = loc.kind == "ship" and loc.ship == id
-			var col := Pal.GOLD if mine else (Pal.CYAN if s.to == "kettle" else Pal.BRASS)
-			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Pal.VOID)
-			draw_rect(Rect2(p, Vector2.ONE), col)
-			draw_rect(Rect2(p + Vector2(0, -1 if s.to == "brassmoor" else 1), Vector2.ONE), col)
-			var ly: float = ys[mi]
-			mi += 1
-			var lx := 72
-			for x in range(int(p.x) + 3, lx - 2, 2):
-				draw_rect(Rect2(x, int(p.y), 1, 1), Pal.SLATE)
-			for yy in range(int(minf(p.y, ly + 4)), int(maxf(p.y, ly + 4)) + 1):
-				draw_rect(Rect2(lx - 3, yy, 1, 1), Pal.SLATE)
-			draw_string(f, Vector2(lx, ly + PixelFont.ASCENT), World.SHIPS[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD if mine else Pal.PALE)
-			var eta := Fmt.dur(s.arrive - t)
-			var ew := f.get_string_size(eta, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-			draw_string(f, Vector2(w - 2 - ew, ly + PixelFont.ASCENT), eta, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, col)
-		for port in ports:
-			_port(f, port, ports[port], t, loc)
+			var col := Pal.GOLD if mine else Pal.CYAN
+			draw_rect(Rect2(p - Vector2(1, 1), Vector2(4, 4)), Pal.VOID)
+			draw_rect(Rect2(p, Vector2(2, 2)), col)
+			if mine:
+				draw_string(f, p + Vector2(4, -2 + PixelFont.ASCENT - 4), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+		for port in World.PORTS:
+			_port(f, port, t, loc)
+		_lists(f, t, loc, moving)
 
-	## The sky landmarks, faint, at their map spots (Landmarks), so the sky and the
-	## chart teach each other. The chart runs the trunk down the page: map +x
-	## is down, sunward (map -y) is right. Ones off the page sit at its edge,
-	## on the line from the middle of the trunk towards them.
-	func _landmarks(origin: Vector2, s: float) -> void:
-		var mid := origin + Vector2(0, 5.0 * s)
-		var box := Rect2(Vector2(8, 8), size - Vector2(16, 16))
+	## The landmarks, faint, at their map spots; ones off the map sit at its
+	## edge, on the line from the middle of the map towards them.
+	func _landmarks() -> void:
+		var mid := page(Vector2(5, 0))
+		var box := Rect2(Vector2(8, 4), Vector2(size.x - 16, _map_h - 10))
 		for id in Landmarks.ORDER:
 			var tex := _mark(id)
 			if tex == null:
 				continue
-			var m: Vector2 = Landmarks.LANDMARKS[id].at
-			var p := origin + Vector2(-m.y, m.x) * s
+			var p := page(Landmarks.LANDMARKS[id].at)
 			if not box.has_point(p):
 				var d := p - mid
 				var k := 1.0
@@ -112,30 +112,71 @@ class ChartView extends Control:
 			_marks[id] = load(path) if ResourceLoader.exists(path) else null
 		return _marks[id]
 
-	func _port(f: Font, port: String, c: Vector2, t: int, loc: Dictionary) -> void:
-		var hub := port == "brassmoor"
-		# a ring station or a small station: concentric pixel rings
-		var r := 12 if hub else 8
+	## A port: pixel rings in its kind's colours, its name under it (gold if
+	## you're there) and how many ships are at its dock.
+	func _port(f: Font, port: String, t: int, loc: Dictionary) -> void:
+		var c := page(World.port_at(port))
+		var st: Dictionary = PORT_STYLE.get(World.PORTS[port].kind, PORT_STYLE.FRONTIER)
+		var r: int = st.r
+		var ring := Pal.named(st.ring)
+		var core := Pal.named(st.core)
 		for k in range(-r, r + 1):
 			for j in range(-r, r + 1):
 				var d := sqrt(k * k + j * j)
 				if d <= r and d > r - 2:
-					draw_rect(Rect2(c.x + k, c.y + j, 1, 1), Pal.BRASS if hub else Pal.SEAFOAM)
-				elif d <= r - 5:
-					draw_rect(Rect2(c.x + k, c.y + j, 1, 1), Pal.RUST if hub else Pal.OXIDE)
+					draw_rect(Rect2(c.x + k, c.y + j, 1, 1), ring)
+				elif d <= r - 4:
+					draw_rect(Rect2(c.x + k, c.y + j, 1, 1), core)
 		var here: bool = loc.kind == "port" and loc.port == port
 		var name := World.port_name(port).to_upper()
 		var hf := HeadingFont.get_font()
-		var nx := c.x + r + 6
-		var ny := c.y - r if hub else c.y - 4
-		if not hub:
-			ny = c.y - r - 2
-		draw_string(hf, Vector2(nx, ny + HeadingFont.ASCENT), name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.GOLD if here else Pal.MIST)
 		var nw := hf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x
+		var nx := clampf(c.x - nw / 2.0, 2.0, size.x - nw - 2.0)
+		var ny := c.y + r + 3
+		if port == "brassmoor":
+			ny = c.y - r - 3 - HeadingFont.H     # the top of the trunk: name above
+		draw_string(hf, Vector2(roundf(nx), ny + HeadingFont.ASCENT), name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.GOLD if here else Pal.MIST)
 		if here:
-			draw_string(f, Vector2(nx + nw + 4, ny + 1 + PixelFont.ASCENT), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
-		var docked := World.ships_at_port(port, t)
-		var names := docked.map(func(d): return World.SHIPS[d].name)
-		var two := CommsSheet._split("At dock: " + (", ".join(names) if not names.is_empty() else "none"), int(size.x - nx - 2))
-		for i in 2:
-			draw_string(f, Vector2(nx, ny + 12 + i * 10 + PixelFont.ASCENT), two[i], HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - 2, PixelFont.SIZE, Pal.HAZE)
+			draw_string(f, Vector2(roundf(nx + nw + 3), ny + 1 + PixelFont.ASCENT), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+
+	## Under the map: ships underway (soonest in first) and who's at each dock.
+	func _lists(f: Font, t: int, loc: Dictionary, moving: Array) -> void:
+		var w := size.x
+		var y := _map_h + 4
+		moving.sort()
+		_head(f, "UNDERWAY", y)
+		y += 11
+		for m in moving:
+			if y > size.y - 50:
+				break
+			var id: String = m[1]
+			var s: Dictionary = m[2]
+			var mine: bool = loc.kind == "ship" and loc.ship == id
+			var col := Pal.GOLD if mine else Pal.PALE
+			draw_string(f, Vector2(4, y + PixelFont.ASCENT), World.SHIPS[id].name, HORIZONTAL_ALIGNMENT_LEFT, 92, PixelFont.SIZE, col)
+			draw_string(f, Vector2(98, y + PixelFont.ASCENT), "> " + World.port_name(s.to), HORIZONTAL_ALIGNMENT_LEFT, w - 140, PixelFont.SIZE, Pal.CYAN if not mine else Pal.GOLD)
+			var eta := Fmt.dur(int(m[0]))
+			var ew := f.get_string_size(eta, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+			draw_string(f, Vector2(w - 3 - ew, y + PixelFont.ASCENT), eta, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.HAZE)
+			y += 10
+		y += 3
+		_head(f, "AT THE DOCK", y)
+		y += 11
+		for port in World.PORTS:
+			if y > size.y - 10:
+				break
+			var names := World.ships_at_port(port, t).map(func(d): return World.SHIPS[d].name)
+			var two := CommsSheet._split(", ".join(names) if not names.is_empty() else "none", int(w - 74))
+			draw_string(f, Vector2(4, y + PixelFont.ASCENT), World.port_name(port), HORIZONTAL_ALIGNMENT_LEFT, 66, PixelFont.SIZE, Pal.MIST)
+			for i in 2:
+				if two[i] != "":
+					draw_string(f, Vector2(72, y + PixelFont.ASCENT), two[i], HORIZONTAL_ALIGNMENT_LEFT, w - 74, PixelFont.SIZE, Pal.HAZE)
+					y += 10
+			if two[0] == "":
+				y += 10
+
+	func _head(f: Font, text: String, y: float) -> void:
+		draw_string(f, Vector2(4, y + PixelFont.ASCENT), text, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		for x in range(int(tw) + 8, int(size.x) - 4, 2):
+			draw_rect(Rect2(x, y + 3, 1, 1), Pal.DUSK)

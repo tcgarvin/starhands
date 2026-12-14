@@ -1,0 +1,73 @@
+{
+	"_doc": "docs/economy/README.md. Rates are per galaxy day; one unit is one manifest crate (fuel: one-tonne cells). Calibrated by game/tools/economy_sim.gd and test_economy.gd.",
+	"swing": 0.30,
+	"robot_fill": 0.85,
+	"spread": 0.05,
+	"fee": 0.2,
+	"ship_fuel_tenths": {"small": 2, "medium": 4, "large": 6},
+	"maintenance_every": 12,
+	"goods": {
+		"ore": {"name": "Ore", "unit": "crate", "units": "crates of ore", "value": 12, "from": "cinder"},
+		"crops": {"name": "Crops", "unit": "crate", "units": "crates of crops", "value": 4, "from": "sunstead"},
+		"fuel": {"name": "Fuel", "unit": "cell", "units": "fuel cells", "value": 14, "from": "kettle"},
+		"rations": {"name": "Rations", "unit": "crate", "units": "crates of rations", "value": 10, "from": "sunstead"},
+		"parts": {"name": "Parts", "unit": "crate", "units": "crates of parts", "value": 48, "from": "brassmoor"}
+	},
+	"order": ["ore", "crops", "fuel", "rations", "parts"],
+	"ports": {
+		"brassmoor": {
+			"works": [
+				{"name": "parts works", "in": {"ore": 2, "fuel": 1}, "out": "parts", "per_day": 36},
+				{"name": "galleys", "in": {"crops": 2}, "out": "rations", "per_day": 30}
+			],
+			"use": {"fuel": 8, "rations": 36, "parts": 5},
+			"rows": {
+				"ore": {"target": 90, "capacity": 360, "base": 14},
+				"crops": {"target": 70, "capacity": 280, "base": 5},
+				"fuel": {"target": 60, "capacity": 240, "base": 14},
+				"rations": {"target": 50, "capacity": 200, "base": 10},
+				"parts": {"target": 40, "capacity": 160, "base": 42}
+			}
+		},
+		"kettle": {
+			"works": [
+				{"name": "ice works", "in": {}, "out": "fuel", "per_day": 170}
+			],
+			"use": {"fuel": 5, "rations": 16, "parts": 4},
+			"rows": {
+				"ore": {"target": 20, "capacity": 120, "base": 12},
+				"crops": {"target": 20, "capacity": 120, "base": 5},
+				"fuel": {"target": 160, "capacity": 640, "base": 11},
+				"rations": {"target": 60, "capacity": 240, "base": 11},
+				"parts": {"target": 24, "capacity": 120, "base": 54}
+			}
+		},
+		"sunstead": {
+			"works": [
+				{"name": "glasshouses", "in": {}, "out": "crops", "per_day": 220},
+				{"name": "ration kitchens", "in": {"crops": 2}, "out": "rations", "per_day": 64}
+			],
+			"use": {"fuel": 12, "rations": 12, "parts": 4},
+			"rows": {
+				"ore": {"target": 20, "capacity": 120, "base": 12},
+				"crops": {"target": 160, "capacity": 640, "base": 3},
+				"fuel": {"target": 40, "capacity": 160, "base": 16},
+				"rations": {"target": 80, "capacity": 320, "base": 7},
+				"parts": {"target": 20, "capacity": 100, "base": 56}
+			}
+		},
+		"cinder": {
+			"works": [
+				{"name": "the cut", "in": {}, "out": "ore", "per_day": 90}
+			],
+			"use": {"fuel": 16, "rations": 24, "parts": 6},
+			"rows": {
+				"ore": {"target": 100, "capacity": 400, "base": 9},
+				"crops": {"target": 20, "capacity": 120, "base": 5},
+				"fuel": {"target": 50, "capacity": 200, "base": 17},
+				"rations": {"target": 40, "capacity": 160, "base": 12},
+				"parts": {"target": 24, "capacity": 120, "base": 58}
+			}
+		}
+	}
+}
