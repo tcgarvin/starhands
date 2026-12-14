@@ -1,0 +1,13 @@
+4 4 3
+mmri
+mrmi
+mrmm
+vmmi
+mmmi
+mmri
+mrmm
+vmmi
+mmmi
+mmmr
+mrrm
+vmmi

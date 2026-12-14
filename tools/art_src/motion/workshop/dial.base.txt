@@ -1,0 +1,6 @@
+4 4 1
+# dial at 111,14 in workshop
+mmri
+mrmi
+mrmm
+vmmi

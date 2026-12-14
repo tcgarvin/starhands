@@ -1,0 +1,6 @@
+{"props":[
+  {"id":"hook","at":[120,83],"play":"pingpong","ms":[1420,640,1290]},
+  {"id":"beacon","at":[95,128],"play":"loop","ms":[2730,480,310]},
+  {"id":"lamp","at":[177,160],"play":"now_and_then","every":[6,16],"ms":[150,115,145,105,180],"rest":0},
+  {"id":"weld","at":[103,180],"play":"now_and_then","every":[4,12],"ms":[110,100,120,100,140,160],"rest":-1}
+]}

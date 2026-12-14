@@ -9,7 +9,7 @@ extends Node2D
 ## there), --venue=<social|ships|trade>, --open=<sheet> (goals, allwork,
 ## chart, comms, locker, fleet, join: open a venue sheet), --tap-band=<slot>, --arrive (ride a
 ## berth to the other port first, for the dispatch), --no-devbar,
-## --alert (red alert for the motion layer), --room=<id> (with --screen=aboard).
+## --alert (red alert for the motion layer), --next-sighting (skip to a passing ship), --room=<id> (with --screen=aboard).
 
 const BACKDROPS := {"title": "hull", "port": "port"}
 
@@ -71,6 +71,8 @@ func _ready() -> void:
 			Game.advance_time(World.voyage_times(loc.ship, int(loc.voyage)).arrive - Game.now() + 30)
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
+	if "--next-sighting" in args:
+		_skip_to_sighting()
 	var params := {}
 	if start in ["electrical", "engine", "helm"]:
 		params = {"context": _dev_dockside(start)}
@@ -120,3 +122,17 @@ func _dev_dockside(station: String) -> Dictionary:
 				return {"kind": "dockside", "ship": id, "station": station}
 		Game.advance_time(60)
 	return {"kind": "dockside", "ship": "molly", "station": station}
+
+## Dev (--next-sighting): move the clock to just before the next ship passes
+## where you are, aboard (NAV) or at a port's windows.
+func _skip_to_sighting() -> void:
+	var loc := Game.location()
+	for i in 2000:
+		var t := Game.now()
+		var seen := World.sightings_aboard(loc.ship, t) if loc.kind == "ship" else World.sightings_port(loc.get("port", "brassmoor"), t)
+		for s in seen:
+			var start := float(s.mid) - float(s.secs) / 2.0
+			if start > t and start <= t + 6.0:
+				return
+		Game.advance_time(5)
+

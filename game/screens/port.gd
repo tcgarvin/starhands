@@ -94,6 +94,13 @@ func _build_scene(vp: Vector2, scene_h: int) -> void:
 		var cap := Specks.capacity(art.lanes)
 		specks.setup(rest.slice(0, cap), art.lanes, hash(_port + venue))
 		_others = maxi(0, rest.size() - cap)
+	if not art.windows.is_empty() and art.tex:
+		# real ships coming and going, through the painting's windows
+		var traffic := Traffic.new()
+		traffic.size = room.size
+		room.add_child(traffic)
+		room.move_child(traffic, 0)
+		traffic.setup(room, _port, art.tex, art.windows)
 	room.caption = World.port_name(_port).to_upper()
 	room.caption_plate = true
 	room.plate_extra = GoalTab.W + 5

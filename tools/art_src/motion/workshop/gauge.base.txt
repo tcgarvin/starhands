@@ -1,0 +1,6 @@
+5 4 1
+# gauge at 167,45 in workshop
+BBBBi
+BBvBB
+BvBBB
+vhhhi

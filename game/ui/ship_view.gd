@@ -57,6 +57,10 @@ var arrive := 1
 var from_port := ""
 var to_port := ""
 var speed := 1.0
+## Which ship this is, for the other ships she passes (World.sightings_aboard).
+var ship_id := ""
+var _seen: Array = []
+var _seen_at := -100.0
 var _tex := {}
 var _t := 0.0
 var _clock := 0.0
@@ -119,8 +123,10 @@ func _origin_for(base: Texture2D) -> Vector2i:
 
 func _process(d: float) -> void:
 	_t += d
+	Motion.advance(d)
 	var g := float(Game.now())
-	_clock = g if absf(_clock - g) > 1.5 else _clock + d
+	var movie := Engine.get_write_movie_path() != ""
+	_clock = g if absf(_clock - g) > 1.5 and not (movie and _clock > 0.0) else _clock + d
 	if dev_at != "":
 		# dev: --nav=left:30 or since:-5 plays that moment of the voyage
 		var n := float(dev_at.get_slice(":", 1))
@@ -234,22 +240,79 @@ func _draw_nav(w: int, h: int) -> void:
 	if pt:
 		py = cy - int(_bay(port).y)
 		_draw_port(pt, int(px), py, mirror)
+	_draw_passing(w, cy, -1)
 	if ship:
 		draw_texture(ship, ship_pos)
+		var sm := _motion(RoomView.painting_key(ship.resource_path))
+		if sm:
+			sm.draw(self, Vector2i(ship_pos))
+	_draw_passing(w, cy, 1)
 	if pt:
 		var front := _space("port_%s_front" % port)
 		if front:
 			_draw_port(front, int(px), py, mirror)
 	_draw_dust(w, h)
 
+## Real ships she passes (World.sightings_aboard): oncoming ones slip by
+## fast, ones she overtakes (or that overtake her) drift past slowly. A lane
+## above her is drawn behind her, below in front.
+func _draw_passing(w: int, cy: int, lane: int) -> void:
+	if ship_id == "" or docked:
+		return
+	if absf(_clock - _seen_at) > 1.0:
+		_seen_at = _clock
+		_seen = World.sightings_aboard(ship_id, int(_clock))
+	for s in _seen:
+		if int(s.lane) != lane:
+			continue
+		var u := (_clock - (float(s.mid) - float(s.secs) / 2.0)) / float(s.secs)
+		if u < 0.0 or u > 1.0:
+			continue
+		var hull := World.hull_art(s.ship)
+		var k := "%s/nav" % hull
+		if not _tex.has(k):
+			var p := ART % [hull, "nav"]
+			_tex[k] = load(p) if ResourceLoader.exists(p) else null
+		var t: Texture2D = _tex[k]
+		if t == null:
+			continue
+		var sw := t.get_width()
+		var x := lerpf(-sw, w, u) if int(s.dir) > 0 else lerpf(w, -sw, u)
+		var y := cy + lane * 24 - t.get_height() / 2
+		if int(s.facing) < 0:
+			draw_set_transform(Vector2(int(x) + sw, y), 0.0, Vector2(-1, 1))
+			draw_texture(t, Vector2.ZERO)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			draw_texture(t, Vector2(int(x), y))
+
 ## A port at (x, y), mirrored for the one she's leaving (its bay faces right).
 func _draw_port(t: Texture2D, x: int, y: int, mirror: bool) -> void:
+	var m := _motion(RoomView.painting_key(t.resource_path))
 	if mirror:
 		draw_set_transform(Vector2(x + t.get_width(), y), 0.0, Vector2(-1, 1))
 		draw_texture(t, Vector2.ZERO)
+		if m:
+			m.draw(self, Vector2i.ZERO)
 		draw_set_transform(Vector2.ZERO)
 	else:
 		draw_texture(t, Vector2(x, y))
+		if m:
+			m.draw(self, Vector2i(x, y))
+
+## The moving parts of a piece of space art (Motion: running lights, bay
+## beacons), by its painting key; null if it has none.
+var _motions := {}
+func _motion(key: String) -> Motion:
+	if key == "":
+		return null
+	if not _motions.has(key):
+		_motions[key] = Motion.for_painting(key)
+	var m: Motion = _motions[key]
+	if m:
+		m.state["underway"] = not docked and _way() > 0.0
+		m.tick()
+	return m
 
 ## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
 ## tools/art_src/space/port_<id>.txt): where her nose centreline enters,
@@ -282,6 +345,9 @@ func _draw_ship(w: int, h: int) -> void:
 		return
 	var o := _origin_for(base)
 	draw_texture(base, Vector2(o))
+	var bm := _motion(RoomView.painting_key(base.resource_path))
+	if bm:
+		bm.draw(self, o)
 	if lay == "bridge":
 		var b := _art("plan_bridge")
 		if b:

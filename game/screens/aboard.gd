@@ -290,6 +290,7 @@ func _refresh() -> void:
 	var crew := Game.crew_for(_ship, _voyage)
 	outside.progress = route.progress
 	outside.docked = t < vt.depart
+	outside.ship_id = _ship
 	if room:
 		# the painting's moving parts may care whether she's flying (Motion)
 		room.set_state("underway", t >= vt.depart and t < vt.arrive)

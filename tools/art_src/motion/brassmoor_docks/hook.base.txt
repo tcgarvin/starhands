@@ -1,0 +1,11 @@
+10 9 1
+# hook at 120,83 in brassmoor_docks
+vvrbgvrvvd
+vvvbgvvvvv
+vvbgggvvvv
+vbgrrbvvvv
+vgbvvvvvvv
+vgbvvvbgvv
+vbgggggbvv
+vvrbbbrvvv
+vvvvvvvvvv

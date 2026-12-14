@@ -1039,12 +1039,18 @@ VENUES = {
 }
 
 
+# Where real passing ships show (game/ui/traffic.gd): window rects and the colours that are open space.
+WINDOWS = {'brassmoor_docks': [dict(rect=[8, 4, 200, 92], sky=['VOID'])]}
+
+
 def write_all(out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     for name, (paint, feet, crowd, lanes) in VENUES.items():
         paint().save(out/(name+'.png'))
         meta = dict(feet=feet, crowd=crowd, lanes=lanes)
+        if name in WINDOWS:
+            meta['windows'] = WINDOWS[name]
         (out/(name+'.json')).write_text(json.dumps(meta))
 
 

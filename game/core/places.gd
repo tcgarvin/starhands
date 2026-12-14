@@ -76,7 +76,7 @@ static func has_art(port: String, slot: String) -> bool:
 static func art(port: String, slot: String) -> Dictionary:
 	var v := venue(port, slot)
 	var out := {"tex": null, "band": false, "size": v.get("size", "full"), "feet": [], "crowd": [],
-		"lanes": [], "placeholder": false}
+		"lanes": [], "windows": [], "placeholder": false}
 	var notes := {}
 	if has_art(port, slot):
 		out.tex = load(ROOMS % (str(v.art) + ".png"))
@@ -97,6 +97,7 @@ static func art(port: String, slot: String) -> Dictionary:
 		out.feet.append(Vector2i(int(p[0]), int(p[1])))
 	out.crowd = notes.get("crowd", [])
 	out.lanes = notes.get("lanes", [])
+	out.windows = notes.get("windows", []) if not out.placeholder else []
 	return out
 
 static func _json(path: String) -> Dictionary:

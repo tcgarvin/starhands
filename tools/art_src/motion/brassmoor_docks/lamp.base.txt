@@ -1,0 +1,4 @@
+6 2 1
+# lamp at 177,160 in brassmoor_docks
+GCCBCC
+gGCCCG

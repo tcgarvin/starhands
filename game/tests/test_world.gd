@@ -135,3 +135,25 @@ func test_join_underway_takes_an_open_berth_and_pays_from_joining() -> void:
 	assert_true(absi(wage - int(found.wage)) <= 1 and wage <= int(sh.fare), "fare counts only the distance aboard")
 	assert_true(wage > 0, "some wage paid")
 	g.free()
+
+func test_sightings_are_real_shared_and_few() -> void:
+	World.fleet = {}
+	var shown := 0
+	var both := 0
+	var t0 := World.EPOCH + 20000
+	for i in 120:
+		var t := t0 + i * World.SIGHT_WINDOW
+		for s in World.sightings_aboard("molly", t):
+			shown += 1
+			assert_true(World.ship_at(s.ship, int(s.mid)).state == "transit", "a real ship in flight")
+			# the other ship sees molly at the same moment
+			var back := World.sightings_aboard(s.ship, t).filter(func(x): return x.ship == "molly")
+			if not back.is_empty():
+				both += 1
+				assert_true(absf(float(back[0].mid) - float(s.mid)) < 1.0, "same moment from both decks")
+	assert_true(shown > 0 and shown < 60, "some, not all (%d in 4 hours)" % shown)
+	assert_true(both > 0, "pairs see each other")
+	var port := 0
+	for i in 240:
+		port += World.sightings_port("brassmoor", t0 + i * 60).size()
+	assert_true(port > 0, "ships come and go at Brassmoor")

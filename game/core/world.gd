@@ -260,3 +260,109 @@ static func port_traffic(port: String, t: int, since: int) -> Array:
 					"text": "%s cast off for %s." % [SHIPS[id].name, port_name(vt.to)]})
 	out.sort_custom(func(a, b): return a.t > b.t)
 	return out
+
+# --- sightings ---------------------------------------------------------------
+## Other ships you see in passing (docs/animation.md; ship views: "normally
+## you see no ships; only real ships, sampled, that overtake, are overtaken
+## or come the other way"). One service for every view that looks out at
+## space: NAV from aboard, and the windows of a port. A pure function of
+## galaxy time, so everyone looking sees the same ship at the same moment,
+## and the choice for a pair of ships is the same from either deck.
+
+const SIGHT_WINDOW := 120          # galaxy seconds per sampling window
+const SIGHT_CHANCE := 0.3          # share of real crossings shown aboard
+const PORT_SIGHT_CHANCE := 0.6     # share of arrivals/departures shown at a port
+const SIGHT_SECS := 10.0           # seconds a passing ship is in view (about)
+
+## Where a ship in flight is on its lane: 0 at the route's first port, 1 at
+## its second. -1 when docked.
+static func lane_pos(id: String, t: int) -> float:
+	var w := ship_at(id, t)
+	if w.state != "transit":
+		return -1.0
+	var p: float = w.progress
+	return p if w.from == SHIPS[id].route[0] else 1.0 - p
+
+## Lane position on a shared axis for a pair of ports (brassmoor→kettle = 0→1).
+static func _axis(id: String, t: int) -> float:
+	var x := lane_pos(id, t)
+	if x < 0.0:
+		return -1.0
+	var r: Array = SHIPS[id].route
+	return x if str(r[0]) <= str(r[1]) else 1.0 - x
+
+## Ships passing `id` around galaxy time t, as she sees them: [{ship, mid
+## (galaxy time it's abeam), secs (time in view), dir (+1 it moves left to
+## right across her picture, -1 right to left), facing (+1 same way as her),
+## lane (-1 above her, +1 below)}]. At most one per window.
+static func sightings_aboard(id: String, t: int) -> Array:
+	var out := []
+	if not SHIPS.has(id):
+		return out
+	var k0 := floori(float(t - EPOCH) / SIGHT_WINDOW)
+	for k in [k0 - 1, k0]:
+		var a: int = EPOCH + k * SIGHT_WINDOW
+		var b: int = a + SIGHT_WINDOW
+		var me_a := _axis(id, a)
+		var me_b := _axis(id, b)
+		if me_a < 0.0 or me_b < 0.0:
+			continue
+		var my_dir := signf(me_b - me_a)
+		var best := {}
+		for o in SHIPS:
+			if o == id or SHIPS[o].route.has(SHIPS[id].route[0]) == false:
+				continue
+			var oa := _axis(o, a)
+			var ob := _axis(o, b)
+			if oa < 0.0 or ob < 0.0:
+				continue
+			var da := oa - me_a
+			var db := ob - me_b
+			if signf(da) == signf(db) or da == db:
+				continue
+			# a pair's draw is the same from either ship
+			var pair := [id, o]
+			pair.sort()
+			var r := float(posmod(hash("sight:%s:%s:%d" % [pair[0], pair[1], k]), 10000)) / 10000.0
+			if r >= SIGHT_CHANCE:
+				continue
+			if not best.is_empty() and r >= float(best.r):
+				continue
+			var f := da / (da - db)                 # when they're abeam, in the window
+			var rel := (db - da) * my_dir            # >0: she draws ahead of us
+			var o_dir := signf(ob - oa)
+			best = {"ship": o, "r": r, "mid": a + f * SIGHT_WINDOW,
+				"secs": SIGHT_SECS * (1.4 if o_dir == my_dir else 0.8),
+				"dir": 1 if rel > 0.0 else -1, "facing": 1 if o_dir == my_dir else -1,
+				"lane": -1 if posmod(hash(pair[0] + pair[1]), 2) == 0 else 1}
+		if not best.is_empty():
+			best.erase("r")
+			out.append(best)
+	return out
+
+## Ships seen from a port's windows around t: real departures (heading out,
+## moving left to right) and arrivals (coming in, right to left), sampled.
+## [{ship, mid, secs, dir, facing, lane}], lane 0..1 down the window.
+static func sightings_port(port: String, t: int) -> Array:
+	var out := []
+	for id in SHIPS:
+		var v := voyage_at(id, t)
+		for vv in [v - 1, v, v + 1]:
+			var vt := voyage_times(id, vv)
+			for ev in [["depart", vt.from, 1, 30.0], ["arrive", vt.to, -1, -30.0]]:
+				if ev[1] != port:
+					continue
+				var mid := float(vt[ev[0]]) + float(ev[3])   # half a minute out
+				if absf(mid - t) > SIGHT_SECS * 2.0:
+					continue
+				var r := float(posmod(hash("port:%s:%s:%d:%s" % [port, id, vv, ev[0]]), 10000)) / 10000.0
+				if r >= PORT_SIGHT_CHANCE:
+					continue
+				out.append({"ship": id, "mid": mid, "secs": SIGHT_SECS * 1.6, "dir": ev[2],
+					"facing": ev[2], "lane": float(posmod(hash(id + str(vv)), 100)) / 100.0})
+	return out
+
+## The art folder for a ship's hull (only the Foundry tug is drawn so far).
+static func hull_art(id: String) -> String:
+	var h: String = SHIPS.get(id, {}).get("hull_art", "")
+	return h if h != "" else "foundry_tug"

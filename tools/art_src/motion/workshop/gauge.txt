@@ -1,0 +1,17 @@
+5 4 4
+BBBBi
+BBvBB
+BvBBB
+vhhhi
+BBBBi
+BBBvB
+BvvBB
+vhhhi
+BBBBi
+BBBBB
+BvvvB
+vhhhi
+BBBBi
+BBBvB
+BvvBB
+vhhhi

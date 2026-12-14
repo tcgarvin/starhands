@@ -1,0 +1,7 @@
+5 5 1
+# beacon at 95,128 in brassmoor_docks
+vvwvv
+vwRwv
+wRRRw
+vwRwv
+vvwvv
