@@ -19,6 +19,9 @@ signal state_changed
 const SAVE_VERSION := 3
 const START_CREDITS := 120
 const DOCKSIDE_RATE := 1.3   # dockside shifts pay better right now (Codex)
+## Restowing: Cargo work when no manifest needs a hand (Tim, 14 Dec 2026:
+## every puzzle is always playable). A nominal wage, and nothing for the ship.
+const RESTOW_RATE := 0.5
 const MIN_JOIN_LEFT := 300   # a ship this close to port takes no one on
 
 var save_path := "user://save.json"
@@ -302,6 +305,34 @@ func leave_berth() -> Dictionary:
 	_commit()
 	return {"ok": true}
 
+## Leave the ship wherever she is (Tim, 14 Dec: a way off from DECK). Docked,
+## you step ashore and the berth goes back on the board. Underway, you
+## teleport to the nearer port, paid the wage for the distance you rode.
+func leave_ship() -> Dictionary:
+	var loc := location()
+	if loc.kind != "ship":
+		return {"ok": false, "why": "You're not aboard."}
+	var t := now()
+	var w := World.ship_at(loc.ship, t)
+	if w.state == "docked" and int(w.voyage) == int(loc.voyage):
+		return leave_berth()
+	var port: String = leave_to()
+	_leave_current(t)
+	_state.location = {"kind": "port", "port": port}
+	_log_player("Teleported off the %s to %s." % [World.SHIPS[loc.ship].name, World.port_name(port)])
+	_commit()
+	return {"ok": true, "port": port}
+
+## Where leave_ship would put you: her port if docked, else the nearer one.
+func leave_to() -> String:
+	var loc := location()
+	if loc.kind != "ship":
+		return ""
+	var w := World.ship_at(loc.ship, now())
+	if w.state == "docked":
+		return w.at
+	return w.from if float(w.progress) < 0.5 else w.to
+
 # --- shifts -----------------------------------------------------------------
 
 ## Your seat aboard, as a station name ("" if you're not aboard).
@@ -346,6 +377,11 @@ func begin_shift(context: Dictionary) -> Dictionary:
 	var station: String = context.get("station", "electrical")
 	if not World.STATIONS.has(station) or not World.STATIONS[station].open:
 		return {"ok": false, "why": "Nobody works that station yet."}
+	if context.kind == "warehouse":
+		# the port's own sheds: restowing, at any port, any time
+		if station != "cargo" or loc.kind != "port" or loc.port != context.get("port", ""):
+			return {"ok": false, "why": "You're not at that port."}
+		return _open_shift(context, station, -1, -1, 0, true)
 	if not station in World.SHIPS.get(ship, {"slots": []}).slots:
 		return {"ok": false, "why": "She has no %s seat." % World.STATIONS[station].name}
 	if context.kind == "dockside":
@@ -360,13 +396,16 @@ func begin_shift(context: Dictionary) -> Dictionary:
 		if seat < 0 or World.SHIPS[ship].slots[seat] != station:
 			seat = World.SHIPS[ship].slots.find(station)
 	var cap := 0
+	var restow := false
 	if World.STATIONS[station].get("docked_only", false):
+		# her manifest while she's in port; otherwise restowing her hold
 		var w2 := World.ship_at(ship, now())
-		if w2.state != "docked" or int(w2.voyage) != voyage:
-			return {"ok": false, "why": "She's underway: the hold stays lashed till port."}
-		cap = int(World.turnaround(ship, voyage, now()).left)
-		if cap <= 0:
-			return {"ok": false, "why": "Her hold is done: she's about to cast off."}
+		if w2.state == "docked" and int(w2.voyage) == voyage:
+			cap = int(World.turnaround(ship, voyage, now()).left)
+		restow = cap <= 0
+	return _open_shift(context, station, voyage, seat, cap, restow)
+
+func _open_shift(context: Dictionary, station: String, voyage: int, seat: int, cap: int, restow: bool) -> Dictionary:
 	_state.shift_seq = int(_state.get("shift_seq", 0)) + 1
 	var id := "S%d" % _state.shift_seq
 	var seed := hash("%s:%d:%d" % [_state.profile.name, _state.shift_seq, now()]) & 0x7fffffff
@@ -375,9 +414,9 @@ func begin_shift(context: Dictionary) -> Dictionary:
 	_state.fatigue.min = ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
 	_state.fatigue.t = now()
 	_state.open_shift = {"id": id, "seed": seed, "grade": grade, "station": station,
-		"context": context, "started": now(), "voyage": voyage, "seat": seat, "cap": cap}
+		"context": context, "started": now(), "voyage": voyage, "seat": seat, "cap": cap, "restow": restow}
 	_commit()
-	return {"ok": true, "id": id, "seed": seed, "grade": grade, "station": station, "cap": cap,
+	return {"ok": true, "id": id, "seed": seed, "grade": grade, "station": station, "cap": cap, "restow": restow,
 		"rested": ShiftRules.rested(float(_state.fatigue.min))}
 
 ## Walk away from a shift unfinished: nothing is paid or logged.
@@ -401,32 +440,35 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	# the authority's clock, not the client's, says how long the shift took
 	seconds = clampf(seconds, 0.0, float(now() - int(sh.started)) + 5.0)
 	var fatigue := ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
-	var rate := DOCKSIDE_RATE if sh.context.kind == "dockside" else float(World.SHIPS[sh.context.ship].get("rate", 1.0))
+	var restow := bool(sh.get("restow", false))
+	var rate := RESTOW_RATE if restow else (DOCKSIDE_RATE if sh.context.kind == "dockside" else float(World.SHIPS[sh.context.ship].get("rate", 1.0)))
 	var pay := ShiftRules.pay(int(sh.grade), o.share, o.cleared, fatigue, rate)
 	_state.fatigue.min = ShiftRules.add_play(fatigue, seconds)
 	_state.fatigue.t = now()
 	var before := float(_state.skills.get(sh.station, 1.0))
 	var q := ShipStats.quality(o.cleared, o.share, o.spare, int(sh.grade), float(pay.rested))
-	var impact := _apply_cargo(sh.context.ship, int(sh.get("voyage", -1)), int(sh.get("seat", 0)), int(o.crates)) if sh.station == "cargo" \
+	var impact := {"applied": false, "cargo": true, "restow": true} if restow \
+		else _apply_cargo(sh.context.ship, int(sh.get("voyage", -1)), int(sh.get("seat", 0)), int(o.crates)) if sh.station == "cargo" \
 		else _apply_work(sh.context.ship, int(sh.get("voyage", -1)), sh.station, int(sh.get("seat", 0)), ShipStats.gain(q))
 	var after := StationSkill.apply(before, o.cleared, o.share, o.spare)
 	_state.skills[sh.station] = after
 	_state["shifts_worked"] = int(_state.get("shifts_worked", 0)) + 1
-	var ship_name: String = World.SHIPS[sh.context.ship].name
-	_add_ledger("%s shift, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
+	var ship_name: String = World.port_name(sh.context.get("port", "")) + " sheds" if sh.context.kind == "warehouse" else World.SHIPS[sh.context.ship].name
+	_add_ledger(("Restowing, %s" % ship_name) if restow else "%s shift, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
 	if pay.bonus > 0:
 		_add_ledger("Rested bonus", pay.bonus)
 	var what: String = o.what
 	if sh.context.kind == "aboard" and int(sh.get("voyage", -1)) >= 0:
 		_log_ship(sh.context.ship, int(sh.voyage), "%s worked %s: %s." % [_state.profile.name, World.STATIONS[sh.station].name, what])
 	else:
-		_log_player("Dockside shift on the %s (%s): %s." % [ship_name, World.STATIONS[sh.station].name, what])
+		_log_player(("Restowed at %s: %s." % [ship_name, what]) if sh.context.kind == "warehouse" \
+			else "Dockside shift on the %s (%s): %s." % [ship_name, World.STATIONS[sh.station].name, what])
 	_commit()
 	return {"ok": true, "station": sh.station, "cleared": o.cleared, "lit": o.share, "score": o.score,
 		"chain": o.chain, "best_boost": o.get("best_boost", 0), "trips": o.get("trips", 0),
 		"why_ended": o.get("why", ""), "found": o.get("found", 0), "crates": o.get("crates", 0), "keys": o.get("keys", 0), "contacts": o.get("contacts", 0), "target": o.get("target", 0), "base": pay.base, "bonus": pay.bonus, "rested": pay.rested,
 		"grade_before": int(sh.grade), "grade_after": StationSkill.grade(after),
-		"rating": after, "rated_up": after > before, "context": sh.context, "ship": impact}
+		"rating": after, "rated_up": after > before, "context": sh.context, "ship": impact, "restow": restow}
 
 ## Replay a shift's log with its station's puzzle. {} if it doesn't add up.
 ## {cleared, share (0..1 of the job done), spare (0..1, how comfortably),

@@ -260,17 +260,6 @@ func test_engine_dockside_shift_settles_by_replay() -> void:
 	assert_true(g.skill("engine") >= 1.0)
 	assert_eq(g.skill("electrical"), 1.0, "electrical skill untouched")
 
-func test_engine_refused_on_a_ship_without_one() -> void:
-	var g := _svc()
-	for i in 300:
-		for id in World.ships_at_port(g.location().port, g.now()):
-			if not "engine" in World.SHIPS[id].slots:
-				var sh := g.begin_shift({"kind": "dockside", "ship": id, "station": "engine"})
-				assert_true(not sh.ok, "no engine seat")
-				return
-		g.advance_time(60)
-	fail("never saw a ship without an engine")
-
 func test_truncated_engine_log_is_refused() -> void:
 	var g := _svc()
 	var ship := _dock_engine(g)

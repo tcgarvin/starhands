@@ -126,10 +126,11 @@ func build() -> void:
 	board.picked.connect(func(st): StationSheet.open_on(self, st))
 	v.add_child(board)
 	board.refresh()
+	# DECK: the way off, docked or in flight (Tim, 14 Dec)
 	ashore = PixelButton.new("STEP ASHORE", "ghost")
 	ashore.custom_minimum_size = Vector2(0, 15)
 	ashore.pressed.connect(func():
-		if Game.leave_berth().ok:
+		if Game.leave_ship().ok:
 			Router.go_home())
 	v.add_child(ashore)
 	log_board = DeparturesBoard.new()
@@ -154,8 +155,8 @@ func _show_view(v: String) -> void:
 ## Each distance has its own counter (Tim, 14 Dec): NAV is control (where
 ## she's bound, her orders), SHIP her papers (owner, flag, stores, perks)
 ## with the status strip over the picture, DECK the nitty-gritty (every seat,
-## who's on it, how it's running) and the ship's log. STEP ASHORE shows in
-## every view while she's docked.
+## who's on it, how it's running), the ship's log and the way off: STEP
+## ASHORE docked, LEAVE SHIP (teleport to the nearer port) in flight.
 func _counters() -> void:
 	if board == null:
 		return
@@ -167,6 +168,7 @@ func _counters() -> void:
 	nav.visible = view == "nav"
 	papers.visible = view == "ship"
 	board.visible = view == "deck"
+	ashore.visible = view == "deck"
 	log_board.visible = view == "deck"
 	if room:
 		room.caption_top = StatusStrip.H + 1
@@ -296,11 +298,11 @@ func _refresh() -> void:
 	if t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
 		route.progress = 0.0
-		ashore.visible = true
+		ashore.text = "STEP ASHORE"
 	else:
 		route.status = "Underway, %s. ~%s to go." % [Fmt.speed(float(w.speed)), Fmt.dur(vt.arrive - t)]
 		route.progress = float(w.progress)
-		ashore.visible = false
+		ashore.text = "LEAVE SHIP, TO %s" % World.port_name(Game.leave_to()).to_upper()
 	route.queue_redraw()
 	var crew := Game.crew_for(_ship, _voyage)
 	outside.progress = route.progress

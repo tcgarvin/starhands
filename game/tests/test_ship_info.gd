@@ -34,3 +34,10 @@ func test_timetable_runs_forward() -> void:
 	assert_eq(tt.size(), 6)
 	for i in range(1, tt.size()):
 		assert_true(tt[i].t > tt[i - 1].t, "stops in order")
+
+func test_every_ship_has_every_duty_station() -> void:
+	# Tim, 14 Dec: every station on every ship by default; hulls that lack one
+	# are rare exceptions, to be listed here when they come
+	for id in World.SHIPS:
+		for st in World.STATIONS:
+			assert_true(st in World.SHIPS[id].slots, "%s has a %s seat" % [id, st])

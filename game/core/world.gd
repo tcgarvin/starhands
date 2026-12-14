@@ -36,14 +36,16 @@ const STATIONS := {
 ## the distance you were aboard for, so a fast ship never pays less); rate
 ## multiplies shift pay aboard; grade is the Electrical grade a ship asks of
 ## a hand who joins underway (at any station). slots are seats: one hand per seat, and the
-## ship's robot works any seat no hand holds.
+## ship's robot works any seat no hand holds. Every ship has at least one seat
+## at every duty station (Tim, 14 Dec); specialised hulls that lack one will be
+## rare exceptions. New seats go on the end, so seat numbers in saves hold.
 const SHIPS := {
 	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly",
 		"route": ["brassmoor", "kettle"], "leg": 4800, "dwell": 900, "phase": 0,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
 	"tern": {"name": "Grey Tern", "hull": "courier", "owner": "npc:okafor",
 		"route": ["kettle", "brassmoor"], "leg": 2880, "dwell": 600, "phase": 500,
-		"slots": ["electrical", "helm"], "fare": 24, "rate": 1.2, "grade": 3},
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 24, "rate": 1.2, "grade": 3},
 	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp",
 		"route": ["brassmoor", "kettle"], "leg": 7200, "dwell": 1200, "phase": 1300,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 38, "rate": 1.0, "grade": 1},
@@ -52,22 +54,22 @@ const SHIPS := {
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 38, "rate": 1.1, "grade": 2},
 	"wick": {"name": "Slow Wick", "hull": "barge", "owner": "npc:hollis",
 		"route": ["brassmoor", "kettle"], "leg": 9600, "dwell": 1200, "phase": 3000,
-		"slots": ["electrical", "cargo", "cargo", "engine"], "fare": 40, "rate": 0.9, "grade": 1},
+		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 40, "rate": 0.9, "grade": 1},
 	"dart": {"name": "Paper Dart", "hull": "skiff", "owner": "npc:imre",
 		"route": ["kettle", "brassmoor"], "leg": 2400, "dwell": 900, "phase": 800,
-		"slots": ["electrical", "helm"], "fare": 25, "rate": 1.3, "grade": 4},
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 25, "rate": 1.3, "grade": 4},
 	"magpie": {"name": "Magpie", "hull": "salvager", "owner": "npc:quill",
 		"route": ["brassmoor", "kettle"], "leg": 10800, "dwell": 900, "phase": 400,
-		"slots": ["electrical", "cargo", "engine"], "fare": 56, "rate": 1.05, "grade": 1},
+		"slots": ["electrical", "cargo", "engine", "helm"], "fare": 56, "rate": 1.05, "grade": 1},
 	"hearth": {"name": "Hearthstone", "hull": "liner", "owner": "npc:adaeze",
 		"route": ["kettle", "brassmoor"], "leg": 14400, "dwell": 1500, "phase": 1700,
-		"slots": ["electrical", "electrical", "helm", "engine"], "fare": 105, "rate": 1.15, "grade": 2},
+		"slots": ["electrical", "electrical", "helm", "engine", "cargo"], "fare": 105, "rate": 1.15, "grade": 2},
 	"thimble": {"name": "Thimble", "hull": "shuttle", "owner": "npc:bo",
 		"route": ["brassmoor", "kettle"], "leg": 3600, "dwell": 600, "phase": 2500,
-		"slots": ["electrical", "helm"], "fare": 23, "rate": 1.0, "grade": 1},
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 23, "rate": 1.0, "grade": 1},
 	"auger": {"name": "Long Auger", "hull": "miner", "owner": "npc:sev",
 		"route": ["kettle", "brassmoor"], "leg": 16800, "dwell": 1200, "phase": 3300,
-		"slots": ["electrical", "cargo", "cargo", "engine"], "fare": 77, "rate": 1.25, "grade": 6},
+		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 77, "rate": 1.25, "grade": 6},
 }
 
 ## Stations a hand can work. Electrical (Shunt), Engine (Burn) and Helm (Sweep) have puzzles.

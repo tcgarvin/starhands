@@ -157,3 +157,23 @@ func test_sightings_are_real_shared_and_few() -> void:
 	for i in 240:
 		port += World.sightings_port("brassmoor", t0 + i * 60).size()
 	assert_true(port > 0, "ships come and go at Brassmoor")
+
+func test_leave_ship_underway_teleports_to_the_nearer_port() -> void:
+	var g: GameService = load("res://autoload/game_service.gd").new()
+	g.persist = false
+	g.reset()
+	g.sign_on("TESTER", Crew.default_look())
+	for i in 300:
+		for p in g.postings(g.location().port):
+			if p.kind == "berth" and g.sign_berth(p.ship, int(p.voyage)).ok:
+				var vt := World.voyage_times(p.ship, int(p.voyage))
+				g.advance_time(int(vt.depart) + (int(vt.arrive) - int(vt.depart)) / 4 - g.now())
+				var before := g.credits()
+				var r := g.leave_ship()
+				assert_true(r.ok, "left in flight")
+				assert_eq(g.location().kind, "port")
+				assert_eq(g.location().port, vt.from, "a quarter across: back to where she left")
+				assert_true(g.credits() > before, "paid for the distance ridden")
+				return
+		g.advance_time(60)
+	fail("never boarded")
