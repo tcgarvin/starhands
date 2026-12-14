@@ -24,7 +24,7 @@ const PORTS := {
 
 const STATIONS := {
 	"electrical": {"name": "Electrical", "puzzle": "shunt", "open": true, "screen": "electrical"},
-	"cargo": {"name": "Cargo", "puzzle": "", "open": false},
+	"cargo": {"name": "Cargo", "puzzle": "hoist", "open": true, "screen": "cargo", "docked_only": true},
 	"helm": {"name": "Helm", "puzzle": "sweep", "open": true, "screen": "helm"},
 	"engine": {"name": "Engine", "puzzle": "burn", "open": true, "screen": "engine"},
 }
@@ -73,7 +73,7 @@ const SHIPS := {
 ## Stations a hand can work. Electrical (Shunt), Engine (Burn) and Helm (Sweep) have puzzles.
 const STATION_INFO := {
 	"electrical": {"blurb": "Keep the ship's power up: push modules into the panel and match four alike to light the sockets."},
-	"cargo": {"blurb": "Stow the hold so nothing shifts in flight. Coming soon."},
+	"cargo": {"blurb": "Work the hold in port: unload what she brought, load what she takes. Every gold crate you move is one less for the robots, so she casts off sooner."},
 	"helm": {"blurb": "Plot a course through the drift: read the scanner's sweeps, mark the contacts, lock them in before the next sweep."},
 	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn, fill the gauge, then run it out the exhaust port."},
 }
@@ -135,10 +135,54 @@ static func _dwell_start(id: String, v: int) -> int:
 		if k >= v:
 			break
 		s += (k - u) * half(sh)
-		var dep: int = s + int(sh.dwell)
+		var dep: int = s + dwell_secs(id, k, s)
 		s = dep + leg_secs(id, k, dep)
 		u = k + 1
 	return s + (v - u) * half(sh)
+
+## Crates to move in one turnaround (unload, then load): her hull's
+## manifest, if she has a Cargo seat; 0 for ships that just refuel.
+static func manifest_size(id: String) -> int:
+	var sh: Dictionary = SHIPS[id]
+	if not "cargo" in sh.slots:
+		return 0
+	return int(ShipInfo.HULLS.get(sh.hull, {}).get("manifest", 0))
+
+## Seconds of a voyage's dwell, given its Cargo shifts (Tim, 14 Dec 2026):
+## robots work the manifest at a steady pace that takes exactly the
+## timetabled dwell; every crate a hand moves comes off it, so she casts off
+## sooner (as the last crate goes, at the earliest). A pure fold over the
+## voyage's cargo events {t, station: "cargo", crates}.
+static func dwell_secs(id: String, voyage: int, ds: int) -> int:
+	var sh: Dictionary = SHIPS[id]
+	var m := manifest_size(id)
+	if m <= 0:
+		return int(sh.dwell)
+	var per := float(sh.dwell) / m
+	var dep := float(ds + int(sh.dwell))
+	var ev: Array = events_for(id, voyage).filter(func(e): return String(e.station) == "cargo")
+	ev.sort_custom(func(a, b): return int(a.t) < int(b.t))
+	for e in ev:
+		var t := float(e.t)
+		if t >= ds and t < dep:
+			dep = maxf(t, dep - float(e.get("crates", 0)) * per)
+	return int(ceil(dep)) - ds
+
+## The turnaround at time t: {total, left (crates still to move), unload
+## (crates in the unloading half), phase: "unload"|"load"|"done"|"away"}.
+## Robots' share is worked out from the clock, hands' from their events.
+static func turnaround(id: String, voyage: int, t: int) -> Dictionary:
+	var m := manifest_size(id)
+	var vt := voyage_times(id, voyage)
+	var unload := roundi(m * float(ShipInfo.HULLS.get(SHIPS[id].hull, {}).get("unload", 0.45)))
+	if m <= 0:
+		return {"total": 0, "left": 0, "unload": 0, "phase": "done"}
+	if t >= int(vt.depart):
+		return {"total": m, "left": 0, "unload": unload, "phase": "away"}
+	var per := float(SHIPS[id].dwell) / m
+	var left := clampi(int(ceil(float(int(vt.depart) - maxi(t, int(vt.dwell_start))) / per)), 0, m)
+	var done := m - left
+	return {"total": m, "left": left, "unload": unload, "phase": "unload" if done < unload else "load"}
 
 ## The departure/arrival times of a given voyage index (arrive is the
 ## estimate with no more work done).
@@ -150,7 +194,7 @@ static func voyage_times(id: String, voyage: int) -> Dictionary:
 		out = done[str(voyage)].duplicate()
 	else:
 		var ds := _dwell_start(id, voyage)
-		var depart := ds + int(sh.dwell)
+		var depart := ds + dwell_secs(id, voyage, ds)
 		out = {"dwell_start": ds, "depart": depart, "arrive": depart + leg_secs(id, voyage, depart)}
 	out.from = sh.route[posmod(voyage, 2)]
 	out.to = sh.route[posmod(voyage + 1, 2)]
@@ -171,7 +215,7 @@ static func voyage_at(id: String, t: int) -> int:
 			return u + n
 		s += (k - u) * hf
 		u = k
-		var dep: int = s + int(sh.dwell)
+		var dep: int = s + dwell_secs(id, k, s)
 		var end: int = dep + leg_secs(id, k, dep)
 		if t < end:
 			return k

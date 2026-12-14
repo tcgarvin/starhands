@@ -1,5 +1,10 @@
 {"props": [
   {"id":"tie","at":[125,44],"play":"now_and_then","ms":[260,410,230,180],"every":[5,13],"rest":-1,"when":{"underway":true}},
   {"id":"strip_end","at":[134,7],"play":"now_and_then","ms":[170,110,230,190],"every":[6,15],"rest":-1},
-  {"id":"beacon","at":[28,9],"play":"pingpong","ms":[920,230,180,420],"when":{"alert":true},"clock":"alert"}
+  {"id":"beacon","at":[28,9],"play":"pingpong","ms":[920,230,180,420],"when":{"alert":true},"clock":"alert"},
+  {"id":"shaft","at":[29,55],"when":{"working":true}},
+  {"id":"load","at":[29,72],"when":{"working":true,"hoisting":true},"ease":"linear",
+   "path":[{"to":[0,0],"len":0,"hold":160},{"to":[0,-16],"len":16,"ms":640},{"to":[0,-33],"len":16,"ms":680,"hold":120}]},
+  {"id":"grille","at":[29,39],"when":{"working":true}},
+  {"id":"pilot","at":[30,49],"play":"loop","ms":[2480,320,480],"when":{"working":true}}
 ]}

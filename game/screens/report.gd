@@ -85,7 +85,12 @@ class Chit extends Control:
 			_text(f, r.get("why", "Something went wrong."), 7, y, Pal.WINE)
 			return
 		var head := ""
-		if station == "helm":
+		if station == "cargo":
+			var n := int(r.get("crates", 0))
+			head = ("All %d stowed!" % n) if r.cleared else "Moved %d of %d gold crates." % [n, int(r.get("keys", 0))]
+			if r.chain >= 2:
+				head += " Chain of %d." % r.chain
+		elif station == "helm":
 			head = "Course plotted! %d of %d found." % [int(r.get("found", 0)), int(r.get("contacts", 0))] if r.cleared else "Found %d of %d. She'll weave." % [int(r.get("found", 0)), int(r.get("contacts", 0))]
 		elif station == "engine":
 			head = "Drive lit!" if r.cleared else "Flame-out, drive %d%% lit." % roundi(100 * r.lit)
@@ -114,7 +119,7 @@ class Chit extends Control:
 			g += ", easing from %d" % r.grade_before
 		_text(f, g, 7, y, faint)
 		# rubber stamp, slightly off-square in spirit (drawn square: no rotation)
-		var stamp: String = ({"engine": "LIT", "helm": "PLOTTED"}.get(station, "RESTORED")) if r.cleared else "LOGGED"
+		var stamp: String = ({"engine": "LIT", "helm": "PLOTTED", "cargo": "STOWED"}.get(station, "RESTORED")) if r.cleared else "LOGGED"
 		var col := Pal.RED if r.cleared else Pal.STEEL
 		var sw := int(f.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 8
 		var sx := w - sw - 8
@@ -129,6 +134,8 @@ class Chit extends Control:
 
 	## What the shift did for the ship: a headline and two before/after rows.
 	func _ship_block(f: Font, m: Dictionary, y: int, w: int) -> int:
+		if m.get("cargo", false):
+			return _cargo_block(f, m, y, w)
 		if not m.get("applied", false):
 			_text(f, m.get("why", "Nothing for the ship this time."), 7, y, Pal.STEEL)
 			return y + 33
@@ -149,6 +156,23 @@ class Chit extends Control:
 		y = _row(f, st, lv, y, w, Pal.SOOT)
 		var sp := "%s > %s" % [Fmt.speed(m.speed_before), Fmt.speed(m.speed_after)]
 		y = _row(f, "Speed at cast-off" if m.docked else "Speed", sp, y, w, Pal.SOOT)
+		return y
+
+	## Cargo: crates off her manifest and how much sooner she casts off
+	## (Codex: lead with "12 CRATES MOVED · CASTING OFF 4 MIN SOONER").
+	func _cargo_block(f: Font, m: Dictionary, y: int, w: int) -> int:
+		if not m.get("applied", false):
+			_text(f, m.get("why", "The robots had it all in hand."), 7, y, Pal.STEEL)
+			return y + 33
+		var saved := int(m.saved)
+		var head := "%d CRATE%s MOVED" % [int(m.crates), "" if int(m.crates) == 1 else "S"]
+		if saved >= 30:
+			head += " · %s SOONER" % Fmt.dur(saved).to_upper()
+		_text(f, head, 7, y, Pal.RUST)
+		y += 11
+		y = _row(f, "Still to move", "%d of %d" % [int(m.left), int(m.total)], y, w, Pal.SOOT)
+		var dep := "now!" if int(m.depart_in) <= 5 else "in %s" % Fmt.dur(int(m.depart_in))
+		y = _row(f, "She casts off", dep, y, w, Pal.SOOT)
 		return y
 
 	func _text(f: Font, t: String, x: int, y: int, c: Color) -> void:

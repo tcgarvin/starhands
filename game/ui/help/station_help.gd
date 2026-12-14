@@ -38,9 +38,20 @@ const PAGES := {
 		{"g": 4, "head": "SIX CONTACTS", "demo": "six", "line": "Six contacts on the scope, five to find."},
 		{"g": 16, "head": "WIDE SCOPE", "demo": "wide", "line": "The scope opens to seven by seven, with more contacts to find."},
 	],
+	"cargo": [
+		{"g": 1, "head": "SLIDE A CRATE", "demo": "slide", "line": "Drag a crate along its tier. It stops at anything in the way; with nothing under it, it drops."},
+		{"g": 1, "head": "FULL TIERS GO", "demo": "tier", "line": "Fill a tier wall to wall and the crane lifts it out. What's above drops, and can fill another."},
+		{"g": 1, "head": "GOLD CRATES", "demo": "gold", "line": "Gold crates are her manifest. Clear one's tier to move it: one less for the robots, so she sails sooner."},
+		{"g": 1, "head": "THE LIFT", "demo": "lift", "line": "Each move the lift brings up the waiting tier. Wait and it comes anyway; hold PASS to call it now."},
+		{"g": 2, "head": "SLING", "demo": "sling", "line": "When a sling's tier goes, it takes the tiers above and below with it."},
+		{"g": 3, "head": "CHAINS", "demo": "chain", "line": "Two clears from one move: the crane grabs the lowest gold crate too. Three clears, two more."},
+		{"g": 5, "head": "BALLAST", "demo": "ballast", "line": "Ballast is bolted down: it won't slide. It drops, and goes with its tier."},
+		{"g": 10, "head": "FIVE A BATCH", "demo": "five", "line": "Five gold crates a batch, and four tiers stay when the lift clears down."},
+		{"g": 20, "head": "SIX A BATCH", "demo": "six", "line": "Six gold crates a batch."},
+	],
 }
 
-const NAMES := {"electrical": "ELECTRICAL", "engine": "ENGINE", "helm": "HELM"}
+const NAMES := {"electrical": "ELECTRICAL", "engine": "ENGINE", "helm": "HELM", "cargo": "CARGO"}
 
 ## Pages up to this grade, in order.
 static func pages(station: String, grade: int) -> Array:
@@ -58,4 +69,5 @@ static func demo(station: String, id: String) -> HelpDemo:
 		"electrical": return ShuntDemos.make(id)
 		"engine": return BurnDemos.make(id)
 		"helm": return SweepDemos.make(id)
+		"cargo": return HoistDemos.make(id)
 	return null

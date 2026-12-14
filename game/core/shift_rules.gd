@@ -103,3 +103,30 @@ static func replay_sweep(seed: int, grade: int, log: Array) -> Sweep:
 			_:
 				return null
 	return s
+
+## Replay a Hoist (Cargo) shift from its log. Entries: ["s", n] run n fixed
+## steps (the lift clock), ["m", id, x] slide crate id to x, ["p"] pass (the
+## next tier now). cap is the most gold crates dealt (what was left on her
+## manifest when the shift began). A refused slide is illegal here: the screen
+## logs only slides the engine took. Returns the engine, or null if the log
+## is malformed or runs past the end.
+const HOIST_MAX_STEPS := 60 * 60 * 20
+static func replay_hoist(seed: int, grade: int, log: Array, cap := 0) -> Hoist:
+	var s := Hoist.create(seed, grade, cap)
+	for a in log:
+		if not (a is Array) or a.is_empty() or not s.live():
+			return null
+		match String(a[0]):
+			"s":
+				var n := int(a[1])
+				if n < 0 or s.steps + n > HOIST_MAX_STEPS:
+					return null
+				s.advance(n)
+			"m":
+				if a.size() < 3 or s.move(int(a[1]), int(a[2])) == null:
+					return null
+			"p":
+				s.pass_tier()
+			_:
+				return null
+	return s

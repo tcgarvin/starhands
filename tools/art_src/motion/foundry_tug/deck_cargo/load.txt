@@ -1,0 +1,17 @@
+16 16 1
+...lK......lK...
+..vKkvvvvvvKkv..
+.vggKgggggggKgv.
+vbblKbbbbbb lKbrv
+vbrKkrrrrrrKkrnv
+vbrKkFFErrbKkrnv
+vbrKkEfErgbKkrnv
+vbcKkrrrgbcKkcnv
+vbcKkrrgbrrKkrnv
+vbrlKrgbrrrlKrnv
+vbrKkgbrrrrKkrnv
+vbcKkbcccccKkcnv
+vrrKkrrrrrrKkrnv
+vnnnnnnnnnnnnnnv
+qisssqqqqqqsssiq
+dnnnddddddddnnnd

@@ -72,10 +72,14 @@ func _draw() -> void:
 
 	# stores: stocked at port, fuel and rations run down in flight
 	var prog := World.progress_at(ship, voyage, Game.now())
-	var sup := ShipInfo.supplies(ship, voyage, prog)
+	var ta := World.turnaround(ship, voyage, Game.now())
+	var sup := ShipInfo.supplies(ship, voyage, prog, ta)
 	top = y
 	h = TITLE + 2 + LINE * sup.size() + 3
-	y = _well(top, h, "STORES", "home %s" % ShipInfo.home(ship))
+	var sub := "home %s" % ShipInfo.home(ship)
+	if String(ta.phase) in ["unload", "load"]:
+		sub = "%s · %d crates to go" % ["unloading" if ta.phase == "unload" else "loading", int(ta.left)]
+	y = _well(top, h, "STORES", sub)
 	for s in sup:
 		var lv := float(s.have) / maxf(1.0, float(s.cap))
 		var col := Pal.TEAL if lv > 0.3 else (Pal.MUSTARD if lv > 0.12 else Pal.RED)

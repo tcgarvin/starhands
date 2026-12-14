@@ -109,11 +109,19 @@ func _draw() -> void:
 		_stamp(StatusStrip.MARK["robot" if who == "robot" else "hand"], int(lx) - 5, int(y) + 2, wc)
 		_text(label, lx, y + 1, wc)
 		# line two: its output, the speed it adds, the room it's worked from
-		_bar(12, y + 11, 8, float(s.level), on)
-		if s.counts:
-			_text("+x%.1f" % s.adds, 46, y + 9, Pal.CREAM if s.adds >= 0.05 else Pal.SLATE)
+		if World.STATIONS[s.station].get("docked_only", false):
+			# Cargo works the turnaround's manifest, not her speed
+			var ta := World.turnaround(ship, voyage, Game.now())
+			var tot := maxi(1, int(ta.total))
+			_bar(12, y + 11, 8, 1.0 - float(ta.left) / tot, on)
+			var word := "%d crates to go" % int(ta.left) if String(ta.phase) in ["unload", "load"] else "in port only"
+			_text(word, 46, y + 9, Pal.CREAM if String(ta.phase) in ["unload", "load"] else Pal.SLATE)
 		else:
-			_text("no puzzle yet", 46, y + 9, Pal.SLATE)
+			_bar(12, y + 11, 8, float(s.level), on)
+			if s.counts:
+				_text("+x%.1f" % s.adds, 46, y + 9, Pal.CREAM if s.adds >= 0.05 else Pal.SLATE)
+			else:
+				_text("no puzzle yet", 46, y + 9, Pal.SLATE)
 		_text_r(rooms.get(s.station, ""), w - 4, y + 9, Pal.SLATE)
 		y += ROW
 	# why the bars move: boosts hold at the dock and fade in flight

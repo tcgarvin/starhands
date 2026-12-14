@@ -37,25 +37,25 @@ const OWNERS := {
 ## families), a size, what's in the stores and how much of it, and the
 ## perks of the class. A perk is {text, live}: live perks change the game.
 const HULLS := {
-	"tug": {"name": "Tug", "family": "Foundry", "size": "small",
+	"tug": {"name": "Tug", "family": "Foundry", "size": "small", "manifest": 60, "unload": 0.4,
 		"stores": {"fuel": 60, "rations": 12, "spares": 30, "tow": 1},
 		"perks": ["Tow hook: hauls a second hull"]},
-	"freighter": {"name": "Freighter", "family": "Merchant", "size": "large",
+	"freighter": {"name": "Freighter", "family": "Merchant", "size": "large", "manifest": 45, "unload": 0.5,
 		"stores": {"fuel": 160, "rations": 30, "spares": 24, "hold": 40},
 		"perks": ["Deep hold: Cargo shifts pay more"]},
 	"courier": {"name": "Courier", "family": "Packet", "size": "small",
 		"stores": {"fuel": 50, "rations": 8, "spares": 10, "mail": 300},
 		"perks": ["Mail contract: paid on time, every time"]},
-	"hauler": {"name": "Hauler", "family": "Merchant", "size": "medium",
+	"hauler": {"name": "Hauler", "family": "Merchant", "size": "medium", "manifest": 36, "unload": 0.5,
 		"stores": {"fuel": 120, "rations": 20, "spares": 20, "hold": 24},
 		"perks": ["Bulk rates at Brassmoor"]},
-	"barge": {"name": "Barge", "family": "Yardbuilt", "size": "large",
+	"barge": {"name": "Barge", "family": "Yardbuilt", "size": "large", "manifest": 96, "unload": 0.5,
 		"stores": {"fuel": 200, "rations": 36, "spares": 40, "hold": 60},
 		"perks": ["Two cargo bays", "Slow but steady: work fades slower"]},
 	"skiff": {"name": "Skiff", "family": "Packet", "size": "small",
 		"stores": {"fuel": 36, "rations": 6, "spares": 8},
 		"perks": ["Light hull: quick crossings"]},
-	"salvager": {"name": "Salvager", "family": "Prospector", "size": "medium",
+	"salvager": {"name": "Salvager", "family": "Prospector", "size": "medium", "manifest": 45, "unload": 0.6,
 		"stores": {"fuel": 110, "rations": 24, "spares": 60, "salvage": 18},
 		"perks": ["Salvage claws: finds along the way"]},
 	"liner": {"name": "Liner", "family": "Grandliner", "size": "large",
@@ -64,7 +64,7 @@ const HULLS := {
 	"shuttle": {"name": "Shuttle", "family": "Packet", "size": "small",
 		"stores": {"fuel": 40, "rations": 6, "spares": 8, "berths": 8},
 		"perks": ["Short hops, quick turnarounds"]},
-	"miner": {"name": "Miner", "family": "Prospector", "size": "large",
+	"miner": {"name": "Miner", "family": "Prospector", "size": "large", "manifest": 120, "unload": 0.7,
 		"stores": {"fuel": 180, "rations": 40, "spares": 50, "ore": 80},
 		"perks": ["Ore hold: two cargo seats", "Deepcut pays danger money"]},
 }
@@ -118,27 +118,47 @@ static func robot_tag(id: String, seat: int) -> String:
 	var h := posmod(hash("bot:%s:%d" % [id, seat]), 1000)
 	return "%s-%d" % [TAG_LETTERS[h % TAG_LETTERS.size()], h % 9 + 1]
 
-## What's in the stores now: [{key, name, have, cap, unit, icon}]. Stocked
-## at port (a per-voyage fill), then fuel and rations run down with the
-## distance covered. Deterministic, so every client would agree.
-static func supplies(id: String, voyage: int, progress: float) -> Array:
+## What's in the stores now: [{key, name, have, cap, unit, icon}]. Fuel and
+## rations run down with the distance covered. In port they follow her
+## turnaround (World.turnaround, Tim 14 Dec 2026): the hold empties as
+## she's unloaded, then the stores and hold fill as she's loaded, crate by
+## crate, robots and hands alike. Deterministic, so every client agrees.
+static func supplies(id: String, voyage: int, progress: float, turn := {}) -> Array:
 	var out := []
 	var stores: Dictionary = hull(id).stores
+	var tot := int(turn.get("total", 0))
+	var in_port := tot > 0 and String(turn.get("phase", "")) in ["unload", "load"]
+	var uf := 0.0
+	var lf := 0.0
+	if in_port:
+		var done := tot - int(turn.left)
+		var un := maxi(1, int(turn.unload))
+		uf = clampf(float(done) / un, 0.0, 1.0)
+		lf = clampf(float(done - un) / maxi(1, tot - un), 0.0, 1.0)
 	for k in stores:
 		var cap := float(stores[k])
 		var info: Dictionary = STORES[k]
-		var fill := 0.55 + 0.4 * float(posmod(hash("%s:%s:%d" % [id, k, voyage]), 100)) / 100.0
 		var burn := float(info.burn)
-		var have := cap * fill
-		if burn > 0.0:
-			have = cap * clampf(0.92 - burn * clampf(progress, 0.0, 1.0) * 0.9, 0.05, 1.0)
-		elif burn < 0.0:
-			have = cap * clampf(0.1 - burn * clampf(progress, 0.0, 1.0), 0.0, 1.0)
+		var have := _level(id, k, voyage, cap, burn, progress)
+		if in_port and k != "tow" and k != "berths":
+			var was := _level(id, k, voyage - 1, cap, burn, 1.0)
+			if burn > 0.0:
+				have = lerpf(was, _level(id, k, voyage, cap, burn, 0.0), lf)
+			else:
+				have = lerpf(was, 0.0, uf) if uf < 1.0 else lerpf(0.0, _level(id, k, voyage, cap, burn, 0.0), lf)
 		if k == "tow":
 			have = 1.0 if posmod(voyage, 2) == 0 else 0.0
 		out.append({"key": k, "name": info.name, "have": roundi(have), "cap": roundi(cap),
 			"unit": info.unit, "icon": info.icon})
 	return out
+
+static func _level(id: String, k: String, voyage: int, cap: float, burn: float, progress: float) -> float:
+	var fill := 0.55 + 0.4 * float(posmod(hash("%s:%s:%d" % [id, k, voyage]), 100)) / 100.0
+	if burn > 0.0:
+		return cap * clampf(0.92 - burn * clampf(progress, 0.0, 1.0) * 0.9, 0.05, 1.0)
+	elif burn < 0.0:
+		return cap * clampf(0.1 - burn * clampf(progress, 0.0, 1.0), 0.0, 1.0)
+	return cap * fill
 
 ## Perks: [{text, live}]. The pay rate is live (it multiplies shift pay
 ## aboard); the hull-class perks are stubs until their systems exist.

@@ -79,7 +79,7 @@ func _ready() -> void:
 	if "--next-sighting" in args:
 		_skip_to_sighting()
 	var params := {}
-	if start in ["electrical", "engine", "helm"]:
+	if start in ["electrical", "engine", "helm", "cargo"]:
 		params = {"context": _dev_dockside(start)}
 	if start in ["electrical", "engine", "helm"] and OS.get_cmdline_user_args().has("--join"):
 		for o in Game.station_offers(start).underway:
@@ -122,7 +122,7 @@ func _board_any_ship() -> void:
 				return
 		Game.advance_time(60)
 
-## Dev helper for --screen=electrical|engine|helm: wait for a ship at the dock
+## Dev helper for --screen=electrical|engine|helm|cargo: wait for a ship at the dock
 ## with that station.
 func _dev_dockside(station: String) -> Dictionary:
 	for i in 200:
