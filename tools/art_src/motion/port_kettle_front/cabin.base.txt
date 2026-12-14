@@ -1,0 +1,5 @@
+5 3 1
+# cabin at 50,37 in port_kettle_front
+GCCCG
+GCCCG
+GGGGg

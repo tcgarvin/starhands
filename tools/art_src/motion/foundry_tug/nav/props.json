@@ -1,0 +1,4 @@
+{"props":[
+  {"id":"lamp","at":[19,5],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,7],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}

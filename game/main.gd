@@ -126,13 +126,17 @@ func _dev_dockside(station: String) -> Dictionary:
 ## Dev (--next-sighting): move the clock to just before the next ship passes
 ## where you are, aboard (NAV) or at a port's windows.
 func _skip_to_sighting() -> void:
-	var loc := Game.location()
-	for i in 2000:
+	var aboard: bool = Game.location().kind == "ship"
+	for i in 6000:
+		var loc := Game.location()
+		if aboard and loc.kind != "ship":
+			_board_any_ship()   # she arrived without passing anyone: take another berth
+			loc = Game.location()
 		var t := Game.now()
 		var seen := World.sightings_aboard(loc.ship, t) if loc.kind == "ship" else World.sightings_port(loc.get("port", "brassmoor"), t)
 		for s in seen:
 			var start := float(s.mid) - float(s.secs) / 2.0
 			if start > t and start <= t + 6.0:
 				return
-		Game.advance_time(5)
+		Game.advance_time(4)
 

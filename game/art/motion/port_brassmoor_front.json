@@ -1,0 +1,30 @@
+{
+ "texture": "port_brassmoor_front.png",
+ "props": [
+  {
+   "id": "gate",
+   "at": [
+    40,
+    57
+   ],
+   "play": "loop",
+   "clock": "brassmoor_bay",
+   "ms": [
+    240,
+    140,
+    340,
+    140,
+    4340
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  }
+ ]
+}

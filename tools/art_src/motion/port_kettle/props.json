@@ -1,0 +1,7 @@
+{"props":[
+  {"id":"mast","at":[28,7],"play":"loop","ms":[3290,160,780,180]},
+  {"id":"outer","at":[18,34],"play":"loop","clock":"kettle_bay","ms":[4000,160,440]},
+  {"id":"lower","at":[18,45],"play":"loop","clock":"kettle_bay","ms":[4000,160,440]},
+  {"id":"inner","at":[25,28],"play":"loop","clock":"kettle_bay","ms":[180,100,4020,140,160]},
+  {"id":"bend","at":[23,51],"play":"loop","clock":"kettle_bay","ms":[180,100,4020,140,160]}
+]}

@@ -1,0 +1,4 @@
+2 2 1
+# gate at 40,57 in port_brassmoor_front
+FF
+ff

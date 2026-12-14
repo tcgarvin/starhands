@@ -1,0 +1,4 @@
+{"props":[
+  {"id":"gate","at":[34,36],"play":"loop","clock":"kettle_bay","ms":[240,140,340,140,3740]},
+  {"id":"cabin","at":[50,37],"play":"now_and_then","ms":[320,440,610,450,300],"every":[9,22],"rest":-1}
+]}

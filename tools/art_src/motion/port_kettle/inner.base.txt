@@ -1,0 +1,4 @@
+4 2 1
+# inner at 25,28 in port_kettle
+nnof
+fFFf

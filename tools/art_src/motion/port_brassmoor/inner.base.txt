@@ -1,0 +1,4 @@
+4 2 1
+# inner at 26,43 in port_brassmoor
+nnof
+fFFf
