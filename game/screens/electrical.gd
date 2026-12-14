@@ -99,16 +99,15 @@ func _demo_drag(m: Dictionary) -> void:
 			_refresh())
 
 func _show_ready() -> void:
-	# NEXT SHIFT on the chit goes straight back to work: no briefing
-	if params.get("again", false):
-		started = true
-		return
 	var lines := []
 	if params.get("teleport", false):
 		lines.append(["You teleport aboard the %s and stand down her robot. Her panel's waiting." % World.SHIPS[ctx.ship].name, Pal.GOLD])
 	lines.append(["Light every dark socket before the charge runs out. The clock eats charge while you think.", Pal.PALE])
 	lines.append(rested_line(shift.rested))
 	var book := HelpBook.briefing_for("electrical", int(shift.grade), {"head": "POWER'S FAILING", "lines": lines})
+	if book == null:
+		started = true   # nothing new to read: straight to work
+		return
 	book.started.connect(func(): started = true)
 	add_child(book)
 

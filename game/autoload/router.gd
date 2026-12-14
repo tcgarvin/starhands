@@ -24,11 +24,10 @@ func go(screen_name: String, params := {}) -> Screen:
 	return s
 
 ## A station's shift screen. ctx: {kind: "dockside"|"aboard", ship}.
-## again: straight from the last shift's chit, so no briefing.
-func go_station(station: String, ctx: Dictionary, teleport := false, again := false) -> Screen:
+func go_station(station: String, ctx: Dictionary, teleport := false) -> Screen:
 	var c := ctx.duplicate()
 	c["station"] = station
-	return go(str(World.STATIONS[station].get("screen", "electrical")), {"context": c, "teleport": teleport, "again": again})
+	return go(str(World.STATIONS[station].get("screen", "electrical")), {"context": c, "teleport": teleport})
 
 ## Wherever the hand is: the port they're in, or the ship they're aboard.
 func go_home() -> Screen:

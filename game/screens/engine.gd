@@ -90,16 +90,15 @@ func build() -> void:
 	_refresh()
 
 func _show_ready() -> void:
-	# NEXT SHIFT on the chit goes straight back to work: no briefing
-	if params.get("again", false):
-		started = true
-		return
 	var lines := []
 	if params.get("teleport", false):
 		lines.append(["You teleport aboard the %s." % World.SHIPS[ctx.ship].name, Pal.GOLD])
 	lines.append(["Join conduit ahead of the burn, fill the drive and run it out the port. %s a dead end." % ("Two breakers forgive" if s.breakers == 2 else "A breaker forgives"), Pal.PALE])
 	lines.append(rested_line(shift.rested))
 	var book := HelpBook.briefing_for("engine", int(shift.grade), {"head": "DRIVE'S GUTTERING", "lines": lines})
+	if book == null:
+		started = true   # nothing new to read: straight to work
+		return
 	book.started.connect(func(): started = true)
 	add_child(book)
 

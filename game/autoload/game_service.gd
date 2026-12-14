@@ -692,6 +692,21 @@ func dispatch() -> Dictionary:
 		items.append([logs[-1].text, 0])
 	return {"headline": head, "items": items, "total": total}
 
+## Help pages this hand has read, per station (Tim, 14 Dec 2026: a modal
+## only shows for tutorial you haven't read). Keys: "intro" and page heads.
+func help_read(station: String) -> Array:
+	return _state.get("help_read", {}).get(station, []).duplicate()
+
+func mark_help_read(station: String, keys: Array) -> void:
+	var all: Dictionary = _state.get("help_read", {})
+	var have: Array = all.get(station, [])
+	for k in keys:
+		if not k in have:
+			have.append(k)
+	all[station] = have
+	_state["help_read"] = all
+	_commit()
+
 func mark_seen() -> void:
 	_state["seen_t"] = now()
 	_commit()

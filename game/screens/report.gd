@@ -40,7 +40,7 @@ func build() -> void:
 	if r.get("ok", false) and _still_possible(ctx):
 		var again := PixelButton.new("NEXT SHIFT", "primary")
 		again.custom_minimum_size = Vector2(0, 17)
-		again.pressed.connect(func(): Router.go_station(str(ctx.get("station", "electrical")), ctx, false, true))
+		again.pressed.connect(func(): Router.go_station(str(ctx.get("station", "electrical")), ctx))
 		v.add_child(again)
 	var back := PixelButton.new("LEAVE POST")
 	back.custom_minimum_size = Vector2(0, 17)

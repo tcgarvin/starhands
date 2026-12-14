@@ -103,16 +103,15 @@ func build() -> void:
 		_show_ready()
 
 func _show_ready() -> void:
-	# NEXT SHIFT on the chit goes straight back to work: no briefing
-	if params.get("again", false):
-		started = true
-		return
 	var lines := []
 	if params.get("teleport", false):
 		lines.append(["You teleport aboard the %s and take her helm." % World.SHIPS[ctx.ship].name, Pal.GOLD])
 	lines.append(["The scanner has %d contacts. Find %d to plot a clean course." % [s.mines, s.target], Pal.PALE])
 	lines.append(rested_line(shift.rested))
 	var book := HelpBook.briefing_for("helm", int(shift.grade), {"head": "DRIFT AHEAD", "lines": lines})
+	if book == null:
+		started = true   # nothing new to read: straight to work
+		return
 	book.started.connect(func(): started = true)
 	add_child(book)
 

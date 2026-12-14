@@ -1,13 +1,13 @@
 class_name HelpBook
 extends Modal
-## The station's one modal sequence (Tim, 14 Dec 2026): the briefing that
-## opens a shift and the help you get by tapping the station's nameplate are
-## the same book in Astra's brass frame. A briefing starts with the shift's
-## own page (what's wrong, how much to find, how rested you are), then the
-## basics and every unlock you've reached, one page each with a live demo
-## and one line. Tap the page to turn it (the left third goes back). The
-## button at the foot starts the shift from any page, so a returning hand
-## is one tap from work; mid-shift it's BACK TO WORK. The game behind is
+## The station's one modal sequence (Tim, 14 Dec 2026): the tutorial that
+## can open a shift and the help you get by tapping the station's nameplate
+## are the same book in Astra's brass frame. A shift opens the book only for
+## pages you haven't read: the first time at a station, a page on what the
+## job is, then the basics; later, just a newly reached unlock. Otherwise
+## the shift simply starts. Pages: one each with a live demo and one line;
+## tap to turn (the left third goes back). The button at the foot starts the
+## shift from any page; mid-shift it's BACK TO WORK. The game behind is
 ## paused while the book is open.
 
 signal started
@@ -52,11 +52,21 @@ func _init(station_: String, grade_: int, start := 0, intro := {}) -> void:
 	_button.pressed.connect(_go)
 	body.add_child(_button)
 
-## The briefing at the start of a shift. intro: {head, lines: [[text, colour]]}.
+## The briefing at the start of a shift: only the pages this hand hasn't
+## read (the intro the first time at a station, then any new unlock), or
+## null when there's nothing new and the shift should just start.
+## intro: {head, lines: [[text, colour]]}.
 static func briefing_for(station_: String, grade_: int, intro: Dictionary) -> HelpBook:
+	var read := Game.help_read(station_)
 	var d := intro.duplicate()
 	d["intro"] = true
-	return HelpBook.new(station_, grade_, 0, d)
+	var b := HelpBook.new(station_, grade_, 0, d)
+	b.pages = b.pages.filter(func(p): return not String(p.head if not p.get("intro", false) else "intro") in read)
+	b.index = clampi(b.index, 0, maxi(0, b.pages.size() - 1))
+	if b.pages.is_empty():
+		b.free()
+		return null
+	return b
 
 func _ready() -> void:
 	super()
@@ -70,6 +80,7 @@ func _layout() -> void:
 
 func _go() -> void:
 	if briefing:
+		Game.mark_help_read(station, pages.map(func(p): return "intro" if p.get("intro", false) else String(p.head)))
 		started.emit()
 	close()
 
@@ -149,7 +160,7 @@ func _draw() -> void:
 	var f := PixelFont.get_font()
 	var hf := HeadingFont.get_font()
 	var intro: bool = pg.get("intro", false)
-	var kind := "YOUR SHIFT" if intro else ("BASICS" if int(pg.g) <= 1 else "GRADE %d" % int(pg.g))
+	var kind := "FIRST SHIFT" if intro else ("BASICS" if int(pg.g) <= 1 else "GRADE %d" % int(pg.g))
 	draw_string(f, Vector2(r.position.x + 1, r.position.y + 4 + PixelFont.ASCENT), kind, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.BRASS)
 	var cnt := "%d / %d" % [index + 1, pages.size()]
 	var cw := f.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x

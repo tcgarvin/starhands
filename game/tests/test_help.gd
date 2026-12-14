@@ -27,3 +27,24 @@ func test_modal_sizes_snap_to_the_frame() -> void:
 	assert_eq(Modal.snap(168), 168)
 	assert_eq(Modal.snap(230), 232)
 	assert_eq(Modal.snap(10), 32)
+
+func test_briefing_shows_only_unread_pages() -> void:
+	var was: bool = Game.persist
+	Game.persist = false
+	var saved = Game._state.get("help_read")
+	Game._state.erase("help_read")
+	var intro := {"head": "DRIFT AHEAD", "lines": []}
+	var b := HelpBook.briefing_for("helm", 1, intro)
+	assert_true(b != null, "first time: a briefing")
+	assert_eq(b.pages.size(), 1 + StationHelp.pages("helm", 1).size())
+	Game.mark_help_read("helm", b.pages.map(func(p): return "intro" if p.get("intro", false) else String(p.head)))
+	b.free()
+	assert_true(HelpBook.briefing_for("helm", 1, intro) == null, "read it all: no modal")
+	var up := HelpBook.briefing_for("helm", 2, intro)
+	assert_true(up != null and up.pages.size() == 1 and String(up.pages[0].head) == "ONE OR MORE", "a new unlock only")
+	up.free()
+	if saved == null:
+		Game._state.erase("help_read")
+	else:
+		Game._state["help_read"] = saved
+	Game.persist = was
