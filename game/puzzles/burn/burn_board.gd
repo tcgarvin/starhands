@@ -23,7 +23,7 @@ func side_w() -> int:
 	return RIM * 2 + C * (s.w if s else 7)
 
 func side_h() -> int:
-	return RIM * 2 + C * (s.h if s else 8)
+	return RIM * 2 + C * (s.h if s else 7)
 
 func bind(engine: Burn) -> void:
 	s = engine
@@ -104,7 +104,7 @@ func _draw() -> void:
 			draw_texture(tex, p)
 		if t.crumb:
 			var glow := int(_clock * 2.0) % 2 == 0
-			draw_texture(BurnArt.cell_sprite(glow), p + Vector2i(7, 6))
+			draw_texture(BurnArt.cell_sprite(glow), p + Vector2i(8, 7))
 		if _fx.has(i):
 			_effect(p, _fx[i])
 	_head()
@@ -120,7 +120,7 @@ func _head() -> void:
 		return
 	var sp := Burn.spot(int(s.run.from), int(s.run.to), clampf(float(s.run.p), 0.0, 1.0))
 	var base := cell_pos(int(s.run.c))
-	var c := Vector2i(base.x + roundi(sp.x * C) - 1, base.y + roundi(sp.y * C) - 1)
+	var c := Vector2i(base.x + floori(sp.x * C) - 1, base.y + floori(sp.y * C) - 1)
 	var flick := int(_clock * 12.0) % 2
 	if s.dash:
 		var back := Vector2(-cos(sp.z), -sin(sp.z))

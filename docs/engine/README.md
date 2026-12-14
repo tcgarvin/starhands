@@ -66,3 +66,11 @@ The run out made every grade harder for the bots, so the curve was eased to
 keep it long and gentle: gauge 28 + 0.8 a grade (max 80), trail a section
 longer every 5 grades (max 24), bolts every 8 grades, slag every 14, grace
 shrinking half as fast. Bots now path to the open port round slag and trail.
+
+## Rev 3 (14 Dec 2026): 7x7 at 23 px
+
+Tim: make the floor 7x7 and every section a pixel bigger. Sections are 23 px
+with a 7 px conduit (a two-pixel core), so the board is 167 px square and
+the housing 15 px shorter, giving the room above more height. The smaller
+floor crowds faster, so the gauge grows 0.6 a grade (max 70) and the trail
+starts at 11, a section longer every 6 grades (max 21).

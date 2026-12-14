@@ -71,7 +71,7 @@ func build() -> void:
 	machine.boost_pressed.connect(_boost)
 
 	note = Label.new()
-	note.position = machine.position + Vector2(EngineMachine.BOARD_POS) + Vector2(0, 166)
+	note.position = machine.position + Vector2(EngineMachine.BOARD_POS) + Vector2(3, 151)
 	note.size = Vector2(160, 12)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_color", Pal.BONE)

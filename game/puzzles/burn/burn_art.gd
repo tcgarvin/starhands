@@ -5,20 +5,20 @@ extends RefCounted
 ## line under anything raised). Everything is painted into Images from
 ## palette colours, so it is always on the Spacehands 96 palette.
 ##
-## A section is a 22 px iron plate with a 6 px conduit running across it.
+## A section is a 23 px iron plate with a 7 px conduit running across it.
 ## Cold conduit is pewter steel. Where the burn has run it glows: cream core,
 ## orange walls, ember edges. The three oldest runs cool to copper before the
 ## trail lets them go. Collars sit just inside each edge where sections meet.
 
-const CELL := 22
-const BAND0 := 8        # conduit occupies 8..13 across the cell
-const BAND := 6
+const CELL := 23
+const BAND0 := 8        # conduit occupies 8..14 across the cell
+const BAND := 7
 
 # across the conduit, outside edge to outside edge
-const COLD := ["SOOT", "PEWTER", "MIST", "PEWTER", "IRON", "SOOT"]
-const HOT := ["EMBER", "ORANGE", "CREAM", "ORANGE", "FLARE", "EMBER"]
-const COOL := ["SOOT", "COPPER", "BRASS", "COPPER", "RUST", "SOOT"]
-const COLLAR := ["SOOT", "STEEL", "HAZE", "STEEL", "SLATE", "SOOT"]
+const COLD := ["SOOT", "PEWTER", "MIST", "MIST", "PEWTER", "IRON", "SOOT"]
+const HOT := ["EMBER", "ORANGE", "CREAM", "CREAM", "ORANGE", "FLARE", "EMBER"]
+const COOL := ["SOOT", "COPPER", "BRASS", "BRASS", "COPPER", "RUST", "SOOT"]
+const COLLAR := ["SOOT", "STEEL", "HAZE", "HAZE", "STEEL", "SLATE", "SOOT"]
 
 static var _cache := {}
 
@@ -69,7 +69,7 @@ static func _plate(img: Image, slag: bool, bolt: bool) -> void:
 		img.set_pixel(i, 1, _c(lit))
 		img.set_pixel(1, i, _c(lit))
 	# a little wear: scuffs in the corners where hands go
-	for p in [Vector2i(3, 19), Vector2i(4, 19), Vector2i(18, 3), Vector2i(19, 17)]:
+	for p in [Vector2i(3, 20), Vector2i(4, 20), Vector2i(19, 3), Vector2i(20, 18)]:
 		img.set_pixelv(p, _c("SOOT" if not slag else "VOID"))
 
 ## One channel between two sides. Straights run edge to edge; bends arc
@@ -128,7 +128,7 @@ static func _near_side(x: int, y: int, side: int) -> bool:
 
 ## Four hex bolt heads in the corners, on a paler plate: will not turn.
 static func _bolts(img: Image) -> void:
-	for o in [Vector2i(3, 3), Vector2i(16, 3), Vector2i(3, 16), Vector2i(16, 16)]:
+	for o in [Vector2i(3, 3), Vector2i(17, 3), Vector2i(3, 17), Vector2i(17, 17)]:
 		var m := [".ab.", "abbc", "bbcd", ".cd."]
 		var k := {"a": "MIST", "b": "PEWTER", "c": "IRON", "d": "SOOT"}
 		for j in 4:
@@ -159,13 +159,13 @@ static func _slag(img: Image) -> void:
 		for i in 16:
 			var ch: String = m[j][i]
 			if ch != ".":
-				img.set_pixel(3 + i, 4 + j, _c(k[ch]))
+				img.set_pixel(4 + i, 5 + j, _c(k[ch]))
 
 ## The injector socket the burn starts from (and pools in when a breaker
 ## trips): a brass ring on a stub of hot conduit pointing the way out.
 static func _socket(img: Image, out: int, lit: bool) -> void:
 	_channel_half(img, out, HOT if lit else COLD)
-	var c := Vector2(11, 11)
+	var c := Vector2(11.5, 11.5)
 	for y in CELL:
 		for x in CELL:
 			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
@@ -178,9 +178,9 @@ static func _socket(img: Image, out: int, lit: bool) -> void:
 				col = "NIGHT"
 			elif d < 6.2:
 				# brass ring, lit from the top left
-				col = "GOLD" if (x + y) < 20 else "BRASS"
+				col = "GOLD" if (x + y) < 21 else "BRASS"
 			elif d < 7.4:
-				col = "RUST" if (x + y) >= 22 else "COPPER"
+				col = "RUST" if (x + y) >= 23 else "COPPER"
 			elif d < 8.2:
 				col = "SOOT"
 			if col != "":
@@ -194,23 +194,23 @@ static func _socket(img: Image, out: int, lit: bool) -> void:
 static func _port(img: Image, face: int, glow: int) -> void:
 	var open := glow > 0
 	var out := (face + 2) % 4
-	for y in range(1, 21):
-		for x in range(1, 21):
-			var edge := mini(mini(x - 1, 20 - x), mini(y - 1, 20 - y))
+	for y in range(1, 22):
+		for x in range(1, 22):
+			var edge := mini(mini(x - 1, 21 - x), mini(y - 1, 21 - y))
 			var col := ""
 			if edge == 0:
 				col = "SOOT"
 			elif edge <= 2:
 				# hazard collar, lit top-left
 				var band := ((x + y) / 3) % 2 == 0
-				if (x + y) < 21:
+				if (x + y) < 22:
 					col = "LEMON" if band else "CHAR"
 				else:
 					col = "MUSTARD" if band else "SOOT"
 			elif edge == 3:
 				col = "SOOT"
 			elif edge == 4:
-				col = "STEEL" if (x + y) < 21 else "NIGHT"
+				col = "STEEL" if (x + y) < 22 else "NIGHT"
 			elif open:
 				col = ["ABYSS", "BLUE", "SKY", "ICE", "PALE", "PALE"][mini(edge - 5, 5)] if glow == 1 \
 					else ["BLUE", "SKY", "ICE", "PALE", "PALE", "PALE"][mini(edge - 5, 5)]
@@ -226,28 +226,28 @@ static func _port(img: Image, face: int, glow: int) -> void:
 				var a := 3 - absi(i) + t
 				var pt: Vector2i
 				match out:
-					0: pt = Vector2i(10 + i + (1 if i >= 0 else 0), 9 - a + 2)
-					2: pt = Vector2i(10 + i + (1 if i >= 0 else 0), 12 + a - 2)
-					1: pt = Vector2i(12 + a - 2, 10 + i + (1 if i >= 0 else 0))
-					_: pt = Vector2i(9 - a + 2, 10 + i + (1 if i >= 0 else 0))
-				if pt.x >= 6 and pt.x <= 15 and pt.y >= 6 and pt.y <= 15:
+					0: pt = Vector2i(11 + i, 13 - a)
+					2: pt = Vector2i(11 + i, 9 + a)
+					1: pt = Vector2i(9 + a, 11 + i)
+					_: pt = Vector2i(13 - a, 11 + i)
+				if pt.x >= 6 and pt.x <= 16 and pt.y >= 6 and pt.y <= 16:
 					img.set_pixel(pt.x, pt.y, _c("COBALT" if t == 0 else "INDIGO"))
 	else:
 		# the telltale: a red lamp in the collar, lit while the port is shut
-		for q in [Vector2i(10, 2), Vector2i(11, 2), Vector2i(10, 3), Vector2i(11, 3)]:
+		for q in [Vector2i(11, 2), Vector2i(12, 2), Vector2i(11, 3), Vector2i(12, 3)]:
 			var r: Vector2i = q
 			match face:   # sit it on the side facing the floor
-				2: r = Vector2i(q.x, 21 - q.y)
-				1: r = Vector2i(21 - q.y, q.x)
+				2: r = Vector2i(q.x, 22 - q.y)
+				1: r = Vector2i(22 - q.y, q.x)
 				3: r = Vector2i(q.y, q.x)
-			img.set_pixel(r.x, r.y, _c("RED" if q.y == 2 and q.x == 10 else "CRIMSON"))
+			img.set_pixel(r.x, r.y, _c("RED" if q.y == 2 and q.x == 11 else "CRIMSON"))
 
 static func _channel_half(img: Image, side: int, pal: Array) -> void:
 	for y in CELL:
 		for x in CELL:
 			var u := x if side % 2 == 0 else y
 			var v := y if side % 2 == 0 else x
-			var reach := v <= 11 if side == 0 or side == 3 else v >= 10
+			var reach := v <= 12 if side == 0 or side == 3 else v >= 11
 			if reach and u >= BAND0 and u < BAND0 + BAND:
 				img.set_pixel(x, y, _c(pal[u - BAND0]))
 

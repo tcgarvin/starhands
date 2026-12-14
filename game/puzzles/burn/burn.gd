@@ -37,7 +37,7 @@ const DX := [0, 1, 0, -1]
 const DY := [-1, 0, 1, 0]
 
 const CFG := {
-	"w": 7, "h": 8,
+	"w": 7, "h": 7,   # 7x7 at 23 px (Tim, 14 Dec 2026)
 	"dash_x": 4.5, "dash_lo": 3.0, "dash_hi": 6.0,
 	"dash_step": 4, "mult_max": 5, "dash_need": 3, "dash_keep": 1,
 	"crumbs": 3, "crumb_v": 5, "cross_v": 5,

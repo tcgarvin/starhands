@@ -9,9 +9,9 @@ extends Control
 signal boost_pressed
 
 const W := 180
-const H := 256
-const BOARD_POS := Vector2i(10, 40)
-const BAR := Rect2i(10, 226, 160, 16)
+const H := 241
+const BOARD_POS := Vector2i(6, 40)
+const BAR := Rect2i(10, 211, 160, 16)
 
 # the enamel: mustard, ochre shadow, lemon light, parchment wear
 const FACE := "MUSTARD"
@@ -73,17 +73,17 @@ func _housing() -> void:
 	# decks: instruments, conduit, boost bar
 	_hline(3, 38, W - 6, _c(SHADE))
 	_hline(3, 39, W - 6, _c(LIGHT))
-	_hline(3, 223, W - 6, _c(SHADE))
-	_hline(3, 224, W - 6, _c(LIGHT))
+	_hline(3, 208, W - 6, _c(SHADE))
+	_hline(3, 209, W - 6, _c(LIGHT))
 	for p in [Vector2i(5, 5), Vector2i(W - 7, 5), Vector2i(5, 32), Vector2i(W - 7, 32),
-			Vector2i(4, 226), Vector2i(W - 6, 226), Vector2i(4, 238), Vector2i(W - 6, 238)]:
+			Vector2i(4, 211), Vector2i(W - 6, 211), Vector2i(4, 223), Vector2i(W - 6, 223)]:
 		_screw(p)
 	# heat: the enamel is scorched brown round the conduit well and chipped
 	# where hands rest on the bar
-	for x in range(BOARD_POS.x - 3, BOARD_POS.x + 163, 7):
+	for x in range(BOARD_POS.x - 2, BOARD_POS.x + 170, 7):
 		_px(x, BOARD_POS.y - 2, _c(SHADE))
-		_px(x + 3, BOARD_POS.y + 184, _c(SHADE))
-	for c in [Vector2i(30, 243), Vector2i(31, 243), Vector2i(90, 243), Vector2i(148, 243), Vector2i(149, 243),
+		_px(x + 3, BOARD_POS.y + 169, _c(SHADE))
+	for c in [Vector2i(30, 228), Vector2i(31, 228), Vector2i(90, 228), Vector2i(148, 228), Vector2i(149, 228),
 			Vector2i(3, 100), Vector2i(3, 101), Vector2i(3, 170), Vector2i(W - 4, 60)]:
 		_px(c.x, c.y, _c(DEEP))
 		_px(c.x, c.y + 1, Pal.SOOT)
