@@ -6,7 +6,8 @@ extends CounterBoard
 ## seats, a liner two electrical): the system's icon and name, who holds the
 ## seat (you, a hand by name, or a robot by its tag), its output as a bar,
 ## the speed that output adds and the room it's worked from. A row IS the
-## duty seat: tap it to open that station.
+## duty seat: tap it to open that station. Systems this hull isn't fitted
+## with are listed dim, so a missing Helm is explained, not hidden.
 
 signal picked(station: String)
 
@@ -47,6 +48,10 @@ static func seats(id: String, voy: int) -> Array:
 		for c in crew:
 			if c.station == st:
 				n += 1
+		if n == 0:
+			# a system this hull isn't fitted with: listed, so it's clear why
+			out.append({"station": st, "seat": -1, "who": "none", "name": "Not fitted", "level": 0.0, "adds": 0.0, "counts": false})
+			continue
 		for c in crew:
 			if c.station != st:
 				continue
@@ -86,6 +91,13 @@ func _draw() -> void:
 		if i % 2 == 0:
 			draw_rect(Rect2(1, y, w - 2, ROW), Pal.NIGHT)
 		var who: String = s.who
+		if who == "none":
+			_stamp(StatusStrip.ICONS[s.station], 3, int(y) + 2, Pal.GUNMETAL)
+			_text(World.STATIONS[s.station].name, 12, y + 1, Pal.SLATE)
+			_text_r("Not fitted", w - 4, y + 1, Pal.SLATE)
+			_text("This hull has no %s seat" % World.STATIONS[s.station].name, 12, y + 9, Pal.GUNMETAL)
+			y += ROW
+			continue
 		var ic := Pal.CREAM if who == "you" else (Pal.GOLD if who == "hand" else Pal.STEEL)
 		var on := Pal.GOLD if who != "robot" else Pal.TEAL
 		# line one: the system, and who's on it
