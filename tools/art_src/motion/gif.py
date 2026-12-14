@@ -73,10 +73,28 @@ def write_gif(path, frames, delay_cs):
     b += bytes(v for c in pal for v in c)
     b += b'\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00'
     mins = max(2, bits)
+    prev = None
+    held = 0
     for f in frames:
-        b += b'\x21\xf9\x04\x00' + struct.pack('<H', delay_cs) + b'\x00\x00'
-        b += b'\x2c' + struct.pack('<HHHHB', 0, 0, w, h, 0)
-        data = lzw([colours[px[:3]] for row in f for px in row], mins)
+        # only the rectangle that changed since the last frame (static scenes stay tiny)
+        x0, y0, x1, y1 = 0, 0, w, h
+        if prev is not None:
+            ys = [y for y in range(h) if f[y] != prev[y]]
+            if not ys:
+                held += delay_cs
+                continue
+            xs = [x for x in range(w) if any(f[y][x] != prev[y][x] for y in ys)]
+            x0, y0, x1, y1 = xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
+        if prev is not None and held:
+            # stretch the previous frame's delay instead of repeating it
+            b[last_delay:last_delay + 2] = struct.pack('<H', delay_cs + held)
+            held = 0
+        b += b'\x21\xf9\x04\x04'
+        last_delay = len(b)
+        b += struct.pack('<H', delay_cs) + b'\x00\x00'
+        b += b'\x2c' + struct.pack('<HHHHB', x0, y0, x1 - x0, y1 - y0, 0)
+        data = lzw([colours[f[y][x][:3]] for y in range(y0, y1) for x in range(x0, x1)], mins)
+        prev = f
         b += bytes([mins])
         for i in range(0, len(data), 255):
             b += bytes([len(data[i:i + 255])]) + data[i:i + 255]

@@ -1,0 +1,19 @@
+15 17 1
+# lantern_b at 70,17 in brassmoor_noodles
+aaaccubbbuaaaaa
+ccctugGGgbuaaaa
+aaturrrrrrruccc
+atwRPPPRRRWWwuu
+awRRRPGGGRRWWwv
+uwWggGGGGgbbWwc
+wRRRGGCCCGGRWWw
+wRRGGCCBCCGGRWw
+wWWggGCCCGgbbWw
+wRRGCCBBBCCGRWw
+wRRGCCBBBCCGRWw
+wWWggGCCCGgbbWw
+wRRGGCCBCCGGRWw
+wRRRGGCCCGGRWWw
+vwWggGGGGgbbWwc
+bwRRRPGGGRRWWwu
+ggwWRRRRRRWWwaa
