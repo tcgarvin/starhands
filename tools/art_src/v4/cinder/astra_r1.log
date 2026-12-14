@@ -1,0 +1,3321 @@
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a276c3-f6a7-78d0-b174-843af21c94d7
+--------
+user
+# Cinder Cut, revision 1 (Claude's review)
+
+You painted Cinder Cut (read tools/art_src/v4/cinder/brief.md and your astra_out.md, code in
+tools/art_src/v4/cinder.py). Lovely work: the Lamp Room and Assay Office are accepted as they are,
+and the Ember Veil through the Mouth is exactly right. Two changes, then re-render everything.
+
+1. **The Mouth: the tug reads as a rail locomotive, not a spaceship.** At 1x and quarter size she
+   is a brown box with wheels on her hull, and she disappears into the DEEP rock. She is the
+   focal point of the ships venue and she is the player's ship, so she keeps her own livery: look
+   at game/art/ships/foundry_tug/nav.png (and how venues.py paints her in brassmoor_docks): the
+   pointed nose with the visor, the green side pods, the engine block at the back, the orange
+   (COPPER/BRASS/ORANGE) hull. Paint that ship, at about the same size as now, lit by the port's
+   red lamps (red spill on her underside and the lit flank, darker than at Brassmoor) so she
+   still belongs in the cave. Her wheels go: she rests on the rail cradle (bogies, angled
+   saddles, chocks) which sits clearly under her hull, so it reads "ship in a rail cradle". Keep
+   the nose clear of the cutter arc so the arc stays its own focal accent. She should be the
+   brightest, warmest mass in the lower half, with value separation from the rock in greyscale.
+
+2. **Port exterior bay numbers: use the current code's convention.** In game/ui/ship_view.gd the
+   tug's centre ends at bay.x + inside + width/2, i.e. `inside` is how far her left edge goes in.
+   Change both grids' header to the value that gives your bottom-left docking pose (you said 12),
+   and redo docs/art/cinder/docking.png with that pose only plus the empty bay.
+
+Do not edit venues.py or rooms.py. Re-run tools/art_lint.sh game/art/rooms game/art/space and
+metrics. Re-render docs/art/cinder/review.png. Update astra_out.md (Mouth section, bay numbers,
+metrics table) and keep the final message short.
+
+codex
+I’ll check the brief, the tug references, and the docking code first. Then I’ll revise the Mouth and both grids, regenerate the artwork and review sheets, and rerun the checks.
+exec
+/bin/zsh -lc 'git status --short; ls -l tools/art_src/v4/cinder docs/art/cinder; cat tools/art_src/v4/cinder/{brief,astra_out}.md; find . -name AGENTS.md' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+ M tools/art_src/space/key.txt
+?? docs/art/cinder/
+?? game/art/rooms/cinder_assay.json
+?? game/art/rooms/cinder_assay.png
+?? game/art/rooms/cinder_assay.png.import
+?? game/art/rooms/cinder_lamproom.json
+?? game/art/rooms/cinder_lamproom.png
+?? game/art/rooms/cinder_lamproom.png.import
+?? game/art/rooms/cinder_mouth.json
+?? game/art/rooms/cinder_mouth.png
+?? game/art/rooms/cinder_mouth.png.import
+?? game/art/space/port_cinder.png
+?? game/art/space/port_cinder.png.import
+?? game/art/space/port_cinder_front.png
+?? game/art/space/port_cinder_front.png.import
+?? game/data/locations/cinder.json
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/space/port_cinder.txt
+?? tools/art_src/space/port_cinder_front.txt
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/cinder.py
+?? tools/art_src/v4/cinder/
+docs/art/cinder:
+total 2584
+-rw-r--r--@ 1 timg  staff  709081 Dec 14 17:52 comparison.png
+-rw-r--r--@ 1 timg  staff   29642 Dec 14 17:54 docking.png
+-rw-r--r--@ 1 timg  staff  573778 Dec 14 17:52 review.png
+
+tools/art_src/v4/cinder:
+total 600
+-rw-r--r--@ 1 timg  staff  243369 Dec 14 17:54 astra.log
+-rw-r--r--@ 1 timg  staff     482 Dec 14 17:54 astra_final.md
+-rw-r--r--@ 1 timg  staff       0 Dec 14 17:54 astra_final_r1.md
+-rw-r--r--@ 1 timg  staff    6275 Dec 14 17:54 astra_out.md
+-rw-r--r--@ 1 timg  staff    2463 Dec 14 17:54 astra_r1.log
+-rw-r--r--@ 1 timg  staff    8038 Dec 14 17:40 brief.md
+-rw-r--r--@ 1 timg  staff    1991 Dec 14 17:54 brief_r1.md
+-rw-r--r--@ 1 timg  staff    5527 Dec 14 17:40 compare.py
+# Brief for Astra: Cinder Cut, a new mining port
+
+You are the pixel artist. You painted the v4 Brassmoor venues (tools/art_src/v4/venues.py) and the
+ports seen from space (tools/art_src/space/port_*.txt). Tim (14 Dec 2026) wants aggressive, fresh
+art where **every location is unique**: its own kind of place, palette, structures and light.
+Never a recolour of Brassmoor. This run is a whole new port, Cinder Cut. Art and data only: no
+game code changes (wiring it into the world comes later).
+
+Read first, in this order:
+1. `docs/art/locations.md`: the rules, and the **Cinder Cut column of the register**. That column
+   is the spec. Also the Ember Veil row under Sky landmarks.
+2. `docs/art/v4-quality-bar.md`: the bar (props per venue, materials, light, overlaps, metrics).
+3. `tools/art_src/v4/venues.py` and `tools/art_src/v4/rooms.py`: your own helpers and the
+   venue contract (216x264, bottom anchored, band in y240..263, feet/crowd/lanes, WINDOWS).
+4. `docs/location-screens.md` (Layout): the small phone sees only y104..263, so the bottom 160 px
+   must read on its own; a tall phone sees about y2..263.
+5. `game/core/palette.gd` (Spacehands 96) and `tools/art_src/v3/ramps.py`.
+
+## Who Cinder Cut is
+
+A settlement inside the hollowed end of an asteroid in the belt. Miners, shift crews in hard hats,
+dust on everything. It exports ore and imports everything else. **The darkest port in the game**:
+no windows at all, only the cut's mouth onto the belt. Light is red work lamps, headlamps and the
+white-cyan flash of cutter arcs, with deep black between.
+
+- **Dominant ramps: DEEP (SABLE UMBER MAHOGANY MOCHA) and ASH (CHAR ASH STONE CHALK).**
+- **Accent: RED (WINE CRIMSON RED ROSE)** for work lamps and their spill. **CYAN only for cutter
+  arcs** (a few hot pixels, with PETROL/TEAL spill at most).
+- Shared neutrals (VOID, NIGHT, SOOT, GUNMETAL, IRON) are fine as darks, but the picture must not
+  read navy: Brassmoor owns NAVY + BRASS, Kettle owns ENAMEL + FLAME, Sunstead owns GREEN + YELLOW.
+  No brass fittings, no round portholes, no enamel cabinets, no big curves or domes here. Small
+  touches of other ramps (a tin mug, a rag, a FLAME furnace mouth in the Assay Office) are fine.
+- **Shape language: jagged rock and diagonals.** Raw cut rock faces with tool marks and strata;
+  shafts; timber props and iron bracing set at angles; mesh cages; ladders and chains. Straight
+  lines run diagonal, not level, wherever plausible. Nothing round except lamps and wheels.
+- **Light:** several red lamp pools in near-black, each lighting the rock, floor and props under
+  it (two solid spill bands and a hot core, as in the quality bar); headlamp beams; one cyan arc
+  flash. Overall value clearly the darkest of the ports in greyscale.
+
+## What to make
+
+Put all Cinder Cut painting code in a new file, **`tools/art_src/v4/cinder.py`** (import helpers
+from venues.py and rooms.py; do not edit those two files, other artists are working in them
+today). Running `python3 tools/art_src/v4/cinder.py` writes the three paintings and their jsons
+into `game/art/rooms/`. Names are Tim's to change later.
+
+### 1. The Lamp Room (social): `cinder_lamproom.png` + `.json`, size "full"
+The miners' bar in the old lamp store. Ideas, your call: the back wall is racks of miners'
+headlamps on charge, rows of tiny red/ROSE charge pips (the room's signature light); a bar that's a
+heavy timber plank on ore drums or an old ore cart; a chalk shift-tally board (CHALK marks);
+hard hats and respirators on pegs; a mesh lift cage or shaft gate at the back with a chain; rock
+walls with diagonal timber props; a dust curtain; mugs, a lunch tin, a dropped glove. Bar keeper
+or regulars implied by things, not painted figures (code places 32x40 people at the feet spots).
+Feet: 4 or 5 spots on the floor, crowd entries (facing, action), player first, like noodles.
+
+### 2. The Mouth (ships): `cinder_mouth.png` + `.json`, size "mixed"
+Ships cradle on rails just inside the rock. **Not a gantry berth** (that's Brassmoor's Docks) and
+no hose booms (Kettle). The upper part is the cut's mouth: a jagged rock opening onto the belt,
+with braced timber/iron frame at its lip, and through it black space with drifting belt rocks
+and **the Ember Veil**: a black ragged dust shape with a RED and FLAME rim, lit from behind. Real
+ships will be drawn through the mouth by code where pixels are VOID, so keep open space pure VOID
+and give the mouth a WINDOWS entry (rect and sky colours, as brassmoor_docks). Below: the
+Foundry tug (see how venues.py paints her in the Docks; a new painting of her is fine, keep her
+recognisable) sitting in a rail cradle with chocks and diagonal struts, a winch or capstan with
+cable, ore skips, a cutter crew's arc flash on the rock face, red lamp pools on the rail bed.
+Feet: 2 spots on the walking plane, plus crowd speck lanes behind a rail as in the Docks.
+
+### 3. The Assay Office (trade): `cinder_assay.png` + `.json`, size "mixed"
+Ore samples in labelled trays and pigeonholes, a small crucible furnace (its mouth may glow FLAME,
+the one warm spot), a heavy beam balance with weights, a chalk price board (FUEL, RATIONS, PARTS,
+and ORE) written in CHALK on CHAR slate, a sample drill core rack, a cage window for the assayer.
+Not a crane between cradles (Brassmoor) and not a hatch-and-chalkboard in a tank farm (Kettle):
+make it a cramped, cluttered office cut into rock. Feet 2 spots, lanes as you see fit.
+
+### The band
+Each venue paints its own band backing in y240..263 (as `band()` in venues.py) in Cinder Cut's
+band colours: **MAHOGANY and ASH** (e.g. a MAHOGANY face with an ASH/CHAR trim line), quiet and
+flat. Code draws the buttons on it.
+
+### 4. The port from space: `tools/art_src/space/port_cinder.txt` and `port_cinder_front.txt`
+The same grid format as port_kettle.txt (header comments `# bay x y` and `# inside x`, then
+"w h", then rows; key letters from tools/art_src/space/key.txt: **only append new letters to
+key.txt, never change existing ones**, another artist may be editing Kettle's grids). About
+100-120 wide and 80-100 tall. A lumpy, jagged asteroid (ASH/CHAR/STONE rock, DEEP shadow side,
+CHALK lit edge from one side) with its hollow end cut open on the **left** as the bay: a squarish
+braced mouth tall enough for the tug (48x18) to fly into, with red lamps flanking it. A headframe
+or derrick on top, a conveyor or ore chute, a few red-lit bores in the rock, maybe one cyan arc.
+The `_front` layer is only what sits in front of the docked tug (the near lip and bracing of the
+mouth); everything else transparent, same size. The ship flies in from the left: bay x is the
+mouth's x, bay y its vertical centre, inside how far in the tug's centre comes to rest (Kettle:
+`# bay 18 40`, `# inside 34`). Also write the two PNGs to `game/art/space/port_cinder.png` and
+`port_cinder_front.png` (a short script is fine; tools/art_src/ships/grid.py shows how grids are
+read; palette from game/core/palette.gd; alpha only fully on or off).
+
+## Checks before you finish
+- `tools/art_lint.sh game/art/rooms game/art/space` passes (palette only, no partial alpha).
+- `python3 tools/art_src/v4/metrics.py` style numbers for each venue against the quality-bar
+  targets (edge% >= 45 above the band, flat>64 <= 50ish, no large flat working surfaces; the band
+  is allowed to be flat). Remember the lesson there: metrics are a floor, hierarchy matters more.
+- Look at your own paintings zoomed (render with tools/art_src/v3/pix.py scale into /tmp) at 1x,
+  4x and a quarter size, and in greyscale. At a quarter size in colour, it must not be mistakable
+  for Brassmoor (game/art/rooms/brassmoor_*.png).
+- Render the space port at 4x with the tug (game/art/ships/foundry_tug/nav.png) inside the bay
+  and the front layer over her, to check the bay numbers.
+
+When done, write `tools/art_src/v4/cinder/astra_out.md`: what each painting contains (prop list
+with sizes), the light sources, the metrics, the bay numbers, and anything you'd like Tim or me to
+look at. Keep your final message a short summary.
+# Cinder Cut · Astra handoff
+
+Run `python3 tools/art_src/v4/cinder.py` from the repo root. It paints the three 216×264 rooms, writes their JSON notes and regenerates both 116×96 exterior grids and PNGs. The existing location data supplies the names and full/mixed sizes. No game code or world wiring changed.
+
+[Four-port review](../../../../docs/art/cinder/review.png) · [Comparison including exteriors](../../../../docs/art/cinder/comparison.png) · [Docking test at 4×](../../../../docs/art/cinder/docking.png)
+
+## The Lamp Room · full
+
+Four lamps are missing from the three charging buses. Down at the bar someone left one burning beside the drinks. Five full-size positions, player first. The outer pairs face each other. No people baked into the painting.
+
+Approximate widths × heights in native pixels, including attached fittings where useful.
+
+- The shaft has a 62×62 winding wheel, 52×104 mesh lift, 13×15 call box, 13×11 shaft plate, 3×6 chain links and a 42×83 split dust curtain.
+- Three 86×19 charging buses hold 10×14 headlamps beneath a 24×11 breaker box. The kit hooks carry 14×10 hard hats and 10×10 masks. The 35×30 slate has a shift tally and a 5×1 chalk stub.
+- A 120×13 timber plank rests on a 113×35 ore cart with a 23×13 number plate. Two 21×20 perches project onto the floor. A 25×8 boot scraper sits by the shaft.
+- The bar has 8×7 mugs, a 7×12 bottle, a 14×12 open lunch tin and a 7×10 towel. A 9×8 glove lies below the cart.
+
+Red pendants over the shaft, kit and tally board catch the timber and mesh. The three rows of charge pips reflect off the bus lips. The white headlamp casts a short wedge across the counter.
+
+## The Mouth · mixed
+
+The sky mask is `[16, 9, 182, 109]`, with only VOID open to traffic. The frame, hanging gear, rocks and Ember Veil mask passing ships. Two full-size floor spots. The four speck runs on rows 126 and 207 leave gaps for the mast and winch.
+
+- A 142×36 ragged, backlit dust ridge crosses the opening, with 15×9 and 18×10 belt rocks and smaller 3–5 px fragments. Timber knees and a 13×9 iron dog secure the lip. Chain links are 3×6.
+- Foundry 07 is a new 144×63 side view in cave light. Look for the 13×4 pennant, swept fin, 43×7 visor, three 11×10 port plates, 16×22 hatch, 39×26 engine cowl and 17×24 louvred intake.
+- Two 42×10 rail bogies carry angled saddles, 12×7 chocks and 14×14 wheels. The run has 27×24 loaded ore skips, a 20×15 cutter carriage, a 42×25 hand winch with 18×18 wheel, a 61×14 length of paying-out cable and an 8×4 hook. A 14×12 lunch tin and 9×8 glove sit on the near deck.
+
+The Veil has a RED and FLAME rim. Paired lamps pick out the mouth and the ends of the hull. Two inset red lights reflect on the rail bed. The only CYAN is the cutter flash on the right, with PETROL and TEAL on the shoe and stone.
+
+## Assay Office · mixed
+
+Two full-size positions. The workbench fills the back of the walking plane, so there is no distant pedestrian lane. The chalk arrows indicate direction. They are static artwork independent of live prices.
+
+- The 75×78 mesh cage has a 31×11 sign, 34×8 pass tray and a paper slip. The 55×47 slate lists FUEL, RATIONS, PARTS and ORE with a 7×4 eraser and chalk fragments.
+- The sample library has 17×16 pigeonholes, 14×5 labelled trays, three cuts of 8×6 ore, split 6×35 cores, a 28×42 near rack and a 53×104 leaning ladder.
+- A 43×58 firebrick furnace sits on a 50×21 plinth. Its 23×19 opening holds a 15×9 crucible. A 12×12 damper wheel, 16×49 poker and offset 25 px flue flank it.
+- The balance has a 54×12 tilted beam on a 32×56 stand, 23×7 pans, a 6×10 rider and 6×8 weights. The counter holds an 11×9 docket spike, 13×5 scoop, 8×4 pencil and 8×7 mug. A 9×8 glove and a broken sample lie by the rack.
+
+One red lamp grazes the library and two light the cage, workbench and floor. The furnace mouth is the only FLAME pool. Sparks rise from the crucible and the ore pan hangs lower than the weights.
+
+## Measurements and review
+
+Measured with `v4/metrics.py` on rows 0–239. The last column is mean greyscale value on a 0–255 scale, using `location_review.py`. The second Mouth measurement excludes open VOID in the traffic rectangle.
+
+| Painting | Colours | Edge | Largest flat | Flat >64 | Mean |
+|---|---:|---:|---:|---:|---:|
+| Lamp Room | 20 | 75.2% | 470 px (0.9%) | 30 | 41.9 |
+| Mouth including sky | 25 | 60.8% | 9,332 px (18.0%) | 34 | 39.8 |
+| Mouth excluding open sky | 25 | 73.2% | 349 px (0.8%) | 29 | — |
+| Assay Office | 24 | 71.6% | 441 px (0.9%) | 45 | 40.5 |
+
+The largest single-colour squares outside open sky are 7×7, 10×10 and 9×9 respectively. All bands have an ASH line and CHAR return over a quiet MAHOGANY face. Including the bands, edge percentages are 69.5, 56.4 and 66.2.
+
+Cinder is darkest in every slot. Brassmoor, next darkest, measures 70.8, 46.5 and 50.2. Checked native size, 4×, quarter size, greyscale, y104 and y2 crops and a short-phone mockup with crew. The Lamp Room is the busiest. Check the charge lights behind the live header on the shortest phone when wired. The upper sky naturally drops out of the short crop.
+
+`tools/art_lint.sh game/art/rooms game/art/space` reported zero failures. Godot also printed local log-write and system certificate warnings. Both grids round-tripped pixel for pixel through the ship grid reader. Five new key entries were appended, including `+` for CHALK because all letters and digits were taken.
+
+## Exterior and docking
+
+Both grids use `# bay 18 53` and `# inside 36`. The asteroid carries a winding headframe, a diagonal ore chute, four lit bores and paired approach lamps. The near cheek and braces cover the bow. The rest of the front layer is transparent.
+
+The [4× test](../../../../docs/art/cinder/docking.png) shows the empty bay and the tug centred at the mouth across the top. Below are the requested centre at x36 and the current arrival calculation at x60. In `game/ui/ship_view.gd` the arrival adds half the ship width to `inside`. With a 48×18 tug that places the left edge at x36. Both poses fit. To reproduce the lower-left pose with the current calculation, use an arrival offset of 12 when wiring the port. The grids retain 36 as requested for the centre convention.
+
+exec
+/bin/zsh -lc "rg -n '"'^(class |def |if __)|inside|bay |tug|cradle|bogie'"' tools/art_src/v4/{cinder,venues}.py; rg -n 'inside|bay\\.' game/ui/ship_view.gd; cat tools/art_src/v4/cinder/compare.py; cat tools/art_src/v4/metrics.py; ls tools/art_src/v4; cat tools/art_src/v3/ramps.py | head -100; python3 -c 'import PIL'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+tools/art_src/v4/venues.py:26:def letters(c, x, y, text, key, scale=1):
+tools/art_src/v4/venues.py:35:def band(c, warm=False):
+tools/art_src/v4/venues.py:41:def clock(c, x, y):
+tools/art_src/v4/venues.py:58:def sky(c, cx, cy, radius):
+tools/art_src/v4/venues.py:98:def arch(c, x, y, rx, ry, keys, sections):
+tools/art_src/v4/venues.py:121:def lantern(c, x, y, top):
+tools/art_src/v4/venues.py:155:def chef(c):
+tools/art_src/v4/venues.py:171:def crock(c, x, y, keys):
+tools/art_src/v4/venues.py:180:def kitchen(c):
+tools/art_src/v4/venues.py:265:def noodles():
+tools/art_src/v4/venues.py:439:def lane(c, y):
+tools/art_src/v4/venues.py:444:def walkway(c, y):
+tools/art_src/v4/venues.py:452:def quay(c):
+tools/art_src/v4/venues.py:458:def parcel(c, x, y, keys='urbg', w=13, h=9):
+tools/art_src/v4/venues.py:474:def observation(c, focus, market=False):
+tools/art_src/v4/venues.py:556:def tower(c, x, top, end):
+tools/art_src/v4/venues.py:566:def hoist(c, x, y, stop):
+tools/art_src/v4/venues.py:582:def tug(c):
+tools/art_src/v4/venues.py:691:    # Hydraulic cradles, the off-side clamp just behind the gangway.
+tools/art_src/v4/venues.py:704:def orbital_view(c):
+tools/art_src/v4/venues.py:765:def docks():
+tools/art_src/v4/venues.py:829:    # Reflect the work lights across the cradle and deck.
+tools/art_src/v4/venues.py:836:    tug(c)
+tools/art_src/v4/venues.py:855:def ticker(c):
+tools/art_src/v4/venues.py:909:def belt(c):
+tools/art_src/v4/venues.py:937:def freight():
+tools/art_src/v4/venues.py:1046:def write_all(out):
+tools/art_src/v4/venues.py:1057:def comparison(before, after=OUT):
+tools/art_src/v4/venues.py:1086:if __name__ == '__main__':
+tools/art_src/v4/cinder.py:20:def stamp(c, x, y, rows):
+tools/art_src/v4/cinder.py:27:def sign(c, x, y, text, key):
+tools/art_src/v4/cinder.py:36:def bars(c, x, y, length, keys, upright=False):
+tools/art_src/v4/cinder.py:40:def stroke(c, pts, key, width=1):
+tools/art_src/v4/cinder.py:45:def case(c, x, y, w, h, keys='vkgip'):
+tools/art_src/v4/cinder.py:54:def wheel(c, x, y, r, keys):
+tools/art_src/v4/cinder.py:59:def strut(c, x, y, u, v, keys='vsamtmaxsv'):
+tools/art_src/v4/cinder.py:79:def chain(c, x, y, end):
+tools/art_src/v4/cinder.py:84:def mesh(c, x, y, w, h, key='g'):
+tools/art_src/v4/cinder.py:91:def rock(c, seed):
+tools/art_src/v4/cinder.py:123:def glaze(keys):
+tools/art_src/v4/cinder.py:133:def wash(c, x, y, rx, ry, light=RED):
+tools/art_src/v4/cinder.py:138:def lamp(c, x, y, hang):
+tools/art_src/v4/cinder.py:147:def floor(c, y, pools):
+tools/art_src/v4/cinder.py:178:def weather(c, outside=False):
+tools/art_src/v4/cinder.py:219:def band(c):
+tools/art_src/v4/cinder.py:224:def hat(c, x, y, lit=False):
+tools/art_src/v4/cinder.py:233:def cup(c, x, y):
+tools/art_src/v4/cinder.py:237:def lunch(c, x, y):
+tools/art_src/v4/cinder.py:244:def glove(c, x, y):
+tools/art_src/v4/cinder.py:248:def chainwheel(c, x, y, r):
+tools/art_src/v4/cinder.py:260:def lift(c):
+tools/art_src/v4/cinder.py:298:def charging(c):
+tools/art_src/v4/cinder.py:331:def beer_cart(c):
+tools/art_src/v4/cinder.py:373:def lamproom():
+tools/art_src/v4/cinder.py:435:def ore(c, x, y, kind):
+tools/art_src/v4/cinder.py:443:def samples(c, x, y, cols, rows):
+tools/art_src/v4/cinder.py:461:def cores(c, x, y, count):
+tools/art_src/v4/cinder.py:481:def flue(c):
+tools/art_src/v4/cinder.py:500:def furnace(c):
+tools/art_src/v4/cinder.py:548:def rates(c):
+tools/art_src/v4/cinder.py:561:def balance(c):
+tools/art_src/v4/cinder.py:592:def assay():
+tools/art_src/v4/cinder.py:659:def belt(c):
+tools/art_src/v4/cinder.py:744:def foundry(c):
+tools/art_src/v4/cinder.py:827:def cradle(c):
+tools/art_src/v4/cinder.py:857:def skip(c, x, y):
+tools/art_src/v4/cinder.py:871:def cutter(c):
+tools/art_src/v4/cinder.py:889:def winch(c):
+tools/art_src/v4/cinder.py:910:def mouth():
+tools/art_src/v4/cinder.py:925:    cradle(c)
+tools/art_src/v4/cinder.py:957:def shard(c, x, y, w, h, keys):
+tools/art_src/v4/cinder.py:970:def asteroid(c):
+tools/art_src/v4/cinder.py:1017:def derrick(c):
+tools/art_src/v4/cinder.py:1043:def bore(c, x, y):
+tools/art_src/v4/cinder.py:1049:def exterior():
+tools/art_src/v4/cinder.py:1097:def write_space():
+tools/art_src/v4/cinder.py:1106:        header = f'# bay {BAY[0]} {BAY[1]}\n# inside {INSIDE}\n{c.w} {c.h}\n'
+tools/art_src/v4/cinder.py:1122:def write_all():
+tools/art_src/v4/cinder.py:1135:if __name__ == '__main__':
+212:		px = mouth - (pw - float(bay.x))
+219:		var dock_px: float = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
+222:			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+321:## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
+324:const BAYS := {"brassmoor": {"x": 19, "y": 55, "inside": 38}, "kettle": {"x": 18, "y": 40, "inside": 34}}
+326:	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
+"""The location review sheet (docs/art/locations.md, "The review") for Cinder Cut.
+
+python3 tools/art_src/v4/cinder/compare.py  ->  docs/art/cinder/comparison.png
+
+One row per slot (social, ships, trade): every port's painting of that slot that exists, Cinder
+Cut last, at 1x in colour, then the same row in greyscale, then a quarter-size strip in colour
+and greyscale. Placeholders (recolours) are not shown. Last, Cinder Cut's three venues side by side
+and its port seen from space beside the other ports. Written at 2x. Greyscale is OKLab lightness,
+so it is off-palette on purpose: this sheet is a review document, not game art.
+"""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1]))
+from v3 import pix  # noqa: E402
+from v3.canvas import Canvas, ROOT  # noqa: E402
+from v4.venues import letters  # noqa: E402
+
+ROOMS = Path(ROOT)/'game/art/rooms'
+SPACE = Path(ROOT)/'game/art/space'
+BG = (14, 12, 16, 255)
+PORTS = [('brassmoor', 'BRASSMOOR'), ('kettle', 'KETTLE REACH'), ('sunstead', 'SUNSTEAD'),
+         ('cinder', 'CINDER CUT')]
+SLOTS = {
+    'social': {'brassmoor': 'brassmoor_noodles', 'kettle': 'kettle_cantina',
+               'sunstead': 'sunstead_table', 'cinder': 'cinder_lamproom'},
+    'ships': {'brassmoor': 'brassmoor_docks', 'kettle': 'kettle_dock',
+              'sunstead': 'sunstead_terrace', 'cinder': 'cinder_mouth'},
+    'trade': {'brassmoor': 'brassmoor_freight', 'kettle': 'kettle_coop',
+              'sunstead': 'sunstead_seed', 'cinder': 'cinder_assay'},
+}
+
+
+def art_for(port, slot):
+    """The real painting for a port's slot, from its location json when it names one."""
+    import json
+    j = Path(ROOT)/'game/data/locations'/(port+'.json')
+    name = SLOTS[slot][port]
+    if j.exists():
+        v = json.loads(j.read_text()).get('venues', {}).get(slot, {})
+        name = v.get('art', name)
+    p = ROOMS/(name+'.png')
+    return p if p.exists() else None
+
+
+def grey(img):
+    from v3.ramps import lightness  # noqa: F401  (same formula, on raw rgb)
+    out = []
+    for row in img:
+        r2 = []
+        for (r, g, b, a) in row:
+            if a == 0:
+                r2.append(BG)
+                continue
+            def lin(v):
+                v /= 255
+                return v/12.92 if v <= 0.04045 else ((v+0.055)/1.055)**2.4
+            R, G, B = lin(r), lin(g), lin(b)
+            l = (0.4122214708*R+0.5363325363*G+0.0514459929*B)**(1/3)
+            m = (0.2119034982*R+0.6806995451*G+0.1073969566*B)**(1/3)
+            s = (0.0883024619*R+0.2817188376*G+0.6299787005*B)**(1/3)
+            L = 0.2104542553*l+0.7936177850*m-0.0040720468*s
+            v = max(0, min(255, round(L*255)))
+            r2.append((v, v, v, 255))
+        out.append(r2)
+    return out
+
+
+def quarter(img):
+    """Quarter size (every 4th pixel: what a glance at a thumbnail shows)."""
+    return [row[::4] for row in img[::4]]
+
+
+def mean_value(img):
+    g = grey(img)
+    vals = [p[0] for row in g for p in row[:]]
+    return sum(vals)/len(vals)
+
+
+def label(text, w, key='m'):
+    c = Canvas(w, 11, 'SABLE')
+    letters(c, 2, 3, text, key)
+    return c.img()
+
+
+def blank(w, h):
+    return [[BG]*w for _ in range(h)]
+
+
+def hstack(imgs, gap=6):
+    h = max(len(i) for i in imgs)
+    w = sum(len(i[0]) for i in imgs)+gap*(len(imgs)-1)
+    out = blank(w, h)
+    x = 0
+    for i in imgs:
+        pix.paste(out, i, x, 0)
+        x += len(i[0])+gap
+    return out
+
+
+def vstack(imgs, gap=6):
+    w = max(len(i[0]) for i in imgs)
+    out = []
+    for n, i in enumerate(imgs):
+        for row in i:
+            out.append(row+[BG]*(w-len(row)))
+        if n < len(imgs)-1:
+            out.extend(blank(w, gap))
+    return out
+
+
+def titled(img, text, key='m'):
+    return vstack([label(text, len(img[0]), key), img], 2)
+
+
+def main():
+    blocks = [label('CINDER CUT  REVIEW SHEET   SAME SLOT AT EVERY PORT  1X  GREY  QUARTER', 560, 'B')]
+    for slot in ('social', 'ships', 'trade'):
+        have = [(p, t, art_for(p, slot)) for p, t in PORTS]
+        have = [(p, t, f) for p, t, f in have if f]
+        imgs = [(p, t, pix.read(f)) for p, t, f in have]
+        colour = hstack([titled(i, '%s %d' % (t, round(mean_value(i))), 'R' if p == 'cinder' else 'm')
+                         for p, t, i in imgs])
+        greys = hstack([titled(grey(i), t, 'm') for p, t, i in imgs])
+        small = hstack([hstack([quarter(i), quarter(grey(i))], 2) for _, _, i in imgs], 14)
+        blocks.append(label(slot.upper(), 120, 'B'))
+        blocks.extend([hstack([colour, greys], 18), small])
+    sib = [pix.read(ROOMS/(n+'.png')) for n in ('cinder_lamproom', 'cinder_mouth', 'cinder_assay')
+           if (ROOMS/(n+'.png')).exists()]
+    if sib:
+        blocks.append(label('CINDER CUT SIBLINGS', 160, 'B'))
+        blocks.append(hstack(sib))
+        blocks.append(hstack([quarter(i) for i in sib], 4))
+    ports = [p for p in ('port_brassmoor', 'port_kettle', 'port_sunstead', 'port_cinder')
+             if (SPACE/(p+'.png')).exists()]
+    if ports:
+        blocks.append(label('FROM SPACE', 100, 'B'))
+        imgs = [pix.read(SPACE/(p+'.png')) for p in ports]
+        imgs = [[[px if px[3] else (8, 9, 22, 255) for px in row] for row in i] for i in imgs]
+        blocks.append(hstack(imgs+[grey(i) for i in imgs], 10))
+    sheet = vstack(blocks, 8)
+    target = Path(ROOT)/'docs/art/cinder/comparison.png'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pix.write(target, pix.scale(sheet, 2))
+    print(target)
+
+
+if __name__ == '__main__':
+    main()
+"""Quality-bar metrics for a painting or sprite PNG (docs/art/v4-quality-bar.md).
+
+  python3 tools/art_src/v4/metrics.py file.png [...]
+
+colours   distinct opaque colours
+edge%     share of opaque pixels whose right or lower neighbour differs:
+          a rough "detail density" (flat art is low, noise is very high)
+flat      the biggest single-colour connected region, in px and as % of the
+          picture: large flat areas are what read as "rudimentary"
+flat>64   how many single-colour regions are bigger than 64 px (an 8x8 tile)
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'v3'))
+import pix  # noqa: E402
+
+
+def metrics(path):
+    img = pix.read(path)
+    h, w = len(img), len(img[0])
+    op = [[img[y][x][3] > 0 for x in range(w)] for y in range(h)]
+    n = sum(map(sum, op))
+    cols = {img[y][x][:3] for y in range(h) for x in range(w) if op[y][x]}
+    edge = 0
+    for y in range(h):
+        for x in range(w):
+            if not op[y][x]:
+                continue
+            c = img[y][x]
+            if (x + 1 < w and op[y][x + 1] and img[y][x + 1] != c) or (y + 1 < h and op[y + 1][x] and img[y + 1][x] != c):
+                edge += 1
+    seen = [[False] * w for _ in range(h)]
+    sizes = []
+    for y in range(h):
+        for x in range(w):
+            if seen[y][x] or not op[y][x]:
+                continue
+            c, st, k = img[y][x], [(x, y)], 0
+            seen[y][x] = True
+            while st:
+                i, j = st.pop()
+                k += 1
+                for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    if 0 <= a < w and 0 <= b < h and not seen[b][a] and op[b][a] and img[b][a] == c:
+                        seen[b][a] = True
+                        st.append((a, b))
+            sizes.append(k)
+    big = max(sizes) if sizes else 0
+    return dict(size=f'{w}x{h}', colours=len(cols), edge=round(100 * edge / max(n, 1), 1), flat=big,
+                flat_pct=round(100 * big / max(n, 1), 1), flat64=sum(1 for s in sizes if s > 64))
+
+
+if __name__ == '__main__':
+    for p in sys.argv[1:]:
+        m = metrics(p)
+        print(f"{os.path.basename(p):28s} {m['size']:>8s} colours {m['colours']:3d}  edge {m['edge']:5.1f}%  "
+              f"flat {m['flat']:5d}px ({m['flat_pct']:4.1f}%)  flat>64 {m['flat64']:3d}")
+astra_sunstead.log
+astra_sunstead2.log
+astra_sunstead_last.md
+briefs
+chars.py
+cinder
+cinder.py
+kettle.py
+location_review.py
+location_sheet.py
+metrics.py
+robot.py
+rooms.py
+sunstead.py
+sunstead_brief.md
+sunstead_brief2.md
+sunstead_out.md
+venues.py
+"""Spacehands 96 ramps for the Python art tools, read from game/core/palette.gd
+(the one source). Same step tables as Pal.darker/lighter/warmer/cooler.
+"""
+import os
+import re
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+_SRC = open(os.path.join(ROOT, 'game/core/palette.gd')).read()
+HEX = dict(re.findall(r'const (\w+) := Color\("(\w+)"\)', _SRC))
+RAMPS = {}
+for m in re.finditer(r'"(\w+)": \[\[([^\]]*)\], "(\w+)", "(\w+)", "(\w+)", "(\w+)"\]', _SRC):
+    RAMPS[m.group(1)] = dict(cols=re.findall(r'"(\w+)"', m.group(2)), below=m.group(3),
+                             above=m.group(4), warm=m.group(5), cool=m.group(6))
+
+
+def lightness(name):
+    """OKLab L of a palette colour (0..1)."""
+    def lin(v):
+        v /= 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    h = HEX[name]
+    r, g, b = (lin(int(h[i:i + 2], 16)) for i in (0, 2, 4))
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+
+
+RAMP_OF, DARKER, LIGHTER, WARMER, COOLER = {}, {}, {}, {}, {}
+for _r, _e in RAMPS.items():
+    _c = _e['cols']
+    for _i, _n in enumerate(_c):
+        RAMP_OF[_n] = _r
+        DARKER[_n] = _c[_i - 1] if _i else _e['below']
+        LIGHTER[_n] = _c[_i + 1] if _i < len(_c) - 1 else _e['above']
+
+
+def match(src, dst):
+    """Map a ramp onto its partner: order kept (darker stays darker), each
+    colour to a partner colour of near lightness, merging two steps into one
+    only when that is clearly closer (it costs 0.08 of lightness)."""
+    best, best_cost = None, 1e9
+    for a in range(4):
+        for b in range(a, 4):
+            for c in range(b, 4):
+                for d in range(c, 4):
+                    js = (a, b, c, d)
+                    cost = sum(abs(lightness(src[i]) - lightness(dst[j])) for i, j in enumerate(js))
+                    cost += 0.08 * (4 - len(set(js)))
+                    if cost < best_cost:
+                        best, best_cost = js, cost
+    return {src[i]: dst[j] for i, j in enumerate(best)}
+
+
+for _r, _e in RAMPS.items():
+    WARMER.update(match(_e['cols'], RAMPS[_e['warm']]['cols']))
+    COOLER.update(match(_e['cols'], RAMPS[_e['cool']]['cols']))
+
+assert len(RAMPS) == 24 and len(RAMP_OF) == 96 == len(HEX), (len(RAMPS), len(RAMP_OF), len(HEX))
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc "sed -n '1,80p;175,220p;732,958p;1097,"'$p'"' tools/art_src/v4/cinder.py; sed -n '582,703p' tools/art_src/v4/venues.py; cat tools/art_src/v4/location_review.py | head -140; head -100 tools/art_src/v3/canvas.py" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+"""Cinder Cut. Run python3 tools/art_src/v4/cinder.py to bake the rooms and port."""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from v3 import pix
+from v3.canvas import Canvas, RGB, ROOT
+from v4.rooms import W, OUT, shadow, wire
+from v4.venues import TYPE
+
+# Local shorthand for the cut. Keep the common signwriter's alphabet.
+K = dict(zip('vsumtxahckgipwWRPBEFOCdDYb', (
+    'VOID SABLE UMBER MAHOGANY MOCHA CHAR ASH STONE CHALK SOOT GUNMETAL IRON PEWTER '
+    'WINE CRIMSON RED ROSE BONE EMBER FLARE ORANGE CREAM PETROL TEAL CYAN PALE').split()))
+
+
+def stamp(c, x, y, rows):
+    for j, row in enumerate(rows.split()):
+        for i, k in enumerate(row):
+            if k != '.':
+                c.p(x+i, y+j, K[k])
+
+
+def sign(c, x, y, text, key):
+    for ch in text:
+        for j, row in enumerate(TYPE[ch]):
+            for i in range(3):
+                if int(row) & (4 >> i):
+                    c.p(x+i, y+j, K[key])
+        x += 4
+
+
+def bars(c, x, y, length, keys, upright=False):
+    c.bands(x, y, length, [K[a] for a in keys], not upright)
+
+
+def stroke(c, pts, key, width=1):
+    for a, b in zip(pts, pts[1:]):
+        c.line(*a, *b, K[key], width)
+
+
+def case(c, x, y, w, h, keys='vkgip'):
+    edge, low, face, high, shine = map(K.get, keys)
+    for i, col in enumerate((edge, high, face)):
+        c.chamfer(x+i, y+i, w-i*2, h-i*2, max(0, 2-i), col)
+    c.hl(x+2, y+h-2, w-4, low)
+    c.vl(x+w-2, y+2, h-4, low)
+    c.hl(x+3, y+1, min(w-6, 5), shine)
+
+
+def wheel(c, x, y, r, keys):
+    for i, key in enumerate(keys):
+        c.ell(x+.5, y+.5, r-i, r-i, K[key])
+
+
+def strut(c, x, y, u, v, keys='vsamtmaxsv'):
+    """Cut baulks. Run the grain along the raking edge, iron dogs across it."""
+    steep = abs(v-y) > abs(u-x)
+    n = max(abs(u-x), abs(v-y))
+    rng = random.Random(x*419+y)
+    for j in range(n+1):
+        a, b = x+round((u-x)*j/n), y+round((v-y)*j/n)
+        row = list(keys)
+        if len(keys) >= 8:
+            if j%33 in (7, 8, 9, 10, 11, 12, 14):
+                row[4] = keys[-3]
+            if rng.randrange(4) == 0:
+                row[rng.randrange(2, len(row)-2)] = keys[2]
+            if j in (4, 5, 6, 7, 8, n-7, n-6, n-5, n-4):
+                row = list(('vkgggggggk' if j in (6, 7, n-5) else 'vkiigigggk')[:len(keys)])
+                if j in (6, n-5):
+                    row[3] = 'c'
+        bars(c, a, b, 1, row, steep)
+
+
+def chain(c, x, y, end):
+    for j in range(y, end-3, 6):
+        stamp(c, x+3, 237, 'hi vk')
+
+
+def weather(c, outside=False):
+    """Cut lines and dust. Keep the grain with the long axis of the material.
+    Work on broad faces only, leaving the signwriting and rivets alone.
+    """
+    chip = dict(v='k', s='k', u='s', k='s', g='k', m='x', w='u', E='m',
+                t='m', x='s', a='x', h='a', i='g', p='i', W='w')
+    ink = {K[k]: K[v] for k,v in chip.items()}
+    seen = set()
+    for y in range(240):
+        for x in range(W):
+            if (x,y) in seen:
+                continue
+            k = c.get(x,y)
+            if k not in ink or (outside and y < 118 and k == 'VOID'):
+                continue
+            face = []
+            todo = [(x,y)]
+            while todo:
+                a,b = todo.pop()
+                if (a,b) in seen or b >= 240 or c.get(a,b) != k:
+                    continue
+                seen.add((a,b))
+                face.append((a,b))
+                todo.extend(((a-1,b),(a+1,b),(a,b-1),(a,b+1)))
+            # Leave the dust silhouette as well as the sky unscored.
+            if len(face) < 54 or (outside and k == 'SOOT' and 24 <= y <= 32 and 70 <= x < 115):
+                continue
+            dx = max(i for i,j in face)-min(i for i,j in face)
+            dy = max(j for i,j in face)-y
+            # Shallow cuts in softer rock, steep ones across the planking.
+            pitch = 7 + (x+2*y)%5
+            for i,j in face:
+                u,v = (i,j) if dx >= dy else (j,i)
+                grain = u+v//2 if j < 200 else i//3+j
+                if k == 'CHAR' and 126 < j < 168 and 144 <= i < 191:
+                    grain = j + i//5
+                    pitch = 13
+                if (grain+2*x-y)%pitch == 0:
+                    c.p(i,j,ink[k])
+
+
+def band(c):
+    c.r(0, 240, W, 24, K['m'])
+    strut(c, 169, 114, 213, 79, 'vkgiagkv')
+    for x, y in ((28,48),(181,32),(24,93),(181,88)):
+        case(c, x, y, 13, 9)
+        stamp(c, x+2, y+2, 'icggggci iggggggi kgkkkgkk')
+    chain(c, 34, 52, 90)
+    # Iron dogs and cables in front of the stars also occlude traffic.
+    wire(c, 153, 3, 212, 56, 17, 'uv')
+
+    for x in (33, 182):
+        lamp(c, x, 101, 80)
+
+
+def foundry(c):
+    """The 07 in red cave light. Sloped visor, three ports, pennant and ribbed stern."""
+    # Fin, pennant and low wheelhouse.
+    c.poly([(54,157),(46,128),(57,128),(82,148),(102,155)], K['v'])
+    c.poly([(56,155),(48,130),(56,130),(79,148)], K['m'])
+    stroke(c, [(48,129),(56,129),(76,146)], 't')
+    stamp(c, 51, 132, 'iccaa. ihaaa. .ixxv. ..aa..')
+    stroke(c, [(53,138),(60,138),(69,145)], 'c', 2)
+    bars(c, 91, 121, 29, 'vgiv', True)
+    stamp(c, 79, 122, '....wwwwwwwww ..WRRRRRRWWWw wRRRRWWwwwwww wwWWww.......')
+    stamp(c, 91, 119, '.vv. vRPv vRWv .gg.')
+    case(c, 97, 132, 42, 21, 'vsmtc')
+    c.poly([(134,132),(142,134),(153,151),(135,150)], K['m'])
+    c.poly([(100,135),(140,135),(148,147),(101,147)], K['v'])
+    for x in (103,113,123,133):
+        c.poly([(x,136),(x+7,136),(x+11,145),(x+4,145)], K['t'])
+        stroke(c, [(x+1,136),(x+7,136),(x+9,140)], 'c', 2)
+        stroke(c, [(x+1,138),(x+4,145)], 'g', 2)
+        stamp(c, x+4, 138, 'bb. cc. .tt .at')
+        bars(c, x+4, 146, 7, 'amx')
+    case(c, 99, 128, 43, 7, 'vsmtc')
+    for x in range(102, 139, 7):
+        stamp(c, x, 130, 'htttm. tamma. xxxxx.')
+    stamp(c, 104, 123, '..viiiiiv... .vipppppigv. viggggggggkv .kkkkkkkkkk.')
+    # Hull strakes, belly shadow and the rubbed-off white rubbing strip.
+    for x in range(47, 176):
+        q = (x-109)/67
+        h = round(17*math.sqrt(1-abs(q)**(4 if q < 0 else 2)))
+        for j in range(2*h):
+            k = 'vctttmmmmmmmmmccahmmmmmmxxxxsxsskv'[j*34//(2*h)]
+            if (x-3)%19 == 0:
+                k = dict(t='m',m='x',c='h',a='x',x='s').get(k,k)
+            c.p(x, 165-h+j, K[k])
+        if x%19 in (1,5):
+            c.p(x, 168-h, K['c'])
+            c.p(x, 159+h, K['g'])
+    for x in (82, 100, 119, 137):
+        stamp(c, x, 150, '.amttt. vicccca .gaxxxv .x...s.')
+        stamp(c, x, 173, 'hmmmmx .xxxxs ..ssv.')
+    for x in (88, 101, 114):
+        case(c, x-5, 154, 11, 10)
+        stamp(c, x-3, 156, 'vkkkkkv gbpppgv gpicigv ggiigkv kkkkkkv')
+    case(c, 122, 153, 16, 22, 'vsmtc')
+    case(c, 125, 155, 10, 18)
+    stamp(c, 127, 158, 'vkkkkv gpcpcg gipggg kkkkkk ...... ..ccti')
+    for x in (83, 105, 144, 158):
+        stamp(c, x, 164, 'igccch. vghhaa. .vggkv. ..vv...')
+    strut(c, 153, 153, 157, 171, 'vsatmxv')
+    stamp(c, 162, 159, '..vttttm.. .vtccccctm vtccbbccct vtattttttm .vmmmmmmm. ..xxxxxx..')
+    # Nozzle, heat shield, intake and the external starter conduit.
+    case(c, 42, 151, 39, 26, 'vsmtc')
+    case(c, 33, 155, 31, 19)
+    for x in range(36, 60, 5):
+        bars(c, x, 156, 17, 'igkkv', True)
+        stamp(c, x, 158, 'pp ih')
+    case(c, 62, 152, 17, 24)
+    for y in range(156, 174, 4):
+        bars(c, 65, y, 11, 'vki')
+    bars(c, 32, 158, 13, 'vcigkv', True)
+    bars(c, 35, 164, 26, 'atmx')
+    for y in (155, 170):
+        stamp(c, 46, y, 'viicgv ggiigk ggiigk vkggkv')
+    stroke(c, [(48,156),(54,149),(72,149),(76,153)], 'v', 4)
+    stroke(c, [(49,156),(55,150),(72,150),(76,154)], 'i', 2)
+    bars(c, 56, 149, 5, 'vgcpkv', True)
+    for x in (88, 141):
+        case(c, x-7, 171, 14, 10)
+        wheel(c, x, 175, 4, 'kgik')
+    wash(c, 46, 154, 27, 28)
+    wash(c, 166, 161, 23, 25)
+    for x in range(38, 61, 5):
+        stamp(c, x, 157, 'Rtv. Rwk. Wuk. Wuk. wuk. muk.')
+        stamp(c, x, 168, 'wuk. Wuk. Rwk. mwk.')
+    bars(c, 33, 163, 27, 'RWm')
+    for x in (84, 97, 110):
+        stamp(c, x, 155, 'ipppi igggg')
+        stamp(c, x+2, 157, 'bci. cgi. .g..')
+    for x in (103,113,123,133):
+        stamp(c, x+2, 136, 'bbbbp .cccp ..cc.')
+    stamp(c, 162, 159, '...RPPPR.. ..PRcccPR. .RPBBPPPR. .RPRRRRRW.')
+    sign(c, 144, 156, '07', 's')
+
+
+def cradle(c):
+    # Rails run back to a vanishing point to the right, under the low sling.
+    for j in range(7):
+        y = 171+j*5
+        bars(c, 16, y, 183, 'xagxv')
+        for x in range(20+j%3, 200, 22):
+            stamp(c, x, y, 'giagv ..xkv')
+    for x in (79, 148, 171, 215):
+        strut(c, x, 169, x-61, 204, 'vkipigv')
+    for x in (54, 164):
+        wash(c, x, 193, 41, 11)
+    shadow(c, 109, 189, 71, 5)
+    foundry(c)
+    for x, s in ((56,1),(163,-1)):
+        for j in (0, 28*s):
+            wheel(c, x+j, 192, 7, 'vkgiagp')
+        case(c, min(x,x+28*s)-7, 183, 42, 10)
+        for j in (0, 10, 20):
+            stamp(c, min(x,x+28*s)+j, 185, 'ciggggv bigggkv vkkkkkv')
+        strut(c, x-3, 187, x+15*s-3, 172, 'vkgpiagkv')
+        wheel(c, x+15*s, 175, 5, 'vkgic')
+        c.poly([(x,184),(x+8*s,177),(x+12*s,184)], K['t'])
+    bars(c, 88, 184, 43, 'vicigkv')
+    for x in (96,116):
+        stamp(c, x, 185, 'viggggigv vggccggkv vkkggkkkv')
+    for x in (49, 166):
+        wash(c, x, 192, 27, 10)
+        stamp(c, x, 188, 'vwwwwwwv wWRPPRWw wWPPPPWw .wwwwww.')
+
+
+def skip(c, x, y):
+    for j in (-7, 7):
+        wheel(c, x+j, y+14, 4, 'vgik')
+    ore(c, x-9, y-4, 1)
+    ore(c, x-1, y-6, 2)
+    ore(c, x+3, y-4, 0)
+    for i in range(14):
+        u = i//3
+        c.hl(x-13+u, y+i, 27-2*u, K['vciakggggggikv'[i]])
+    for i in (-8, 0, 8):
+        bars(c, x+i, y+3, 9, 'iak', True)
+    stamp(c, x-2, y+5, 'viciv viigk vggkv')
+
+
+def cutter(c):
+    # A pneumatic cutting shoe clamped to a track in the right wall.
+    strut(c, 197, 117, 185, 178, 'vkgiaigkv')
+    case(c, 180, 149, 20, 15)
+    bars(c, 188, 148, 14, 'gipigk', True)
+    wire(c, 187, 161, 214, 125, 22, 'wuv')
+    strut(c, 184, 151, 177, 139, 'vgigkv')
+    for r, light in ((15, glaze('vksddkdDDkdDD')), (8, {'PETROL':'TEAL','GUNMETAL':'PETROL'})):
+        c.ell(179, 138, r, r, lambda i,j,k:light.get(k))
+    for a, b in ((167,130), (160,138), (175,124), (184,134), (165,151), (185,148)):
+        c.line(179, 138, a, b, K['D'])
+    stamp(c, 175, 133, '''
+....D..... ....D..D.. ....Y.D... ..D.bY.... ...Ybb....
+DDYbbbYYDD ...YbY.... ..D.Y.D... .D..D..D.. ....D.....''')
+    for x, y in ((171,143),(176,152),(168,137),(173,126),(185,130),(166,148)):
+        c.p(x, y, K['b'])
+
+
+def winch(c):
+    shadow(c, 114, 229, 21, 3)
+    case(c, 96, 218, 37, 11)
+    for x in (100, 125):
+        bars(c, x, 218, 10, 'viiagkv', True)
+    bars(c, 100, 207, 29, 'vkiipigagggkkv')
+    for x in range(105, 124, 3):
+        strut(c, x, 208, x-3, 217, 'igk')
+    for x in (97, 122):
+        case(c, x, 204, 8, 18)
+    wheel(c, 128, 216, 9, 'vgiakgkic')
+    stroke(c, [(127,216),(134,209)], 'i', 2)
+    stamp(c, 133, 206, 'vttmv vmmmv vxxxv')
+    wire(c, 55, 219, 111, 217, 11, 'vuv')
+    wire(c, 54, 217, 111, 216, 10, 'muv')
+    stamp(c, 50, 214, 'gi..gi. ig..gii. .ippiggv ..gggkv.')
+
+
+WINDOWS = {'cinder_mouth': [dict(rect=[16, 9, 182, 109], sky=['VOID'])]}
+
+
+def mouth():
+    c = Canvas(W, 264)
+    rock(c, 441)
+    belt(c)
+    strut(c, -5, 105, 81, 132)
+    strut(c, 138, 129, 220, 98)
+    for x in (11, 197):
+        chain(c, x, 70, 164)
+    bars(c, 42, 118, 129, 'xkggkx')
+    bars(c, 15, 124, 181, 'vgkkgkkv')
+    bars(c, 23, 126, 165, 'aiagkv')
+    for x in (27, 71, 144, 181):
+        bars(c, x, 115, 14, 'kgak', True)
+    for x in (28, 193):
+        lamp(c, x, 157, 123)
+    cradle(c)
+    cutter(c)
+    # Far shift walk and the skip run. Speck sole rows are 126 and 207.
+    bars(c, 0, 201, W, 'kggaaaigkv')
+    for x in range(10, 211, 31):
+        bars(c, x, 201, 9, 'gag', True)
+    for x, y in ((25,181), (190,181), (8,191)):
+        skip(c, x, y)
+    floor(c, 216, [(49,222,33),(159,226,36)])
+    for x in range(7, 216, 40):
+        bars(c, x, 205, 13, 'vkigkv', True)
+        stamp(c, x-1, 214, 'giipiggk giiggggk vgggkkkv')
+    bars(c, 0, 208, W, 'vhiagkv')
+    for x in range(10, 216, 20):
+        stamp(c, x, 209, 'giccigk giggigk vggggkv')
+    winch(c)
+    strut(c, 1, 158, 21, 236)
+    strut(c, 209, 163, 188, 239)
+    lunch(c, 33, 216)
+    glove(c, 143, 225)
+    # Exchange the temporary sky colour for VOID only after all struts are in.
+    c.remap(0, 0, W, 118, {'VOID':'SABLE'})
+    c.remap(0, 0, W, 126, {'NIGHT':'VOID'})
+    return c
+
+
+# ------------------ The hollow end, from the belt
+BAY = (18, 53)
+INSIDE = 36
+SPACE = Path(ROOT)/'tools/art_src/space'
+
+
+def shard(c, x, y, w, h, keys):
+    """Long cleavage planes. The upper left scarp catches the sun."""
+def write_space():
+    key = {}
+    for line in (SPACE/'key.txt').read_text().splitlines():
+        words = line.partition('#')[0].split()
+        if words:
+            letter, name = words
+            key[name] = letter
+    for suffix, c in zip(('', '_front'), exterior()):
+        name = 'port_cinder'+suffix
+        header = f'# bay {BAY[0]} {BAY[1]}\n# inside {INSIDE}\n{c.w} {c.h}\n'
+        rows = [''.join(key[p] if p else '.' for p in row) for row in c.a]
+        (SPACE/(name+'.txt')).write_text(header+'\n'.join(rows)+'\n')
+        pix.write(OUT.parent/'space'/(name+'.png'),
+                  [[RGB[p] if p else (0,0,0,0) for p in row] for row in c.a])
+
+
+VENUES = {
+    'cinder_lamproom': (lamproom, [[91,224],[24,219],[46,226],[141,220],[162,226]],
+                        [[-1,'idle'],[1,'work'],[-1,'idle'],[1,'idle'],[-1,'idle']], []),
+    'cinder_mouth': (mouth, [[143,233],[39,232]], [[-1,'idle'],[1,'idle']],
+                     [[42,85,126],[100,166,126],[37,91,207],[137,183,207]]),
+    'cinder_assay': (assay, [[119,231],[36,232]], [[-1,'idle'],[1,'idle']], []),
+}
+
+
+def write_all():
+    for name, (paint, feet, crowd, lanes) in VENUES.items():
+        c = paint()
+        weather(c, paint == mouth)
+        band(c)
+        c.save(OUT/(name+'.png'))
+        meta = dict(feet=feet, crowd=crowd, lanes=lanes)
+        if name in WINDOWS:
+            meta['windows'] = WINDOWS[name]
+        (OUT/(name+'.json')).write_text(json.dumps(meta))
+    write_space()
+
+
+if __name__ == '__main__':
+    write_all()
+def tug(c):
+    """Berth seven. The hull follows one curved stringer from stern to stem."""
+    # Rear fin, aerial, wind sock, cabin roof and rake of the bridge glass.
+    c.poly([(51, 167), (42, 138), (53, 138), (75, 156), (91, 165)], 'RUST')
+    c.poly([(54, 158), (44, 139), (52, 139), (72, 156)], 'COPPER')
+    path(c, [(44, 139), (52, 139), (68, 153)], 'G')
+    path(c, [(48, 147), (59, 147), (64, 151)], 'B', 2)
+    bands(c, 96, 128, 31, 'ihdv', True)
+    ink(c, 86, 130, '....WWWwwwww. ..RRRRRWWWWW. .WWWWwwwwwww. ..www........')
+    dial(c, 97, 130, 3, 'R', 'w')
+    box(c, 101, 138, 43, 21, 'vrbgG', 6)
+    c.poly([(128, 139), (140, 140), (153, 157), (131, 156)], 'COPPER')
+    c.poly([(105, 142), (138, 142), (146, 154), (105, 154)], 'NIGHT')
+    for x in (107, 117, 127, 137):
+        path(c, [(x, 144), (x+3, 151)], 'g', 6)
+        path(c, [(x+1, 144), (x+3, 148)], 'G', 4)
+        path(c, [(x+2, 144), (x+4, 144)], 'C', 2)
+        path(c, [(x, 144), (x+3, 154)], 'r')
+    box(c, 100, 135, 40, 7, 'vrbgG')
+    ink(c, 106, 130, '..hhhhhh... .iisssssi.. .ssssddsd.. ..vvddvv...')
+    bands(c, 85, 145, 13, 'visdv')
+    for x in range(44, 177):
+        dx = (x-108)/68
+        a = math.sqrt(max(0, 1-abs(dx)**(4 if dx < 0 else 2)))
+        h = round(18*a)
+        y = 171-h
+        for j in range(2*h):
+            t = j/(2*h)
+            k = 'GGgggbbbbbbbbrrreeuv'[int(t*20)]
+            if x%21 == 8:
+                k = dict(G='g', g='b', b='r', r='e', e='u', u='v').get(k, k)
+            if .51 < t < .61:
+                k = 'B' if t < .55 else 'm'
+            if t < .05 and x > 136:
+                k = 'b'
+            if .81 < t < .88:
+                k = 'u'
+            c.p(x, y+j, INK[k])
+        if x%21 in (10, 6):
+            c.p(x, y+4, 'CREAM')
+            c.p(x, 171+h-6, 'COPPER')
+    for x in (90, 102, 114):
+        dial(c, x, 165, 6, 'Q', 'rbv')
+        ink(c, x-1, 163, 'iQq Qqv qqv')
+    box(c, 123, 160, 16, 20, 'vrbgG', 5)
+    box(c, 126, 162, 10, 16, 'vdsih', 4)
+    ink(c, 129, 165, 'iQQi qQQi .qq. .... .... .bgG')
+    # Louvred brow and visor struts. A second return under the wheelhouse.
+    for x in range(105, 139, 8):
+        ink(c, x, 136, 'Gggggbr gbbbbrb brerrrb')
+        ink(c, x, 153, 'rbbbrg. essserb')
+    for x in (108, 118, 128, 138):
+        path(c, [(x, 143), (x+3, 151)], 'e', 2)
+        path(c, [(x, 143), (x+3, 151)], 'b')
+        ink(c, x+2, 148, 'GGGGg GGGgg ggggb')
+    ink(c, 147, 151, 'bi.. rbs. rbbs rbbr .rbr')
+    # Reinforced bow, identity stencil, and mooring eye.
+    letters(c, 147, 162, '07', 'e')
+    ink(c, 158, 164, '...rgggggrv. ..rggGCCGgrv .rbggGCCGgrv .rbbgggggbrv ..rrrrrrrrv.')
+    for x in (86, 109, 140, 157):
+        ink(c, x, 172, 'sBBBm ihhhm rbbbr rrrre ..rr. ...e.')
+    for x in (83, 96, 109, 122, 142, 154):
+        ink(c, x, 157, 'bGGg. bgbb. rbbr. e..e.')
+        ink(c, x, 177, 'rbbbbrr .rrrrre ..eeeu.')
+    for x in (87, 143):
+        box(c, x, 177, 14, 10, 'vdsih')
+        dial(c, x+6, 181, 4, 'n', 'si')
+    for x in (72, 124):
+        box(c, x, 184, 20, 9, 'vdsiq')
+        bands(c, x+3, 189, 14, 'qQs')
+    # Engine cowling with a ribbed nozzle, clamp bands and a coolant bypass.
+    box(c, 37, 156, 44, 27, 'vrbgG', 8)
+    box(c, 30, 161, 34, 18, 'vdsih', 5)
+    for x in (34, 40, 46, 52):
+        bands(c, x, 162, 16, 'isvn', True)
+        c.hl(x, 165, 2, 'MIST')
+    bands(c, 28, 164, 12, 'qQisv', True)
+    box(c, 60, 158, 20, 23, 'voEfF', 4)
+    for y in range(162, 178, 4):
+        bands(c, 64, y, 12, 'vds')
+    path(c, [(48, 159), (53, 154), (74, 154), (78, 159)], 'u', 4)
+    path(c, [(48, 159), (53, 154), (74, 154), (78, 159)], 'g', 2)
+    bands(c, 59, 153, 5, 'hsv', True)
+    ink(c, 73, 173, '...rh.. .rrhmh. .bhih.. .hhi...')
+    # Hoses through the engine block and a repair plate on the stabiliser.
+    for x in (42, 51):
+        bands(c, x, 168, 14, 'shisd')
+    ink(c, 50, 141, 'eGGb. bbee. .bbb. ..br.')
+    ink(c, 59, 149, '....r.. gggggg. Gbbbbr. rggrrr.')
+    bands(c, 69, 160, 18, 'Eo', True)
+    bands(c, 37, 169, 19, 'sih')
+    for x in (48, 68):
+        bands(c, x, 154, 5, 'hisv', True)
+        bands(c, x, 177, 6, 'hisv', True)
+    for x in (88, 126):
+        ink(c, x, 181, '..e.. .hebe .ierr .rerr .ueeu')
+    ink(c, 158, 161, '..rb.. .ggbr. rbbbre brerr. re..r. ee..e. ee..e. rr..e. rr..r. rr..r. gg..g.')
+    for x in (108, 118, 128, 138):
+        ink(c, x, 142, 'eggr ebr. re..')
+        ink(c, x+2, 145, 'CCG. .GGG ..G.')
+    for x in (102, 117):
+        ink(c, x, 179, 'urrrru egggge eebbre ueereu .ueeu. .uuee.')
+    ink(c, 52, 149, '..rrbb.. .rbigbb. ..rbggbb ...rrbgb ....rrbb')
+    bands(c, 122, 137, 4, 'rhs', True)
+    for y in (162, 166, 170, 174):
+        ink(c, 69, y, 'fE oE .o')
+    for x in (39, 54):
+        ink(c, x, 160, 'nihid dsisd nsdsd nsisv')
+        ink(c, x, 175, 'siidd nhisd nsisd nssdv')
+    # Hydraulic cradles, the off-side clamp just behind the gangway.
+    for x, side in ((61, 1), (154, -1)):
+        for off, width, key in ((-3, 7, 'v'), (-2, 5, 's'), (-2, 2, 'h')):
+            path(c, [(x+off, 190), (x+off+10*side, 181)], key, width)
+        dial(c, x+10*side, 181, 6, 'h', 'sib')
+        box(c, x-7, 190, 18, 7, 'vdsih')
+    for j in (0, -7):
+        path(c, [(132, 178+j), (161, 194+j)], 'd', 3 if j == 0 else 2)
+        path(c, [(132, 178+j), (161, 194+j)], 'h' if j == 0 else 'i')
+    for i in range(6):
+        c.vl(133+5*i, 172+round(2.7*i), 7, 'STEEL')
+
+
+"""The location review sheet (docs/art/locations.md, "The review").
+
+  python3 tools/art_src/v4/location_review.py <port>
+
+For each slot, the port's painting beside every other port's painting of the same slot, at 1x
+in colour and in greyscale, then the same row at a quarter size (box-averaged, so it reads like a
+squint). A last row puts the port's own three venues side by side. Prints each painting's mean
+value so the ports can be compared in numbers too. Writes docs/art/<port>/review.png.
+This is a review sheet, not game art: the quarter size and greyscale are off-palette on purpose.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from v3 import pix  # noqa: E402
+from v3.canvas import ROOT  # noqa: E402
+from v4.venues import letters  # noqa: E402
+from v3.canvas import Canvas  # noqa: E402
+
+LOC = Path(ROOT)/'game/data/locations'
+ROOMS = Path(ROOT)/'game/art/rooms'
+SLOTS = ['social', 'ships', 'trade']
+BG = (24, 24, 32, 255)
+
+
+def paintings():
+    """{port: {slot: (venue name, image)}} for every venue whose real painting exists."""
+    out = {}
+    for f in sorted(LOC.glob('*.json')):
+        d = json.loads(f.read_text())
+        for slot, v in d.get('venues', {}).items():
+            png = ROOMS/(str(v.get('art', ''))+'.png')
+            if v.get('art') and png.exists():
+                out.setdefault(f.stem, {})[slot] = (v['name'], pix.read(png))
+    return out
+
+
+def lum(p):
+    return round(.299*p[0]+.587*p[1]+.114*p[2])
+
+
+def grey(img):
+    return [[(lum(p),)*3+(255,) for p in row] for row in img]
+
+
+def quarter(img):
+    h, w = len(img)//4, len(img[0])//4
+    out = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            px = [img[4*y+j][4*x+i] for j in range(4) for i in range(4)]
+            row.append(tuple(sum(p[k] for p in px)//16 for k in range(3))+(255,))
+        out.append(row)
+    return out
+
+
+def mean_value(img):
+    vals = [lum(p) for row in img[:240] for p in row]
+    return sum(vals)/len(vals)
+
+
+def label(text, w):
+    c = Canvas(w, 12, 'NIGHT')
+    letters(c, 3, 4, ''.join(ch if ch.isalnum() else ' ' for ch in text.upper())[:w//4-1], 'B')
+    return c.img()
+
+
+def tile(title, img):
+    return pix.vstack([label(title, len(img[0])), img], gap=2, bg=BG)
+
+
+def main(port):
+    art = paintings()
+    if port not in art:
+        sys.exit('no paintings for %s' % port)
+    rows = []
+    for slot in SLOTS:
+        if slot not in art[port]:
+            continue
+        group = [(port, *art[port][slot])] + [(p, *v[slot]) for p, v in art.items() if p != port and slot in v]
+        full, small = [], []
+        for p, name, img in group:
+            print('%-10s %-8s %-18s mean value %5.1f' % (p, slot, name, mean_value(img)))
+            full += [tile('%s %s' % (p, name), img), tile('grey', grey(img))]
+            small += [quarter(img), quarter(grey(img))]
+        rows += [pix.hstack(full), pix.hstack(small)]
+    rows.append(pix.hstack([tile('%s %s' % (port, n), img) for n, img in art[port].values()]))
+    sheet = pix.vstack(rows, gap=12)
+    target = Path(ROOT)/'docs/art'/port/'review.png'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pix.write(target, sheet)
+    print(target)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
+"""Indexed canvas for the v3 room paintings: every pixel is a Spacehands 40
+colour name, so nothing off-palette can be drawn. Primitives favour the v3
+rules: rounded and chamfered shapes, bands for cylinders, solid light rings.
+"""
+import math
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import pix  # noqa: E402
+from ramps import DARKER, LIGHTER, WARMER, COOLER, RAMPS, RAMP_OF  # noqa: E402,F401  (Spacehands 96 steps)
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+PAL = {k: v for k, v in re.findall(r'const (\w+) := Color\("(\w+)"\)',
+                                     open(os.path.join(ROOT, 'game/core/palette.gd')).read())}
+RGB = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in PAL.items()}
+
+
+class Canvas:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[fill] * w for _ in range(h)]
+        self.clip = None
+
+    # -- basics
+    def p(self, x, y, c):
+        x, y = int(x), int(y)
+        if c is None or not (0 <= x < self.w and 0 <= y < self.h):
+            return
+        if self.clip and not (self.clip[0] <= x < self.clip[2] and self.clip[1] <= y < self.clip[3]):
+            return
+        if callable(c):
+            c = c(x, y, self.a[y][x])
+            if c is None:
+                return
+        assert c in PAL, c
+        self.a[y][x] = c
+
+    def get(self, x, y):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            return self.a[y][x]
+        return None
+
+    def r(self, x, y, w, h, c):
+        for j in range(int(y), int(y + h)):
+            for i in range(int(x), int(x + w)):
+                self.p(i, j, c)
+
+    def hl(self, x, y, w, c):
+        self.r(x, y, w, 1, c)
+
+    def vl(self, x, y, h, c):
+        self.r(x, y, 1, h, c)
+
+    def line(self, x, y, u, v, c, w=1):
+        n = max(abs(x - u), abs(y - v), 1)
+        for i in range(n + 1):
+            self.r(x + round((u - x) * i / n), y + round((v - y) * i / n), w, w, c)
+
+    def poly(self, pts, c):
+        """Fill a polygon (scanline, pixel centres)."""
+        ys = [p[1] for p in pts]
+        for y in range(int(min(ys)), int(max(ys)) + 1):
+            xs = []
+            n = len(pts)
+            for i in range(n):
+                (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % n]
+                if (y1 <= y + .5 < y2) or (y2 <= y + .5 < y1):
+                    xs.append(x1 + (y + .5 - y1) * (x2 - x1) / (y2 - y1))
+            xs.sort()
+            for a, b in zip(xs[::2], xs[1::2]):
+                for x in range(int(math.ceil(a - .5)), int(math.floor(b - .5)) + 1):
+                    self.p(x, y, c)
+
+    def ell(self, cx, cy, rx, ry, c):
+        for y in range(int(cy - ry - 1), int(cy + ry + 2)):
+            for x in range(int(cx - rx - 1), int(cx + rx + 2)):
+                if ((x + .5 - cx) / (rx + .01)) ** 2 + ((y + .5 - cy) / (ry + .01)) ** 2 <= 1:
+                    self.p(x, y, c)
+
+    def ring(self, cx, cy, r0, r1, c, ry=None):
+        """Annulus between r0 and r1 (pixel centres); ry scales vertically."""
+        k = (ry / r1) if ry else 1
+        for y in range(int(cy - r1 * k - 2), int(cy + r1 * k + 2)):
+            for x in range(int(cx - r1 - 2), int(cx + r1 + 2)):
+                d = math.hypot(x + .5 - cx, (y + .5 - cy) / k)
+                if r0 <= d < r1:
+                    self.p(x, y, c)
+
+    def rrect(self, x, y, w, h, rad, c):
+        """Rounded rectangle with corner radius rad."""
+        for j in range(h):
+            for i in range(w):
+                dx = max(rad - i - .5, 0, i + .5 - (w - rad))
+                dy = max(rad - j - .5, 0, j + .5 - (h - rad))
+                if dx * dx + dy * dy <= rad * rad + .2:
+                    self.p(x + i, y + j, c)
+
+    def chamfer(self, x, y, w, h, k, c):
+
+exec
+/bin/zsh -lc "mkdir -p /tmp/cinder-r1; cp game/art/rooms/cinder* game/art/space/port_cinder* tools/art_src/space/port_cinder* /tmp/cinder-r1/; cat game/core/palette.gd | head -119; sed -n '118,149p' tools/art_src/v4/cinder.py; PYTHONPATH=tools/art_src python3 - <<'PY'
+from v3 import pix
+from v3.canvas import RGB
+for file,scale in [('ships/foundry_tug/nav',14),('rooms/cinder_mouth',4),('rooms/brassmoor_docks',4)]:
+ a=pix.read('game/art/'+file+'.png')
+ if 'nav' in file:
+  print(len(a[0]),len(a),[k for k,v in RGB.items() if any(v in row for row in a)])
+ else: a=a[100:214]
+ pix.write('/tmp/cinder-r1/'+file.split('/')[-1]+'-big.png',pix.scale(a,scale))
+PY" in /Users/timg/code/spacehands
+ succeeded in 139ms:
+class_name Pal
+extends RefCounted
+## "Spacehands 96": the one fixed palette (art direction v3, 13 Dec 2026).
+## 24 material ramps of 4 colours, darkest first: [outline, shadow, base,
+## light]. The 40 colours of Spacehands 40 keep their exact values; 56 were
+## added to give every material its own ramp. Every pixel the game draws
+## must be one of these (tools/art_lint.sh checks). Lighting moves colours
+## along ramps (darker/lighter) or across them (warmer/cooler) with the
+## step functions below, never with transparency.
+## Swatches: docs/art/v3/palette96.png. Rules: docs/art-direction-v3.md.
+
+# NAVY: hull navy: the structural backbone, most pixels on most screens
+const VOID := Color("090c21")  # deep space, recesses, darkest outlines
+const NIGHT := Color("111735")  # console wells, puzzle sockets
+const DUSK := Color("1c274b")  # main navy panels
+const SLATE := Color("30416a")  # raised navy surfaces, workwear
+
+# STEEL: painted steel and chrome; lifts out of NAVY
+const STEEL := Color("4d6086")  # painted steel, panel edges
+const HAZE := Color("7788a8")  # unpowered pipes, hull faces
+const MIST := Color("abb9cc")  # steel highlights, secondary text
+const PALE := Color("d9dfdc")  # chrome, small markings
+
+# IRON: dark iron, rubber, gunmetal fittings (cool neutral)
+const SOOT := Color("171b29")  # rubber, machine recesses, dark iron
+const GUNMETAL := Color("343945")  # worn iron, mounting plates, sockets
+const IRON := Color("555b69")  # new
+const PEWTER := Color("8a8b90")  # new
+
+# ASH: true neutral grey: soot-stained concrete, ash, worn paint
+const CHAR := Color("2a221f")  # new
+const ASH := Color("514540")  # new
+const STONE := Color("6f6963")  # new
+const CHALK := Color("a59e94")  # new
+
+# SAND: canvas, paper, cargo sacks, dust; ends in BONE (text, glints)
+const DUNE := Color("5e462c")  # new
+const SAND := Color("84694a")  # new
+const PARCHMENT := Color("c4ac80")  # new
+const BONE := Color("fff3d6")  # primary text, brightest reflections
+
+# BRASS: foundry brass, the signature material and UI frame
+const RUST := Color("773329")  # brass underside, worn fittings
+const COPPER := Color("b85627")  # bevel shadows, heated pipe edges
+const BRASS := Color("dc842d")  # main gold frame surface, credits
+const GOLD := Color("f5bd4d")  # lit brass edges, active controls
+
+# FLAME: heat and warm emissive: resistor, lamp bands, hot cores
+const EMBER := Color("6e2214")  # new
+const FLARE := Color("d4481a")  # new
+const ORANGE := Color("ffa336")  # resistor, heat
+const CREAM := Color("ffe39a")  # glints, hot pipe cores
+
+# YELLOW: battery, hazard paint, blond hair, sodium light
+const OCHRE := Color("7a5a18")  # new
+const MUSTARD := Color("bc9a2a")  # new
+const LEMON := Color("e8d04a")  # new
+const YELLOW := Color("fff188")  # battery, charge
+
+# SHELL: fair skin, pink-cream upholstery
+const CLAY := Color("9a4a4a")  # new
+const BLUSH := Color("cc8678")  # new
+const SHELL := Color("efb9a3")  # new
+const IVORY := Color("ffe0cc")  # new
+
+# PEACH: warm skin, light leather
+const CHESTNUT := Color("854333")
+const SIENNA := Color("bd6c48")
+const PEACH := Color("efa477")
+const APRICOT := Color("ffce96")  # D. Deep space & utility
+
+# COCOA: brown skin, leather, polished wood
+const ESPRESSO := Color("4b2935")
+const COCOA := Color("6c4232")  # new
+const BRONZE := Color("9a6340")  # new
+const TAWNY := Color("c69261")  # new
+
+# DEEP: deep skin, dark wood, dark hair
+const SABLE := Color("1f1016")  # new
+const UMBER := Color("402039")  # metal shadows, dark leather, hair
+const MAHOGANY := Color("633129")  # new
+const MOCHA := Color("905a50")  # new
+
+# PLUM: warm interior shadow, furniture, dusk light
+const PLUM := Color("35243f")  # warm interior shadow
+const MAUVE := Color("67405a")  # furniture, dusk light
+const ORCHID := Color("966282")  # new
+const LILAC := Color("c69ab4")  # new
+
+# VIOLET: inductor, dyed cloth
+const GRAPE := Color("260f35")  # new
+const INDIGO := Color("392064")  # new
+const VIOLET := Color("6333a2")  # inductor
+const AMETHYST := Color("9a6ad8")  # new
+
+# NEBULA: blue-violet: space haze, holograms, night signage
+const NEBULA := Color("2a1b66")  # new
+const COBALT := Color("343681")  # new
+const PERIWINKLE := Color("5a5cba")  # new
+const LAVENDER := Color("9a9ce8")  # new
+
+# BLUE: capacitor, glass, planets, blue cloth
+const ABYSS := Color("10245c")  # planet shadow, nebulae
+const ORBIT := Color("19469a")  # planet surface, glass
+const BLUE := Color("2864d9")  # capacitor
+const SKY := Color("6ea0f2")  # new
+
+# ICE: cool light: windows, frost, screen glow, coolant glass
+const DEEPSEA := Color("17395e")  # new
+const GLASS := Color("4a7a98")  # new
+const FROST := Color("80c4d8")  # new
+const ICE := Color("d2eef2")  # new
+
+# CYAN: oscillator, electricity, coolant, teal paint
+const PETROL := Color("12505f")  # coolant, cyan shadows
+const TEAL := Color("1b7d88")  # new
+const AQUA := Color("36b2c0")  # new
+const CYAN := Color("6be4f2")  # oscillator, electricity
+
+            if rng.randrange(3) == 1:
+                for z in range(0, 12, 3):
+                    c.line(x+z, y+10-z//3, x+z+4, y+4-z//3, K[lo])
+
+
+def glaze(keys):
+    return {K[k]: K[t] for k, t in zip('vsumtxahckgip', keys)}
+
+
+# Red bounced off the rock, then the pool directly under the lens.
+RED = [glaze('vsumtmmtcuaht'), glaze('sswwRmwWPumWR')]
+HEAT = [glaze('vsummxmtcsaat'), glaze('ssmEFmEFOxmFO')]
+WHITE = [glaze('kxaaaagichgip'), glaze('gxatcahcbgipb')]
+
+
+def wash(c, x, y, rx, ry, light=RED):
+    for scale, table in zip((1, .58), light):
+        c.ell(x, y, rx*scale, ry*scale, lambda i, j, col: table.get(col))
+
+
+def lamp(c, x, y, hang):
+    bars(c, x-1, hang, y-hang-4, 'vgk', True)
+    wash(c, x, y+4, 20, 22)
+    stamp(c, x-7, y-7, '''
+......viv...... .....vigkv..... ....viiiigv.... ..vvgggggkkvv..
+.vigggkkggggkv. vgiipiiigggkkkv vkkwwWWWWWwwkkv .swRRPPPPPRRws.
+..wWPPBBBPPRw.. ...wRRPPPRRw... .....wWWWw.....''')
+
+
+def floor(c, y, pools):
+    """Split sleepers with sunk dogs, chalk dust, and red skid reflections."""
+    rng = random.Random(y)
+48 18 ['NIGHT', 'DUSK', 'SLATE', 'STEEL', 'HAZE', 'RUST', 'COPPER', 'BRASS', 'GOLD', 'CREAM', 'GLASS', 'FROST', 'OXIDE', 'ENAMEL', 'SEAFOAM', 'CELADON', 'RED', 'ROSE']
+
+exec
+/bin/zsh -lc "sed -n '120,145p' game/core/palette.gd; cat docs/art/v4-quality-bar.md | head -90; cat tools/art_src/v3/pix.py | grep -A15 -E '"'^def (paste|hstack|scale)'"'; cat tools/art_src/ships/grid.py | head -100; cat tools/art_lint.sh | head -70; cat game/art/rooms/cinder_mouth.json; sed -n '202,238p' game/ui/ship_view.gd; head -6 tools/art_src/space/port_cinder{,_front}.txt; rg -n \"Cinder Cut|Ember Veil\" docs/art/locations.md" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# ENAMEL: green machine enamel
+const OXIDE := Color("224348")  # enamel shadow edge
+const ENAMEL := Color("367069")  # green machine paint
+const SEAFOAM := Color("65a28a")  # enamel facing up
+const CELADON := Color("a5c6a2")  # worn enamel edges, stencils
+
+# GREEN: transistor, success, hydroponic leaves
+const PINE := Color("246044")  # success shadow, vegetation
+const LEAF := Color("368a4f")  # new
+const GREEN := Color("50b56b")  # transistor, good
+const MINT := Color("a2e6a0")  # new
+
+# MOSS: olive drab, moss, khaki workwear
+const BOG := Color("262c1a")  # new
+const MOSS := Color("485428")  # new
+const OLIVE := Color("788436")  # new
+const LICHEN := Color("acb468")  # new
+
+# LIME: acid, chemical hazard, alien growth
+const FERN := Color("2c4612")  # new
+const ACID := Color("5a8616")  # new
+const LIME := Color("94c824")  # new
+const CHARTREUSE := Color("d2f05e")  # new
+
+# RED: diode, danger, red cloth
+const WINE := Color("7e2748")  # warning shadows
+# Spacehands v4: the quality bar
+
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+
+References were studied, not copied, and are **not in the repo** (copyright). They live on Tim's Mac in `~/code/spacehands-refs/starbound/` with `sources.txt`: the Steam store screenshots (app 211820), and starbounder.org images of the player ships, the Outpost, the Ark and a station corridor.
+
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+
+| Picture | size | edge% | largest flat | flat>64 |
+|---|---|---|---|---|
+| Starbound Outpost office | 216×216 | 56 | 2584 px (5.5%) | 31 |
+| Starbound Outpost bay | 216×216 | 59 | 968 px (2.1%) | 42 |
+| Starbound Outpost corridor | 216×104 | 65 | 148 px (0.7%) | 8 |
+| v3 workshop | 216×104 | 49 | 1765 px (7.9%) | 75 |
+| v3 Noodle Bar | 216×264 | 29 | 4254 px (7.5%) | 143 |
+| v3 Docks | 216×264 | 27 | 7999 px (14.0%) | 103 |
+| v3 Freight Exchange | 216×264 | 34 | 4095 px (7.2%) | 123 |
+
+**Numeric targets for v4 paintings** (excluding sky/space and glass): edge% **≥ 45** for interiors, largest flat region **≤ 3%** of the picture, flat>64 **≤ 50** per 216×264 painting. These catch "big flat areas", not care itself; the checklist below is the real test.
+
+## 1. What makes Starbound read as high-care
+
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+
+**Edges and depth.** Character contours follow local material colours and sometimes disappear into lit edges. Machines use dark 1 px recesses paired with bright bevels. Architecture uses thicker, nested borders at structural joints. Background panels have much quieter seams. In the tech crop, a sampled bare wall spans roughly 24–36 on a 0–255 greyscale, while the console spans 9–230. Saturated cyan and red belong to functioning equipment.
+
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+
+**Density and material.** A roughly 180 px-wide Outpost office contains about ten recognisable furnishings and fixtures, including paired workstations, seating, plant, drawers and lamps. The ship cutaway adds personal belongings, greenery and mismatched furniture. Doors have tracks, seals, recessed plates and hazard markings. Pipes have collars. Grime accumulates at joints. The hidden bedroom tells a complete story with very few objects.
+
+**Implied life.** Fan blades, illuminated indicators, steam, sleeping marks and a technician holding a tablet suggest movement and ongoing work even in stills.
+
+## 2. Where v3 falls short
+
+| Area | Spacehands v3 |
+|---|---|
+| Crew | Scale is already right. The ten sample figures measure 32–37 px including outlines and headwear. Their shared straight-legged stance, cylindrical sleeves and nearly identical boots make them feel assembled from the same mannequin. |
+| Construction | The 26×46 breaker cabinet approaches the reference's complexity. The 12×8 toolbox, 11×7 vice and 5×7 noodle jars remain diagrammatic. The vice lacks a readable jaw or screw. |
+| Edges | Crew receive an almost continuous generated outline. Props often switch directly from a bright face to the wall. The cabinet, bench and floor occupy insufficiently distinct depths. |
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+| Density | Sixteen evenly spaced jars express less individuality than three different containers beside a stained recipe card. Freight stacks and dock supports repeat similarly. |
+| Texture | The noodle bar contains a 25×25 uninterrupted mauve patch. Counter panels, tug plating and dock walls lack evidence of fastening, repairs or handling. |
+| Life | Walking, blinking, reaching and the fan are good foundations. Most possessions and machinery reveal little about their owners or current activity. |
+
+## 3. Spacehands v4 acceptance checklist
+
+Review at native 1× and nearest-neighbour 4×. Count within the visible 180 px width, excluding UI.
+
+### Rooms and stations
+
+- [ ] **10–16 distinct props** per full workshop, 14–22 per venue. Count identical repeated sets once. Include 2–3 major fixtures (24–56 px), 4–7 medium objects (10–23 px) and 4–8 small belongings (4–9 px), measured along their longest dimension.
+- [ ] Every major machine has ≥5 readable components, a mounting method, a control and a visible connection to the ship.
+- [ ] Four shades per principal material, three on medium props, two on tiny details. Give metal a narrow glint, cloth a broad fold and enamel a chipped edge.
+- [ ] No uninterrupted 16×16 solid patch on working surfaces or machinery. Allow 24×24 on quiet walls. Exempt space, glass and deliberate negative space. Place wear at handles, feet, seams and leaks.
+- [ ] At least three meaningful overlaps, including one furnishing projecting onto the walking plane. Retain 14–16 px deck depth, converging seams and contact shadows.
+- [ ] Keep distant structures within two adjacent value steps, shell predominantly NIGHT–SLATE, raised structure STEEL–HAZE, working props full ramps. Foreground predominantly VOID–DUSK, ≤10% coverage. Check separation in greyscale.
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+
+### Crew
+
+- [ ] Keep **32×40 cells**, anchor (16,39), soles on row 38. Preserve the 30 px body and 12×11 head.
+- [ ] Near eye 2×2, far eye 1×2, 2 px mouth, distinct ear and jaw shadow. Hair has 3–5 directional clusters and ≥3 shades where visible.
+- [ ] Hands occupy 3×3 to 4×4 px with thumb, cuff and shadow. Boots have a separate 1 px sole, projecting toe and heel break.
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+- [ ] Ship ≥10 outfit cuts, 12 hairstyles, 8 skin ramps and 4 distinct body silhouettes. A five-person lineup remains distinguishable as solid silhouettes.
+- [ ] Inspect idle, breathe, four walk poses, reach, press and blink on the PNG sheet. Verify hand contact and planted soles.
+
+**Hard constraints.** Spacehands 96 only, 24 four-step ramps, no alpha blending, no mixels, integer scaling. Aim for 25–35 colours per room and roughly 20 per person. Verify both phone extremes, including the 64 px workshop crop.
+
+## 4. What NOT to take from Starbound
+
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+
+Keep the Puzzle Pirates sociability. A player should recognise their shipmate across the room, see what they were fixing, and suspect who left the noodles on the bench.
+
+## 5. v4 pass: results (13 Dec 2026)
+
+Codex (gpt-6.3-astra) drew everything below; Claude reviewed it against this checklist, and Codex revised it twice (crew: cloth noise and mouths; Docks and Freight: the lattice texture flattened the value hierarchy and lost the sense of scale).
+
+- **Crew v4** (`tools/art_src/v4/chars.py` → `game/art/chars/crew.json`): new faces, hair clusters, hands with thumbs, soled boots, folds, fastenings and collars. Options are appended so saved looks keep their meaning: 8 skin ramps, 14 hair colours, 12 hairstyles, 10 outfit cuts, 16 cloth colours, and 4 body shapes (a new `body` key; the default is the old build). Sheets: `docs/art/v4/crew_sheet.png`, `docs/art/v4/crew_before_after.png`.
+- **Robots** (code name `robot`, `tools/art_src/v4/robot.py`): a Crew look `{"kind": "robot", "variant": n}` with 8 variants in 4 silhouettes and every crew frame. `Crew.robot_look(seat)` is deterministic; `Crew.random_robot(rng)`; works with `RoomView.add_figure`. Preview: `docs/art/v4/robot_workshop.png`.
+- **Backgrounds** (`tools/art_src/v4/rooms.py`, `tools/art_src/v4/venues.py`): workshop (lit, dark, fg and fan), upper deck, hull top and the three Brassmoor venues. Same files, sizes, feet, lanes and contracts. Sheets: `docs/art/v4/rooms_before_after.png`, and in game at 195×422: `docs/art/v4/ingame.png`.
+
+| Painting | edge% | largest flat | flat>64 |
+|---|---|---|---|
+def scale(img, k):
+    return [[px for px in row for _ in range(k)] for row in img for _ in range(k)]
+
+
+def paste(dst, src, x, y):
+    for j, row in enumerate(src):
+        if 0 <= y + j < len(dst):
+            d = dst[y + j]
+            for i, px in enumerate(row):
+                if 0 <= x + i < len(d) and px[3] > 0:
+                    d[x + i] = px
+
+
+def crop(img, x, y, w, h):
+    return [row[x:x + w] for row in img[y:y + h]]
+
+
+def hstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+    h = max(len(i) for i in imgs)
+    w = sum(len(i[0]) for i in imgs) + gap * (len(imgs) + 1)
+    out = blank(w, h + 2 * gap, bg)
+    x = gap
+    for i in imgs:
+        paste(out, i, x, gap)
+        x += len(i[0]) + gap
+    return out
+
+
+def vstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+    w = max(len(i[0]) for i in imgs)
+    h = sum(len(i) for i in imgs) + gap * (len(imgs) + 1)
+    out = blank(w + 2 * gap, h, bg)
+    y = gap
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+        print('%s: %dx%d, %s' % (v, w, h, 'ok' if not bad else '%d problems' % bad))
+#!/usr/bin/env bash
+# Check PNGs against the palette: every opaque pixel must be a palette colour,
+# and alpha must be fully on or fully off.
+# Usage: tools/art_lint.sh [png or dir ...]   (default: game/art and build/snapshots)
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+ARGS=("$@")
+[ ${#ARGS[@]} -eq 0 ] && ARGS=("$GAME/art" "$BUILD/snapshots")
+FILES=()
+for a in "${ARGS[@]}"; do
+  if [ -d "$a" ]; then a="$(cd "$a" && pwd)"; while IFS= read -r f; do FILES+=("$f"); done < <(find "$a" -name '*.png'); 
+  elif [ -f "$a" ]; then FILES+=("$(cd "$(dirname "$a")" && pwd)/$(basename "$a")"); fi
+done
+[ ${#FILES[@]} -eq 0 ] && { echo "art_lint: no PNGs"; exit 0; }
+exec "$GODOT" --headless --path "$GAME" --script res://tools/art_lint.gd -- "${FILES[@]}"
+{"feet": [[143, 233], [39, 232]], "crowd": [[-1, "idle"], [1, "idle"]], "lanes": [[42, 85, 126], [100, 166, 126], [37, 91, 207], [137, 183, 207]], "windows": [{"rect": [16, 9, 182, 109], "sky": ["VOID"]}]}		port = from_port
+		mirror = true
+		var bay := _bay(port)
+		var pw := _pw(port)
+		# at rest she's moored further along, so the port shows; pulling out,
+		# she drifts back to her flying spot while it falls away behind
+		var go := 0.0 if docked else since
+		var e := _ease(go / DOCKING)
+		var mouth := lerpf(MOORED_X, SHIP_X - sw / 2.0 - 4.0, e)
+		sx = lerpf(MOORED_X, SHIP_X, e)
+		px = mouth - (pw - float(bay.x))
+		if go > DOCKING:
+			px -= _ease((go - DOCKING) / (APPROACH - DOCKING)) * (px + pw + 10.0)
+	elif left < APPROACH:
+		# the port she's bound for closes in, then she flies into its bay
+		port = to_port
+		var bay := _bay(port)
+		var dock_px: float = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
+		px = lerpf(w + 10.0, dock_px, _ease((APPROACH - left) / (APPROACH - DOCKING)))
+		if left < DOCKING:
+			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+	var bob := int(round(sin(_t * 1.3))) * int(_way() > 0.5)
+	var ship_pos := Vector2(int(sx - sw / 2.0), cy - sh / 2 + bob)
+	var pt := _space("port_" + port) if port != "" else null
+	var py := 0
+	if pt:
+		py = cy - int(_bay(port).y)
+		_draw_port(pt, int(px), py, mirror)
+	_draw_passing(w, cy, -1)
+	if ship:
+		draw_texture(ship, ship_pos)
+		var sm := _motion(RoomView.painting_key(ship.resource_path))
+		if sm:
+			sm.draw(self, Vector2i(ship_pos))
+	_draw_passing(w, cy, 1)
+	if pt:
+		var front := _space("port_%s_front" % port)
+==> tools/art_src/space/port_cinder.txt <==
+# bay 18 53
+# inside 36
+116 96
+...................................R................................................................................
+..................................RPR....v..........................................................................
+..................................wWw.vvKlvlv.......................................................................
+
+==> tools/art_src/space/port_cinder_front.txt <==
+# bay 18 53
+# inside 36
+116 96
+....................................................................................................................
+....................................................................................................................
+....................................................................................................................
+45:| | Brassmoor | Kettle Reach | Sunstead | Cinder Cut |
+53:| Outside | The great ring curving away, traffic | Ice collectors' sails and drifting ice shards; the Steam | Mirror petals throwing sunlight; the Lamp | No windows: the cut's mouth onto the belt; the Ember Veil |
+72:| The Ember Veil | Beyond Cinder Cut | Dark dust cloud lit from behind | A black ragged shape with a RED and FLAME rim |
+83:and Ember Veil, before review: `docs/art/sky/round1.png`). The old looping backdrops are gone.
+
+codex
+I confirmed that `inside 12` puts the tug’s left edge at x30 and its centre at x54, matching the lower-left preview. For the Mouth, I’ll use the navigation sprite’s green pods and tapered bow, with a visible gap between the hull and the bogies bridged by angled saddles.
+exec
+/bin/zsh -lc "cat tools/art_src/v4/cinder/brief_r1.md; sed -n '1040,1098p' tools/art_src/v4/cinder.py; head -50 tools/art_src/v4/venues.py; cat tools/art_src/v3/pix.py | head -95; cp docs/art/cinder/docking.png /tmp/cinder-r1/docking-old.png" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Cinder Cut, revision 1 (Claude's review)
+
+You painted Cinder Cut (read tools/art_src/v4/cinder/brief.md and your astra_out.md, code in
+tools/art_src/v4/cinder.py). Lovely work: the Lamp Room and Assay Office are accepted as they are,
+and the Ember Veil through the Mouth is exactly right. Two changes, then re-render everything.
+
+1. **The Mouth: the tug reads as a rail locomotive, not a spaceship.** At 1x and quarter size she
+   is a brown box with wheels on her hull, and she disappears into the DEEP rock. She is the
+   focal point of the ships venue and she is the player's ship, so she keeps her own livery: look
+   at game/art/ships/foundry_tug/nav.png (and how venues.py paints her in brassmoor_docks): the
+   pointed nose with the visor, the green side pods, the engine block at the back, the orange
+   (COPPER/BRASS/ORANGE) hull. Paint that ship, at about the same size as now, lit by the port's
+   red lamps (red spill on her underside and the lit flank, darker than at Brassmoor) so she
+   still belongs in the cave. Her wheels go: she rests on the rail cradle (bogies, angled
+   saddles, chocks) which sits clearly under her hull, so it reads "ship in a rail cradle". Keep
+   the nose clear of the cutter arc so the arc stays its own focal accent. She should be the
+   brightest, warmest mass in the lower half, with value separation from the rock in greyscale.
+
+2. **Port exterior bay numbers: use the current code's convention.** In game/ui/ship_view.gd the
+   tug's centre ends at bay.x + inside + width/2, i.e. `inside` is how far her left edge goes in.
+   Change both grids' header to the value that gives your bottom-left docking pose (you said 12),
+   and redo docs/art/cinder/docking.png with that pose only plus the empty bay.
+
+Do not edit venues.py or rooms.py. Re-run tools/art_lint.sh game/art/rooms game/art/space and
+metrics. Re-render docs/art/cinder/review.png. Update astra_out.md (Mouth section, bay numbers,
+metrics table) and keep the final message short.
+    stamp(c, 106, 16, '.wPRw. .vWwv. iggggiv ppiiigk vkgigkv vkkkkkv')
+
+
+def bore(c, x, y):
+    stamp(c, x, y, '''
+...haaax... ..hgvvvkx.. .agvwwwvkx. xgvwRRWwvkx
+xgvwPPWwvks xkvwwwwvvks sxxxxxxgkks .agigigak.. ..kkkkkk...''')
+
+
+def exterior():
+    c = Canvas(116, 96, None)
+    asteroid(c)
+    derrick(c)
+    for x, y in ((70,29), (81,46), (72,65), (39,72)):
+        bore(c, x, y)
+    wire(c, 76, 39, 88, 55, 7, 'uv')
+    wire(c, 77, 72, 90, 54, 6, 'uv')
+    # Squared-off drift through the left end, far cheek and deep stops.
+    c.poly([(16,37),(53,35),(68,42),(70,63),(56,70),(15,68)], K['k'])
+    c.poly([(17,40),(53,39),(62,44),(62,62),(54,66),(16,66)], K['v'])
+    for x in (33, 47, 56):
+        bars(c, x, 39, 27, 'kgk', True)
+        for y in (42, 60):
+            stamp(c, x, y, 'gwwg gRRk kwwk')
+    for y in (45, 57):
+        bars(c, 21, y, 31, 'kv')
+    for x in (23, 41):
+        stamp(c, x, 40, 'vagggaggggv vggggxgggv. .vvvvvvvv..')
+        stamp(c, x, 62, '..kkgggggk.. .vpiigpiigv. vggggggggggv')
+    stamp(c, 19, 43, 'gwwww. .WRPw. ..ww..')
+    stamp(c, 19, 61, '..ww.. .WRPw. gwwww.')
+    for y in (35, 65):
+        bars(c, 12, y, 45, 'vpiagkv')
+        for x in range(16, 56, 8):
+            stamp(c, x, y+1, 'iigk pcig ggkk')
+    strut(c, 18, 44, 29, 36, 'vigkv')
+    strut(c, 17, 59, 27, 67, 'vigkv')
+    for y in (37, 64):
+        stamp(c, 12, y-2, 'vgggggv viwwwiv vwRRRwv vRPBPWv vwRRRwv .vkkkv.')
+    # Foreground ends at the farthest bow position during arrival. The
+    # original cliff continues over the nose even at the end of the slide.
+    front = Canvas(c.w, c.h, None)
+    for y in range(42, 65):
+        for x in range(63, INSIDE+48):
+            front.p(x, y, c.get(x, y))
+    shard(front, 58, 34, 15, 20, 'sxah')
+    shard(front, 57, 53, 17, 16, 'sxah')
+    bars(front, 54, 35, 36, 'vpiaggkv', True)
+    for y in (39, 53, 64):
+        stamp(front, 53, y, 'vgggggggv vipppiiig vgiigiggk vkkkkkkkv')
+    strut(front, 44, 36, 55, 46, 'vpiagkv')
+    strut(front, 43, 67, 57, 57, 'vgiagkv')
+    for y in (39, 63):
+        stamp(front, 51, y, 'vgiggv iwRRwi wRPPWw kwWWwk vkkkkv')
+    return c, front
+
+
+def write_space():
+    key = {}
+"""Brassmoor, bottom anchored at 216x264. Run python3 tools/art_src/v4/venues.py [outdir].
+
+The small phone starts at y104, navigation at y240. Feet are in the 180-wide
+design frame, crowd entries are (facing, action), player first. Speck lanes
+are (left, right, sole row) in the full painting, behind the observation rail.
+"""
+import json
+import math
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from v3.canvas import Canvas, WARMER, ROOT  # noqa: E402
+from v3 import pix  # noqa: E402
+from v4 import chars  # noqa: E402
+from v4.rooms import (W, OUT, INK, bands, ink, path, wire, shadow, box, dial,  # noqa: E402
+                      panels, deck, pool, lamp, herbs, kettle, steam, mug, bowl, stool)
+
+# A three-pixel signwriter's alphabet. Each octal digit is one row.
+TYPE = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ',
+    '25755 65656 34443 65556 74647 74644 34553 55755 72227 11152 55655 44447 57755 '
+    '57555 25552 65644 25573 65655 34616 72222 55557 55552 55775 55255 55222 71247 '
+    '75557 26227 71747 71317 55711 74717 34757 71122 75757 75716 00000'.split()))
+
+
+def letters(c, x, y, text, key, scale=1):
+    for ch in text:
+        for j, n in enumerate(TYPE[ch]):
+            for i in range(3):
+                if int(n) & (4 >> i):
+                    c.r(x+i*scale, y+j*scale, scale, scale, INK[key])
+        x += scale*4
+
+
+def band(c, warm=False):
+    """One trim line above the shadow under the navigation buttons."""
+    c.r(0, 240, W, 24, 'UMBER' if warm else 'NIGHT')
+    c.hl(0, 240, W, 'ESPRESSO' if warm else 'DUSK')
+
+
+def clock(c, x, y):
+    for i in (-6, 6):
+        bands(c, x+i-1, y-28, 20, 'vrgbv', True)
+    dial(c, x, y+2, 16, 'u', 'vu')
+    dial(c, x, y, 15, 'm', 'rgbue')
+    c.ell(x+.5, y+.5, 8, 8, 'MIST')
+    for i in range(12):
+        t = math.pi*i/6
+        for r in (7, 8, 9) if i%3 == 0 else (8,):
+            c.p(round(x+r*math.cos(t)), round(y+r*math.sin(t)), 'CHESTNUT')
+"""Tiny standard-library PNG helpers for the v3 art scripts.
+
+Images are lists of rows of (r, g, b, a) tuples. read() handles 8-bit
+RGB/RGBA/palette PNGs (all filter types); write() saves RGBA.
+"""
+import struct
+import zlib
+
+
+def read(path):
+    b = open(path, 'rb').read()
+    assert b[:8] == b'\x89PNG\r\n\x1a\n', path
+    i = 8
+    idat = b''
+    plte = None
+    trns = None
+    while i < len(b):
+        n, = struct.unpack('>I', b[i:i + 4])
+        t = b[i + 4:i + 8]
+        d = b[i + 8:i + 8 + n]
+        if t == b'IHDR':
+            w, h, depth, ct, _, _, lace = struct.unpack('>IIBBBBB', d)
+            assert depth == 8 and lace == 0, (path, depth, lace)
+        elif t == b'PLTE':
+            plte = [tuple(d[j:j + 3]) for j in range(0, len(d), 3)]
+        elif t == b'tRNS':
+            trns = d
+        elif t == b'IDAT':
+            idat += d
+        i += 12 + n
+    k = {2: 3, 6: 4, 3: 1, 0: 1, 4: 2}[ct]
+    raw = zlib.decompress(idat)
+    stride = w * k
+    rows = []
+    prev = bytearray(stride)
+    p = 0
+    for _ in range(h):
+        f = raw[p]
+        line = bytearray(raw[p + 1:p + 1 + stride])
+        p += 1 + stride
+        for x in range(stride):
+            a = line[x - k] if x >= k else 0
+            c = prev[x - k] if x >= k else 0
+            u = prev[x]
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + u) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + u) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(u - c), abs(a - c), abs(a + u - 2 * c)
+                pr = a if pa <= pb and pa <= pc else (u if pb <= pc else c)
+                line[x] = (line[x] + pr) & 255
+        prev = line
+        row = []
+        for x in range(w):
+            px = line[x * k:x * k + k]
+            if ct == 2:
+                row.append((px[0], px[1], px[2], 255))
+            elif ct == 6:
+                row.append(tuple(px))
+            elif ct == 3:
+                al = trns[px[0]] if trns and px[0] < len(trns) else 255
+                row.append(plte[px[0]] + (al,))
+            elif ct == 0:
+                row.append((px[0], px[0], px[0], 255))
+            else:
+                row.append((px[0], px[0], px[0], px[1]))
+        rows.append(row)
+    return rows
+
+
+def write(path, img):
+    h = len(img)
+    w = len(img[0])
+
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    data = b''.join(b'\0' + bytes(v for px in row for v in px) for row in img)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n'
+                           + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(data, 9)) + chunk(b'IEND', b''))
+
+
+def blank(w, h, c=(0, 0, 0, 0)):
+    return [[c] * w for _ in range(h)]
+
+
+def scale(img, k):
+    return [[px for px in row for _ in range(k)] for row in img for _ in range(k)]
+
+
+def paste(dst, src, x, y):
+    for j, row in enumerate(src):
+
+exec
+/bin/zsh -lc "sed -n '235,257p;310,346p' game/ui/ship_view.gd; rg -n -A12 'func _draw_port' game/ui/ship_view.gd; rg -n 'inside|bay' tools/art_src/space/*.md | head -40; git status --short game/ui/ship_view.gd" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+			sm.draw(self, Vector2i(ship_pos))
+	_draw_passing(w, cy, 1)
+	if pt:
+		var front := _space("port_%s_front" % port)
+		if front:
+			_draw_port(front, int(px), py, mirror)
+	_draw_dust(w, h)
+
+## Where she is on the map and which way she's heading: at the dock, the
+## port she's leaving, facing the one she's bound for.
+func map_pos() -> Vector2:
+	var span := maxf(1.0, float(arrive - depart))
+	var p := 0.0 if docked else clampf(_since() / span, 0.0, 1.0)
+	return Landmarks.ship_at(from_port, to_port, p)
+
+func _draw_sky(w: int, h: int) -> void:
+	var hd := Landmarks.port_at(to_port) - Landmarks.port_at(from_port)
+	for v in Landmarks.view(map_pos(), hd):
+		var t := _space("sky_" + v.sprite)
+		if t == null:
+			continue
+		var x := int(float(v.x) * w - t.get_width() / 2.0)
+		var y := int(float(v.y) * h - t.get_height() / 2.0)
+func _motion(key: String) -> Motion:
+	if key == "":
+		return null
+	if not _motions.has(key):
+		_motions[key] = Motion.for_painting(key)
+	var m: Motion = _motions[key]
+	if m:
+		m.state["underway"] = not docked and _way() > 0.0
+		m.tick()
+	return m
+
+## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
+## tools/art_src/space/port_<id>.txt): where her nose centreline enters,
+## and the x past which her tail is out of sight.
+const BAYS := {"brassmoor": {"x": 19, "y": 55, "inside": 38}, "kettle": {"x": 18, "y": 40, "inside": 34}}
+func _bay(port: String) -> Dictionary:
+	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
+
+func _pw(port: String) -> float:
+	var t := _space("port_" + port)
+	return float(t.get_width()) if t else 96.0
+
+## Dust in front of her: streaks as long as she's fast.
+func _draw_dust(w: int, h: int) -> void:
+	var way := _way()
+	if way <= 0.0:
+		return
+	var v := (30.0 + 12.0 * speed) * way
+	var ln := clampi(int(2 + 1.5 * speed * way), 1, 10)
+	for s in _dust:
+		var x := fposmod(float(s[0]) - _t * v * float(s[2]), 400.0) * w / 400.0
+		var y := int(float(s[1]) * h)
+		var c := Pal.HAZE if float(s[2]) > 1.2 else (Pal.STEEL if float(s[2]) > 0.9 else Pal.SLATE)
+		draw_rect(Rect2(int(x), y, ln, 1), c)
+
+func _draw_ship(w: int, h: int) -> void:
+	var lay: String = LAYERS[layer]
+294:func _draw_port(t: Texture2D, x: int, y: int, mirror: bool) -> void:
+295-	var m := _motion(RoomView.painting_key(t.resource_path))
+296-	if mirror:
+297-		draw_set_transform(Vector2(x + t.get_width(), y), 0.0, Vector2(-1, 1))
+298-		draw_texture(t, Vector2.ZERO)
+299-		if m:
+300-			m.draw(self, Vector2i.ZERO)
+301-		draw_set_transform(Vector2.ZERO)
+302-	else:
+303-		draw_texture(t, Vector2(x, y))
+304-		if m:
+305-			m.draw(self, Vector2i(x, y))
+306-
+tools/art_src/space/brief_sunstead.md:13:use ICE/FROST/SKY tints with green inside. Structure frames can use light neutrals (MIST, PALE,
+tools/art_src/space/brief_sunstead.md:20:glass vaults (several barrel greenhouses side by side, ribs visible, rows of green inside),
+tools/art_src/space/brief_sunstead.md:22:and a docking bay mouth on the LEFT end, as at the other ports.
+tools/art_src/space/brief_sunstead.md:26:  Same "w h" header and `# bay x y` / `# inside x` notes as the others (bay: where a docking
+tools/art_src/space/brief_sunstead.md:27:  ship's nose centreline enters, inside: the x past which her tail is out of sight). Size about
+tools/art_src/space/brief_sunstead.md:29:  bay (the near lip of the bay mouth, a pad arm), the rest '.'.
+tools/art_src/space/brief_sunstead.md:36:Then write `tools/art_src/space/sunstead_out.md`: what you drew, bay numbers, anything left.
+
+exec
+/bin/zsh -lc "PYTHONPATH=tools/art_src python3 - <<'PY'
+from v3 import pix
+s=pix.read('docs/art/cinder/docking.png')[::4]
+s=[r[::4] for r in s]
+print(len(s[0]),len(s))
+for y in (8,16,48,68,128,140,180,192):
+ print(y, [(i,c) for i,c in enumerate(s[y][:160]) if i==0 or s[y][i-1]"'!=c][:10])
+for i in (0,124):
+ for j in (0,160):
+  for col in [(220,132,45,255),(255,227,154,255),(9,12,33,255)]:
+   a=[(x,y) for y in range(i,i+124) for x in range(j,j+160) if s[y][x]==col]
+   if a:print(col,min(a), max(a))
+PY' in /Users/timg/code/spacehands
+ succeeded in 729ms:
+320 248
+8 [(0, (24, 24, 32, 255))]
+16 [(0, (24, 24, 32, 255)), (16, (9, 12, 33, 255)), (71, (233, 86, 105, 255)), (72, (9, 12, 33, 255)), (156, (24, 24, 32, 255))]
+48 [(0, (24, 24, 32, 255)), (16, (9, 12, 33, 255)), (42, (165, 158, 148, 255)), (43, (111, 105, 99, 255)), (44, (165, 158, 148, 255)), (45, (111, 105, 99, 255)), (48, (81, 69, 64, 255)), (49, (111, 105, 99, 255)), (51, (81, 69, 64, 255)), (54, (42, 34, 31, 255))]
+68 [(0, (24, 24, 32, 255)), (16, (9, 12, 33, 255)), (51, (23, 27, 41, 255)), (53, (9, 12, 33, 255)), (69, (23, 27, 41, 255)), (70, (52, 57, 69, 255)), (71, (23, 27, 41, 255)), (72, (9, 12, 33, 255)), (83, (23, 27, 41, 255)), (84, (52, 57, 69, 255))]
+128 [(0, (24, 24, 32, 255))]
+140 [(0, (24, 24, 32, 255)), (16, (9, 12, 33, 255)), (71, (85, 91, 105, 255)), (72, (9, 12, 33, 255)), (73, (85, 91, 105, 255)), (74, (52, 57, 69, 255)), (75, (138, 139, 144, 255)), (77, (52, 57, 69, 255)), (78, (138, 139, 144, 255)), (80, (85, 91, 105, 255))]
+180 [(0, (24, 24, 32, 255)), (16, (9, 12, 33, 255)), (50, (42, 34, 31, 255)), (52, (23, 27, 41, 255)), (53, (9, 12, 33, 255)), (55, (85, 91, 105, 255)), (57, (52, 57, 69, 255)), (58, (23, 27, 41, 255)), (59, (9, 12, 33, 255)), (60, (101, 162, 138, 255))]
+192 [(0, (24, 24, 32, 255)), (16, (9, 12, 33, 255)), (51, (23, 27, 41, 255)), (52, (184, 86, 39, 255)), (60, (220, 132, 45, 255)), (71, (184, 86, 39, 255)), (72, (220, 132, 45, 255)), (74, (184, 86, 39, 255)), (86, (119, 51, 41, 255)), (87, (220, 132, 45, 255))]
+(9, 12, 33, 255) (16, 16) (155, 111)
+(220, 132, 45, 255) (184, 65) (225, 70)
+(255, 227, 154, 255) (204, 64) (205, 64)
+(9, 12, 33, 255) (164, 16) (303, 111)
+(220, 132, 45, 255) (54, 185) (89, 188)
+(255, 227, 154, 255) (74, 184) (75, 184)
+(9, 12, 33, 255) (16, 136) (155, 231)
+(220, 132, 45, 255) (226, 185) (237, 187)
+(9, 12, 33, 255) (164, 136) (303, 231)
+
+codex
+I need to correct my earlier coordinate read. The renderer measures `inside` from the port image’s left edge. I checked the original preview pixels, and the lower-left pose has its left edge at x12 and centre at x36. The requested `inside 12` is right. I’ll verify the new composite against that panel pixel for pixel.
+exec
+/bin/zsh -lc "cat > /tmp/cinder-r1/tug.py <<'PY'
+def pod(c, x, y):
+    \"\"\"Green enamel housings. Recess the slats behind the rolled leading lip.\"\"\"
+    case(c, x, y, 28, 17, 'vnefL')
+    bars(c, x+2, y+2, 23, 'ffe')
+    bars(c, x+2, y+11, 24, 'nnnuw')
+    for i in range(4):
+        bars(c, x+4+4*i, y+6, 5, 'nve', True)
+    stamp(c, x+20, y+4, 'Lf.e fe.n ee.n ee.n .e.n .enn .nnk')
+    bars(c, x+2, y+4, 10, 'fn', True)
+    stamp(c, x+5, y+1, 'LLff.f..n .f......e')
+    stamp(c, x+21, y+11, 'feen. nnnn. kkkk. wwWWw .ww..')
+
+
+def foundry(c):
+    \"\"\"Foundry 07, broadside. The lower pod hangs free of the rear saddle.\"\"\"
+    # Swept fin, aerial and pennant in the gap between the speck runs.
+    c.poly([(54,150),(40,127),(52,127),(84,146)], K['v'])
+    c.poly([(55,148),(42,128),(51,128),(78,146)], K['r'])
+    stroke(c, [(43,128),(51,128),(71,141)], 'l')
+    stroke(c, [(45,130),(51,130),(65,140)], 'o', 2)
+    stroke(c, [(47,135),(56,135),(64,140)], 'c', 2)
+    stamp(c, 51, 130, 'Ooo. oro. .ro.')
+    bars(c, 91, 121, 14, 'vgiv', True)
+    stamp(c, 79, 122, '....wwwwwwwww ..WRRRRRRWWWw wRRRRWWwwwwww wwWWww.......')
+    stamp(c, 91, 119, '.vv. vRPv vRWv .gg.')
+    case(c, 100, 126, 17, 9)
+    bars(c, 103, 129, 10, 'kgik')
+    # The top edge and keel converge at the bow. Pull the livery stripe
+    # around the nose and let the underside pick up the two rail lamps.
+    for x in range(44, 173):
+        aft = max(0, (81-x)/37)
+        fore = max(0, (x-123)/49)
+        top = 131 + round(16*aft**2 + 27*fore**1.65)
+        keel = 175 - round(15*aft**2 + 15*fore**1.6)
+        for y in range(top, keel+1):
+            t = (y-top)/(keel-top)
+            key = 'vOOllllllloooooooorrrrEEuuv'[round(t*26)]
+            if y in (158,159,160):
+                key = 'Bch'[y-158] if x < 150 else 'Olr'[y-158]
+            if y == keel:
+                key = 'v'
+            elif y >= keel-3:
+                key = 'wWR'[keel-y-1] if x < 75 or x > 137 else 'uww'[keel-y-1]
+            elif y >= keel-7 and (x < 70 or x > 142):
+                key = 'W' if y >= keel-5 else 'E'
+            if (x+(y-142)//5) % 19 == 2:
+                key = dict(O='l', l='o', o='r', r='E', c='h', B='c').get(key, key)
+            c.p(x, y, K[key])
+    # Low, raked glass. Deep shadow below the brow, the cut reflected
+    # across the panes, and one narrow red reflection on the forward face.
+    c.poly([(114,137),(117,129),(132,129),(146,136),(159,149),(125,149)], K['v'])
+    c.poly([(117,136),(119,130),(131,130),(144,136),(156,147),(123,147)], K['o'])
+    stroke(c, [(119,130),(131,130),(143,136),(155,147)], 'O')
+    c.poly([(116,135),(140,135),(154,148),(121,148)], K['v'])
+    for x, rake in ((118,4),(128,6),(138,10)):
+        c.poly([(x,136),(x+7,136),(x+rake+7,146),(x+rake,146)], K['d'])
+        stroke(c, [(x+1,136),(x+5,136),(x+rake+4,141)], 'G', 2)
+        stroke(c, [(x+1,137),(x+4,137),(x+5,138)], 'H', 2)
+        stroke(c, [(x+rake,145),(x+rake+5,145)], 'g')
+    stroke(c, [(143,137),(151,145)], 'i')
+    stroke(c, [(145,140),(151,146)], 'R')
+    stroke(c, [(119,148),(151,148),(158,152)], 'r', 2)
+    bars(c, 122, 148, 29, 'Ol')
+    stamp(c, 119, 132, 'lOCOOOOllloo. oollllooooorr rrrrrrrrErrrr')
+    # The hatch sits in the large raised panel on the navigation sprite.
+    stroke(c, [(95,163),(95,141),(117,141)], 'r', 3)
+    stroke(c, [(96,163),(96,140),(117,140)], 'O', 2)
+    stroke(c, [(96,163),(119,163),(124,158)], 'r', 2)
+    case(c, 100, 144, 15, 20, 'vrolO')
+    case(c, 102, 146, 11, 17)
+    stamp(c, 104, 148, 'vkkkkkv gHHGGdv gHGdddv gdddddv kkkkkkv ....... ....... ....OOk ....ork')
+    for y in (149, 157):
+        stamp(c, 101, y, 'pig igk')
+    sign(c, 128, 152, '07', 's')
+    for x in (92, 117, 140):
+        stamp(c, x, 158, 'cBBc. hhch. .aah. .rro. ..Er.')
+    for x in (94, 109, 126):
+        stamp(c, x, 166, 'roooorr .rrrrrE ..EEEu. ..uww..')
+    stamp(c, 150, 153, '...roooooor. ..olOCCOllor .olOCBBOllor .oolOOOooorr ..rrrrrrrEE.')
+    # Ribbed bell, longitudinal gold rail and hot-side reflections from
+    # the left pendant. The two pods straddle the engine block.
+    case(c, 43, 141, 46, 25, 'vrolO')
+    case(c, 36, 145, 35, 18)
+    bars(c, 34, 147, 14, 'vpgkgv', True)
+    for x in (40, 46, 52, 58, 64):
+        bars(c, x, 146, 16, 'igkkv', True)
+        stamp(c, x, 147, 'pi hg ig')
+        stamp(c, x, 157, 'Wuk Rwk Rwk Wuk')
+    for x in (43, 59):
+        stamp(c, x, 144, 'vpiigv iggggk ggkgkv')
+        stamp(c, x, 161, 'wRRRww uWWWWu .wwwu.')
+    bars(c, 36, 152, 48, 'kOlork')
+    bars(c, 35, 153, 17, 'PRW')
+    stamp(c, 82, 152, 'rr. ooo ooo rrr EE. ...')
+    pod(c, 64, 127)
+    pod(c, 64, 160)
+    stamp(c, 89, 141, 'wwwggv RPPRWw WRRWWw .www..')
+    stroke(c, [(145,165),(156,163),(168,160)], 'R')
+    stroke(c, [(153,164),(160,163)], 'P')
+
+
+def cradle(c):
+    # Rails run back to a vanishing point to the right, under the low sling.
+    for j in range(7):
+        y = 171+j*5
+        bars(c, 16, y, 183, 'xagxv')
+        for x in range(20+j%3, 200, 22):
+            stamp(c, x, y, 'giagv ..xkv')
+    for x in (79, 148, 171, 215):
+        strut(c, x, 169, x-61, 204, 'vkipigv')
+    for x in (54, 164):
+        wash(c, x, 193, 41, 11)
+    shadow(c, 109, 189, 71, 5)
+    shadow(c, 105, 175, 62, 7)
+    foundry(c)
+    # Flat shoes on two canted saddles. The wheels sit below the tie beam.
+    bars(c, 81, 187, 56, 'vigkgv')
+    for x, s in ((56,1),(159,-1)):
+        left = min(x,x+28*s)-7
+        for j in (0, 28*s):
+            wheel(c, x+j, 194, 6, 'vgiakp')
+        case(c, left, 185, 42, 9)
+        for j in (5, 18, 31):
+            stamp(c, left+j, 187, 'piggggv bigggkv vkkkkkv')
+        shoe = x+22*s
+        strut(c, x+6*s-3, 186, shoe-3, 176, 'vkgpiagkv')
+        bars(c, shoe-8, 175, 17, 'vkiagkv')
+        stamp(c, shoe-6, 177, 'pigggggggggpi igkkkkkkkkkig')
+        # Wedge driven in from the outside, its heel catching the lamp.
+        c.poly([(x,185),(x+12*s,177),(x+12*s,185)], K['m'])
+        stroke(c, [(x,184),(x+11*s,177)], 't')
+        stroke(c, [(x+9*s,180),(x+9*s,184)], 'h')
+    for x in (49, 158):
+        wash(c, x, 192, 27, 10)
+        stamp(c, x, 188, 'vwwwwwwv wWRPPRWw wWPPPPWw .wwwwww.')
+
+
+PY
+cat > /tmp/cinder-r1/preview.py <<'PY'
+from v3 import pix
+from v4.location_review import grey,quarter,mean_value
+a=pix.read('game/art/rooms/cinder_mouth.png')
+b=pix.read('game/art/rooms/brassmoor_docks.png')
+pix.write('/tmp/cinder-r1/check.png',pix.vstack([pix.scale(a[105:209],5),pix.hstack([a,grey(a),quarter(a),quarter(grey(a)),b,quarter(b)]),pix.scale(grey(a[116:204]),4)]))
+print(mean_value(a))
+PY
+python3 - <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/cinder.py')
+s=p.read_text()
+s=s[:s.index('def foundry(')]+Path('/tmp/cinder-r1/tug.py').read_text()+s[s.index('def skip('):]
+s=s.replace('Yb\\', (','YbrolnefLGH\\', (').replace(\"CYAN PALE').split()\", \"CYAN PALE '\\n    'RUST COPPER BRASS OXIDE ENAMEL SEAFOAM CELADON GLASS FROST').split()\")
+s=s.replace('INSIDE = 36','INSIDE = 12  # Left edge of the tug in port texture coordinates.')
+s=s.replace('    # Foreground ends at the farthest bow position during arrival. The\\n    # original cliff continues over the nose even at the end of the slide.', '    # Continue the near cheek over the bow to the inner edge of the rock face.').replace('range(63, INSIDE+48)', 'range(63, 84)')
+p.write_text(s)
+PY
+python3 tools/art_src/v4/cinder.py && PYTHONPATH=tools/art_src python3 /tmp/cinder-r1/preview.py" in /Users/timg/code/spacehands
+ succeeded in 1260ms:
+41.3404899691358
+
+codex
+The first render shows the green pods and swept visor clearly at quarter size. In greyscale, the saddles blend into the rails, so I’ll give their angled faces more light and pull the nearest cutter spark back from the bow.
+exec
+/bin/zsh -lc "sed -n '744,925p' tools/art_src/v4/cinder.py; rg -n -A15 'def shadow' tools/art_src/v4/rooms.py; git status --short; python3 tools/art_src/v4/metrics.py game/art/rooms/cinder_*.png" in /Users/timg/code/spacehands
+ succeeded in 156ms:
+
+def pod(c, x, y):
+    """Green enamel housings. Recess the slats behind the rolled leading lip."""
+    case(c, x, y, 28, 17, 'vnefL')
+    bars(c, x+2, y+2, 23, 'ffe')
+    bars(c, x+2, y+11, 24, 'nnnuw')
+    for i in range(4):
+        bars(c, x+4+4*i, y+6, 5, 'nve', True)
+    stamp(c, x+20, y+4, 'Lf.e fe.n ee.n ee.n .e.n .enn .nnk')
+    bars(c, x+2, y+4, 10, 'fn', True)
+    stamp(c, x+5, y+1, 'LLff.f..n .f......e')
+    stamp(c, x+21, y+11, 'feen. nnnn. kkkk. wwWWw .ww..')
+
+
+def foundry(c):
+    """Foundry 07, broadside. The lower pod hangs free of the rear saddle."""
+    # Swept fin, aerial and pennant in the gap between the speck runs.
+    c.poly([(54,150),(40,127),(52,127),(84,146)], K['v'])
+    c.poly([(55,148),(42,128),(51,128),(78,146)], K['r'])
+    stroke(c, [(43,128),(51,128),(71,141)], 'l')
+    stroke(c, [(45,130),(51,130),(65,140)], 'o', 2)
+    stroke(c, [(47,135),(56,135),(64,140)], 'c', 2)
+    stamp(c, 51, 130, 'Ooo. oro. .ro.')
+    bars(c, 91, 121, 14, 'vgiv', True)
+    stamp(c, 79, 122, '....wwwwwwwww ..WRRRRRRWWWw wRRRRWWwwwwww wwWWww.......')
+    stamp(c, 91, 119, '.vv. vRPv vRWv .gg.')
+    case(c, 100, 126, 17, 9)
+    bars(c, 103, 129, 10, 'kgik')
+    # The top edge and keel converge at the bow. Pull the livery stripe
+    # around the nose and let the underside pick up the two rail lamps.
+    for x in range(44, 173):
+        aft = max(0, (81-x)/37)
+        fore = max(0, (x-123)/49)
+        top = 131 + round(16*aft**2 + 27*fore**1.65)
+        keel = 175 - round(15*aft**2 + 15*fore**1.6)
+        for y in range(top, keel+1):
+            t = (y-top)/(keel-top)
+            key = 'vOOllllllloooooooorrrrEEuuv'[round(t*26)]
+            if y in (158,159,160):
+                key = 'Bch'[y-158] if x < 150 else 'Olr'[y-158]
+            if y == keel:
+                key = 'v'
+            elif y >= keel-3:
+                key = 'wWR'[keel-y-1] if x < 75 or x > 137 else 'uww'[keel-y-1]
+            elif y >= keel-7 and (x < 70 or x > 142):
+                key = 'W' if y >= keel-5 else 'E'
+            if (x+(y-142)//5) % 19 == 2:
+                key = dict(O='l', l='o', o='r', r='E', c='h', B='c').get(key, key)
+            c.p(x, y, K[key])
+    # Low, raked glass. Deep shadow below the brow, the cut reflected
+    # across the panes, and one narrow red reflection on the forward face.
+    c.poly([(114,137),(117,129),(132,129),(146,136),(159,149),(125,149)], K['v'])
+    c.poly([(117,136),(119,130),(131,130),(144,136),(156,147),(123,147)], K['o'])
+    stroke(c, [(119,130),(131,130),(143,136),(155,147)], 'O')
+    c.poly([(116,135),(140,135),(154,148),(121,148)], K['v'])
+    for x, rake in ((118,4),(128,6),(138,10)):
+        c.poly([(x,136),(x+7,136),(x+rake+7,146),(x+rake,146)], K['d'])
+        stroke(c, [(x+1,136),(x+5,136),(x+rake+4,141)], 'G', 2)
+        stroke(c, [(x+1,137),(x+4,137),(x+5,138)], 'H', 2)
+        stroke(c, [(x+rake,145),(x+rake+5,145)], 'g')
+    stroke(c, [(143,137),(151,145)], 'i')
+    stroke(c, [(145,140),(151,146)], 'R')
+    stroke(c, [(119,148),(151,148),(158,152)], 'r', 2)
+    bars(c, 122, 148, 29, 'Ol')
+    stamp(c, 119, 132, 'lOCOOOOllloo. oollllooooorr rrrrrrrrErrrr')
+    # The hatch sits in the large raised panel on the navigation sprite.
+    stroke(c, [(95,163),(95,141),(117,141)], 'r', 3)
+    stroke(c, [(96,163),(96,140),(117,140)], 'O', 2)
+    stroke(c, [(96,163),(119,163),(124,158)], 'r', 2)
+    case(c, 100, 144, 15, 20, 'vrolO')
+    case(c, 102, 146, 11, 17)
+    stamp(c, 104, 148, 'vkkkkkv gHHGGdv gHGdddv gdddddv kkkkkkv ....... ....... ....OOk ....ork')
+    for y in (149, 157):
+        stamp(c, 101, y, 'pig igk')
+    sign(c, 128, 152, '07', 's')
+    for x in (92, 117, 140):
+        stamp(c, x, 158, 'cBBc. hhch. .aah. .rro. ..Er.')
+    for x in (94, 109, 126):
+        stamp(c, x, 166, 'roooorr .rrrrrE ..EEEu. ..uww..')
+    stamp(c, 150, 153, '...roooooor. ..olOCCOllor .olOCBBOllor .oolOOOooorr ..rrrrrrrEE.')
+    # Ribbed bell, longitudinal gold rail and hot-side reflections from
+    # the left pendant. The two pods straddle the engine block.
+    case(c, 43, 141, 46, 25, 'vrolO')
+    case(c, 36, 145, 35, 18)
+    bars(c, 34, 147, 14, 'vpgkgv', True)
+    for x in (40, 46, 52, 58, 64):
+        bars(c, x, 146, 16, 'igkkv', True)
+        stamp(c, x, 147, 'pi hg ig')
+        stamp(c, x, 157, 'Wuk Rwk Rwk Wuk')
+    for x in (43, 59):
+        stamp(c, x, 144, 'vpiigv iggggk ggkgkv')
+        stamp(c, x, 161, 'wRRRww uWWWWu .wwwu.')
+    bars(c, 36, 152, 48, 'kOlork')
+    bars(c, 35, 153, 17, 'PRW')
+    stamp(c, 82, 152, 'rr. ooo ooo rrr EE. ...')
+    pod(c, 64, 127)
+    pod(c, 64, 160)
+    stamp(c, 89, 141, 'wwwggv RPPRWw WRRWWw .www..')
+    stroke(c, [(145,165),(156,163),(168,160)], 'R')
+    stroke(c, [(153,164),(160,163)], 'P')
+
+
+def cradle(c):
+    # Rails run back to a vanishing point to the right, under the low sling.
+    for j in range(7):
+        y = 171+j*5
+        bars(c, 16, y, 183, 'xagxv')
+        for x in range(20+j%3, 200, 22):
+            stamp(c, x, y, 'giagv ..xkv')
+    for x in (79, 148, 171, 215):
+        strut(c, x, 169, x-61, 204, 'vkipigv')
+    for x in (54, 164):
+        wash(c, x, 193, 41, 11)
+    shadow(c, 109, 189, 71, 5)
+    shadow(c, 105, 175, 62, 7)
+    foundry(c)
+    # Flat shoes on two canted saddles. The wheels sit below the tie beam.
+    bars(c, 81, 187, 56, 'vigkgv')
+    for x, s in ((56,1),(159,-1)):
+        left = min(x,x+28*s)-7
+        for j in (0, 28*s):
+            wheel(c, x+j, 194, 6, 'vgiakp')
+        case(c, left, 185, 42, 9)
+        for j in (5, 18, 31):
+            stamp(c, left+j, 187, 'piggggv bigggkv vkkkkkv')
+        shoe = x+22*s
+        strut(c, x+6*s-3, 186, shoe-3, 176, 'vkgpiagkv')
+        bars(c, shoe-8, 175, 17, 'vkiagkv')
+        stamp(c, shoe-6, 177, 'pigggggggggpi igkkkkkkkkkig')
+        # Wedge driven in from the outside, its heel catching the lamp.
+        c.poly([(x,185),(x+12*s,177),(x+12*s,185)], K['m'])
+        stroke(c, [(x,184),(x+11*s,177)], 't')
+        stroke(c, [(x+9*s,180),(x+9*s,184)], 'h')
+    for x in (49, 158):
+        wash(c, x, 192, 27, 10)
+        stamp(c, x, 188, 'vwwwwwwv wWRPPRWw wWPPPPWw .wwwwww.')
+
+
+def skip(c, x, y):
+    for j in (-7, 7):
+        wheel(c, x+j, y+14, 4, 'vgik')
+    ore(c, x-9, y-4, 1)
+    ore(c, x-1, y-6, 2)
+    ore(c, x+3, y-4, 0)
+    for i in range(14):
+        u = i//3
+        c.hl(x-13+u, y+i, 27-2*u, K['vciakggggggikv'[i]])
+    for i in (-8, 0, 8):
+        bars(c, x+i, y+3, 9, 'iak', True)
+    stamp(c, x-2, y+5, 'viciv viigk vggkv')
+
+
+def cutter(c):
+    # A pneumatic cutting shoe clamped to a track in the right wall.
+    strut(c, 197, 117, 185, 178, 'vkgiaigkv')
+    case(c, 180, 149, 20, 15)
+    bars(c, 188, 148, 14, 'gipigk', True)
+    wire(c, 187, 161, 214, 125, 22, 'wuv')
+    strut(c, 184, 151, 177, 139, 'vgigkv')
+    for r, light in ((15, glaze('vksddkdDDkdDD')), (8, {'PETROL':'TEAL','GUNMETAL':'PETROL'})):
+        c.ell(179, 138, r, r, lambda i,j,k:light.get(k))
+    for a, b in ((167,130), (160,138), (175,124), (184,134), (165,151), (185,148)):
+        c.line(179, 138, a, b, K['D'])
+    stamp(c, 175, 133, '''
+....D..... ....D..D.. ....Y.D... ..D.bY.... ...Ybb....
+DDYbbbYYDD ...YbY.... ..D.Y.D... .D..D..D.. ....D.....''')
+    for x, y in ((171,143),(176,152),(168,137),(173,126),(185,130),(166,148)):
+        c.p(x, y, K['b'])
+
+
+def winch(c):
+    shadow(c, 114, 229, 21, 3)
+    case(c, 96, 218, 37, 11)
+    for x in (100, 125):
+        bars(c, x, 218, 10, 'viiagkv', True)
+    bars(c, 100, 207, 29, 'vkiipigagggkkv')
+    for x in range(105, 124, 3):
+        strut(c, x, 208, x-3, 217, 'igk')
+    for x in (97, 122):
+        case(c, x, 204, 8, 18)
+    wheel(c, 128, 216, 9, 'vgiakgkic')
+    stroke(c, [(127,216),(134,209)], 'i', 2)
+48:def shadow(c, x, y, rx, ry=2):
+49-    c.ell(x, y, rx, ry, lambda i, j, col: DARKER[col])
+50-    c.ell(x-1, y, rx*.82, ry*.55, lambda i, j, col: DARKER[col])
+51-
+52-
+53-def pool(c, x, y, rx, ry, depth=1):
+54-    """Warm navy through plum to copper, keeping the seams in both bands."""
+55-    outer = {k: WARMER[k] for k in ('NIGHT', 'SLATE', 'MIST')}
+56-    outer.update(DUSK='MAUVE', STEEL='SIENNA', HAZE='PEACH', PLUM='ESPRESSO',
+57-                 MAUVE='CHESTNUT', ESPRESSO='CHESTNUT', CHESTNUT='SIENNA')
+58-    hot = dict(PLUM='MAUVE', ESPRESSO='CHESTNUT', MAUVE='SIENNA',
+59-               CHESTNUT='SIENNA', SIENNA='PEACH', PEACH='CREAM')
+60-    for scale, table in ((1, outer), (.59, hot)):
+61-        c.ell(x, y, rx*scale, ry*scale, lambda i, j, col: table.get(col))
+62-    if depth > 1:
+63-        c.ell(x, y, rx*.32, ry*.32, lambda i, j, col: hot.get(col))
+ M tools/art_src/space/key.txt
+?? docs/art/cinder/
+?? game/art/rooms/cinder_assay.json
+?? game/art/rooms/cinder_assay.png
+?? game/art/rooms/cinder_assay.png.import
+?? game/art/rooms/cinder_lamproom.json
+?? game/art/rooms/cinder_lamproom.png
+?? game/art/rooms/cinder_lamproom.png.import
+?? game/art/rooms/cinder_mouth.json
+?? game/art/rooms/cinder_mouth.png
+?? game/art/rooms/cinder_mouth.png.import
+?? game/art/space/port_cinder.png
+?? game/art/space/port_cinder.png.import
+?? game/art/space/port_cinder_front.png
+?? game/art/space/port_cinder_front.png.import
+?? game/data/locations/cinder.json
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/space/port_cinder.txt
+?? tools/art_src/space/port_cinder_front.txt
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/cinder.py
+?? tools/art_src/v4/cinder/
+cinder_assay.png              216x264 colours  24  edge  66.2%  flat  4752px ( 8.3%)  flat>64  48
+cinder_lamproom.png           216x264 colours  20  edge  69.5%  flat  4752px ( 8.3%)  flat>64  33
+cinder_mouth.png              216x264 colours  36  edge  55.2%  flat  9332px (16.4%)  flat>64  43
+
+exec
+/bin/zsh -lc "cp tools/art_src/v4/cinder.py /tmp/cinder-r1/first.py; python3 - <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/cinder.py')
+s=p.read_text().replace('The lower pod hangs free of the rear saddle.', 'The lower pod rests on the rear saddle.').replace(\"key = 'vOOllllllloooooooorrrrEEuuv'[round(t*26)]\",\"key = 'vOOllllllloooooooorrrrEEuuv'[round(t*26)]\")
+s=s.replace(\"            if y == keel:\", \"\"\"            if x >= 145 and keel-12 <= y < keel-6:
+                key = 'FoorrE'[y-keel+12]
+            if y == keel:\"\"\").replace(\"                key = 'wWR'[keel-y-1] if x < 75 or x > 137 else 'uww'[keel-y-1]\", \"\"\"                key = 'wWR'[keel-y-1] if x < 75 or x > 137 else 'uww'[keel-y-1]\"\"\")
+s=s.replace(\"    # Low, raked\", \"\"\"    for x in (94, 107):
+        stamp(c, x, 132, 'llOOOlll lOlllllo olollllo .oooooor')
+    stamp(c, 94, 138, 'OCCOOo. lllloo.')
+    # Low, raked\"\"\")
+s=s.replace(\"    sign(c, 128, 152, '07', 's')\", \"\"\"    c.r(127, 151, 10, 7, K['o'])
+    sign(c, 128, 152, '07', 's')
+    stamp(c, 116, 152, 'looo. rrroo .OClr .lllr .rrr.')
+    stamp(c, 139, 151, 'lOo... oloo.. rooo.. rrooo. .rooo. .rrooo .Erroo')\"\"\")
+s=s.replace(\"    stroke(c, [(145,165),(156,163),(168,160)], 'R')\\n    stroke(c, [(153,164),(160,163)], 'P')\", \"\"\"    for x in (47, 62):
+        stamp(c, x, 151, 'vppig igigk ppiig iiigk ggkgk vkggv')
+    stamp(c, 73, 146, 'olOOOlllro. ollllllloo. orrrrrorrr. .ooooooo...')
+    stamp(c, 86, 152, 'rlloo. olOolr ololrr .rrrrE ..EE..')
+    stamp(c, 36, 148, 'PR. Rw. Rw. Ww. WW. RP. RP. RW. Rw. Rw. WW. ww.')
+    stroke(c, [(144,166),(151,165),(166,160)], 'R')
+    stroke(c, [(153,164),(160,162)], 'P')
+    stamp(c, 145, 161, 'oFFFo. roFFFR .rrRRR ..WRRW')
+    stamp(c, 163, 156, 'looo.. oFFFo. FRRRRF RRRPPR')\"\"\")
+s=s.replace('    case(c, x, y, 28, 17, \\'vnefL\\')',\"\"\"    for j, key in enumerate('vfe'):
+        c.chamfer(x+j, y+j, 28-2*j, 17-2*j, 4-j, K[key])\"\"\").replace(\"    bars(c, x+2, y+2, 23, 'ffe')\",\"    bars(c, x+3, y+2, 21, 'ffe')\").replace(\"    bars(c, x+2, y+11, 24, 'nnnuw')\",\"    bars(c, x+2, y+11, 24, 'nnn')\\n    bars(c, x+3, y+14, 22, 'uw')\").replace(\"    stamp(c, x+5, y+1, 'LLff.f..n .f......e')\", \"\"\"    stamp(c, x+5, y+1, 'LLff.f..n .f......e')
+    stamp(c, x+4, y+11, 'eeneeneeneeneen nffnffnffnffnnn')
+    stamp(c, x+23, y+3, 'Lfe. feen eenv .env .env .env .env .env .enn')\"\"\")
+s=s.replace(\"        strut(c, x+6*s-3, 186, shoe-3, 176, 'vkgpiagkv')\\n        bars(c, shoe-8, 175, 17, 'vkiagkv')\\n        stamp(c, shoe-6, 177, 'pigggggggggpi igkkkkkkkkkig')\", \"\"\"        for j, key in enumerate('vpiigkv'):
+            c.line(x+3*s, 185+j, shoe, 171+j, K[key])
+        bars(c, shoe-8, 175, 17, 'vpiik')
+        stamp(c, shoe-6, 176, 'ciggiiiiiiggci igkkkkkkkkkkig')\"\"\")
+s=s.replace(\"[(x,185),(x+12*s,177),(x+12*s,185)]\", \"[(x-4*s,185),(x+6*s,177),(x+6*s,185)]\").replace(\"[(x,184),(x+11*s,177)]\", \"[(x-4*s,184),(x+5*s,177)]\").replace(\"[(x+9*s,180),(x+9*s,184)]\",\"[(x+3*s,180),(x+3*s,184)]\")
+s=s.replace('    for x in (49, 158):','    for x in (49, 162):').replace('(165,151)', '(169,147)').replace('(166,148)', '(170,145)')
+p.write_text(s)
+PY
+python3 tools/art_src/v4/cinder.py && PYTHONPATH=tools/art_src python3 /tmp/cinder-r1/preview.py" in /Users/timg/code/spacehands
+ succeeded in 1248ms:
+41.3491512345679
+
+exec
+/bin/zsh -lc "PYTHONPATH=tools/art_src python3 - <<'PY'
+from v3 import pix
+from v4.cinder import K,RGB
+a=pix.read('game/art/rooms/cinder_mouth.png')
+key={RGB[v]:k for k,v in K.items()}
+for y in range(150,198):
+ print(y,''.join(key.get(k,'?') for k in a[y][120:180]))
+print('vOOllllllloooooooorrrrEEuuv',len('vOOllllllloooooooorrrrEEuuv'))
+PY
+rg -n 'def (pod|foundry)|166,148|170,145|169,147|\\(49, 162' tools/art_src/v4/cinder.py; for f in tools/art_src/space/port_cinder*.txt; do diff -U0 /tmp/cinder-r1/"'${f##*/} "$f"; done' in /Users/timg/code/spacehands
+ exited 1 in 37ms:
+150 oooooooooooooorooooooooollllllllrrrrrllllOkvvvskkkkkkvksssss
+151 ooooooooooooooooooolOooooooooolllorrrrrlllOOvkkkkkkkvkksssvv
+152 oooooooosssosssooooolooooooooooorlllrrrrlllFFokkkkkvkkksbvvd
+153 oooooooososooosooooroooooooooooorroooooorFFooookkkvkkkuvvvmv
+154 rooooooososooosoooorroooooooooooolOCCOllorooorrrrvkkkkvvvmsv
+155 rooooooososoosoooooorooooooooooolOCBBOllororrrrEEEkkkvvvmmsv
+156 oooooooosssoosoooooorrooooooooooolOOOooorrrloooEEWWkvvvmmmsv
+157 ooooooooooooooooooooErroooooooFFrrrrrrrEErroFFFoWWWRvvmmmmms
+158 cBBBrrBBBBBBcBBBBBBBcBBcBBBFFForooorrrrrEEEFRRRRFRRWWmmmmmms
+159 hccrrrcccccchccccccchhchcFFoooororrrrrEEEEERRRPPRWWwwmmmmmmv
+160 hhrrrhhhhhhhhhhhhhhhhaahhooooorErrrEEEEEWWWWWRRWWwwvvmmmmmvv
+161 orrrrrrrrrrrErrrrrrrrrroroFFForErEEEEEWWWWRRRWWwwvvsxmssvvvs
+162 rrrrrrrrrrrErrrrrrrrrrErrroFFFREEEEWWWWPPRRWWwwvvvvssssvvsss
+163 rrrrrrrrrrrErrrrrrrrrrrrrrrrRRREEWWPPPPRWWWwwvkvvvvsssssssss
+164 rrrrrrrrrrrErrrrrrrrrrrEEEEWRRWWWPPRRRWWwwwvvkvvvvssssssssss
+165 rrrrrrrrrrrErrrrrrrrrrrEEEEWRRRRRRRWWWwwvvvvvkvvvkkssssssssm
+166 rrrrrrroooorrrrrrrrEEEEWRRRRWWRRRWWwwwvvkvvvkvvskkkkkksssmmm
+167 rrrrrrrrrrrrEEEEEEEEEEEWWWWRRRWWWwwvvvkkvvvvkvskkkkvkkuummmm
+168 EEEmEEEEEEEuEEEEEEEEEEERRRRWWWwwwvvkkkvvvvvkskkkkkvkkkummmmm
+169 EEEmEEEEuwwEEEEEEEERRRRWWWWwwwvvvkkkvvvvvvskkkkkkvkvkkxmmmmm
+170 EEmEEEEEEuuuEEEwwuRWWWWwwwwvvvvvvkkvvvvvskkkkkkkvvvkksxmmmmm
+171 uuuuuuuuuwuwwwwwwvWwwwwvkvvvgvvvkgxkvvvxxxxxxxxvvkkixxgiagvx
+172 wwuwwwwwwuwwwwwuupvvvvvkvvggixxxxxvvvxxxxxxaavvkkiipaaaaxkva
+173 wwuwwwwwwuuuuuuvvippvvvkkkggkvvkkkkkkkkkkkkkvvkiippigggggggg
+174 uuuuuuuuuvvvkvvvviiipvkkggkkvvvvkvvvvvvvvvkvvggppiigxxxxxxxx
+175 vvkvvvvvvvvvkvvvvvvvvvkvvvvvvvvvkvvvvvvvvvkvgiiiiggvvvvvvvvv
+176 vkvvvvvvvppciggiiiiiiggcipvvvvvkvkgxkvvvvkggigiggvvxxxxgiagv
+177 vkvvvvvvviiigkkkkkkkkkkigixxxxxxxmtvvvvvggipiggvvaaaaaaaaxkv
+178 kvvvvkkkkiiiiiiiiiiiiiiiiivvkkkkkmmtvvgippiigvvggggggggggggg
+179 kvvvvvvvvkkkkkkkkkkkkkkkkkppvvvvvmmmttppiiggvxxxxxxxxxxxxxxx
+180 vvvvvvvvvkvvggiggkkvvvkkgiiipvvvvmmmhptiggvvvvvvvvvvvvvvvvvv
+181 vvvvvvvvkkiippiggvvxxxvvkgiiipvvkmmmhmmtvvxxxxxxxxxxxxxxgvvv
+182 aaaaavvkiippiigvvaaaaaaavkggiippvmmmtmmmttmmmmmmmmmmmmmmaccc
+183 gggvvkkippiiggvggggggggaavkkahhhtmmmtmmmmmtmmmmmmmmmmmmmaiii
+184 kvvvvggiggkkvvvvvvuummmmvvvvuahhhmmmtmmmmmmtmmmmmmmmmmmmmmaa
+185 kvvggivvvvvvvvvvvvvvvvvvvvvvvuaahhttvvvvvvvvvvvvvvvvvvvvvvkk
+186 vkkggvipppppiiiiiiihhhhhhhhhhvuuahhhtWWWWWWWswwuuuummmmtmmgg
+187 vvvvvigggpiggggvggaaaathaaaavavvwwWWWwuwwswwws??????????uuvg
+188 iiiivigggbigggkvgaaaaabhaaauvuwwswwwWuwwwsvwwwwwwv?????????g
+189 ggggvigggvkkkkkvaaaaaavuuuuusuwwwswwwuwwwswWRPPRWw?????????g
+190 kkkkvigggggggggaaaaaaaaaaaawuwwwwwssuwwwwwwWPPPPWwssssssssss
+191 ggggvigggggggggaaaaaaaaaaawwuwwwwwwwswwwwwwwuwwww??wuwwwssww
+192 vvvvvvkkkkkkkkkuuuuuuuuuuuwuwwwwwwwuwwwwwwwuswwwwwwuwwwswwWW
+193 kkkxxxvvvvvvvvvvvvvvvvvvvvvsssssssssssssssssswwwwwwuwsswWWRR
+194 xxxmmvgiakpppkaiavvmmwwwwwwwwwwwwswWwwRRRwwWwswwwwusswwWRRWW
+195 vvvvvvvgiakpkaigvvvvvvssssssssssssswWwwRwwWwssssssswwWWRWWwv
+196 xxxxvuvgiaakaaigvmmmmmmmwwwwwwwwwwswWwwwwwWwswwwswwWWRRWwwss
+197 aavvkivggiiaiiggvmmmmmmmmmmwwwwwwwvaaWWwWWwwswsswWWRRWWwssww
+vOOllllllloooooooorrrrEEuuv 27
+745:def pod(c, x, y):
+762:def foundry(c):
+897:    for x in (49, 162):
+925:    for a, b in ((167,130), (160,138), (175,124), (184,134), (169,147), (185,148)):
+930:    for x, y in ((171,143),(176,152),(168,137),(173,126),(185,130),(170,145)):
+--- /tmp/cinder-r1/port_cinder.txt	2026-12-14 17:55:04
++++ tools/art_src/space/port_cinder.txt	2026-12-14 17:57:46
+@@ -2 +2 @@
+-# inside 36
++# inside 12
+--- /tmp/cinder-r1/port_cinder_front.txt	2026-12-14 17:55:04
++++ tools/art_src/space/port_cinder_front.txt	2026-12-14 17:57:46
+@@ -2 +2 @@
+-# inside 36
++# inside 12
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/cinder.py')
+s=p.read_text().replace(\"            if x >= 145 and keel-12 <= y < keel-6:\\n                key = 'FoorrE'[y-keel+12]\", \"\"\"            if x >= 145 and max(top+1,keel-12) <= y < keel-6:
+                key = 'loooFr'[y-keel+12]\"\"\").replace(\"            elif y >= keel-7 and (x < 70 or x > 142):\\n                key = 'W' if y >= keel-5 else 'E'\", \"\"\"            elif y >= max(top+2,keel-7) and (x < 70 or x > 142):
+                key = 'W' if y >= keel-5 else 'r'\"\"\")
+s=s.replace(\"    stamp(c, 145, 161, 'oFFFo. roFFFR .rrRRR ..WRRW')\", \"\"\"    stamp(c, 145, 161, 'oFFFo. roFFFr .rrRRR ..WRRW')\"\"\")
+s=s.replace(\"\"\"        shoe = x+22*s
+        for j, key in enumerate('vpiigkv'):
+            c.line(x+3*s, 185+j, shoe, 171+j, K[key])
+        bars(c, shoe-8, 175, 17, 'vpiik')
+        stamp(c, shoe-6, 176, 'ciggiiiiiiggci igkkkkkkkkkkig')\"\"\",\"\"\"        shoe = x+22*s
+        height = 176 if s == 1 else 173
+        for j, key in enumerate('vpiigkv'):
+            c.line(x+3*s, 185+j, shoe, height+1+j, K[key])
+        # The forward shoe follows the rising keel.
+        for i in range(-8, 9):
+            y = height if s == 1 else height-round(i/4)
+            bars(c, shoe+i, y, 1, 'vpiik' if abs(i) > 5 else 'vigkv')
+            if abs(i) == 6:
+                stamp(c, shoe+i, y+1, 'c g')\"\"\")
+s=s.replace('shadow(c, 105, 175, 62, 7)', 'shadow(c, 108, 175, 66, 9)')
+s=s.replace(\"\"\"    stamp(c, 51, 130, 'Ooo. oro. .ro.')\"\"\",\"\"\"    stamp(c, 51, 130, 'Ooo. oro. .ro.')
+    stamp(c, 52, 138, 'orrro. rttroo .rrror ..xxrr')\"\"\")
+s=s.replace(\"    stamp(c, x+23, y+3, 'Lfe. feen eenv .env .env .env .env .env .enn')\",\"    stamp(c, x+23, y+3, 'Lfe. feen eenv .env .env .env .env .env .enn')\")
+s=s.replace('    stamp(c, x+21, y+11,', \"    stamp(c, x+25, y+1, 'nv. fnv een')\\n    stamp(c, x+21, y+11,\")
+s=s.replace(\"    stamp(c, 119, 132, 'lOCOOOOllloo. oollllooooorr rrrrrrrrErrrr')\",\"\"\"    stamp(c, 119, 132, 'lOCOOOOllloo. oollllooooorr rrrrrrrrErrrr')
+    stamp(c, 122, 143, 'GGdd. dGGdd .dddd')
+    stamp(c, 133, 143, 'GGdd. dGGdd .dddd')\"\"\")
+p.write_text(s)
+PY
+python3 tools/art_src/v4/cinder.py && PYTHONPATH=tools/art_src python3 /tmp/cinder-r1/preview.py" in /Users/timg/code/spacehands
+ succeeded in 1261ms:
+41.2755787037037
+
+apply patch
+patch: completed
+/Users/timg/code/spacehands/tools/art_src/v4/cinder.py
+diff --git a/tools/art_src/v4/cinder.py b/tools/art_src/v4/cinder.py
+index 8408e2930f42f9a88ee01b80e3d9cdb093aec3e4..8668a42b1cbe39631c553a88d8a31005605349d6
+--- a/tools/art_src/v4/cinder.py
++++ b/tools/art_src/v4/cinder.py
+@@ -1163,6 +1163,25 @@
+                   [[RGB[p] if p else (0,0,0,0) for p in row] for row in c.a])
+ 
+ 
++def docking_review():
++    """Empty and at the end of arrival, in ship_view.gd draw order."""
++    space = OUT.parent/'space'
++    port = pix.read(space/'port_cinder.png')
++    front = pix.read(space/'port_cinder_front.png')
++    tug = pix.read(OUT.parent/'ships/foundry_tug/nav.png')
++    views = []
++    for occupied in (False, True):
++        view = pix.blank(len(port[0])+24, len(port), RGB['VOID'])
++        pix.paste(view, port, 20, 0)
++        if occupied:
++            pix.paste(view, tug, 20+INSIDE, BAY[1]-len(tug)//2)
++        pix.paste(view, front, 20, 0)
++        views.append(view)
++    target = Path(ROOT)/'docs/art/cinder/docking.png'
++    target.parent.mkdir(parents=True, exist_ok=True)
++    pix.write(target, pix.scale(pix.hstack(views), 4))
++
++
+ VENUES = {
+     'cinder_lamproom': (lamproom, [[91,224],[24,219],[46,226],[141,220],[162,226]],
+                         [[-1,'idle'],[1,'work'],[-1,'idle'],[1,'idle'],[-1,'idle']], []),
+@@ -1183,6 +1202,7 @@
+             meta['windows'] = WINDOWS[name]
+         (OUT/(name+'.json')).write_text(json.dumps(meta))
+     write_space()
++    docking_review()
+ 
+ 
+ if __name__ == '__main__':
+
+exec
+/bin/zsh -lc 'python3 tools/art_src/v4/cinder.py && tools/art_lint.sh game/art/rooms game/art/space && python3 tools/art_src/v4/metrics.py game/art/rooms/cinder*.png game/art/space/port_cinder*.png && python3 tools/art_src/v4/location_review.py cinder && python3 tools/art_src/v4/cinder/compare.py' in /Users/timg/code/spacehands
+ succeeded in 7620ms:
+ERROR: Failed to open 'user://logs/godot2026-12-14T17.58.39.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OK   brassmoor_freight.png
+OK   cinder_mouth.png
+OK   kettle_coop.png
+OK   sunstead_terrace.png
+OK   title.png
+OK   kettle_dock.png
+OK   workshop_fg.png
+OK   brassmoor_noodles.png
+OK   sunstead_seed.png
+OK   brassmoor.png
+OK   upper_deck.png
+OK   brassmoor_fg.png
+OK   cinder_lamproom.png
+OK   sunstead_table.png
+OK   kettle_cantina.png
+OK   cinder_assay.png
+OK   brassmoor_docks.png
+OK   workshop_lit.png
+OK   workshop_dark.png
+OK   hull_top.png
+OK   sky_veil_near.png
+OK   sky_chart_wheel.png
+OK   sky_lamp.png
+OK   port_sunstead.png
+OK   sky_chart_steam.png
+OK   port_cinder.png
+OK   sky_chart_tallow.png
+OK   sky_needle.png
+OK   port_kettle_front.png
+OK   port_cinder_front.png
+OK   port_kettle.png
+OK   port_brassmoor.png
+OK   sky_wheel.png
+OK   sky_veil_far.png
+OK   port_sunstead_front.png
+OK   sky_chart_veil.png
+OK   sky_tallow_2.png
+OK   sky_steam_far.png
+OK   sky_steam_near.png
+OK   sky_tallow_3.png
+OK   sky_tallow_1.png
+OK   port_brassmoor_front.png
+OK   sky_chart_needle.png
+OK   sky_chart_lamp.png
+art_lint: 0 file(s) failed
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+cinder_assay.png              216x264 colours  24  edge  66.2%  flat  4752px ( 8.3%)  flat>64  48
+cinder_lamproom.png           216x264 colours  20  edge  69.5%  flat  4752px ( 8.3%)  flat>64  33
+cinder_mouth.png              216x264 colours  37  edge  55.5%  flat  9332px (16.4%)  flat>64  41
+port_cinder.png                116x96 colours  18  edge  64.1%  flat   715px (10.6%)  flat>64  10
+port_cinder_front.png          116x96 colours  15  edge  68.3%  flat    72px ( 6.7%)  flat>64   1
+cinder     social   Lamp Room          mean value  41.9
+brassmoor  social   Noodle Bar         mean value  70.8
+kettle     social   Cantina            mean value  79.8
+sunstead   social   The Long Table     mean value 137.8
+cinder     ships    The Mouth          mean value  41.3
+brassmoor  ships    Docks              mean value  46.5
+kettle     ships    Fuel Dock          mean value  72.7
+sunstead   ships    Landing Terrace    mean value 150.0
+cinder     trade    Assay Office       mean value  40.5
+brassmoor  trade    Freight Exchange   mean value  50.2
+kettle     trade    Co-op Counter      mean value  76.0
+sunstead   trade    Seed & Grain       mean value 128.2
+/Users/timg/code/spacehands/docs/art/cinder/review.png
+/Users/timg/code/spacehands/docs/art/cinder/comparison.png
+
+codex
+Art lint passed all 44 files. The Mouth now averages 41.3 in greyscale, still below Brassmoor Docks at 46.5. I’ll check the regenerated sheets against the original panels and verify that the accepted rooms and sky stayed unchanged.
+exec
+/bin/zsh -lc "cat > /tmp/cinder-r1/check.py <<'PY'
+from pathlib import Path
+from v3 import pix
+from v3.canvas import RGB, Canvas
+from v4 import cinder,metrics
+from v4.location_review import mean_value,lum
+from ships.grid import read_grid,read_key
+base=Path('/tmp/cinder-r1')
+for name in cinder.VENUES:
+ p=Path('game/art/rooms')/name
+ assert p.with_suffix('.json').read_bytes()==(base/(name+'.json')).read_bytes()
+ img=pix.read(p.with_suffix('.png'))
+ old=pix.read(base/(name+'.png'))
+ if name"'!='"'cinder_mouth':
+  assert img==old
+ else:
+  assert img[:119]==old[:119]
+  assert img[201:]==old[201:]
+  print('changed bounds',[(min(coords),max(coords)) for coords in zip(*[(x,y) for y,row in enumerate(img) for x,c in enumerate(row) if c"'!=old[y][x]])])
+  pix.write(base/'"'mouth4.png',pix.scale(img,4))
+ print(name,mean_value(img))
+ img=img[:240]
+ for sky in ([False,True] if name=='cinder_mouth' else [False]):
+  if sky:
+   for j in range(9,118):
+    for i in range(16,198):
+     if img[j][i]==RGB['VOID']:img[j][i]=(0,0,0,0)
+  crop=base/(name+str(sky)+'.png')
+  pix.write(crop,img)
+  print(sky,metrics.metrics(crop))
+  squares=[[0]*216 for _ in img]
+  for y,row in enumerate(img):
+   for x,pixel in enumerate(row):
+    if pixel[3]:
+     squares[y][x]=1
+     if x*y and pixel==row[x-1]==img[y-1][x]==img[y-1][x-1]:
+      squares[y][x]+=min(squares[y][x-1],squares[y-1][x],squares[y-1][x-1])
+  print('max square',max(map(max,squares)))
+for name in ('port_cinder','port_cinder_front'):
+ f=cinder.SPACE/(name+'.txt')
+ assert (base/f.name).read_text().replace('# inside 36','# inside 12')==f.read_text()
+ w,h,rows,bad=read_grid(f,read_key(cinder.SPACE))
+ assert not bad and len(rows)==h
+ key=read_key(cinder.SPACE)
+ port=pix.read('game/art/space/'+name+'.png')
+ assert port==pix.read(base/(name+'.png'))==[[RGB[key[k]] if k"'!='"'.' else (0,0,0,0) for k in row] for row in rows]
+ print(name,'match, except header')
+d=pix.read('docs/art/cinder/docking.png')
+old=pix.read(base/'docking-old.png')
+for i in (0,1):
+ assert pix.crop(d,32+i*592,32,560,384)==pix.crop(old,64,64+i*480,560,384)
+print('both panels identical')
+tug=Canvas(216,264,None)
+cinder.foundry(tug)
+mask=[(x,y) for y,row in enumerate(tug.a) for x,p in enumerate(row) if p]
+print('tug bounds',[(min(coords),max(coords)) for coords in zip(*mask)])
+img=pix.read('game/art/rooms/cinder_mouth.png')
+from v4 import venues
+for paint,file in [(cinder.foundry,'cinder_mouth'),(venues.tug,'brassmoor_docks')]:
+ c=Canvas(216,264,None)
+ paint(c)
+ img=pix.read('game/art/rooms/'+file+'.png')
+ vals=[lum(img[y][x]) for y,row in enumerate(c.a) for x,p in enumerate(row) if p]
+ print(file,'tug mean',sum(vals)/len(vals))
+ if paint==cinder.foundry:
+  vals=[lum(img[y][x]) for y in range(132,171) for x in range(15,200) if not c.a[y][x]]
+  print('surrounding pixels',sum(vals)/len(vals))
+PY
+PYTHONPATH=tools/art_src python3 /tmp/cinder-r1/check.py" in /Users/timg/code/spacehands
+ succeeded in 2094ms:
+cinder_lamproom 41.92874228395062
+False {'size': '216x240', 'colours': 20, 'edge': 75.2, 'flat': 470, 'flat_pct': 0.9, 'flat64': 30}
+max square 7
+changed bounds [(18, 186), (123, 199)]
+cinder_mouth 41.2755787037037
+False {'size': '216x240', 'colours': 37, 'edge': 59.8, 'flat': 9332, 'flat_pct': 18.0, 'flat64': 38}
+max square 23
+True {'size': '216x240', 'colours': 37, 'edge': 72.0, 'flat': 349, 'flat_pct': 0.8, 'flat64': 33}
+max square 10
+cinder_assay 40.51267361111111
+False {'size': '216x240', 'colours': 24, 'edge': 71.6, 'flat': 441, 'flat_pct': 0.9, 'flat64': 45}
+max square 9
+port_cinder match, except header
+port_cinder_front match, except header
+both panels identical
+tug bounds [(34, 172), (119, 176)]
+cinder_mouth tug mean 82.81360946745562
+surrounding pixels 39.975322703113136
+brassmoor_docks tug mean 86.117823817808
+
+exec
+/bin/zsh -lc "PYTHONPATH=tools/art_src python3 - <<'PY'
+from v3 import pix
+from v3.canvas import RGB
+from collections import Counter
+keys={v:k for k,v in RGB.items()}
+print(Counter(keys[i] for row in pix.read('game/art/rooms/cinder_mouth.png') for i in row))
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+Counter({'VOID': 15523, 'SOOT': 7622, 'SABLE': 7131, 'MAHOGANY': 6843, 'GUNMETAL': 3730, 'CHAR': 3522, 'ASH': 3251, 'IRON': 1506, 'WINE': 1312, 'UMBER': 990, 'COPPER': 736, 'RUST': 639, 'MOCHA': 523, 'CRIMSON': 417, 'RED': 375, 'STONE': 374, 'BRASS': 368, 'ORANGE': 310, 'PETROL': 224, 'ENAMEL': 222, 'CHALK': 203, 'SEAFOAM': 186, 'OXIDE': 180, 'PEWTER': 158, 'EMBER': 154, 'TEAL': 111, 'GLASS': 79, 'ROSE': 76, 'MIST': 57, 'PLUM': 53, 'BONE': 43, 'FROST': 40, 'FLARE': 26, 'PALE': 16, 'CYAN': 9, 'CELADON': 8, 'CREAM': 7})
+
+exec
+/bin/zsh -lc "sed -n '10,19p;744,866p' tools/art_src/v4/cinder.py; cat tools/art_src/v4/cinder/astra_out.md | tail -30" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+from v3.canvas import Canvas, RGB, ROOT
+from v4.rooms import W, OUT, shadow, wire
+from v4.venues import TYPE
+
+# Local shorthand for the cut. Keep the common signwriter's alphabet.
+K = dict(zip('vsumtxahckgipwWRPBEFOCdDYbrolnefLGH', (
+    'VOID SABLE UMBER MAHOGANY MOCHA CHAR ASH STONE CHALK SOOT GUNMETAL IRON PEWTER '
+    'WINE CRIMSON RED ROSE BONE EMBER FLARE ORANGE CREAM PETROL TEAL CYAN PALE '
+    'RUST COPPER BRASS OXIDE ENAMEL SEAFOAM CELADON GLASS FROST').split()))
+
+
+def pod(c, x, y):
+    """Green enamel housings. Recess the slats behind the rolled leading lip."""
+    for j, key in enumerate('vfe'):
+        c.chamfer(x+j, y+j, 28-2*j, 17-2*j, 4-j, K[key])
+    bars(c, x+3, y+2, 21, 'ffe')
+    bars(c, x+2, y+11, 24, 'nnn')
+    bars(c, x+3, y+14, 22, 'uw')
+    for i in range(4):
+        bars(c, x+4+4*i, y+6, 5, 'nve', True)
+    stamp(c, x+20, y+4, 'Lf.e fe.n ee.n ee.n .e.n .enn .nnk')
+    bars(c, x+2, y+4, 10, 'fn', True)
+    stamp(c, x+5, y+1, 'LLff.f..n .f......e')
+    stamp(c, x+4, y+11, 'eeneeneeneeneen nffnffnffnffnnn')
+    stamp(c, x+23, y+3, 'Lfe. feen eenv .env .env .env .env .env .enn')
+    stamp(c, x+25, y+1, 'nv. fnv een')
+    stamp(c, x+21, y+11, 'feen. nnnn. kkkk. wwWWw .ww..')
+
+
+def foundry(c):
+    """Foundry 07, broadside. The lower pod rests on the rear saddle."""
+    # Swept fin, aerial and pennant in the gap between the speck runs.
+    c.poly([(54,150),(40,127),(52,127),(84,146)], K['v'])
+    c.poly([(55,148),(42,128),(51,128),(78,146)], K['r'])
+    stroke(c, [(43,128),(51,128),(71,141)], 'l')
+    stroke(c, [(45,130),(51,130),(65,140)], 'o', 2)
+    stroke(c, [(47,135),(56,135),(64,140)], 'c', 2)
+    stamp(c, 51, 130, 'Ooo. oro. .ro.')
+    stamp(c, 52, 138, 'orrro. rttroo .rrror ..xxrr')
+    bars(c, 91, 121, 14, 'vgiv', True)
+    stamp(c, 79, 122, '....wwwwwwwww ..WRRRRRRWWWw wRRRRWWwwwwww wwWWww.......')
+    stamp(c, 91, 119, '.vv. vRPv vRWv .gg.')
+    case(c, 100, 126, 17, 9)
+    bars(c, 103, 129, 10, 'kgik')
+    # The top edge and keel converge at the bow. Pull the livery stripe
+    # around the nose and let the underside pick up the two rail lamps.
+    for x in range(44, 173):
+        aft = max(0, (81-x)/37)
+        fore = max(0, (x-123)/49)
+        top = 131 + round(16*aft**2 + 27*fore**1.65)
+        keel = 175 - round(15*aft**2 + 15*fore**1.6)
+        for y in range(top, keel+1):
+            t = (y-top)/(keel-top)
+            key = 'vOOllllllloooooooorrrrEEuuv'[round(t*26)]
+            if y in (158,159,160):
+                key = 'Bch'[y-158] if x < 150 else 'Olr'[y-158]
+            if x >= 145 and max(top+1,keel-12) <= y < keel-6:
+                key = 'loooFr'[y-keel+12]
+            if y == keel:
+                key = 'v'
+            elif y >= keel-3:
+                key = 'wWR'[keel-y-1] if x < 75 or x > 137 else 'uww'[keel-y-1]
+            elif y >= max(top+2,keel-7) and (x < 70 or x > 142):
+                key = 'W' if y >= keel-5 else 'r'
+            if (x+(y-142)//5) % 19 == 2:
+                key = dict(O='l', l='o', o='r', r='E', c='h', B='c').get(key, key)
+            c.p(x, y, K[key])
+    for x in (94, 107):
+        stamp(c, x, 132, 'llOOOlll lOlllllo olollllo .oooooor')
+    stamp(c, 94, 138, 'OCCOOo. lllloo.')
+    # Low, raked glass. Deep shadow below the brow, the cut reflected
+    # across the panes, and one narrow red reflection on the forward face.
+    c.poly([(114,137),(117,129),(132,129),(146,136),(159,149),(125,149)], K['v'])
+    c.poly([(117,136),(119,130),(131,130),(144,136),(156,147),(123,147)], K['o'])
+    stroke(c, [(119,130),(131,130),(143,136),(155,147)], 'O')
+    c.poly([(116,135),(140,135),(154,148),(121,148)], K['v'])
+    for x, rake in ((118,4),(128,6),(138,10)):
+        c.poly([(x,136),(x+7,136),(x+rake+7,146),(x+rake,146)], K['d'])
+        stroke(c, [(x+1,136),(x+5,136),(x+rake+4,141)], 'G', 2)
+        stroke(c, [(x+1,137),(x+4,137),(x+5,138)], 'H', 2)
+        stroke(c, [(x+rake,145),(x+rake+5,145)], 'g')
+    stroke(c, [(143,137),(151,145)], 'i')
+    stroke(c, [(145,140),(151,146)], 'R')
+    stroke(c, [(119,148),(151,148),(158,152)], 'r', 2)
+    bars(c, 122, 148, 29, 'Ol')
+    stamp(c, 119, 132, 'lOCOOOOllloo. oollllooooorr rrrrrrrrErrrr')
+    stamp(c, 122, 143, 'GGdd. dGGdd .dddd')
+    stamp(c, 133, 143, 'GGdd. dGGdd .dddd')
+    # The hatch sits in the large raised panel on the navigation sprite.
+    stroke(c, [(95,163),(95,141),(117,141)], 'r', 3)
+    stroke(c, [(96,163),(96,140),(117,140)], 'O', 2)
+    stroke(c, [(96,163),(119,163),(124,158)], 'r', 2)
+    case(c, 100, 144, 15, 20, 'vrolO')
+    case(c, 102, 146, 11, 17)
+    stamp(c, 104, 148, 'vkkkkkv gHHGGdv gHGdddv gdddddv kkkkkkv ....... ....... ....OOk ....ork')
+    for y in (149, 157):
+        stamp(c, 101, y, 'pig igk')
+    c.r(127, 151, 10, 7, K['o'])
+    sign(c, 128, 152, '07', 's')
+    stamp(c, 116, 152, 'looo. rrroo .OClr .lllr .rrr.')
+    stamp(c, 139, 151, 'lOo... oloo.. rooo.. rrooo. .rooo. .rrooo .Erroo')
+    for x in (92, 117, 140):
+        stamp(c, x, 158, 'cBBc. hhch. .aah. .rro. ..Er.')
+    for x in (94, 109, 126):
+        stamp(c, x, 166, 'roooorr .rrrrrE ..EEEu. ..uww..')
+    stamp(c, 150, 153, '...roooooor. ..olOCCOllor .olOCBBOllor .oolOOOooorr ..rrrrrrrEE.')
+    # Ribbed bell, longitudinal gold rail and hot-side reflections from
+    # the left pendant. The two pods straddle the engine block.
+    case(c, 43, 141, 46, 25, 'vrolO')
+    case(c, 36, 145, 35, 18)
+    bars(c, 34, 147, 14, 'vpgkgv', True)
+    for x in (40, 46, 52, 58, 64):
+        bars(c, x, 146, 16, 'igkkv', True)
+        stamp(c, x, 147, 'pi hg ig')
+        stamp(c, x, 157, 'Wuk Rwk Rwk Wuk')
+    for x in (43, 59):
+        stamp(c, x, 144, 'vpiigv iggggk ggkgkv')
+        stamp(c, x, 161, 'wRRRww uWWWWu .wwwu.')
+    bars(c, 36, 152, 48, 'kOlork')
+    bars(c, 35, 153, 17, 'PRW')
+    stamp(c, 82, 152, 'rr. ooo ooo rrr EE. ...')
+    pod(c, 64, 127)
+    pod(c, 64, 160)
+    stamp(c, 89, 141, 'wwwggv RPPRWw WRRWWw .www..')
+    for x in (47, 62):
+        stamp(c, x, 151, 'vppig igigk ppiig iiigk ggkgk vkggv')
+    stamp(c, 73, 146, 'olOOOlllro. ollllllloo. orrrrrorrr. .ooooooo...')
+    stamp(c, 86, 152, 'rlloo. olOolr ololrr .rrrrE ..EE..')
+    stamp(c, 36, 148, 'PR. Rw. Rw. Ww. WW. RP. RP. RW. Rw. Rw. WW. ww.')
+    stroke(c, [(144,166),(151,165),(166,160)], 'R')
+    stroke(c, [(153,164),(160,162)], 'P')
+    stamp(c, 145, 161, 'oFFFo. roFFFr .rrRRR ..WRRW')
+    stamp(c, 163, 156, 'looo.. oFFFo. FRRRRF RRRPPR')
+
+- The 75×78 mesh cage has a 31×11 sign, 34×8 pass tray and a paper slip. The 55×47 slate lists FUEL, RATIONS, PARTS and ORE with a 7×4 eraser and chalk fragments.
+- The sample library has 17×16 pigeonholes, 14×5 labelled trays, three cuts of 8×6 ore, split 6×35 cores, a 28×42 near rack and a 53×104 leaning ladder.
+- A 43×58 firebrick furnace sits on a 50×21 plinth. Its 23×19 opening holds a 15×9 crucible. A 12×12 damper wheel, 16×49 poker and offset 25 px flue flank it.
+- The balance has a 54×12 tilted beam on a 32×56 stand, 23×7 pans, a 6×10 rider and 6×8 weights. The counter holds an 11×9 docket spike, 13×5 scoop, 8×4 pencil and 8×7 mug. A 9×8 glove and a broken sample lie by the rack.
+
+One red lamp grazes the library and two light the cage, workbench and floor. The furnace mouth is the only FLAME pool. Sparks rise from the crucible and the ore pan hangs lower than the weights.
+
+## Measurements and review
+
+Measured with `v4/metrics.py` on rows 0–239. The last column is mean greyscale value on a 0–255 scale, using `location_review.py`. The second Mouth measurement excludes open VOID in the traffic rectangle.
+
+| Painting | Colours | Edge | Largest flat | Flat >64 | Mean |
+|---|---:|---:|---:|---:|---:|
+| Lamp Room | 20 | 75.2% | 470 px (0.9%) | 30 | 41.9 |
+| Mouth including sky | 25 | 60.8% | 9,332 px (18.0%) | 34 | 39.8 |
+| Mouth excluding open sky | 25 | 73.2% | 349 px (0.8%) | 29 | — |
+| Assay Office | 24 | 71.6% | 441 px (0.9%) | 45 | 40.5 |
+
+The largest single-colour squares outside open sky are 7×7, 10×10 and 9×9 respectively. All bands have an ASH line and CHAR return over a quiet MAHOGANY face. Including the bands, edge percentages are 69.5, 56.4 and 66.2.
+
+Cinder is darkest in every slot. Brassmoor, next darkest, measures 70.8, 46.5 and 50.2. Checked native size, 4×, quarter size, greyscale, y104 and y2 crops and a short-phone mockup with crew. The Lamp Room is the busiest. Check the charge lights behind the live header on the shortest phone when wired. The upper sky naturally drops out of the short crop.
+
+`tools/art_lint.sh game/art/rooms game/art/space` reported zero failures. Godot also printed local log-write and system certificate warnings. Both grids round-tripped pixel for pixel through the ship grid reader. Five new key entries were appended, including `+` for CHALK because all letters and digits were taken.
+
+## Exterior and docking
+
+Both grids use `# bay 18 53` and `# inside 36`. The asteroid carries a winding headframe, a diagonal ore chute, four lit bores and paired approach lamps. The near cheek and braces cover the bow. The rest of the front layer is transparent.
+
+The [4× test](../../../../docs/art/cinder/docking.png) shows the empty bay and the tug centred at the mouth across the top. Below are the requested centre at x36 and the current arrival calculation at x60. In `game/ui/ship_view.gd` the arrival adds half the ship width to `inside`. With a 48×18 tug that places the left edge at x36. Both poses fit. To reproduce the lower-left pose with the current calculation, use an arrival offset of 12 when wiring the port. The grids retain 36 as requested for the centre convention.
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/cinder.py')
+s=p.read_text().replace(\"rolnefLGH\", \"rolnefGH\").replace(\"OXIDE ENAMEL SEAFOAM CELADON GLASS\",\"OXIDE ENAMEL SEAFOAM GLASS\")
+s=s.replace(\"'Lf.e\", \"'Hf.e\").replace(\"'LLff.f\", \"'HHff.f\").replace(\"'Lfe.\", \"'Hfe.\")
+s=s.replace(\"OCCOOo.\", \"OBOOOo.\").replace(\"lOCOOOOllloo.\", \"lOBOOOOllloo.\").replace(\".OClr\", \".OBlr\").replace(\"olOCCOllor .olOCBBOllor\", \"olOBOOllor .olOOBBOllor\")
+s=s.replace(\"(143,136),(155,147)], 'O'\", \"(143,136),(155,147),(161,150)], 'O'\")
+s=s.replace(\"\"\"    views = []
+    for occupied in (False, True):
+        view = pix.blank(len(port[0])+24, len(port), RGB['VOID'])
+        pix.paste(view, port, 20, 0)
+        if occupied:
+            pix.paste(view, tug, 20+INSIDE, BAY[1]-len(tug)//2)
+        pix.paste(view, front, 20, 0)\"\"\",\"\"\"    views = []
+    left = 20  # Leave space outside the mouth for the approach.
+    for occupied in (False, True):
+        view = pix.blank(left+len(port[0])+4, len(port), RGB['VOID'])
+        pix.paste(view, port, left, 0)
+        if occupied:
+            pix.paste(view, tug, left+INSIDE, BAY[1]-len(tug)//2)
+        pix.paste(view, front, left, 0)\"\"\")
+p.write_text(s)
+PY
+python3 tools/art_src/v4/cinder.py && tools/art_lint.sh game/art/rooms game/art/space && python3 tools/art_src/v4/metrics.py game/art/rooms/cinder*.png game/art/space/port_cinder*.png && PYTHONPATH=tools/art_src python3 /tmp/cinder-r1/check.py && python3 tools/art_src/v4/location_review.py cinder && python3 tools/art_src/v4/cinder/compare.py" in /Users/timg/code/spacehands
+ succeeded in 9910ms:
+ERROR: Failed to open 'user://logs/godot2026-12-14T17.59.42.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OK   brassmoor_freight.png
+OK   cinder_mouth.png
+OK   kettle_coop.png
+OK   sunstead_terrace.png
+OK   title.png
+OK   kettle_dock.png
+OK   workshop_fg.png
+OK   brassmoor_noodles.png
+OK   sunstead_seed.png
+OK   brassmoor.png
+OK   upper_deck.png
+OK   brassmoor_fg.png
+OK   cinder_lamproom.png
+OK   sunstead_table.png
+OK   kettle_cantina.png
+OK   cinder_assay.png
+OK   brassmoor_docks.png
+OK   workshop_lit.png
+OK   workshop_dark.png
+OK   hull_top.png
+OK   sky_veil_near.png
+OK   sky_chart_wheel.png
+OK   sky_lamp.png
+OK   port_sunstead.png
+OK   sky_chart_steam.png
+OK   port_cinder.png
+OK   sky_chart_tallow.png
+OK   sky_needle.png
+OK   port_kettle_front.png
+OK   port_cinder_front.png
+OK   port_kettle.png
+OK   port_brassmoor.png
+OK   sky_wheel.png
+OK   sky_veil_far.png
+OK   port_sunstead_front.png
+OK   sky_chart_veil.png
+OK   sky_tallow_2.png
+OK   sky_steam_far.png
+OK   sky_steam_near.png
+OK   sky_tallow_3.png
+OK   sky_tallow_1.png
+OK   port_brassmoor_front.png
+OK   sky_chart_needle.png
+OK   sky_chart_lamp.png
+art_lint: 0 file(s) failed
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+cinder_assay.png              216x264 colours  24  edge  66.2%  flat  4752px ( 8.3%)  flat>64  48
+cinder_lamproom.png           216x264 colours  20  edge  69.5%  flat  4752px ( 8.3%)  flat>64  33
+cinder_mouth.png              216x264 colours  35  edge  55.5%  flat  9332px (16.4%)  flat>64  41
+port_cinder.png                116x96 colours  18  edge  64.1%  flat   715px (10.6%)  flat>64  10
+port_cinder_front.png          116x96 colours  15  edge  68.3%  flat    72px ( 6.7%)  flat>64   1
+cinder_lamproom 41.92874228395062
+False {'size': '216x240', 'colours': 20, 'edge': 75.2, 'flat': 470, 'flat_pct': 0.9, 'flat64': 30}
+max square 7
+changed bounds [(18, 186), (123, 199)]
+cinder_mouth 41.280034722222226
+False {'size': '216x240', 'colours': 35, 'edge': 59.8, 'flat': 9332, 'flat_pct': 18.0, 'flat64': 38}
+max square 23
+True {'size': '216x240', 'colours': 35, 'edge': 72.0, 'flat': 349, 'flat_pct': 0.8, 'flat64': 33}
+max square 10
+cinder_assay 40.51267361111111
+False {'size': '216x240', 'colours': 24, 'edge': 71.6, 'flat': 441, 'flat_pct': 0.9, 'flat64': 45}
+max square 9
+port_cinder match, except header
+port_cinder_front match, except header
+both panels identical
+tug bounds [(34, 172), (119, 176)]
+cinder_mouth tug mean 82.85632396449704
+surrounding pixels 39.975322703113136
+brassmoor_docks tug mean 86.117823817808
+cinder     social   Lamp Room          mean value  41.9
+brassmoor  social   Noodle Bar         mean value  70.8
+kettle     social   Cantina            mean value  79.8
+sunstead   social   The Long Table     mean value 137.8
+cinder     ships    The Mouth          mean value  41.3
+brassmoor  ships    Docks              mean value  46.5
+kettle     ships    Fuel Dock          mean value  72.7
+sunstead   ships    Landing Terrace    mean value 150.0
+cinder     trade    Assay Office       mean value  40.5
+brassmoor  trade    Freight Exchange   mean value  50.2
+kettle     trade    Co-op Counter      mean value  76.0
+sunstead   trade    Seed & Grain       mean value 128.2
+/Users/timg/code/spacehands/docs/art/cinder/review.png
+/Users/timg/code/spacehands/docs/art/cinder/comparison.png
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/v4/cinder/astra_out.md')
+s=p.read_text().replace('regenerates both 116×96 exterior grids and PNGs.', 'regenerates both 116×96 exterior grids, their PNGs and the 4× docking test. Run "'`python3 tools/art_src/v4/location_review.py cinder` and `python3 tools/art_src/v4/cinder/compare.py` for the two review sheets.'"')
+a=s.index('- Foundry 07')
+b=s.index('## Assay Office', a)
+s=s[:a]+'''- Foundry 07 spans 139×58 including the 13×4 pennant. A low three-pane visor slopes into the pointed bow. Two 28×17 green enamel pods flank the 46×25 engine block with its ribbed bell and gold rail. A 15×20 hatch interrupts the pale stripe below the swept fin and visor.
+- Two 42×9 bogie frames carry four 12×12 wheels. Angled saddles and 10×8 chocks sit between the frames and the tug. The aft shoe seats the lower pod and the forward shoe follows the rising keel.
+- The run has 27×24 loaded ore skips, a 20×15 cutter carriage, a 42×25 hand winch with 18×18 wheel, a 61×14 length of paying-out cable and an 8×4 hook. A 14×12 lunch tin and 9×8 glove sit on the near deck.
+
+The Veil retains its RED and FLAME rim. The pendants catch the engine ribs and forward flank. The two rail lamps throw red up along the belly of the COPPER, BRASS and ORANGE hull. A gap of dark rock separates the nose from the cutter flash, the only CYAN in the room. In greyscale the tug averages 82.9 against 40.0 for the surrounding scene across the hull (x15–199, y132–170, excluding the tug).
+
+'''+s[b:]
+s=s.replace('25 | 60.8% | 9,332 px (18.0%) | 34 | 39.8','35 | 59.8% | 9,332 px (18.0%) | 38 | 41.3').replace('25 | 73.2% | 349 px (0.8%) | 29','35 | 72.0% | 349 px (0.8%) | 33').replace('69.5, 56.4 and 66.2','69.5, 55.5 and 66.2')
+s=s.replace('Checked native size, 4×, quarter size, greyscale, y104 and y2 crops and a short-phone mockup with crew.', 'Checked the revised Mouth at native size, 4× and quarter size, including greyscale. The Lamp Room, Assay Office and sky through the Mouth match the previous render pixel for pixel.')
+s=s[:s.index('Both grids use')]+'''Both grids use "'`# bay 18 53` and `# inside 12`. The asteroid carries a winding headframe, a diagonal ore chute, four lit bores and paired approach lamps. The near cheek and braces cover the bow. The rest of the front layer is transparent.
+
+The [4× test](../../../../docs/art/cinder/docking.png) shows the empty bay on the left and the final arrival pose on the right. In `game/ui/ship_view.gd`, `inside` sets the left edge relative to the port texture. The 48×18 tug starts at (12, 44) with its centre at (36, 53). Both panels match the previous sheet’s left column pixel for pixel.
+'"'''
+p.write_text(s)
+PY
+git diff --stat; git status --short; head -3 tools/art_src/space/port_cinder{,_front}.txt; rg -n 'Mouth|Foundry|inside|tug|69.5' tools/art_src/v4/cinder/astra_out.md; ls -l docs/art/cinder" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+ tools/art_src/space/key.txt | 5 +++++
+ 1 file changed, 5 insertions(+)
+ M tools/art_src/space/key.txt
+?? docs/art/cinder/
+?? game/art/rooms/cinder_assay.json
+?? game/art/rooms/cinder_assay.png
+?? game/art/rooms/cinder_assay.png.import
+?? game/art/rooms/cinder_lamproom.json
+?? game/art/rooms/cinder_lamproom.png
+?? game/art/rooms/cinder_lamproom.png.import
+?? game/art/rooms/cinder_mouth.json
+?? game/art/rooms/cinder_mouth.png
+?? game/art/rooms/cinder_mouth.png.import
+?? game/art/space/port_cinder.png
+?? game/art/space/port_cinder.png.import
+?? game/art/space/port_cinder_front.png
+?? game/art/space/port_cinder_front.png.import
+?? game/data/locations/cinder.json
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/space/port_cinder.txt
+?? tools/art_src/space/port_cinder_front.txt
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/cinder.py
+?? tools/art_src/v4/cinder/
+==> tools/art_src/space/port_cinder.txt <==
+# bay 18 53
+# inside 12
+116 96
+
+==> tools/art_src/space/port_cinder_front.txt <==
+# bay 18 53
+# inside 12
+116 96
+20:## The Mouth · mixed
+25:- Foundry 07 spans 139×58 including the 13×4 pennant. A low three-pane visor slopes into the pointed bow. Two 28×17 green enamel pods flank the 46×25 engine block with its ribbed bell and gold rail. A 15×20 hatch interrupts the pale stripe below the swept fin and visor.
+26:- Two 42×9 bogie frames carry four 12×12 wheels. Angled saddles and 10×8 chocks sit between the frames and the tug. The aft shoe seats the lower pod and the forward shoe follows the rising keel.
+29:The Veil retains its RED and FLAME rim. The pendants catch the engine ribs and forward flank. The two rail lamps throw red up along the belly of the COPPER, BRASS and ORANGE hull. A gap of dark rock separates the nose from the cutter flash, the only CYAN in the room. In greyscale the tug averages 82.9 against 40.0 for the surrounding scene across the hull (x15–199, y132–170, excluding the tug).
+44:Measured with `v4/metrics.py` on rows 0–239. The last column is mean greyscale value on a 0–255 scale, using `location_review.py`. The second Mouth measurement excludes open VOID in the traffic rectangle.
+49:| Mouth including sky | 35 | 59.8% | 9,332 px (18.0%) | 38 | 41.3 |
+50:| Mouth excluding open sky | 35 | 72.0% | 349 px (0.8%) | 33 | — |
+53:The largest single-colour squares outside open sky are 7×7, 10×10 and 9×9 respectively. All bands have an ASH line and CHAR return over a quiet MAHOGANY face. Including the bands, edge percentages are 69.5, 55.5 and 66.2.
+55:Cinder is darkest in every slot. Brassmoor, next darkest, measures 70.8, 46.5 and 50.2. Checked the revised Mouth at native size, 4× and quarter size, including greyscale. The Lamp Room, Assay Office and sky through the Mouth match the previous render pixel for pixel. The Lamp Room is the busiest. Check the charge lights behind the live header on the shortest phone when wired. The upper sky naturally drops out of the short crop.
+61:Both grids use `# bay 18 53` and `# inside 12`. The asteroid carries a winding headframe, a diagonal ore chute, four lit bores and paired approach lamps. The near cheek and braces cover the bow. The rest of the front layer is transparent.
+63:The [4× test](../../../../docs/art/cinder/docking.png) shows the empty bay on the left and the final arrival pose on the right. In `game/ui/ship_view.gd`, `inside` sets the left edge relative to the port texture. The 48×18 tug starts at (12, 44) with its centre at (36, 53). Both panels match the previous sheet’s left column pixel for pixel.
+total 2552
+-rw-r--r--@ 1 timg  staff  709284 Dec 14 17:59 comparison.png
+-rw-r--r--@ 1 timg  staff   13618 Dec 14 17:59 docking.png
+-rw-r--r--@ 1 timg  staff  573751 Dec 14 17:59 review.png
+
+codex
+Repainted the Mouth’s tug with its orange hull, green pods, pointed visor and separate rail cradle. Both grids now use `# inside 12`, matching the requested docking pose exactly.
+
+All artwork and review sheets regenerated. Art lint passed with zero failures. Metrics and `astra_out.md` updated. The accepted rooms and Ember Veil remain pixel-identical.
+
+[Review sheet](docs/art/cinder/review.png) · [Docking test](docs/art/cinder/docking.png)
+tokens used
+85,728
+Repainted the Mouth’s tug with its orange hull, green pods, pointed visor and separate rail cradle. Both grids now use `# inside 12`, matching the requested docking pose exactly.
+
+All artwork and review sheets regenerated. Art lint passed with zero failures. Metrics and `astra_out.md` updated. The accepted rooms and Ember Veil remain pixel-identical.
+
+[Review sheet](docs/art/cinder/review.png) · [Docking test](docs/art/cinder/docking.png)

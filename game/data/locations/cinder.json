@@ -1,0 +1,54 @@
+{
+	"name": "Cinder Cut",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"SABLE",
+			"CHAR"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "MAHOGANY",
+			"light": "MOCHA",
+			"shade": "SABLE",
+			"text": "CHALK"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "RED",
+			"light": "ROSE",
+			"shade": "WINE",
+			"text": "SABLE"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "CHAR",
+			"light": "ASH",
+			"shade": "VOID",
+			"text": "ASH"
+		}
+	},
+	"goods": {
+		"fuel": 17,
+		"rations": 11,
+		"parts": 58
+	},
+	"venues": {
+		"social": {
+			"name": "Lamp Room",
+			"art": "cinder_lamproom",
+			"size": "full"
+		},
+		"ships": {
+			"name": "The Mouth",
+			"art": "cinder_mouth",
+			"size": "mixed"
+		},
+		"trade": {
+			"name": "Assay Office",
+			"art": "cinder_assay",
+			"size": "mixed"
+		}
+	}
+}
