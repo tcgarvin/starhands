@@ -42,6 +42,7 @@ const CFG := {
 	"dash_step": 4, "mult_max": 5, "dash_need": 3, "dash_keep": 1,
 	"crumbs": 3, "crumb_v": 5, "cross_v": 5,
 	"w_i": 0.26, "w_l": 0.50, "w_x": 0.24, "w_d": 0.12,
+	"rim_i": 0.3,   # most straights on the rim (not corners); BurnCurve ramps it in
 }
 
 # --- state -------------------------------------------------------------------
@@ -183,9 +184,18 @@ static func taps_to(tile: Dictionary, r: int) -> int:
 func _deal_tile(c: int, plain := false) -> Dictionary:
 	var x := c % w
 	var y := c / w
-	var edge := x == 0 or y == 0 or x == w - 1 or y == h - 1
+	var side_x := x == 0 or x == w - 1
+	var side_y := y == 0 or y == h - 1
 	var k := "L"
-	if not edge:   # the rim is all bends, so the wall can always be turned away from
+	if side_x and side_y:
+		pass   # corners are bends, so the wall can always be turned away from
+	elif side_x or side_y:
+		# the rim is mostly bends, with some straights so the burn can run
+		# along the hull (Tim, 14 Dec 2026). A rim straight is dealt lying
+		# along the hull; it's a wall to a burn coming at it from inside.
+		if rnd() < float(p.get("rim_i", CFG.rim_i)):
+			return {"k": "I", "r": 0 if side_x else 1, "bolt": 0, "used": 0, "crumb": 0}
+	else:
 		var wx: float = 0.0 if plain else CFG.w_x
 		var wd: float = 0.0 if plain else float(p.w_d)
 		var u: float = rnd() * (CFG.w_i + CFG.w_l + wx + wd)

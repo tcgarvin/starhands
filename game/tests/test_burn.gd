@@ -10,6 +10,7 @@ func test_rng_matches_js_mulberry32() -> void:
 		assert_true(absf(got[i] - want[i]) < 1e-12, "rnd %d" % i)
 
 func test_deal_shape() -> void:
+	var rim_i := 0
 	for seed in [1, 2, 3, 77, 4242]:
 		for gr in [1, 4, 14, 30]:
 			var s := Burn.create(seed, gr)
@@ -28,13 +29,19 @@ func test_deal_shape() -> void:
 					ports += 1
 					assert_eq(c, s.port)
 					assert_true(x == 0 or y == 0 or x == s.w - 1 or y == s.h - 1, "the port is on the rim")
+				elif (x == 0 or x == s.w - 1) and (y == 0 or y == s.h - 1):
+					assert_true(t.k == "L", "the corners are bends")
 				elif x == 0 or y == 0 or x == s.w - 1 or y == s.h - 1:
-					assert_true(t.k == "L" or t.k == "#", "the rim is bends")
+					assert_true(t.k == "L" or t.k == "I" or t.k == "#", "the rim is bends and straights")
+					if t.k == "I":
+						rim_i += 1
+						assert_eq(int(t.r) & 1, 0 if (x == 0 or x == s.w - 1) else 1, "a rim straight lies along the hull")
 			assert_eq(starts, 1, "one start")
 			assert_eq(ports, 1, "one exhaust port")
 			var far: int = absi(sc % s.w - s.port % s.w) + absi(sc / s.w - s.port / s.w)
 			assert_true(far >= 4, "the port is well away from the start")
 			assert_eq(s.state, "wait")
+	assert_true(rim_i > 0, "some straights are dealt on the rim")
 
 ## Scurry's own invariants, checked every step of bot play.
 func _check(s: Burn, tag: String) -> bool:

@@ -11,6 +11,8 @@ extends RefCounted
 ##   2     double bends (a friendly new piece)
 ##   4     bolted sections (one, then one more every 8 grades, max 5)
 ##   14    slag (a dead cell; one more every 14 grades, max 3)
+##   1     straights on the rim (not the corners), so the burn can run along
+##         the hull: 12% of rim sections at grade 1, rising to 20% by 17
 ##   every grade: the burn ~1.2% faster (cap 1.15/s), the gauge +0.6, the
 ##         wait a little shorter, the trail a section longer every 6 grades
 ##   breakers: 2 a shift to grade 5, then 1. A tripped breaker forgives a
@@ -37,6 +39,7 @@ static func params(grade: int) -> Dictionary:
 		"trail": mini(21, 11 + (gr - 1) / 6),   # 7x7 floor: a little shorter than on 7x8
 		"grace": maxf(0.22, 0.45 - 0.01 * (gr - 1)),
 		"w_d": 0.12 if gr >= 2 else 0.0,
+		"rim_i": minf(0.2, 0.12 + 0.005 * (gr - 1)),   # straights along the hull (Tim, 14 Dec 2026)
 		"bolts": 0 if gr < 4 else mini(5, 1 + (gr - 4) / 8),
 		"stones": 0 if gr < 14 else mini(3, 1 + (gr - 14) / 14),
 		"joined": 1 if gr < 6 else 0,
