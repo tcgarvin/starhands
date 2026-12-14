@@ -1,7 +1,9 @@
 # Brassmoor docks
 
-The large hook keeps its one-pixel sway. A smaller trolley on a rail between the towers handles a strapped pallet on the far walkway. The rail starts at row 96, immediately below the traffic window. The original hook, mast beacon, work lamp and weld keep their timing. All props play in every state.
+The 07 hoist now supports the beam through a steel saddle. The painted hook stays fixed in that saddle and the old sway is retired. The saddle draws in front of passing ships. The sky and traffic mask are unchanged. A copper winch rides the near face of the rail with twin lines and a smaller brass hook below it.
 
-The carrier, line, grab and skid share `dock_crane`. The 115.4-second round trip starts with a 9.8-second pause. The trolley approaches from the left, pays out seven pixels of line over 1.9 seconds and waits 1.5 seconds on the sling. It lifts the pallet in 2.35 seconds and carries it left 120 pixels over 11.6 seconds. It sets down, releases and returns empty, then parks for 14.1 seconds before fetching the pallet again.
+The winch, falls, block and strapped crate share `berth_seven`. Each 106.1-second cycle opens with a 10.5-second hold. The winch runs right to the quay, pays out over 7.1 seconds and takes the weight after a 2.4-second pause. At 29.5 seconds the crate lifts 60 pixels. It travels 104 pixels left over 16.8 seconds, clears the mast and drops into the hatch just aft of it. The last 14 rows slip behind the rim over 3.6 seconds. The empty block rises and the winch parks under 07. Rollers feed another crate in from the right before the next lift.
 
-Tim, check the first lift around 23 seconds with walkers present. On a short phone the rail is cropped out. Does the pallet still read as suspended above the lane?
+The far trolley still runs its independent 115.4-second round trip on `dock_crane`. The mast beacon, work lamp and weld retain their timings. All props play in every state.
+
+The atlas built cleanly. I checked the paths, pickup, crossing and hatch in composites, including 180- and 195-pixel phone crops. Tim, watch the crossing at 40–57 seconds with live walkers, especially where the far trolley passes behind the winch. On a short phone the beam sits above the crop. Does the line and hook still read clearly as the crate leaves the right edge?
