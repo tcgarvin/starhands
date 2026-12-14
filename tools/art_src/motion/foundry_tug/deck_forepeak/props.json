@@ -1,0 +1,4 @@
+{"props": [
+  {"id":"cage","at":[78,16],"play":"now_and_then","ms":[200,160,240,190],"every":[5,13],"rest":-1},
+  {"id":"beacon","at":[30,15],"play":"pingpong","ms":[920,230,180,420],"when":{"alert":true},"clock":"alert"}
+]}

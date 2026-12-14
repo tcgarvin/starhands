@@ -1,0 +1,7 @@
+{"props": [
+  {"id":"aft_glass","at":[108,23],"play":"loop","ms":360,"when":{"underway":true}},
+  {"id":"middle_glass","at":[134,20],"play":"loop","ms":510,"when":{"underway":true}},
+  {"id":"bow_glass","at":[169,16],"play":"loop","ms":420,"when":{"underway":true}},
+  {"id":"telegraph","at":[182,72],"play":"loop","ms":[1200,490,740,360],"when":{"underway":true}},
+  {"id":"companionway","at":[44,7],"play":"pingpong","ms":[920,230,180,420],"when":{"alert":true},"clock":"alert"}
+]}

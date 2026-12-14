@@ -1,0 +1,5 @@
+4 3 1
+# strip_end at 134,7 in foundry_tug/deck_cargo
+YYYY
+zzzz
+zzzz

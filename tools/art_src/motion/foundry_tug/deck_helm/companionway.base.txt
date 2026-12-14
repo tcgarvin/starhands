@@ -1,0 +1,12 @@
+15 10 1
+# companionway at 44,7 in foundry_tug/deck_helm
+vvvvvvvvvvvvvvv
+vvvvvvvvvvvvvvv
+hhiiiiiiiiiiiii
+issssssssssssss
+sdvvvvvvvvvvvvn
+sdnggggCCggggnn
+sdnrrrbbbbrrrnn
+ddddddddddddddd
+vvvvvvvvvvvvvvv
+vvvvvvvvvvvvvvv

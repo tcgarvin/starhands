@@ -1,0 +1,12 @@
+15 10 1
+# hatch_alarm at 76,7 in foundry_tug/deck_hall
+ooooooooooooooo
+vvvvvvvvvvvvvvv
+nnnnnnnnnnnnnnn
+vvvvvvvvvvvvvvv
+FFFFFFFFFFFFFFF
+CCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCC
+vvvvvvvvvvvvvvv
+fffffffffffffff
+ooooooooooooooo

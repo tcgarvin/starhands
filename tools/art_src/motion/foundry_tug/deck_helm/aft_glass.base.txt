@@ -1,0 +1,3 @@
+16 1 1
+# aft_glass at 108,23 in foundry_tug/deck_helm
+nnnnnnnnsnnnnnnn

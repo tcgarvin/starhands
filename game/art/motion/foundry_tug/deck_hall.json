@@ -1,0 +1,60 @@
+{
+ "texture": "foundry_tug/deck_hall.png",
+ "props": [
+  {
+   "id": "suit_check",
+   "at": [
+    116,
+    11
+   ],
+   "play": "now_and_then",
+   "ms": [
+    170,
+    260,
+    135,
+    320
+   ],
+   "every": [
+    4,
+    11
+   ],
+   "rest": -1,
+   "size": [
+    3,
+    3
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "hatch_alarm",
+   "at": [
+    76,
+    7
+   ],
+   "play": "pingpong",
+   "ms": [
+    920,
+    230,
+    180,
+    420
+   ],
+   "when": {
+    "alert": true
+   },
+   "clock": "alert",
+   "size": [
+    15,
+    10
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    3
+   ]
+  }
+ ]
+}

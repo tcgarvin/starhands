@@ -1,0 +1,3 @@
+13 1 1
+# fore_port at 130,24 in foundry_tug/deck_bunks
+nnnnnnnnnsnnn

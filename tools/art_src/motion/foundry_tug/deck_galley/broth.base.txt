@@ -1,0 +1,9 @@
+7 7 1
+# broth at 116,46 in foundry_tug/deck_galley
+ccacccc
+caccccc
+cacccac
+cctccac
+cccacct
+cccacca
+ccaccvg

@@ -1,0 +1,8 @@
+6 6 1
+# firebox at 40,37 in foundry_tug/deck_engine
+WWbOGG
+WbGCCG
+bGCCGO
+OGGObv
+RRbrOv
+OCCOWv

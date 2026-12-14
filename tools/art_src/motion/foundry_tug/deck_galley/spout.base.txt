@@ -1,0 +1,10 @@
+6 8 1
+# spout at 63,29 in foundry_tug/deck_galley
+rrrrbb
+rbbbbb
+rbabbb
+raarrr
+babbbb
+bbabbb
+bbbabb
+bbbbbb

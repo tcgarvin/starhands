@@ -1,0 +1,91 @@
+{
+ "texture": "foundry_tug/deck_cargo.png",
+ "props": [
+  {
+   "id": "tie",
+   "at": [
+    125,
+    44
+   ],
+   "play": "now_and_then",
+   "ms": [
+    260,
+    410,
+    230,
+    180
+   ],
+   "every": [
+    5,
+    13
+   ],
+   "rest": -1,
+   "when": {
+    "underway": true
+   },
+   "size": [
+    7,
+    3
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "strip_end",
+   "at": [
+    134,
+    7
+   ],
+   "play": "now_and_then",
+   "ms": [
+    170,
+    110,
+    230,
+    190
+   ],
+   "every": [
+    6,
+    15
+   ],
+   "rest": -1,
+   "size": [
+    4,
+    3
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "beacon",
+   "at": [
+    28,
+    9
+   ],
+   "play": "pingpong",
+   "ms": [
+    920,
+    230,
+    180,
+    420
+   ],
+   "when": {
+    "alert": true
+   },
+   "clock": "alert",
+   "size": [
+    15,
+    10
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    6
+   ]
+  }
+ ]
+}

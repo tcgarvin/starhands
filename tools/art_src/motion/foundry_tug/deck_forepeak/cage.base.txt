@@ -1,0 +1,7 @@
+7 5 1
+# cage at 78,16 in foundry_tug/deck_forepeak
+GCBkBCG
+GCBCBCG
+lllllll
+GCBkBCG
+GCCkCCG

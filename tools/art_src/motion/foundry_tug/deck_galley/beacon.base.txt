@@ -1,0 +1,12 @@
+15 10 1
+# beacon at 172,6 in foundry_tug/deck_galley
+eeeeeeeeeeeeeee
+eeeeeeeeeeeeeee
+uuuuuuuuuuuuuuu
+eeeeuceeeeeeeee
+eeeeuceeeeeeeee
+eeeeuceeeeeeeee
+eeeeuceeeeeeeee
+eeeeuceeeeeeeee
+vvvvvvvvvvvvvvv
+ccccccccccccccc

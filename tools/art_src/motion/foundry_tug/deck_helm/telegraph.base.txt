@@ -1,0 +1,5 @@
+3 3 1
+# telegraph at 182,72 in foundry_tug/deck_helm
+TTT
+nnn
+TTT

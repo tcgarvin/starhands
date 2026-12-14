@@ -1,0 +1,12 @@
+15 10 1
+# beacon at 30,15 in foundry_tug/deck_forepeak
+xxxxxxxxxkAAxxx
+xxxxxxxxxkAAxxx
+xxxxxxxxxkAAxxx
+xxxxxxxxxkAAxxx
+xxxxxxxxxkAAxxx
+xxxxxxxxxkAAxxx
+kkkkkkkkkkkkkkk
+lllllllllllllll
+vvvvvvvvvvvvvvv
+kkkkkkkkkkkkkkk

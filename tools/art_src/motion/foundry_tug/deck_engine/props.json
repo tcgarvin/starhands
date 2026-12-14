@@ -1,0 +1,7 @@
+{"props": [
+  {"id":"firebox","at":[40,37],"play":"loop","ms":[610,150,240,340,170,270],"when":{"underway":true}},
+  {"id":"aft_coil","at":[58,37],"play":"loop","ms":[470,190,220,310,160],"when":{"underway":true}},
+  {"id":"pressure","at":[106,43],"play":"pingpong","ms":[1460,380,720],"when":{"underway":true}},
+  {"id":"flow","at":[119,53],"play":"loop","ms":[420,300,850,320]},
+  {"id":"alarm","at":[171,5],"play":"pingpong","ms":[920,230,180,420],"when":{"alert":true},"clock":"alert"}
+]}

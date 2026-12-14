@@ -1,0 +1,5 @@
+{"props": [
+  {"id":"spout","at":[63,29],"play":"loop","ms":[290,240,310,210,270,330,230,260]},
+  {"id":"broth","at":[116,46],"play":"loop","ms":[320,265,240,350,260,300,275]},
+  {"id":"beacon","at":[172,6],"play":"pingpong","ms":[920,230,180,420],"when":{"alert":true},"clock":"alert"}
+]}

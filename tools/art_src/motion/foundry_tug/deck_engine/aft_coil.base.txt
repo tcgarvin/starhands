@@ -1,0 +1,8 @@
+6 6 1
+# aft_coil at 58,37 in foundry_tug/deck_engine
+WWbOGG
+WbGCCG
+bGCCGO
+OGGObv
+RRbrWv
+OCCOWv

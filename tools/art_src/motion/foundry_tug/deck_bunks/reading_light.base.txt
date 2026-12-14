@@ -1,0 +1,6 @@
+5 4 1
+# reading_light at 96,41 in foundry_tug/deck_bunks
+GCCCG
+CBBBC
+CCCCC
+rCGGr

@@ -1,0 +1,5 @@
+7 3 1
+# tie at 125,44 in foundry_tug/deck_cargo
+iiiiiii
+DvLLLlv
+ssvLlvs

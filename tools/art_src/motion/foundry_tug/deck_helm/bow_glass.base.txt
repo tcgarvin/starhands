@@ -1,0 +1,3 @@
+13 1 1
+# bow_glass at 169,16 in foundry_tug/deck_helm
+nnnnnnsnnnnnn

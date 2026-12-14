@@ -1,0 +1,5 @@
+3 3 1
+# suit_check at 116,11 in foundry_tug/deck_hall
+ofo
+kFk
+EfE

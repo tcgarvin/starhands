@@ -1,0 +1,16 @@
+7 3 4
+.......
+DvLLllv
+..vLl..
+
+.......
+vLLLlvD
+.vLLv..
+
+.......
+vLLLlvD
+..vLl..
+
+.......
+DvLLllv
+..vLl..

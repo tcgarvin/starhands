@@ -1,0 +1,12 @@
+15 10 1
+# beacon at 33,6 in foundry_tug/deck_bunks
+ppppppppppppppp
+nnnnnnnnnnnnnnn
+puupppppuuppppp
+upppppppppupppp
+pppppppppppuupp
+pppppppppppppuu
+ppppppppppppppu
+vvvvvvvvvvvvvvv
+nnnnnnnnnnnnnnn
+jjjjjjjjjjjjjjj

@@ -1,0 +1,3 @@
+9 1 1
+# middle_glass at 134,20 in foundry_tug/deck_helm
+nnnsnnnnn
