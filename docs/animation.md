@@ -48,3 +48,17 @@ without one ignores it. The clock runs on frame time, so `tools/snapshot.sh` cap
 3. `build <painting>` checks and packs into `game/art/motion/`.
 4. Review: `tools/snapshot.sh ... ` then `python3 tools/art_src/motion/gif.py <frames> <out.gif>`; Tim
    sees a GIF before it ships.
+
+## The custom parts (kept few)
+
+- **Walkers** (`game/ui/specks.gd`): people strolling a painting's lanes, from `World.crowd`.
+- **Passing ships** (`World.sightings_aboard`, `World.sightings_port`): one service, a pure function of
+  galaxy time. Aboard, real crossings with other ships on her lane (overtaking, overtaken, oncoming),
+  sampled per 2-minute window with a draw that's the same for both ships of a pair, so both decks see
+  each other at the same moment (about 3 to 4 an hour). At a port, its real departures and arrivals,
+  sampled. NAV draws them in `ship_view.gd`; a painting's windows (notes `"windows": [{"rect", "sky"}]`,
+  e.g. the Brassmoor docks arch) draw them in `game/ui/traffic.gd`, behind every non-sky pixel. A
+  hull's `far.png` is its distant look in windows (falls back to `nav.png`).
+- **Live screens** such as the helm scope (`bridge_fx.gd`).
+
+Dev: `--next-sighting` skips to just before the next ship passes; `--alert`; `--room=<id>` aboard.
