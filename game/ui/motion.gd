@@ -16,6 +16,13 @@ extends RefCounted
 ##          own phase so nothing blinks in unison
 ##   layer  "back" (behind people, the default) or "front" (over them)
 ##   rest   frame shown between passes (default 0); -1 shows nothing
+##   path   big, slow moves (a crane's trolley, a container carried off):
+##          [{"to": [dx, dy], "ms": 3000, "hold": 2000, "len": 24}, ...] waypoints
+##          from `at`, looping. The prop sits at the first waypoint, then
+##          glides to each next one over its ms (eased) and waits its hold.
+##          "len" crops the prop to that many rows from its top (a cable
+##          paying out); "ease": "linear" for a constant speed. Parts that
+##          move together share a clock.
 ## Variants are just props at the same spot with different `when`.
 ##
 ## State is a plain dictionary: the scene's own facts (powered, ...) over
@@ -31,6 +38,7 @@ var texture: Texture2D
 var props: Array = []
 var state := {}
 var _shown := {}         # prop index -> frame drawn last tick (-1: nothing)
+var _shown_at := {}      # prop index -> [dx, dy, rows] for props on a path
 
 ## The motion for a painting, by its name (brassmoor_noodles, workshop), or
 ## null when it has none.
@@ -70,6 +78,11 @@ func load_data(j: Dictionary) -> void:
 		for i in order:
 			len += times[i]
 		p["_len"] = maxf(len, 0.001)
+		if p.has("path"):
+			var pl := 0.0
+			for w in p.path:
+				pl += (float(w.get("ms", 0)) + float(w.get("hold", 0))) / 1000.0
+			p["_path_len"] = maxf(pl, 0.001)
 		var key: String = p.get("clock", "")
 		p["_phase"] = 0.0 if key != "" else float(posmod(hash(str(p.get("id", ""))), 10007)) / 10007.0 * 60.0
 
@@ -128,6 +141,34 @@ func frame_at(p: Dictionary, t: float) -> int:
 			return i
 	return order[-1]
 
+## Where a prop with a path is at time t: [dx, dy, rows] (rows -1: all).
+func path_at(p: Dictionary, t: float) -> Array:
+	var path: Array = p.get("path", [])
+	if path.is_empty():
+		return [0, 0, -1]
+	var into := fposmod(t + float(p._phase), float(p._path_len))
+	var prev: Dictionary = path[-1]
+	for w in path:
+		var mv := float(w.get("ms", 0)) / 1000.0
+		var hold := float(w.get("hold", 0)) / 1000.0
+		var a: Array = prev.get("to", [0, 0])
+		var b: Array = w.get("to", [0, 0])
+		var la := float(prev.get("len", -1))
+		var lb := float(w.get("len", -1))
+		if into < mv:
+			var u := into / mv
+			if p.get("ease", "smooth") != "linear":
+				u = u * u * (3.0 - 2.0 * u)
+			return [roundi(lerpf(a[0], b[0], u)), roundi(lerpf(a[1], b[1], u)),
+				roundi(lerpf(la, lb, u)) if la >= 0.0 and lb >= 0.0 else int(lb)]
+		into -= mv
+		if into < hold:
+			return [int(b[0]), int(b[1]), int(lb)]
+		into -= hold
+		prev = w
+	var e: Dictionary = path[-1]
+	return [int(e.to[0]), int(e.to[1]), int(e.get("len", -1))]
+
 ## Advance to time t; true when anything on screen changed.
 func tick(t := -1.0) -> bool:
 	if t < 0.0:
@@ -135,8 +176,10 @@ func tick(t := -1.0) -> bool:
 	var changed := false
 	for i in props.size():
 		var f := frame_at(props[i], t)
-		if _shown.get(i, -2) != f:
+		var at := path_at(props[i], t) if props[i].has("path") else []
+		if _shown.get(i, -2) != f or _shown_at.get(i, []) != at:
 			_shown[i] = f
+			_shown_at[i] = at
 			changed = true
 	return changed
 
@@ -154,8 +197,19 @@ func draw(ci: CanvasItem, o: Vector2i, layer := "back") -> void:
 		var at: Array = p.at
 		var sz: Array = p.size
 		var src: Array = p.get("src", [0, 0])
-		var r := Rect2(src[0] + f * sz[0], src[1], sz[0], sz[1])
-		ci.draw_texture_rect_region(texture, Rect2(o.x + at[0], o.y + at[1], sz[0], sz[1]), r)
+		var x: int = int(at[0])
+		var y: int = int(at[1])
+		var h: int = int(sz[1])
+		var pa: Array = _shown_at.get(i, [])
+		if not pa.is_empty():
+			x += int(pa[0])
+			y += int(pa[1])
+			if int(pa[2]) >= 0:
+				h = mini(h, int(pa[2]))
+			if h <= 0:
+				continue
+		var r := Rect2(src[0] + f * sz[0], src[1], sz[0], h)
+		ci.draw_texture_rect_region(texture, Rect2(o.x + x, o.y + y, sz[0], h), r)
 
 func has_layer(layer: String) -> bool:
 	for p in props:

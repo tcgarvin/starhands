@@ -83,3 +83,14 @@ func test_workshop_fan_turns_only_with_power() -> void:
 func test_venue_paintings_find_their_motion_by_path() -> void:
 	assert_eq(RoomView.painting_key("res://art/rooms/brassmoor_noodles.png"), "brassmoor_noodles")
 	assert_eq(RoomView.painting_key("res://art/ships/foundry_tug/deck_helm.png"), "foundry_tug/deck_helm")
+
+func test_path_glides_holds_and_pays_out() -> void:
+	var m := _m([{"id": "hook", "clock": "crane", "frames": 1, "at": [10, 10], "size": [4, 30],
+		"path": [{"to": [0, 0], "hold": 1000, "len": 5}, {"to": [20, 0], "ms": 2000, "len": 5},
+			{"to": [20, 0], "ms": 1000, "len": 25, "hold": 1000}, {"to": [0, 0], "ms": 2000, "len": 5}]}])
+	var p: Dictionary = m.props[0]
+	assert_eq(m.path_at(p, 0.5), [0, 0, 5], "holds at the start")
+	assert_eq(m.path_at(p, 2.0)[0], 10, "halfway along at the middle of the move")
+	assert_eq(m.path_at(p, 3.0), [20, 0, 5], "arrives")
+	assert_eq(m.path_at(p, 4.5), [20, 0, 25], "cable paid out, holding")
+	assert_eq(m.path_at(p, 7.0 + 0.5), [0, 0, 5], "loops")
