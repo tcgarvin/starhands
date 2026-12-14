@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfqj7sqa2tuay"
-path="res://.godot/imported/workshop_anim.png-c003f519287325bc2c22c4f03b889bdb.ctex"
+uid="uid://gkf6q0hk3tvm"
+path="res://.godot/imported/workshop.png-164b2a9d85846ea3017bf3c4c45d1ef0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/rooms/workshop_anim.png"
-dest_files=["res://.godot/imported/workshop_anim.png-c003f519287325bc2c22c4f03b889bdb.ctex"]
+source_file="res://art/motion/workshop.png"
+dest_files=["res://.godot/imported/workshop.png-164b2a9d85846ea3017bf3c4c45d1ef0.ctex"]
 
 [params]
 

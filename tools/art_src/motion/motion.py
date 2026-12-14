@@ -36,10 +36,11 @@ NAME_OF = {v[:3]: k for k, v in RGB.items()}
 
 
 def painting_png(key):
-    for d in ('rooms', 'ships'):
-        p = os.path.join(ROOT, 'game/art', d, key + '.png')
-        if os.path.exists(p):
-            return p
+    for d in ('rooms', 'ships', 'space'):
+        for name in (key, key + '_lit'):   # named rooms: workshop -> workshop_lit
+            p = os.path.join(ROOT, 'game/art', d, name + '.png')
+            if os.path.exists(p):
+                return p
     sys.exit('no painting %s under game/art/rooms or game/art/ships' % key)
 
 

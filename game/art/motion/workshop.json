@@ -1,5 +1,5 @@
 {
- "texture": "res://art/rooms/workshop_anim.png",
+ "texture": "workshop.png",
  "props": [
   {
    "id": "fan",
@@ -7,15 +7,19 @@
     99,
     29
    ],
+   "ms": 115,
+   "when": {
+    "powered": true
+   },
    "size": [
     23,
     23
    ],
    "frames": 4,
-   "ms": 115,
-   "when": {
-    "powered": true
-   }
+   "src": [
+    0,
+    0
+   ]
   }
  ]
 }

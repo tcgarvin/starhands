@@ -163,6 +163,9 @@ func _your_room() -> String:
 	return "workshop"
 
 func _here() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--room=") and OS.is_debug_build():
+			return a.trim_prefix("--room=")   # dev: look at one room's painting
 	return walk.route[0] if not walk.get("route", []).is_empty() else _your_room()
 
 ## The rooms from a to b, both included: along the corridor, by the hall's
@@ -287,6 +290,9 @@ func _refresh() -> void:
 	var crew := Game.crew_for(_ship, _voyage)
 	outside.progress = route.progress
 	outside.docked = t < vt.depart
+	if room:
+		# the painting's moving parts may care whether she's flying (Motion)
+		room.set_state("underway", t >= vt.depart and t < vt.arrive)
 	outside.depart = int(vt.depart)
 	outside.arrive = int(vt.arrive)
 	outside.from_port = vt.from

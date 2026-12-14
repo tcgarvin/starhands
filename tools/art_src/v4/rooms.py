@@ -644,11 +644,7 @@ def write_all(out):
     workshop().save(out/'workshop_lit.png')
     workshop(False).save(out/'workshop_dark.png')
     save_alpha(foreground(), out/'workshop_fg.png')
-    strip, meta = fan_anim()
-    strip.save(out/'workshop_anim.png')
-    motion = Path(out).parent/'motion'
-    motion.mkdir(exist_ok=True)
-    (motion/'workshop.json').write_text(json.dumps(meta, indent=1) + '\n')
+    # The fan's frames now live in tools/art_src/motion/workshop/fan.txt (the motion layer).
     upper_deck().save(out/'upper_deck.png')
     hull_top().save(out/'hull_top.png')
 

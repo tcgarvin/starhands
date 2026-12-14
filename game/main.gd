@@ -8,7 +8,8 @@ extends Node2D
 ## teleport to a ship underway first), --at=<port> (put the hand ashore
 ## there), --venue=<social|ships|trade>, --open=<sheet> (goals, allwork,
 ## chart, comms, locker, fleet, join: open a venue sheet), --tap-band=<slot>, --arrive (ride a
-## berth to the other port first, for the dispatch), --no-devbar.
+## berth to the other port first, for the dispatch), --no-devbar,
+## --alert (red alert for the motion layer), --room=<id> (with --screen=aboard).
 
 const BACKDROPS := {"title": "hull", "port": "port"}
 
@@ -50,6 +51,8 @@ func _ready() -> void:
 			sheet = a.trim_prefix("--sheet=")
 	if start != "" and start != "title" and not Game.has_profile():
 		Game.sign_on("Tester", Crew.default_look())
+	if "--alert" in args:
+		Motion.world["alert"] = true   # dev: red alert, to see what reacts
 	var open_sheet := ""
 	var band_tap := ""
 	for a in args:
