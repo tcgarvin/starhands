@@ -1,7 +1,8 @@
 extends Node2D
 ## App shell: the backdrop (the room around the game), the screen root, and
 ## (in debug builds) the dev bar with the time-advance button.
-## Command-line user args (after `--`): --screen=<name>, --no-save, --fresh,
+## Command-line user args (after `--`): --screen=<name>, --view=nav|ship|deck
+## (with --screen=aboard), --no-save, --fresh,
 ## --demo (a station screen plays itself), --sheet=<station> (open that
 ## station's sheet on the start screen), --join (with --screen=electrical:
 ## teleport to a ship underway first), --at=<port> (put the hand ashore

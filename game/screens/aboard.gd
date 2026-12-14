@@ -1,5 +1,8 @@
 extends Screen
-## Aboard a ship (art direction v2): the workshop above, then the ship's own
+## Aboard a ship (art direction v2). The picture has three views, picked by
+## the NAV · SHIP · DECK band under it (docs: ship views): NAV is the closed
+## hull among the stars, SHIP the same hull with its roof lifted and who's in
+## each room, DECK the room you're in, side-on. Then the ship's own
 ## instruments: a route plate showing where she's bound, how far along and
 ## how fast (x1 = her robots alone), the duty roster (robots on every seat
 ## but yours), the log, and your station. The fare is paid when she arrives.
@@ -9,6 +12,10 @@ var stations: StationStrip
 var log_board: DeparturesBoard
 var ashore: PixelButton
 var room: RoomView
+var outside: ShipView
+var band: ViewBand
+## The view you were last on, kept while the game runs. DECK by default.
+static var view := "deck"
 var _ship := ""
 var _voyage := 0
 var _refresh_t := 0.0
@@ -19,13 +26,30 @@ func build() -> void:
 	_ship = loc.ship
 	_voyage = int(loc.voyage)
 	var vp := get_viewport_rect().size
-	var top := RoomView.SCENE_H
+	# the band takes its 15 px from the top of the picture, so the
+	# instruments below keep their room (DECK crops the hull roof)
+	var top := RoomView.SCENE_H - ViewBand.H - 1
 
 	room = RoomView.new()
 	room.size = Vector2(vp.x, top)
 	add_child(room)
 	room.stack = ["upper_deck", "hull_top"]
 	room.setup("workshop", Vector2i(131, 91), Game.profile().get("look", {}))
+	outside = ShipView.new()
+	outside.size = Vector2(vp.x, top)
+	add_child(outside)
+
+	band = ViewBand.new()
+	band.position = Vector2(2, top + 1)
+	band.size = Vector2(vp.x - 4, ViewBand.H)
+	band.picked.connect(_show_view)
+	add_child(band)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--view="):
+			view = a.trim_prefix("--view=")   # dev: open on a view
+	band.current = view
+	band.pick(view)
+	top += ViewBand.H + 1
 
 	var v := VBoxContainer.new()
 	v.position = Vector2(4, top + 2)
@@ -50,6 +74,13 @@ func build() -> void:
 	v.add_child(log_board)
 	Game.state_changed.connect(_refresh)
 	_refresh()
+
+func _show_view(v: String) -> void:
+	view = v
+	room.visible = v == "deck"
+	outside.visible = v != "deck"
+	if v != "deck":
+		outside.mode = v
 
 func _process(d: float) -> void:
 	_refresh_t += d
@@ -82,6 +113,9 @@ func _refresh() -> void:
 		ashore.visible = false
 	route.queue_redraw()
 	var crew := Game.crew_for(_ship, _voyage)
+	outside.progress = route.progress
+	outside.docked = t < vt.depart
+	outside.crew = crew
 	var aboard := 0
 	for c in crew:
 		if c.you:
