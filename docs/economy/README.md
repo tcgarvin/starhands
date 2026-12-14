@@ -323,5 +323,10 @@ separate goods), three new ports and a wider price swing; the swing is left for 
   who pays (NPC owners, flat). Hoist chits name the goods ("9 FUEL CELLS LOADED").
 - **Saves**: version 4. A version 3 save keeps the hand, money, skills and logs; timetables start
   over and a hand who was aboard steps ashore at Brassmoor.
-- Not yet: emergency fuel (no player ships), supplied-freight contracts for owners, the receipt and
-  hands' bonus on delivery, faucet and sink tracking.
+- Not yet: emergency fuel (no player ships), supplied-freight contracts for owners, faucet and sink
+  tracking.
+- Decided (Tim, 14 Dec 2026): no delivery bonus for hands for now. Player trading waits for owned
+  ships: no personal cargo allowance on berths. When it comes, build the trading screen together with
+  an opportunities panel at the Exchange (the best runs from here: buy price, sell price at the far
+  end, crossing time, next ship), plus shortage tags on the chart, rather than investing in the chart
+  alone.
