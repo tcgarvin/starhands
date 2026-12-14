@@ -12,7 +12,14 @@ var station := "electrical"
 var board: DeparturesBoard
 var _shade: ImageTexture
 
+## Aboard, a station she has a seat for skips the sheet: you take the seat
+## and start the puzzle at once (Tim, 14 Dec: no option to jump ship).
 static func open_on(parent: Control, st: String) -> StationSheet:
+	var loc := Game.location()
+	if loc.kind == "ship" and World.STATIONS[st].open and st in World.SHIPS[loc.ship].slots:
+		if Game.take_seat(st).ok:
+			Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
+			return null
 	var s := StationSheet.new()
 	s.station = st
 	s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -56,7 +63,7 @@ func _fill(vp: Vector2) -> void:
 	board.add_child(head)
 	var sname: String = World.STATIONS[station].name
 	if not World.STATIONS[station].open:
-		board.note = "No ship can use you here yet."
+		board.note = "No ship needs a hand here yet." if Game.location().kind != "ship" else "Robots work this seat until it opens to hands."
 		_close_button()
 		return
 	var offers := Game.station_offers(station)
@@ -85,6 +92,9 @@ func _fill(vp: Vector2) -> void:
 			room -= 1
 		else:
 			board.note = "The %s has no %s seat." % [sh.name, sname]
+		# aboard, the work is here: no berths on other ships to jump to
+		_close_button()
+		return
 	elif not offers.dockside.is_empty():
 		_section("AT THE DOCK", Pal.GOLD)
 		for d in offers.dockside.slice(0, mini(2, room - 1)):
