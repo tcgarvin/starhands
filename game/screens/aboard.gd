@@ -90,6 +90,8 @@ func build() -> void:
 			walk = {"key": "%s:%d" % [_ship, _voyage], "route": [a.trim_prefix("--from=")], "x": 90.0, "dest": ""}   # dev: start a walk here
 		if a.begins_with("--view="):
 			view = a.trim_prefix("--view=")   # dev: open on a view
+		if a.begins_with("--nav="):
+			outside.dev_at = a.trim_prefix("--nav=")   # dev: a moment of the voyage
 		if a.begins_with("--layer="):
 			ShipView.layer = int(a.trim_prefix("--layer="))   # dev: SHIP deck
 	band.current = view
@@ -285,6 +287,11 @@ func _refresh() -> void:
 	var crew := Game.crew_for(_ship, _voyage)
 	outside.progress = route.progress
 	outside.docked = t < vt.depart
+	outside.depart = int(vt.depart)
+	outside.arrive = int(vt.arrive)
+	outside.from_port = vt.from
+	outside.to_port = vt.to
+	outside.speed = float(w.speed) if t >= vt.depart else 1.0
 	outside.crew = crew
 	var sig := ""
 	for c in crew:

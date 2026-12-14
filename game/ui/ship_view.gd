@@ -2,8 +2,12 @@ class_name ShipView
 extends Control
 ## The picture aboard, from outside (docs: ship views, NAV and SHIP). Ships
 ## point right and stars stream left. NAV is the closed hull, small, with
-## the destination rising from the right edge as the voyage goes on; SHIP is
-## the same hull, big. Tapping SHIP's picture lifts one deck at a time (Tim:
+## distant things (nebulae, galaxies) drifting slowly behind and dust
+## streaking past in front to show her speed (Tim, 14 Dec). The ports come
+## into view: the one she left falls behind over her first minute, the one
+## she's bound for closes in over her last, and she flies into its bay in
+## the last 10 seconds (out of the other's in the first 10). SHIP is the
+## same hull, big. Tapping SHIP's picture lifts one deck at a time (Tim:
 ## seeing two decks at once is distracting): outside, then the bridge deck
 ## with its roof off, then the main deck. Who is where shows as 5x5 overhead
 ## figures (you gold, other hands cream, robots pewter) on their own deck. All hull art is Astra's, hand-drawn
@@ -46,16 +50,50 @@ var crew: Array = []          # from Game.crew_for
 var you_room := ""
 ## Which layer SHIP shows; kept while the game runs.
 static var layer := 0
+## NAV's voyage clock: galaxy seconds she casts off and arrives, the ports,
+## and her speed (x1 = robots).
+var depart := 0
+var arrive := 1
+var from_port := ""
+var to_port := ""
+var speed := 1.0
 var _tex := {}
 var _t := 0.0
+var _clock := 0.0
 var _stars: Array = []
+var _dust: Array = []
+## Dev: "left:<s>" or "since:<s>" to watch that moment of the voyage.
+var dev_at := ""
+
+## Distant things behind the ship, in the order they pass, and the gap
+## between them (px); they drift at FAR_SPEED px a second.
+const BACKDROPS := ["back_nebula", "back_galaxy", "back_third"]
+const BACK_GAP := 150.0
+const FAR_SPEED := 0.6
+const APPROACH := 60.0       # seconds a port is in view at either end
+const DOCKING := 10.0        # seconds of flying into (out of) the bay
+const SHIP_X := 62           # her centre in flight
+const MOORED_X := 84         # her centre half out of the bay, at the dock
+const SPACE := "res://art/space/%s.png"
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for i in 90:
+	for i in 70:
 		_stars.append([rng.randf() * 400.0, rng.randf(), rng.randi_range(0, 3)])
+	for i in 26:
+		_dust.append([rng.randf() * 400.0, rng.randf(), rng.randf_range(0.6, 1.4)])
+
+func _space(n: String) -> Texture2D:
+	if not _tex.has(n):
+		var p := SPACE % n
+		_tex[n] = load(p) if ResourceLoader.exists(p) else null
+	return _tex[n]
+
+## Galaxy time, smooth between the game's whole seconds.
+func clock() -> float:
+	return _clock
 
 func _art(n: String) -> Texture2D:
 	var k := hull + "/" + n
@@ -81,6 +119,13 @@ func _origin_for(base: Texture2D) -> Vector2i:
 
 func _process(d: float) -> void:
 	_t += d
+	var g := float(Game.now())
+	_clock = g if absf(_clock - g) > 1.5 else _clock + d
+	if dev_at != "":
+		# dev: --nav=left:30 or since:-5 plays that moment of the voyage
+		var n := float(dev_at.get_slice(":", 1))
+		docked = dev_at.begins_with("since") and n + _t < 0
+		_clock = (arrive - n if dev_at.begins_with("left") else depart + n) + _t
 	if is_visible_in_tree():
 		queue_redraw()
 
@@ -88,10 +133,11 @@ func _draw() -> void:
 	var w := int(size.x)
 	var h := int(size.y)
 	draw_rect(Rect2(0, 0, w, h), Pal.VOID)
-	_draw_stars(w, h)
 	if mode == "nav":
+		_draw_far_stars(w, h)
 		_draw_nav(w, h)
 	else:
+		_draw_stars(w, h)
 		_draw_ship(w, h)
 
 func _draw_stars(w: int, h: int) -> void:
@@ -106,17 +152,128 @@ func _draw_stars(w: int, h: int) -> void:
 		if depth == 3 and not docked:
 			draw_rect(Rect2(int(x) + 1, int(y), 2, 1), Pal.SLATE)
 
+## The far stars barely move: they're far.
+func _draw_far_stars(w: int, h: int) -> void:
+	var cols := [Pal.SLATE, Pal.STEEL, Pal.HAZE, Pal.MIST]
+	for s in _stars:
+		var depth: int = s[2]
+		var x := fposmod(float(s[0]) - _clock * 0.05 * (1 + depth), 400.0) * w / 400.0
+		draw_rect(Rect2(int(x), int(float(s[1]) * h), 1, 1), cols[depth])
+
+## Where she is in her voyage: seconds since casting off (<0 docked) and
+## until arrival.
+func _since() -> float:
+	return _clock - depart
+
+func _left() -> float:
+	return arrive - _clock
+
+## 0 at rest, 1 at cruise: dust and drift ease in out of the first and last
+## seconds at the dock.
+func _way() -> float:
+	if docked:
+		return 0.0
+	return clampf(minf(_since(), _left()) / DOCKING, 0.0, 1.0)
+
+static func _ease(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
 func _draw_nav(w: int, h: int) -> void:
-	# the destination rises from the right edge as she closes on it
-	var r := 10.0 + 70.0 * progress
-	var c := Vector2(w + r * 0.55 - 12, h * 0.42)
-	draw_circle(c, r + 2, Pal.ABYSS)
-	draw_circle(c, r, Pal.COBALT)
-	draw_circle(c + Vector2(-r * 0.2, -r * 0.2), r * 0.72, Pal.ORBIT)
-	var t := _art("nav")
-	if t:
-		var bob := int(round(sin(_t * 1.3))) if not docked else 0
-		draw_texture(t, Vector2(int(w * 0.36 - t.get_width() / 2.0), int(h / 2.0 - t.get_height() / 2.0) + bob))
+	var cy := int(h / 2.0) + 6        # below the status strip
+	# distant things drift past, one after another, in galaxy time
+	var loop := BACKDROPS.size() * BACK_GAP
+	for i in BACKDROPS.size():
+		var t := _space(BACKDROPS[i])
+		if t == null:
+			continue
+		var x := fposmod(i * BACK_GAP - _clock * FAR_SPEED, loop) - t.get_width()
+		if x > w or x + t.get_width() < 0:
+			x += loop if x + t.get_width() < 0 else 0.0
+		var y := int(h * (0.2 + 0.25 * i)) - t.get_height() / 2
+		draw_texture(t, Vector2(int(x), y))
+	var ship := _art("nav")
+	var sw := ship.get_width() if ship else 48
+	var sh := ship.get_height() if ship else 18
+	# the ports: where each one stands, and where she is against them
+	var sx := float(SHIP_X)
+	var port := ""
+	var px := 0.0
+	var mirror := false
+	var since := _since()
+	var left := _left()
+	if docked or since < APPROACH:
+		# the port she's leaving, behind her, mirrored so its bay faces her
+		# way. Docked she sits half out of the bay; she slides clear over
+		# DOCKING seconds, then it falls behind.
+		port = from_port
+		mirror = true
+		var bay := _bay(port)
+		var pw := _pw(port)
+		# at rest she's moored further along, so the port shows; pulling out,
+		# she drifts back to her flying spot while it falls away behind
+		var go := 0.0 if docked else since
+		var e := _ease(go / DOCKING)
+		var mouth := lerpf(MOORED_X, SHIP_X - sw / 2.0 - 4.0, e)
+		sx = lerpf(MOORED_X, SHIP_X, e)
+		px = mouth - (pw - float(bay.x))
+		if go > DOCKING:
+			px -= _ease((go - DOCKING) / (APPROACH - DOCKING)) * (px + pw + 10.0)
+	elif left < APPROACH:
+		# the port she's bound for closes in, then she flies into its bay
+		port = to_port
+		var bay := _bay(port)
+		var dock_px: float = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
+		px = lerpf(w + 10.0, dock_px, _ease((APPROACH - left) / (APPROACH - DOCKING)))
+		if left < DOCKING:
+			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+	var bob := int(round(sin(_t * 1.3))) * int(_way() > 0.5)
+	var ship_pos := Vector2(int(sx - sw / 2.0), cy - sh / 2 + bob)
+	var pt := _space("port_" + port) if port != "" else null
+	var py := 0
+	if pt:
+		py = cy - int(_bay(port).y)
+		_draw_port(pt, int(px), py, mirror)
+	if ship:
+		draw_texture(ship, ship_pos)
+	if pt:
+		var front := _space("port_%s_front" % port)
+		if front:
+			_draw_port(front, int(px), py, mirror)
+	_draw_dust(w, h)
+
+## A port at (x, y), mirrored for the one she's leaving (its bay faces right).
+func _draw_port(t: Texture2D, x: int, y: int, mirror: bool) -> void:
+	if mirror:
+		draw_set_transform(Vector2(x + t.get_width(), y), 0.0, Vector2(-1, 1))
+		draw_texture(t, Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_texture(t, Vector2(x, y))
+
+## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
+## tools/art_src/space/port_<id>.txt): where her nose centreline enters,
+## and the x past which her tail is out of sight.
+const BAYS := {"brassmoor": {"x": 19, "y": 55, "inside": 38}, "kettle": {"x": 18, "y": 40, "inside": 34}}
+func _bay(port: String) -> Dictionary:
+	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
+
+func _pw(port: String) -> float:
+	var t := _space("port_" + port)
+	return float(t.get_width()) if t else 96.0
+
+## Dust in front of her: streaks as long as she's fast.
+func _draw_dust(w: int, h: int) -> void:
+	var way := _way()
+	if way <= 0.0:
+		return
+	var v := (30.0 + 12.0 * speed) * way
+	var ln := clampi(int(2 + 1.5 * speed * way), 1, 10)
+	for s in _dust:
+		var x := fposmod(float(s[0]) - _t * v * float(s[2]), 400.0) * w / 400.0
+		var y := int(float(s[1]) * h)
+		var c := Pal.HAZE if float(s[2]) > 1.2 else (Pal.STEEL if float(s[2]) > 0.9 else Pal.SLATE)
+		draw_rect(Rect2(int(x), y, ln, 1), c)
 
 func _draw_ship(w: int, h: int) -> void:
 	var lay: String = LAYERS[layer]
