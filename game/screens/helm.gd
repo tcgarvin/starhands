@@ -90,6 +90,12 @@ func build() -> void:
 	add_child(note)
 
 	demo = "--demo" in OS.get_cmdline_user_args()
+	if "--mock-unlock" in OS.get_cmdline_user_args():
+		# MOCK (docs/unlocks): the unlock card over the helm
+		var card := UnlockCard.new()
+		card.demo = UnlockDemoSweep.new()
+		add_child(card)
+		return
 	if demo:
 		demo_rng.seed = 3
 		started = true
