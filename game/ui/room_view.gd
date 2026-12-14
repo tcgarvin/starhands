@@ -137,6 +137,16 @@ func add_figure(at: Vector2i, figure_look: Dictionary, face := 1, act := "idle")
 	_dim_people()
 	return v
 
+## Move the player (feet as for setup) and set their pose and facing.
+func move_player(at: Vector2i, act := "idle", face := 1) -> void:
+	foot = at
+	action = act
+	facing = face
+	if _me:
+		_me.action = act
+		_me.facing = face
+	_place()
+
 ## Remove every figure added with add_figure (the player stays).
 func clear_figures() -> void:
 	for e in _extras:

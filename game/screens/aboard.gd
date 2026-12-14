@@ -2,8 +2,10 @@ extends Screen
 ## Aboard a ship (art direction v2). The picture has three views, picked by
 ## the NAV · SHIP · DECK band under it (docs: ship views): NAV is the closed
 ## hull among the stars, SHIP the same hull with its roof lifted and who's in
-## each room, DECK one room side-on: your station's room at first, with
-## doors to walk aft and fore, or any room tapped in SHIP. Then the ship's own
+## each room, DECK the room your character is in, side-on. Your character
+## walks there (Tim): aboard from the gangway hall to your station, and room
+## by room to a new station when you change. The work never waits for the
+## walk; it starts the moment you take the seat. Then the ship's own
 ## instruments: a route plate showing where she's bound, how far along and
 ## how fast (x1 = her robots alone), the duty roster (robots on every seat
 ## but yours), the log, and your station. The fare is paid when she arrives.
@@ -17,26 +19,36 @@ var outside: ShipView
 var band: ViewBand
 ## The view you were last on, kept while the game runs. DECK by default.
 static var view := "deck"
-## The room DECK shows; "" means your station's room.
-static var deck_room := ""
-var aft_btn: PixelButton
-var fore_btn: PixelButton
+## Your character's walk through the ship, kept while the game runs:
+## {key: "ship:voyage", route: [room ids still to cross, current first],
+## x: feet x in the 180 frame, dest: the station's room}.
+static var walk := {}
 var _pic_h := 0
 var _crew: Array = []
+var _room_shown := ""
 
-## The tug's rooms in corridor order, aft to fore (Astra's paintings in
-## res://art/ships/foundry_tug/, except the workshop, which is the
-## original aboard painting with its upper deck).
-const DECK_ROOMS := [["engine", "ENGINE ROOM"], ["workshop", "WORKSHOP"], ["cargo", "CARGO HOLD"],
-	["bunks", "BUNKS"], ["galley", "GALLEY"], ["hall", "GANGWAY HALL"], ["helm", "HELM"],
-	["forepeak", "FOREPEAK"]]
+## The tug's main-deck rooms in corridor order, aft to fore (Astra's
+## paintings in res://art/ships/foundry_tug/, except the workshop, which is
+## the original aboard painting with its upper deck). The helm is up the
+## ladder from the gangway hall.
+const CORRIDOR := ["engine", "workshop", "cargo", "bunks", "galley", "hall", "forepeak"]
+const ROOM_NAMES := {"engine": "ENGINE ROOM", "workshop": "WORKSHOP", "cargo": "CARGO HOLD",
+	"bunks": "BUNKS", "galley": "GALLEY", "hall": "GANGWAY HALL", "helm": "HELM", "forepeak": "FOREPEAK"}
 const STATION_ROOM := {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm"}
+## Where you stand to work in each room (feet x in the 180 frame).
+const WORK_X := {"workshop": 131, "engine": 100, "cargo": 100, "helm": 122}
+## The hall's ladder up to the helm, and where it comes out on the bridge.
+const LADDER_HALL := 114
+const LADDER_HELM := 22
+const WALK_SPEED := 40.0     # px a second
+const OFF_LEFT := -30
+const OFF_RIGHT := 210
 ## Where robots stand in a tug room (x in the 180 frame, feet y), and facing.
 const ROOM_SPOTS := [[Vector2i(72, 91), 1], [Vector2i(118, 91), -1]]
 var _ship := ""
 var _voyage := 0
 var _refresh_t := 0.0
-var _crew_shown := -1
+var _crew_shown := ""
 
 func build() -> void:
 	var loc := Game.location()
@@ -49,22 +61,13 @@ func build() -> void:
 
 	_pic_h = top
 	_crew = Game.crew_for(_ship, _voyage)
+	var key := "%s:%d" % [_ship, _voyage]
+	if walk.get("key", "") != key:
+		# just aboard: in through the gangway door, then to your station
+		walk = {"key": key, "route": ["hall"], "x": 40.0, "dest": ""}
 	outside = ShipView.new()
 	outside.size = Vector2(vp.x, top)
-	outside.room_picked.connect(func(id):
-		deck_room = id
-		band.pick("deck"))
 	add_child(outside)
-	aft_btn = PixelButton.new("", "ghost")
-	aft_btn.position = Vector2(2, top - 15)
-	aft_btn.size = Vector2(86, 13)
-	aft_btn.pressed.connect(func(): _step(-1))
-	add_child(aft_btn)
-	fore_btn = PixelButton.new("", "ghost")
-	fore_btn.position = Vector2(vp.x - 88, top - 15)
-	fore_btn.size = Vector2(86, 13)
-	fore_btn.pressed.connect(func(): _step(1))
-	add_child(fore_btn)
 
 	band = ViewBand.new()
 	band.position = Vector2(2, top + 1)
@@ -72,8 +75,8 @@ func build() -> void:
 	band.picked.connect(_show_view)
 	add_child(band)
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--room="):
-			deck_room = a.trim_prefix("--room=")   # dev: DECK on a room
+		if a.begins_with("--from="):
+			walk = {"key": "%s:%d" % [_ship, _voyage], "route": [a.trim_prefix("--from=")], "x": 90.0, "dest": ""}   # dev: start a walk here
 		if a.begins_with("--view="):
 			view = a.trim_prefix("--view=")   # dev: open on a view
 		if a.begins_with("--layer="):
@@ -112,9 +115,6 @@ func _show_view(v: String) -> void:
 		_make_room()
 	if room:
 		room.visible = v == "deck"
-	if v != "deck":
-		aft_btn.visible = false
-		fore_btn.visible = false
 	outside.visible = v != "deck"
 	if v != "deck":
 		outside.mode = v
@@ -125,48 +125,98 @@ func _your_room() -> String:
 			return STATION_ROOM.get(c.station, "workshop")
 	return "workshop"
 
-func _room_index(id: String) -> int:
-	for i in DECK_ROOMS.size():
-		if DECK_ROOMS[i][0] == id:
-			return i
-	return 1
+func _here() -> String:
+	return walk.route[0] if not walk.get("route", []).is_empty() else _your_room()
 
-## Walk one door aft (-1) or fore (+1).
-func _step(d: int) -> void:
-	var i := clampi(_room_index(_current_room()) + d, 0, DECK_ROOMS.size() - 1)
-	deck_room = DECK_ROOMS[i][0]
-	_make_room()
+## The rooms from a to b, both included: along the corridor, by the hall's
+## ladder for the helm.
+static func path(a: String, b: String) -> Array:
+	if a == b:
+		return [a]
+	var ca := "hall" if a == "helm" else a
+	var cb := "hall" if b == "helm" else b
+	var i := CORRIDOR.find(ca)
+	var j := CORRIDOR.find(cb)
+	var out := []
+	if a == "helm":
+		out.append("helm")
+	var step := 1 if j >= i else -1
+	for k in range(i, j + step, step):
+		out.append(CORRIDOR[k])
+	if b == "helm":
+		out.append("helm")
+	return out
 
-func _current_room() -> String:
-	return deck_room if deck_room != "" else _your_room()
+## Where you leave room r for room nxt (feet x), and where you come in.
+static func exit_x(r: String, nxt: String) -> float:
+	if r == "hall" and nxt == "helm":
+		return LADDER_HALL
+	if r == "helm":
+		return LADDER_HELM
+	return OFF_RIGHT if CORRIDOR.find(nxt) > CORRIDOR.find(r) else OFF_LEFT
 
-## DECK's painting for the room on show: you stand in it if it's your
-## station's room; robots stand in the rooms of the seats they hold.
+static func entry_x(r: String, prev: String) -> float:
+	if r == "helm":
+		return LADDER_HELM
+	if r == "hall" and prev == "helm":
+		return LADDER_HALL
+	return OFF_LEFT if CORRIDOR.find(prev) < CORRIDOR.find(r) else OFF_RIGHT
+
+## Keep walking toward the station's room; a new station sets a new
+## destination from wherever you are.
+func _walk(d: float) -> void:
+	var dest := _your_room()
+	if walk.get("dest", "") != dest:
+		walk.dest = dest
+		walk.route = path(_here(), dest)
+	var r: Array = walk.route
+	var cur: String = r[0]
+	var target: float = exit_x(cur, r[1]) if r.size() > 1 else float(WORK_X.get(cur, 100))
+	var x: float = walk.x
+	var dir := signf(target - x)
+	if absf(target - x) <= WALK_SPEED * d:
+		x = target
+		if r.size() > 1:
+			r.pop_front()
+			x = entry_x(r[0], cur)
+	else:
+		x += dir * WALK_SPEED * d
+	walk.x = x
+	outside.you_room = _here()
+	if view != "deck":
+		return
+	if _here() != _room_shown:
+		_make_room()
+	var moving: bool = walk.route.size() > 1 or absf(x - float(WORK_X.get(_here(), 100))) > 0.5
+	if room:
+		room.move_player(Vector2i(roundi(x), 91), "walk" if moving else "idle", int(dir) if dir != 0 else 1)
+
+## DECK's painting for the room you're in; robots stand in the rooms of the
+## seats they hold.
 func _make_room() -> void:
-	var id := _current_room()
+	var id := _here()
+	_room_shown = id
 	if room:
 		room.queue_free()
 	room = RoomView.new()
 	room.size = Vector2(get_viewport_rect().size.x, _pic_h)
 	add_child(room)
 	move_child(room, 0)
-	var look: Dictionary = Game.profile().get("look", {}) if id == _your_room() else {}
+	var look: Dictionary = Game.profile().get("look", {})
+	var at := Vector2i(roundi(float(walk.get("x", 100.0))), 91)
 	if id == "workshop":
 		room.stack = ["upper_deck", "hull_top"]
-		room.setup("workshop", Vector2i(131, 91), look)
+		room.setup("workshop", at, look)
 	else:
 		room.stack = ["res://art/ships/foundry_tug/deck_%s_above.png" % id]
-		room.setup_texture(load("res://art/ships/foundry_tug/deck_%s.png" % id), Vector2i(100, 91), look)
-	var i := _room_index(id)
-	room.caption = DECK_ROOMS[i][1]
+		room.setup_texture(load("res://art/ships/foundry_tug/deck_%s.png" % id), at, look)
+	room.caption = ROOM_NAMES.get(id, "")
 	room.caption_plate = true
-	aft_btn.text = "< " + DECK_ROOMS[i - 1][1] if i > 0 else ""
-	aft_btn.visible = i > 0 and view == "deck"
-	fore_btn.text = DECK_ROOMS[i + 1][1] + " >" if i < DECK_ROOMS.size() - 1 else ""
-	fore_btn.visible = i < DECK_ROOMS.size() - 1 and view == "deck"
+	room.visible = view == "deck"
 	_show_robots(_crew)
 
 func _process(d: float) -> void:
+	_walk(d)
 	_refresh_t += d
 	if _refresh_t > 0.5:
 		_refresh_t = 0.0
@@ -200,12 +250,11 @@ func _refresh() -> void:
 	outside.progress = route.progress
 	outside.docked = t < vt.depart
 	outside.crew = crew
-	var aboard := 0
+	var sig := ""
 	for c in crew:
-		if c.you:
-			aboard += 1
-	if aboard != _crew_shown:
-		_crew_shown = aboard
+		sig += "%s%s," % [c.station, "*" if c.you else ""]
+	if sig != _crew_shown:
+		_crew_shown = sig
 		var subs := {}
 		var cols := {}
 		_crew = crew
@@ -240,7 +289,7 @@ func _show_robots(crew: Array) -> void:
 	if room == null:
 		return
 	room.clear_figures()
-	var id := _current_room()
+	var id := _here()
 	var spots: Array = ROBOT_SPOTS if id == "workshop" else ROOM_SPOTS
 	var k := 0
 	for c in crew:
