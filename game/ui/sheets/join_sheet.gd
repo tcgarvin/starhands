@@ -26,7 +26,7 @@ func build_body(a: Rect2) -> void:
 		{"title": "Shift ~%d CR, wage ~%d CR" % [int(pick.pay), int(pick.wage)], "colour": Pal.GOLD},
 	])
 	add_child(b)
-	var go := PixelButton.new("TELEPORT ABOARD", "primary")
+	var go := PixelButton.new("TELEPORT ABOARD · OWNER PAYS", "primary")
 	go.position = Vector2(a.position.x, a.position.y + 53)
 	go.size = Vector2(a.size.x, 17)
 	go.pressed.connect(_join)

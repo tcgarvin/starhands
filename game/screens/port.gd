@@ -290,7 +290,11 @@ func _sign(id: String) -> void:
 		board.queue_redraw()
 
 ## Open a venue sheet by name: goals, allwork, chart, comms, goods, locker, fleet.
+## "chart:<port>" opens the chart with that port's options over it.
 func open_sheet(n: String) -> Sheet:
+	if n.begins_with("chart:"):
+		var c := open_sheet("chart") as ChartSheet
+		return c.open_port(n.trim_prefix("chart:")) if World.PORTS.has(n.trim_prefix("chart:")) else c
 	var s: Sheet
 	match n:
 		"goals":

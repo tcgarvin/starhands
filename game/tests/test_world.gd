@@ -177,3 +177,36 @@ func test_leave_ship_underway_teleports_to_the_nearer_port() -> void:
 				return
 		g.advance_time(60)
 	fail("never boarded")
+
+func test_teleport_between_ports_costs_ten_credits() -> void:
+	var g: GameService = load("res://autoload/game_service.gd").new()
+	g.persist = false
+	g.reset()
+	g.sign_on("TESTER", Crew.default_look())
+	var c0 := g.credits()
+	assert_true(not g.teleport_to("brassmoor").ok, "not to where you are")
+	var r := g.teleport_to("kettle")
+	assert_true(r.ok, "teleported")
+	assert_eq(g.location().port, "kettle")
+	assert_eq(g.venue(), "ships", "lands at the Docks")
+	assert_eq(c0 - g.credits(), GameService.TELEPORT_FARE)
+	assert_true(not g.goal("kettle").done, "the Kettle Reach goal still wants a berth")
+	g._state.credits = 5
+	assert_true(not g.teleport_to("sunstead").ok, "not without the fare")
+	assert_eq(g.location().port, "kettle")
+
+func test_joining_a_ship_underway_teleports_on_the_owner() -> void:
+	var g: GameService = load("res://autoload/game_service.gd").new()
+	g.persist = false
+	g.reset()
+	g.sign_on("TESTER", Crew.default_look())
+	for i in 200:
+		for o in g.station_offers("electrical").underway:
+			if o.ok and not o.has("field"):
+				var c0 := g.credits()
+				if g.join_underway(o.ship, int(o.voyage), "electrical").ok:
+					assert_eq(g.credits(), c0, "the hand pays nothing to teleport aboard")
+					assert_true(g.teleport_payer(o.ship).begins_with("npc:"), "her owner does")
+					return
+		g.advance_time(120)
+	fail("never joined")

@@ -24,6 +24,7 @@ const DOCKSIDE_RATE := 1.3   # dockside shifts pay better right now (Codex)
 ## every puzzle is always playable). A nominal wage, and nothing for the ship.
 const RESTOW_RATE := 0.5
 const MIN_JOIN_LEFT := 300   # a ship this close to port takes no one on
+const TELEPORT_FARE := 10    # ashore, port to port (Tim, 15 Dec): a moment's thought
 
 var save_path := "user://save.json"
 var persist := true
@@ -373,7 +374,7 @@ func join_underway(ship: String, voyage: int, station := "electrical") -> Dictio
 				_state.joined = {}
 			_state.joined[key] = float(w.progress)
 			_state.location = {"kind": "ship", "ship": ship, "voyage": voyage}
-			_log_ship(ship, voyage, "%s teleported aboard and took %s from the robot." % [_state.profile.name, World.STATIONS[station].name])
+			_log_ship(ship, voyage, "%s teleported aboard (on the owner's account) and took %s from the robot." % [_state.profile.name, World.STATIONS[station].name])
 			_commit()
 			state_changed.emit()
 			return {"ok": true}
@@ -449,6 +450,33 @@ func leave_to() -> String:
 		return World.FIELDS[w.at].port if World.is_field(w.at) else w.at
 	var near: String = w.from if float(w.progress) < 0.5 else w.to
 	return World.FIELDS[near].port if World.is_field(near) else near
+
+## Teleport ashore from this port to another (Tim, 15 Dec: from the chart,
+## TELEPORT_FARE credits, not much but enough for a moment's thought). You
+## land at the other port's Docks. Arriving this way doesn't count as having
+## sailed there (the Kettle Reach goal wants a berth).
+func teleport_to(port: String) -> Dictionary:
+	var loc := location()
+	if loc.kind != "port":
+		return {"ok": false, "why": "Teleport from a port's dock."}
+	if not World.PORTS.has(port):
+		return {"ok": false, "why": "No such port."}
+	if port == loc.port:
+		return {"ok": false, "why": "You're already here."}
+	if credits() < TELEPORT_FARE:
+		return {"ok": false, "why": "You need %d CR to teleport." % TELEPORT_FARE}
+	_add_ledger("Teleport to %s" % World.port_name(port), -TELEPORT_FARE)
+	_state.location = {"kind": "port", "port": port}
+	_state["venue"] = "ships"
+	_log_player("Teleported from %s to %s for %d CR." % [World.port_name(loc.port), World.port_name(port), TELEPORT_FARE])
+	_commit()
+	return {"ok": true, "port": port}
+
+## Who pays a hand's teleport aboard a ship to work her: her owner, like a
+## call collect (Tim, 15 Dec). NPC owners have no purse yet, so nothing is
+## taken from anyone; once players own ships this is where it's charged.
+func teleport_payer(ship: String) -> String:
+	return str(World.SHIPS[ship].get("owner", ""))
 
 # --- shifts -----------------------------------------------------------------
 

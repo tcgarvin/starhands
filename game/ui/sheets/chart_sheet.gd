@@ -9,6 +9,9 @@ extends Sheet
 ## Orientation: the trunk runs down the page, Brassmoor at the top and
 ## Kettle Reach below it; sunward (map -y) is to the right, so Sunstead sits
 ## right of the trunk and Cinder Cut left.
+##
+## Tap a port for what you can do about it (PortSheet): from a dock, teleport
+## there for Game.TELEPORT_FARE.
 
 func _init() -> void:
 	title = "CHART"
@@ -17,9 +20,17 @@ func build_body(a: Rect2) -> void:
 	var c := ChartView.new()
 	c.position = a.position
 	c.size = a.size
+	c.port_tapped.connect(open_port)
 	add_child(c)
 
+## The options for one port, over the chart.
+func open_port(port: String) -> Sheet:
+	return Sheet.open_on(self, PortSheet.new(port))
+
 class ChartView extends Control:
+	signal port_tapped(port: String)
+
+	const TAP_R := 16   # generous: a fingertip on a 7 px ring
 	var _stars: Array = []
 	var _s := 14.0           # pixels per map unit
 	var _o := Vector2.ZERO   # page position of map (0, 0)
@@ -45,6 +56,19 @@ class ChartView extends Control:
 
 	func _process(_d: float) -> void:
 		queue_redraw()
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+			var best := ""
+			var bd := float(TAP_R)
+			for port in World.PORTS:
+				var d := page(World.port_at(port)).distance_to(e.position)
+				if d <= bd:
+					best = port
+					bd = d
+			if best != "":
+				port_tapped.emit(best)
+				accept_event()
 
 	## Page position of a map position.
 	func page(m: Vector2) -> Vector2:
