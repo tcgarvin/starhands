@@ -46,9 +46,9 @@ func build() -> void:
 	room.position = Vector2.ZERO
 	room.size = Vector2(vp.x, top)
 	add_child(room)
-	room.stack = ["res://art/ships/foundry_tug/deck_helm_above.png"]
+	room.stack = ["res://art/ships/%s/deck_helm_above.png" % _decks()]
 	room.action = "work"
-	room.setup_texture(load("res://art/ships/foundry_tug/deck_helm.png"), Vector2i(HELM_X, 91), Game.profile().get("look", {}))
+	room.setup_texture(load("res://art/ships/%s/deck_helm.png" % _decks()), Vector2i(HELM_X, 91), Game.profile().get("look", {}))
 	bridge = BridgeFx.new()
 	bridge.room = room
 	bridge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -259,3 +259,8 @@ func _leave() -> void:
 	done = true
 	Game.abandon_shift(shift.id)
 	Router.go_home()
+
+## Her family's DECK paintings (ShipInfo.MODELS decks); the Dray's ashore.
+func _decks() -> String:
+	var id := str(ctx.get("ship", ""))
+	return String(ShipInfo.model(id).decks) if World.SHIPS.has(id) else "dray"

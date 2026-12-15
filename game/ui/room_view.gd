@@ -105,7 +105,7 @@ func _finish_setup() -> void:
 
 ## A painting's name for its sidecars: its path under art/rooms or
 ## art/ships or art/space, without the extension (brassmoor_noodles,
-## foundry_tug/deck_helm, port_kettle).
+## dray/deck_helm, port_kettle).
 static func painting_key(path: String) -> String:
 	for pre in ["res://art/rooms/", "res://art/ships/", "res://art/space/"]:
 		if path.begins_with(pre):

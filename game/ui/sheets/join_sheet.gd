@@ -21,7 +21,7 @@ func build_body(a: Rect2) -> void:
 	b.position = a.position
 	b.size = Vector2(a.size.x, 50)
 	b.set_rows([
-		{"title": sh.name, "line": "Underway to %s. %s in space" % [World.port_name(pick.to), Fmt.dur(int(pick.left))], "right": sh.hull.capitalize(), "right_colour": Pal.HAZE},
+		{"title": sh.name, "line": "Underway to %s. %s in space" % [World.port_name(pick.to), Fmt.dur(int(pick.left))], "right": ShipInfo.model(pick.ship).name, "right_colour": Pal.HAZE},
 		{"title": "Open berth: %s" % World.STATIONS[pick.station].name, "right": "grade %d" % int(pick.grade), "right_colour": Pal.HAZE, "colour": Pal.MIST},
 		{"title": "Shift ~%d CR, wage ~%d CR" % [int(pick.pay), int(pick.wage)], "colour": Pal.GOLD},
 	])

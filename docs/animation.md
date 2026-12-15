@@ -17,7 +17,7 @@ Agreed with Tim, 14 Dec 2026 (strategy doc: https://claude.ai/artifact/Up6mvLgrs
 
 `game/ui/motion.gd`. A painting's sidecar is `game/art/motion/<painting>.json` (+ its `.png` strip
 atlas), where `<painting>` is the path under `art/rooms` or `art/ships` without the extension
-(`brassmoor_noodles`, `foundry_tug/deck_helm`). RoomView loads it for any painting, named or by texture.
+(`brassmoor_noodles`, `dray/deck_helm`). RoomView loads it for any painting, named or by texture.
 
 Each prop: `id`, `at` (painting pixels), `size`, `frames`, `src` (atlas offset), and behaviour:
 

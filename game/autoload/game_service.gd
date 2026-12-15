@@ -295,7 +295,7 @@ func station_offers(station: String) -> Dictionary:
 		var sh: Dictionary = World.SHIPS[id]
 		up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to,
 			"left": w.arrive - t, "grade": int(sh.grade), "ok": g >= int(sh.grade),
-			"pay": roundi(ShiftRules.value(g, 1.0, true, float(sh.rate)) * ShiftRules.BASE_SHARE),
+			"pay": roundi(ShiftRules.value(g, 1.0, true, ShipInfo.pay_rate(id, station)) * ShiftRules.BASE_SHARE),
 			"wage": roundi(float(sh.fare) * (1.0 - float(w.progress))), "speed": w.speed})
 	up.sort_custom(func(a, b): return a.left > b.left)
 	return {"dockside": dock, "underway": up, "grade": g}
@@ -504,7 +504,7 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	seconds = clampf(seconds, 0.0, float(now() - int(sh.started)) + 5.0)
 	var fatigue := ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
 	var restow := bool(sh.get("restow", false))
-	var rate := RESTOW_RATE if restow else (DOCKSIDE_RATE if sh.context.kind == "dockside" else float(World.SHIPS[sh.context.ship].get("rate", 1.0)))
+	var rate := RESTOW_RATE if restow else (DOCKSIDE_RATE if sh.context.kind == "dockside" else ShipInfo.pay_rate(sh.context.ship, sh.station))
 	var pay := ShiftRules.pay(int(sh.grade), o.share, o.cleared, fatigue, rate)
 	_state.fatigue.min = ShiftRules.add_play(fatigue, seconds)
 	_state.fatigue.t = now()
@@ -909,10 +909,10 @@ func owned_ships() -> Array:
 	if mock_owner <= 0:
 		return []
 	var fleet := [
-		{"id": "own:rattlecan", "name": "Rattlecan", "hull": "tug", "status": "Docked at Brassmoor", "docked": true, "at": "brassmoor"},
-		{"id": "own:sparrow", "name": "Sparrow", "hull": "courier", "status": "Bound for Kettle Reach", "docked": false, "at": ""},
-		{"id": "own:old_meg", "name": "Old Meg", "hull": "freighter", "status": "Docked at Kettle Reach", "docked": true, "at": "kettle"},
-		{"id": "own:penny", "name": "Penny", "hull": "skiff", "status": "Bound for Brassmoor", "docked": false, "at": ""},
+		{"id": "own:rattlecan", "name": "Rattlecan", "hull": "dray", "status": "Docked at Brassmoor", "docked": true, "at": "brassmoor"},
+		{"id": "own:sparrow", "name": "Sparrow", "hull": "courser", "status": "Bound for Kettle Reach", "docked": false, "at": ""},
+		{"id": "own:old_meg", "name": "Old Meg", "hull": "dray", "status": "Docked at Kettle Reach", "docked": true, "at": "kettle"},
+		{"id": "own:penny", "name": "Penny", "hull": "courser", "status": "Bound for Brassmoor", "docked": false, "at": ""},
 	]
 	return fleet.slice(0, mini(mock_owner, fleet.size()))
 

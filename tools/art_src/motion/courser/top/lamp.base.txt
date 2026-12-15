@@ -1,0 +1,10 @@
+6 8 1
+# lamp at 106,16 in courser/top
+GBCg..
+GCBBg.
+GCBBBC
+GCBBBG
+GCBBBG
+GCCBCg
+GGCGg.
+bgGb..

@@ -15,24 +15,12 @@ extends Control
 
 const ART := "res://art/ships/%s/%s.png"
 
-## Rooms on the plan (top view coordinates): where crew stand in each.
-## From tools/art_src/ships/foundry_tug/rooms_layout.json.
-const SPOTS := {
-	"engine": [Vector2i(44, 20), Vector2i(44, 32)],
-	"electrical": [Vector2i(62, 14)],
-	"cargo": [Vector2i(60, 38), Vector2i(66, 36)],
-	"bunks": [Vector2i(84, 15)],
-	"galley": [Vector2i(84, 36)],
-	"helm": [Vector2i(-1, -1)],          # on the bridge deck
-}
-## Where the bridge deck sits on the top view (its cabin), and the helm seat on it.
-const BRIDGE_AT := Vector2i(79, 12)
-const HELM_SEAT := Vector2i(22, 14)
+## Where crew stand on the plan, the bridge cabin's inset and the helm seat
+## on it, and where you show as you walk through each room: her model's
+## (ShipInfo.MODELS plan), set with the hull.
+var plan: Dictionary = ShipInfo.MODELS.dray.plan
 ## SHIP's layers, top down, and what the corner label calls them.
 const LAYERS := ["top", "bridge", "main"]
-## Where you show on the plan while you walk through each room.
-const ROOM_SPOT := {"engine": Vector2i(44, 26), "workshop": Vector2i(62, 14), "cargo": Vector2i(62, 38),
-	"bunks": Vector2i(84, 15), "galley": Vector2i(84, 36), "hall": Vector2i(100, 26), "forepeak": Vector2i(118, 26)}
 const LAYER_NAMES := {"top": "OUTSIDE  tap to look in", "bridge": "BRIDGE DECK", "main": "MAIN DECK"}
 
 const HAND := [".hhh.", ".hsh.", "aOOOa", "aOoOa", "s...s"]
@@ -42,7 +30,12 @@ var mode := "nav":
 	set(v):
 		mode = v
 		queue_redraw()
-var hull := "foundry_tug"
+var hull := "dray"
+## Set the hull art and plan from a ship's model.
+func set_ship_model(id: String) -> void:
+	hull = World.hull_art(id)
+	plan = ShipInfo.model(id).plan
+	queue_redraw()
 var progress := 0.0
 var docked := false
 var crew: Array = []          # from Game.crew_for
@@ -356,7 +349,7 @@ func _draw_ship(w: int, h: int) -> void:
 	if lay == "bridge":
 		var b := _art("plan_bridge")
 		if b:
-			draw_texture(b, Vector2(o + BRIDGE_AT))
+			draw_texture(b, Vector2(o + plan.bridge_at))
 	# who is where, on the deck you're looking at
 	if lay != "top":
 		var used := {}
@@ -368,11 +361,11 @@ func _draw_ship(w: int, h: int) -> void:
 				continue
 			var at: Vector2i
 			if walking:
-				at = (o + BRIDGE_AT + HELM_SEAT) if you_room == "helm" else o + ROOM_SPOT.get(you_room, Vector2i(100, 26))
+				at = (o + plan.bridge_at + plan.helm_seat) if you_room == "helm" else o + plan.rooms.get(you_room, Vector2i(base.get_width() / 2, base.get_height() / 2))
 			elif st == "helm":
-				at = o + BRIDGE_AT + HELM_SEAT
+				at = o + plan.bridge_at + plan.helm_seat
 			else:
-				var spots: Array = SPOTS.get(st, [Vector2i(100, 26)])
+				var spots: Array = plan.spots.get(st, [Vector2i(base.get_width() / 2, base.get_height() / 2)])
 				var k: int = used.get(st, 0)
 				used[st] = k + 1
 				at = o + spots[k % spots.size()] + Vector2i(0, 6 * (k / spots.size()))

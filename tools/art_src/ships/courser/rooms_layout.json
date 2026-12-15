@@ -1,0 +1,11 @@
+{
+  "note": "Claude's room-fit check (protocol stage 2), from Astra's clearances in astra_out.md. Review overlay only, not art. Top coords: x along the hull, y port(0) to starboard. Rooms reuse the Foundry family's DECK paintings (tools/art_src/ships/dray/deck_*.txt), so each is the same room type as the Dray's.",
+  "rooms": [
+    {"id": "engine", "name": "Engine room", "deck": "main", "top": [19, 8, 38, 31]},
+    {"id": "cargo", "name": "Hold (behind the post hatch)", "deck": "main", "top": [40, 5, 53, 16]},
+    {"id": "workshop", "name": "Workshop (Electrical)", "deck": "main", "top": [40, 18, 53, 34]},
+    {"id": "galley", "name": "Galley nook", "deck": "main", "top": [55, 8, 64, 31]},
+    {"id": "hall", "name": "Gangway hall + ladder", "deck": "main", "top": [66, 8, 88, 31]},
+    {"id": "helm", "name": "Helm (bridge cabin)", "deck": "bridge", "top": [56, 10, 90, 29]}
+  ]
+}

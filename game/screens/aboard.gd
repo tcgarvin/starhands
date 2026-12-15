@@ -31,11 +31,15 @@ var _pic_h := 0
 var _crew: Array = []
 var _room_shown := ""
 
-## The tug's main-deck rooms in corridor order, aft to fore (Astra's
-## paintings in res://art/ships/foundry_tug/, except the workshop, which is
+## The Dray's main-deck rooms in corridor order, aft to fore (Astra's
+## paintings in res://art/ships/dray/, except the workshop, which is
 ## the original aboard painting with its upper deck). The helm is up the
 ## ladder from the gangway hall.
 const CORRIDOR := ["engine", "workshop", "cargo", "bunks", "galley", "hall", "forepeak"]
+## This ship's corridor (her model's, ShipInfo.MODELS) and her family's
+## DECK paintings folder; the Dray's until a ship is boarded.
+static var corridor: Array = CORRIDOR
+static var decks := "dray"
 const ROOM_NAMES := {"engine": "ENGINE ROOM", "workshop": "WORKSHOP", "cargo": "CARGO HOLD",
 	"bunks": "BUNKS", "galley": "GALLEY", "hall": "GANGWAY HALL", "helm": "HELM", "forepeak": "FOREPEAK"}
 const STATION_ROOM := {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm"}
@@ -58,6 +62,8 @@ func build() -> void:
 	var loc := Game.location()
 	_ship = loc.ship
 	_voyage = int(loc.voyage)
+	corridor = ShipInfo.model(_ship).corridor
+	decks = String(ShipInfo.model(_ship).decks)
 	var vp := get_viewport_rect().size
 	# the band takes its 15 px from the top of the picture, so the
 	# instruments below keep their room (DECK crops the hull roof)
@@ -71,6 +77,7 @@ func build() -> void:
 		walk = {"key": key, "route": ["hall"], "x": 40.0, "dest": ""}
 	outside = ShipView.new()
 	outside.size = Vector2(vp.x, top)
+	outside.set_ship_model(_ship)
 	add_child(outside)
 
 	# the ship's state over the top of the picture, in every view
@@ -111,7 +118,7 @@ func build() -> void:
 	nav.ship = _ship
 	nav.voyage = _voyage
 	v.add_child(nav)
-	# SHIP: whose she is, her flag, stores and perks
+	# SHIP: whose she is, her hold and bonuses
 	papers = ShipPapers.new()
 	papers.ship = _ship
 	papers.voyage = _voyage
@@ -192,14 +199,14 @@ static func path(a: String, b: String) -> Array:
 		return [a]
 	var ca := "hall" if a == "helm" else a
 	var cb := "hall" if b == "helm" else b
-	var i := CORRIDOR.find(ca)
-	var j := CORRIDOR.find(cb)
+	var i := corridor.find(ca)
+	var j := corridor.find(cb)
 	var out := []
 	if a == "helm":
 		out.append("helm")
 	var step := 1 if j >= i else -1
 	for k in range(i, j + step, step):
-		out.append(CORRIDOR[k])
+		out.append(corridor[k])
 	if b == "helm":
 		out.append("helm")
 	return out
@@ -210,14 +217,14 @@ static func exit_x(r: String, nxt: String) -> float:
 		return LADDER_HALL
 	if r == "helm":
 		return LADDER_HELM
-	return OFF_RIGHT if CORRIDOR.find(nxt) > CORRIDOR.find(r) else OFF_LEFT
+	return OFF_RIGHT if corridor.find(nxt) > corridor.find(r) else OFF_LEFT
 
 static func entry_x(r: String, prev: String) -> float:
 	if r == "helm":
 		return LADDER_HELM
 	if r == "hall" and prev == "helm":
 		return LADDER_HALL
-	return OFF_LEFT if CORRIDOR.find(prev) < CORRIDOR.find(r) else OFF_RIGHT
+	return OFF_LEFT if corridor.find(prev) < corridor.find(r) else OFF_RIGHT
 
 ## Keep walking toward the station's room; a new station sets a new
 ## destination from wherever you are.
@@ -265,8 +272,8 @@ func _make_room() -> void:
 		room.stack = ["upper_deck", "hull_top"]
 		room.setup("workshop", at, look)
 	else:
-		room.stack = ["res://art/ships/foundry_tug/deck_%s_above.png" % id]
-		room.setup_texture(load("res://art/ships/foundry_tug/deck_%s.png" % id), at, look)
+		room.stack = ["res://art/ships/%s/deck_%s_above.png" % [decks, id]]
+		room.setup_texture(load("res://art/ships/%s/deck_%s.png" % [decks, id]), at, look)
 	room.caption = ROOM_NAMES.get(id, "")
 	room.caption_plate = true
 	room.caption_top = StatusStrip.H + 1

@@ -1,33 +1,28 @@
 extends TestCase
-## SHIP's papers (ShipInfo): every ship has an owner, a flag and a hull
-## class with stores and perks, so a new ship in World.SHIPS can't leave the
-## SHIP counter blank.
+## SHIP's papers (ShipInfo): every ship has an owner and a real model with
+## its own art, so a new ship in World.SHIPS can't leave the SHIP counter
+## blank; and every bonus it shows changes pay.
 
-func test_every_ship_has_papers() -> void:
+func test_every_ship_has_papers_and_a_drawn_model() -> void:
 	for id in World.SHIPS:
 		var sh: Dictionary = World.SHIPS[id]
 		assert_true(ShipInfo.OWNERS.has(sh.owner), "%s: owner %s has papers" % [id, sh.owner])
-		assert_true(ShipInfo.FLAGS.has(ShipInfo.owner(id).flag), "%s: flag known" % id)
-		assert_true(ShipInfo.HULLS.has(sh.hull), "%s: hull class %s known" % [id, sh.hull])
-		assert_true(ShipInfo.HULLS[sh.hull].family in ["Foundry", "Prospector", "Merchant", "Packet", "Grandliner", "Yardbuilt"], "%s: one of the six families" % id)
+		assert_true(ShipInfo.MODELS.has(sh.hull), "%s: model %s known" % [id, sh.hull])
+		var m := ShipInfo.model(id)
+		for n in ["top", "plan", "nav", "far"]:
+			assert_true(ResourceLoader.exists("res://art/ships/%s/%s.png" % [m.art, n]), "%s: %s art drawn" % [m.art, n])
+		for r in m.corridor + ["helm"]:
+			if r == "workshop":
+				continue   # the original aboard painting (RoomView "workshop")
+			assert_true(ResourceLoader.exists("res://art/ships/%s/deck_%s.png" % [m.decks, r]), "%s: %s painting" % [m.decks, r])
 
-func test_stores_stay_within_the_hold_and_fuel_burns_in_flight() -> void:
-	for id in World.SHIPS:
-		for k in ShipInfo.hull(id).stores:
-			assert_true(ShipInfo.STORES.has(k), "%s: store %s described" % [id, k])
-		for s in ShipInfo.supplies(id, 3, 0.5):
-			assert_true(s.have >= 0 and s.have <= s.cap, "%s %s: %d of %d" % [id, s.key, s.have, s.cap])
-		var fuel0: int = ShipInfo.supplies(id, 3, 0.0)[0].have
-		var fuel1: int = ShipInfo.supplies(id, 3, 1.0)[0].have
-		assert_true(fuel1 < fuel0, "%s: fuel runs down over the leg" % id)
-		assert_eq(ShipInfo.supplies(id, 3, 0.4), ShipInfo.supplies(id, 3, 0.4), "deterministic, so clients agree")
-
-func test_pay_rate_is_the_live_bonus() -> void:
-	var b := ShipInfo.bonuses("dart")   # rate 1.3
-	assert_true(b[0].live and not b[0].bad, "a well-paying ship says so first")
-	var plain := ShipInfo.bonuses("molly")   # rate 1.0
-	for p in plain:
-		assert_true(not p.live, "no pay line at x1")
+func test_bonuses_are_real() -> void:
+	var b := ShipInfo.bonuses("dart")   # rate 1.3, a Courser
+	assert_true(not b[0].bad and b[0].text.contains("1.30"), "a well-paying ship says so first")
+	assert_eq(ShipInfo.pay_rate("dart", "electrical"), 1.3, "owner's rate everywhere")
+	assert_true(absf(ShipInfo.pay_rate("dart", "helm") - 1.3 * 1.2) < 0.001, "the Courser's helm bonus on top")
+	assert_true(absf(ShipInfo.pay_rate("bucket", "cargo") - 1.2) < 0.001, "the Dray's cargo bonus")
+	assert_eq(ShipInfo.bonuses("bucket").size(), 1, "no pay line at x1, just the model's bonus")
 
 func test_timetable_runs_forward() -> void:
 	var tt := ShipInfo.timetable("molly", 5, 6)

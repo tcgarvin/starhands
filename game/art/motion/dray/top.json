@@ -1,0 +1,56 @@
+{
+ "texture": "dray/top.png",
+ "props": [
+  {
+   "id": "lamp",
+   "at": [
+    57,
+    16
+   ],
+   "play": "loop",
+   "clock": "tug_running",
+   "ms": [
+    3620,
+    140,
+    440
+   ],
+   "size": [
+    3,
+    1
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "drive",
+   "at": [
+    0,
+    21
+   ],
+   "play": "loop",
+   "clock": "tug_drive",
+   "when": {
+    "underway": true
+   },
+   "ms": [
+    610,
+    160,
+    220,
+    390,
+    190
+   ],
+   "size": [
+    5,
+    9
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    1
+   ]
+  }
+ ]
+}

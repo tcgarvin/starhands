@@ -14,7 +14,7 @@ func build_body(a: Rect2) -> void:
 	b.size = Vector2(a.size.x, ships.size() * 20 + 8)
 	var rows := []
 	for s in ships:
-		rows.append({"title": s.name, "line": s.status, "right": s.hull.capitalize(), "right_colour": Pal.HAZE,
+		rows.append({"title": s.name, "line": s.status, "right": String(ShipInfo.MODELS.get(s.hull, ShipInfo.MODELS.dray).name), "right_colour": Pal.HAZE,
 			"colour": Pal.BONE if s.docked else Pal.MIST})
 	b.set_rows(rows)
 	add_child(b)

@@ -82,13 +82,13 @@ func _fill(vp: Vector2) -> void:
 		var where := ("In space %s more" % Fmt.dur(w.arrive - t)) if w.state == "transit" else "At the dock"
 		if Game.berth_station() == station:
 			var c := Card.new(sh.name, ["Your berth: %s" % sname, where],
-				"%d CR" % _here_pay(offers.grade, float(sh.rate)), Pal.BONE)
+				"%d CR" % _here_pay(offers.grade, ShipInfo.pay_rate(loc.ship, station)), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
 			board.add_child(c)
 			room -= 1
 		elif station in sh.slots:
 			var c := Card.new(sh.name, ["Take her %s seat from the robot" % sname, where],
-				"%d CR" % _here_pay(offers.grade, float(sh.rate)), Pal.BONE)
+				"%d CR" % _here_pay(offers.grade, ShipInfo.pay_rate(loc.ship, station)), Pal.BONE)
 			c.pressed.connect(func():
 				if Game.take_seat(station).ok:
 					Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))

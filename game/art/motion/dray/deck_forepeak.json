@@ -1,0 +1,60 @@
+{
+ "texture": "dray/deck_forepeak.png",
+ "props": [
+  {
+   "id": "cage",
+   "at": [
+    78,
+    16
+   ],
+   "play": "now_and_then",
+   "ms": [
+    200,
+    160,
+    240,
+    190
+   ],
+   "every": [
+    5,
+    13
+   ],
+   "rest": -1,
+   "size": [
+    7,
+    5
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "beacon",
+   "at": [
+    30,
+    15
+   ],
+   "play": "pingpong",
+   "ms": [
+    920,
+    230,
+    180,
+    420
+   ],
+   "when": {
+    "alert": true
+   },
+   "clock": "alert",
+   "size": [
+    15,
+    10
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    5
+   ]
+  }
+ ]
+}

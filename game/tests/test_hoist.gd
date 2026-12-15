@@ -110,8 +110,8 @@ func test_manifest_sets_departure() -> void:
 			break
 		g.advance_time(60)
 	var ta := World.turnaround("molly", int(w.voyage), g.now())
-	assert_eq(int(ta.total), 45, "a freighter's manifest")
-	assert_true(int(ta.left) > 0 and int(ta.left) <= 45)
+	assert_eq(int(ta.total), int(ShipInfo.model("molly").manifest), "her model's manifest")
+	assert_true(int(ta.left) > 0 and int(ta.left) <= int(ta.total))
 	var dep0 := int(World.voyage_times("molly", int(w.voyage)).depart)
 	g.dev_place(w.at)
 	var sh := g.begin_shift({"kind": "dockside", "ship": "molly", "station": "cargo"})
@@ -127,8 +127,9 @@ func test_manifest_sets_departure() -> void:
 	var dep1 := int(World.voyage_times("molly", int(w.voyage)).depart)
 	assert_true(dep1 < dep0, "she casts off sooner")
 	assert_eq(dep0 - dep1, int(res.ship.saved))
-	# about 20 s of robot work per crate on a 900 s / 45 crate turnaround
-	assert_true(absi((dep0 - dep1) - int(res.ship.crates) * 20) <= 2, "a crate is a crate")
+	# each crate saves its share of robot work: dwell / manifest seconds
+	var per := float(World.SHIPS.molly.dwell) / float(ta.total)
+	assert_true(absf((dep0 - dep1) - int(res.ship.crates) * per) <= 2.0, "a crate is a crate")
 
 func test_cargo_not_in_flight_and_not_a_berth() -> void:
 	var g := _svc()
@@ -163,14 +164,3 @@ func test_port_sheds_always_have_restowing() -> void:
 	# nominal: less than a dockside shift of the same work
 	var full := ShiftRules.pay(int(sh.grade), r.share, r.cleared, 0.0, g.DOCKSIDE_RATE)
 	assert_true(int(res.base) < int(full.base), "restowing pays less")
-
-func test_stores_follow_the_turnaround() -> void:
-	var id := "molly"
-	var full := {"total": 45, "left": 45, "unload": 22, "phase": "unload"}
-	var half := {"total": 45, "left": 23, "unload": 22, "phase": "load"}
-	var done := {"total": 45, "left": 1, "unload": 22, "phase": "load"}
-	var hold := func(turn): return ShipInfo.supplies(id, 5, 0.0, turn).filter(func(x): return x.key == "hold")[0].have
-	var fuel := func(turn): return ShipInfo.supplies(id, 5, 0.0, turn)[0].have
-	assert_true(hold.call(half) <= 1, "the hold is empty once unloaded")
-	assert_true(hold.call(done) > hold.call(half), "then it fills as she loads")
-	assert_true(fuel.call(done) > fuel.call(full), "fuel comes aboard while loading")

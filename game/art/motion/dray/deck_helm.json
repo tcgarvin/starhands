@@ -1,0 +1,121 @@
+{
+ "texture": "dray/deck_helm.png",
+ "props": [
+  {
+   "id": "aft_glass",
+   "at": [
+    108,
+    23
+   ],
+   "play": "loop",
+   "ms": 360,
+   "when": {
+    "underway": true
+   },
+   "size": [
+    16,
+    1
+   ],
+   "frames": 17,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "middle_glass",
+   "at": [
+    134,
+    20
+   ],
+   "play": "loop",
+   "ms": 510,
+   "when": {
+    "underway": true
+   },
+   "size": [
+    9,
+    1
+   ],
+   "frames": 10,
+   "src": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "bow_glass",
+   "at": [
+    169,
+    16
+   ],
+   "play": "loop",
+   "ms": 420,
+   "when": {
+    "underway": true
+   },
+   "size": [
+    13,
+    1
+   ],
+   "frames": 14,
+   "src": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "telegraph",
+   "at": [
+    182,
+    72
+   ],
+   "play": "loop",
+   "ms": [
+    1200,
+    490,
+    740,
+    360
+   ],
+   "when": {
+    "underway": true
+   },
+   "size": [
+    3,
+    3
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "companionway",
+   "at": [
+    44,
+    7
+   ],
+   "play": "pingpong",
+   "ms": [
+    920,
+    230,
+    180,
+    420
+   ],
+   "when": {
+    "alert": true
+   },
+   "clock": "alert",
+   "size": [
+    15,
+    10
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    6
+   ]
+  }
+ ]
+}

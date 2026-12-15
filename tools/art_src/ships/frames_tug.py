@@ -1,5 +1,5 @@
 """Put Astra's hand-drawn tug into the NAV, SHIP and DECK mockup frames (180x320).
-Composition only: every hull and room pixel comes from foundry_tug/*.txt."""
+Composition only: every hull and room pixel comes from dray/*.txt."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
@@ -9,7 +9,7 @@ import console as C
 import grid
 from kit import Img
 
-D = os.path.join(HERE, 'foundry_tug')
+D = os.path.join(HERE, 'dray')
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, 'preview')
 
 

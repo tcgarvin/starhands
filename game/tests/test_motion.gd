@@ -82,7 +82,7 @@ func test_workshop_fan_turns_only_with_power() -> void:
 
 func test_venue_paintings_find_their_motion_by_path() -> void:
 	assert_eq(RoomView.painting_key("res://art/rooms/brassmoor_noodles.png"), "brassmoor_noodles")
-	assert_eq(RoomView.painting_key("res://art/ships/foundry_tug/deck_helm.png"), "foundry_tug/deck_helm")
+	assert_eq(RoomView.painting_key("res://art/ships/dray/deck_helm.png"), "dray/deck_helm")
 
 func test_path_glides_holds_and_pays_out() -> void:
 	var m := _m([{"id": "hook", "clock": "crane", "frames": 1, "at": [10, 10], "size": [4, 30],

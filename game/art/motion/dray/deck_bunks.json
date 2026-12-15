@@ -1,0 +1,102 @@
+{
+ "texture": "dray/deck_bunks.png",
+ "props": [
+  {
+   "id": "reading_light",
+   "at": [
+    96,
+    41
+   ],
+   "play": "now_and_then",
+   "ms": [
+    170,
+    130,
+    210,
+    160
+   ],
+   "every": [
+    5,
+    14
+   ],
+   "rest": -1,
+   "size": [
+    5,
+    4
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "aft_port",
+   "at": [
+    99,
+    24
+   ],
+   "play": "loop",
+   "ms": 480,
+   "when": {
+    "underway": true
+   },
+   "size": [
+    13,
+    1
+   ],
+   "frames": 14,
+   "src": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "fore_port",
+   "at": [
+    130,
+    24
+   ],
+   "play": "loop",
+   "ms": 560,
+   "when": {
+    "underway": true
+   },
+   "size": [
+    13,
+    1
+   ],
+   "frames": 14,
+   "src": [
+    0,
+    5
+   ]
+  },
+  {
+   "id": "beacon",
+   "at": [
+    33,
+    6
+   ],
+   "play": "pingpong",
+   "ms": [
+    920,
+    230,
+    180,
+    420
+   ],
+   "when": {
+    "alert": true
+   },
+   "clock": "alert",
+   "size": [
+    15,
+    10
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    6
+   ]
+  }
+ ]
+}

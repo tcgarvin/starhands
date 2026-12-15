@@ -10,7 +10,7 @@ Writes no pixels of its own. Astra draws the frames; this crops, checks and pack
       game/art/motion/<painting>.png with the sidecar <painting>.json.
 
 <painting> is the painting's key: brassmoor_noodles (art/rooms) or
-foundry_tug/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
 
 A frame file starts with "w h frames", then the frames one after another,
 h rows each. '.' is transparent (the painting shows through), spaces are

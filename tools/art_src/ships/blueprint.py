@@ -1,6 +1,6 @@
 """Ships from blueprints. python3 tools/art_src/ships/blueprint.py [blueprint.json] [outdir]
 
-A blueprint (see foundry_tug.json) is the one hidden source for every view of
+A blueprint (see dray.json) is the one hidden source for every view of
 a hull: top, side and front outlines, fitting cells and rooms, attachment
 points, portholes and paint. This drafts, from it:
 
@@ -718,7 +718,7 @@ def helm_painting(bp):
 
 
 if __name__ == '__main__':
-    bp = load(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'foundry_tug.json'))
+    bp = load(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'dray.json'))
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'out')
     os.makedirs(out, exist_ok=True)
     crew = [(0.9, -0.45, 'robot'), (2.45, -0.5, 'you'), (2.5, 0.5, 'robot'), (3.4, -0.5, 3),

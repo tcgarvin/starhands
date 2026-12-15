@@ -302,6 +302,11 @@ separate goods), three new ports and a wider price swing; the swing is left for 
   Brassmoor to Sunstead Thimble and Magpie; Brassmoor to Cinder Cut Paper Dart and Long Auger;
   Kettle to Sunstead Grey Tern and Slow Wick; Kettle to Cinder Cut Lantern and Bucket of Bolts.
   Each ship has a `pace` (seconds per map unit) and `leg` is pace times lane length.
+  Since 14 Dec (later), every ship is one of two real models of the Foundry family (`ShipInfo.MODELS`,
+  `docs/ships.md`): one quick Courser (fast packet, 30-crate manifest) and one Dray (light freighter,
+  60-crate manifest) per lane, so every ship carries freight. Coursers: Molly's Folly, Thimble, Paper
+  Dart, Grey Tern, Lantern; Drays: Hearthstone, Magpie, Long Auger, Slow Wick, Bucket of Bolts. The
+  month sim stayed in bounds after the switch.
 - **Economy**: `game/core/economy.gd`, data in `game/data/economy.json` (goods, recipes, use, the
   twenty warehouse rows). Rates are per galaxy day, settled every 15 minutes through integer
   accumulators. Contracts are made when a ship docks for a voyage (the port she's bound for takes

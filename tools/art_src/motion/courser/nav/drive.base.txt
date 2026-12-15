@@ -1,0 +1,8 @@
+2 6 1
+# drive at 0,4 in courser/nav
+mh
+hj
+ij
+RW
+jk
+ll

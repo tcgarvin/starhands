@@ -72,41 +72,43 @@ const STATIONS := {
 ## at every duty station (Tim, 14 Dec); specialised hulls that lack one will be
 ## rare exceptions. New seats go on the end, so seat numbers in saves hold.
 ## Two ships per lane, a quick hull paired with a slow one (14 Dec 2026), and
-## each lane has one ship with a hold, so every lane carries freight.
+## since 14 Dec (later) one of each Foundry model per lane: a quick Courser
+## (small hold) and a slower Dray (light freighter), so every ship carries
+## freight. "hull" is her model (ShipInfo.MODELS).
 const SHIPS := {
 	# the trunk, Brassmoor - Kettle Reach (10 units)
-	"molly": {"name": "Molly's Folly", "hull": "freighter", "owner": "npc:molly", "pace": 480,
+	"molly": {"name": "Molly's Folly", "hull": "courser", "owner": "npc:molly", "pace": 480,
 		"route": ["brassmoor", "kettle"], "leg": 4800, "dwell": 900, "phase": 0,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
-	"hearth": {"name": "Hearthstone", "hull": "liner", "owner": "npc:adaeze", "pace": 1440,
+	"hearth": {"name": "Hearthstone", "hull": "dray", "owner": "npc:adaeze", "pace": 1440,
 		"route": ["kettle", "brassmoor"], "leg": 14400, "dwell": 1500, "phase": 1700,
 		"slots": ["electrical", "electrical", "helm", "engine", "cargo"], "fare": 105, "rate": 1.15, "grade": 2},
 	# Brassmoor - Sunstead (7.8 units)
-	"thimble": {"name": "Thimble", "hull": "shuttle", "owner": "npc:bo", "pace": 360,
+	"thimble": {"name": "Thimble", "hull": "courser", "owner": "npc:bo", "pace": 360,
 		"route": ["brassmoor", "sunstead"], "leg": 2820, "dwell": 600, "phase": 2500,
 		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 20, "rate": 1.0, "grade": 1},
-	"magpie": {"name": "Magpie", "hull": "salvager", "owner": "npc:quill", "pace": 1080,
+	"magpie": {"name": "Magpie", "hull": "dray", "owner": "npc:quill", "pace": 1080,
 		"route": ["sunstead", "brassmoor"], "leg": 8460, "dwell": 900, "phase": 400,
 		"slots": ["electrical", "cargo", "engine", "helm"], "fare": 44, "rate": 1.05, "grade": 1},
 	# Brassmoor - Cinder Cut (7.8 units)
-	"dart": {"name": "Paper Dart", "hull": "skiff", "owner": "npc:imre", "pace": 240,
+	"dart": {"name": "Paper Dart", "hull": "courser", "owner": "npc:imre", "pace": 240,
 		"route": ["cinder", "brassmoor"], "leg": 1860, "dwell": 900, "phase": 800,
 		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 20, "rate": 1.3, "grade": 4},
-	"auger": {"name": "Long Auger", "hull": "miner", "owner": "npc:sev", "pace": 1680,
+	"auger": {"name": "Long Auger", "hull": "dray", "owner": "npc:sev", "pace": 1680,
 		"route": ["brassmoor", "cinder"], "leg": 13140, "dwell": 1200, "phase": 3300,
 		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 60, "rate": 1.25, "grade": 6},
 	# Kettle Reach - Sunstead (7.8 units)
-	"tern": {"name": "Grey Tern", "hull": "courier", "owner": "npc:okafor", "pace": 288,
+	"tern": {"name": "Grey Tern", "hull": "courser", "owner": "npc:okafor", "pace": 288,
 		"route": ["kettle", "sunstead"], "leg": 2280, "dwell": 600, "phase": 500,
 		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 19, "rate": 1.2, "grade": 3},
-	"wick": {"name": "Slow Wick", "hull": "barge", "owner": "npc:hollis", "pace": 960,
+	"wick": {"name": "Slow Wick", "hull": "dray", "owner": "npc:hollis", "pace": 960,
 		"route": ["sunstead", "kettle"], "leg": 7500, "dwell": 1200, "phase": 3000,
 		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 31, "rate": 0.9, "grade": 1},
 	# Kettle Reach - Cinder Cut (7.8 units)
-	"lantern": {"name": "Lantern", "hull": "hauler", "owner": "npc:vey", "pace": 600,
+	"lantern": {"name": "Lantern", "hull": "courser", "owner": "npc:vey", "pace": 600,
 		"route": ["kettle", "cinder"], "leg": 4680, "dwell": 900, "phase": 2100,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.1, "grade": 2},
-	"bucket": {"name": "Bucket of Bolts", "hull": "tug", "owner": "npc:rasp", "pace": 720,
+	"bucket": {"name": "Bucket of Bolts", "hull": "dray", "owner": "npc:rasp", "pace": 720,
 		"route": ["cinder", "kettle"], "leg": 5640, "dwell": 1200, "phase": 1300,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
 }
@@ -187,7 +189,7 @@ static func manifest_size(id: String) -> int:
 	var sh: Dictionary = SHIPS[id]
 	if not "cargo" in sh.slots:
 		return 0
-	return int(ShipInfo.HULLS.get(sh.hull, {}).get("manifest", 0))
+	return int(ShipInfo.model(id).manifest)
 
 ## Seconds of a voyage's dwell, given its Cargo shifts (Tim, 14 Dec 2026):
 ## robots work the manifest at a steady pace that takes exactly the
@@ -215,7 +217,7 @@ static func dwell_secs(id: String, voyage: int, ds: int) -> int:
 static func turnaround(id: String, voyage: int, t: int) -> Dictionary:
 	var m := manifest_size(id)
 	var vt := voyage_times(id, voyage)
-	var unload := roundi(m * float(ShipInfo.HULLS.get(SHIPS[id].hull, {}).get("unload", 0.45)))
+	var unload := roundi(m * float(ShipInfo.model(id).unload))
 	if m <= 0:
 		return {"total": 0, "left": 0, "unload": 0, "phase": "done"}
 	if t >= int(vt.depart):
@@ -452,7 +454,6 @@ static func sightings_port(port: String, t: int) -> Array:
 					"facing": ev[2], "lane": float(posmod(hash(id + str(vv)), 100)) / 100.0})
 	return out
 
-## The art folder for a ship's hull (only the Foundry tug is drawn so far).
+## The art folder for a ship's hull: her model's (ShipInfo.MODELS).
 static func hull_art(id: String) -> String:
-	var h: String = SHIPS.get(id, {}).get("hull_art", "")
-	return h if h != "" else "foundry_tug"
+	return String(ShipInfo.model(id).art) if SHIPS.has(id) else "dray"

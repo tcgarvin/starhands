@@ -219,7 +219,7 @@ static func hold(id: String) -> int:
 
 static func unload_size(id: String) -> int:
 	var m := World.manifest_size(id)
-	return roundi(m * float(ShipInfo.HULLS.get(World.SHIPS[id].hull, {}).get("unload", 0.45)))
+	return roundi(m * float(ShipInfo.model(id).unload))
 
 ## What a port would like brought in: up to robot_fill of target, counting
 ## what's already on its way.
@@ -303,7 +303,7 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 		r.stock = int(r.stock) - int(c.qty)
 		c.state = "loaded"
 	var a: String = World.SHIPS[id].route[posmod(v, 2)]
-	var size := str(ShipInfo.HULLS.get(World.SHIPS[id].hull, {}).get("size", "medium"))
+	var size := str(ShipInfo.model(id).size)
 	var tank := int(st.acc.get("%s:tank" % a, 0)) + int(cfg().ship_fuel_tenths.get(size, 4))
 	st.acc["%s:tank" % a] = tank % 10
 	_burn(st, a, "fuel", tank / 10)
