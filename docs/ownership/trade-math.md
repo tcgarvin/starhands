@@ -31,6 +31,8 @@ robots. This version does that. Older versions are in git history.
 - Holding out for a 10% margin (`edge`=.1) in the growing world: 7% lose, same income, but 55% of the time at berth instead of 32%.
 - Worked nonstop by tired hands (`full_time.py`, growing world, margin on upkeep plus wages): idle 11%, owner alone about 340%, owner plus one hired
   hand 80%, owner plus three 45%, hired hands only 16 to 17%. The owner is left about 5, 320, 265, 250 and 85 to 115 CR an hour.
+- Pay range (`pay_range.py`, hired hands nonstop): the owner's sensible ceiling for a rested shift is about 36 CR in the growing world and 40 with 20
+  ships, half that tired, whatever the team size. By 44 robots do as well. World ships' pay is the floor, so 32 leaves little room; 24 and 12 proposed.
 - If voyages could fail and lose the cargo, each 1-in-100 chance per crossing needs about 6 points of margin.
 - 100 ships at once: waiting falls from 83% to 2% by day 100. With growth off it stays near 88%.
 
