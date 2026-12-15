@@ -18,6 +18,10 @@ extends RefCounted
 ##   than the old per-level ramp (Tim, 13 Dec 2026).
 ## - The same RNG (mulberry32) as the JS engine, so seeds mean the same thing.
 
+## Lit share from which a pop also lights the dark sockets edge to edge with
+## it (1.0 = never). A static var so the sims can compare settings.
+static var arc_from := 0.75
+
 const STONE := -1
 const SPECIAL := -2
 const MASK := 0xffffffff
@@ -40,6 +44,7 @@ const CFG := {
 	"spawn_chance": 0.12,
 	"anchor_chance": 0.07,
 	"fire_wave": 1,
+	"star_lights": true,   # a star popping in place lights the cells it sweeps
 	"cell_charge": 3,
 	"anchor_points": 400,
 	"anchor_charge": 2,
@@ -96,7 +101,10 @@ func _rint(n: int) -> int:
 
 # --- board helpers -------------------------------------------------------------
 static func is_power(t) -> bool:
-	return t != null and t.c == SPECIAL and t.k != "anchor"
+	return t != null and t.get("k", "") in ["star", "bolt", "cell"]
+
+static func is_star(t) -> bool:
+	return t != null and t.get("k", "") == "star"
 
 static func is_anchor(t) -> bool:
 	return t != null and t.c == SPECIAL and t.k == "anchor"
@@ -147,7 +155,19 @@ func _make_special(kind: String, colours := 0) -> Dictionary:
 	var t := {"id": ids, "c": SPECIAL, "k": kind}
 	if kind == "star":
 		t.sc = _rint(colours)
+		t.c = t.sc       # a star is a part of its colour too, and matches like one
 	return t
+
+## Give the star at cell i a colour that does not complete a pop where it sits
+## (stars match now, so a fresh one must not arrive as a pop).
+func _settle_star(i: int, colours: int) -> void:
+	var start := _rint(colours)
+	for k in colours:
+		var col := (start + k) % colours
+		g[i].c = col
+		g[i].sc = col
+		if group(i) < CFG.need:
+			return
 
 ## Fill every empty cell, bottom row first, with a colour that does not
 ## complete a pop. Queued specials take an inland cell; a queued anchor the top row.
@@ -174,6 +194,8 @@ func _refill(colours: int, born = null) -> void:
 			if not inland.is_empty():
 				var i: int = inland[_rint(inland.size())]
 				g[i] = _make_special(due, colours)
+				if is_star(g[i]):
+					_settle_star(i, colours)
 				due = null
 				if born != null:
 					born.append(i)
@@ -229,6 +251,8 @@ func _deal() -> void:
 			continue
 		var kind: String = p.fresh if (n == 0 and p.fresh != "" and p.fresh != "anchor") else _pick_kind(p.kinds)
 		g[i] = _make_special(kind, p.colours)
+		if is_star(g[i]):
+			_settle_star(i, p.colours)
 		n += 1
 	if p.fresh == "anchor":
 		g[1 + _rint(w - 2)] = _make_special("anchor")
@@ -305,7 +329,18 @@ func _popping():
 			if k >= 0 and g[k] != null and g[k].c == STONE and not is_pop[k]:
 				is_pop[k] = 1
 				stones.append(k)
-	return {"cells": cells, "stones": stones}
+	# A star that pops fires: every other part of its colour goes with it.
+	var swept := []
+	var cols := {}
+	for j in cells:
+		if is_star(g[j]):
+			cols[g[j].c] = true
+	if not cols.is_empty():
+		for j in w * h:
+			if not is_pop[j] and g[j] != null and cols.has(g[j].c):
+				is_pop[j] = 1
+				swept.append(j)
+	return {"cells": cells, "stones": stones, "swept": swept, "stars": cols.size()}
 
 func _fall(moved = null) -> void:
 	for c in w:
@@ -328,6 +363,7 @@ func act(m: Dictionary) -> Variant:
 	if over or locked(m):
 		return null
 	var ev := []
+	var arc := arc_live()     # decided before the push, so the player can see it coming
 	turn += 1
 	pushes -= 1
 	var in_id: int = hand.id
@@ -335,7 +371,7 @@ func act(m: Dictionary) -> Variant:
 	var out: Dictionary = hand
 	ev.append({"t": "push", "m": m, "in_id": in_id, "out_id": out.id})
 	var r := {"wave": 0, "tiles": 0, "gained": 0, "pts": 0, "lit": 0, "spilled": 0, "surged": 0, "fired": "", "landed": 0}
-	if out.c == SPECIAL:
+	if is_power(out):
 		r.fired = out.k
 		fired[out.k] += 1
 		var fx := {"t": "fire", "kind": out.k, "id": out.id, "cells": [], "ids": [], "lit": [], "back": 0}
@@ -343,6 +379,8 @@ func act(m: Dictionary) -> Variant:
 			fx.sc = out.sc
 			for j in w * h:
 				if g[j] != null and g[j].c == out.sc:
+					if CFG.star_lights:
+						_light(j, fx.lit, r)
 					fx.cells.append(j)
 					fx.ids.append(g[j].id)
 					g[j] = null
@@ -351,7 +389,7 @@ func act(m: Dictionary) -> Variant:
 			for j in line:
 				_light(j, fx.lit, r)
 				var t = g[j]
-				if t != null and t.c != SPECIAL:
+				if t != null and not is_power(t) and not is_anchor(t):
 					fx.cells.append(j)
 					fx.ids.append(t.id)
 					g[j] = null
@@ -378,6 +416,20 @@ func act(m: Dictionary) -> Variant:
 		var before: int = r.pts
 		for j in pop.cells + pop.stones:
 			_light(j, new_lit, r)
+		if pop.stars > 0:
+			fired.star += pop.stars
+			r.fired = "star"
+			if CFG.star_lights:
+				for j in pop.swept:
+					_light(j, new_lit, r)
+		# The arc: once most of the panel is live, current jumps from a pop
+		# to the dead sockets beside it, so the last few cells can be reached.
+		if arc:
+			for j in pop.cells + pop.swept:
+				var x: int = j % w
+				for k in [j - 1 if x > 0 else -1, j + 1 if x < w - 1 else -1, j - w, j + w]:
+					if k >= 0 and k < w * h:
+						_light(k, surge, r)
 		var reach: int = wave - CFG.surge_from + 1 if wave >= CFG.surge_from else 0
 		if reach > 0:
 			for j in pop.cells:
@@ -391,14 +443,15 @@ func act(m: Dictionary) -> Variant:
 		var kept := _bank(back, r)
 		r.pts += CFG.wave_points * int(pow(CFG.chain_mult, wave - 1)) * n * n
 		var pop_ids := []
-		for j in pop.cells + pop.stones:
+		for j in pop.cells + pop.stones + pop.swept:
 			pop_ids.append(g[j].id)
 		ev.append({"t": "pop", "wave": wave, "cells": pop.cells.duplicate(), "stones": pop.stones.duplicate(),
+			"swept": pop.swept.duplicate(),
 			"ids": pop_ids, "lit": new_lit, "surge": surge, "reach": reach, "pts": r.pts - before,
 			"back": kept, "spill": back - kept})
 		for j in pop.cells:
 			g[j] = null
-		for j in pop.stones:
+		for j in pop.stones + pop.swept:
 			g[j] = null
 		_settle(ev, r)
 	score += r.pts
@@ -497,6 +550,12 @@ func tick() -> bool:
 		over = true
 		why = "clock"
 	return true
+
+## Whether the arc is live: most of the panel is lit, so a pop also lights
+## the dark sockets edge to edge with it (Tim, 15 Dec: the last few cells
+## made the end of a panel dull; Codex: more useful moves beat more moves).
+func arc_live() -> bool:
+	return arc_from < 1.0 and not over and lit_share() >= arc_from
 
 ## Share of the panel's dark cells that have been lit, 0..1.
 func lit_share() -> float:

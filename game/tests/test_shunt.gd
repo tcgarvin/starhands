@@ -146,3 +146,45 @@ func test_short_drag_snaps_back() -> void:
 	_mouse(b, p + Vector2(6, 0), 0)
 	assert_eq(r[1].size(), 0, "a drag under a third of a cell does nothing")
 	b.free()
+
+func test_star_matches_its_colour_and_sweeps() -> void:
+	# The help demo's panel: push a 0 in from the right; the star joins a
+	# group of four 0s, so every other 0 on the panel goes too and lights.
+	var s := ShuntDemos.panel([
+		"0 2 3 1 0",
+		"3 1 4 2 1",
+		"4 1 3 S0 0",
+		"2 4 0 1 3"], [
+		"#...#",
+		".....",
+		"..###",
+		"..#.."], 0)
+	assert_true(s._popping() == null, "nothing pops before the push")
+	var ev = s.act({"axis": "r", "i": 2, "dir": -1})
+	var pop: Dictionary = ev.filter(func(e): return e.t == "pop")[0]
+	assert_eq(pop.cells.size(), 4, "the star counts as a 0")
+	assert_true(pop.swept.size() >= 2, "the other 0s go with it")
+	assert_eq(s.fired.star, 1)
+	assert_eq(s.left, 0, "swept parts light their sockets")
+
+func test_fresh_star_never_arrives_as_a_pop() -> void:
+	for seed in 40:
+		var s := Shunt.create(seed + 1, 8)
+		assert_true(s._popping() == null, "deal with stars has no pop waiting (seed %d)" % seed)
+
+func test_arc_lights_beside_a_pop_late_only() -> void:
+	var rows := [
+		"1 2 3 4 1",
+		"3 4 1 2 3",
+		"2 0 0 1 4",
+		"4 3 2 0 3"]
+	var dark := [".....", ".#...", "....#", "....."]
+	var s := ShuntDemos.panel(rows, dark, 0)
+	s.p.cells = 8
+	assert_true(s.arc_live())
+	s.act({"axis": "c", "i": 3, "dir": -1})
+	assert_eq(s.left, 0, "the arc lit both sockets beside the pop")
+	var t := ShuntDemos.panel(rows, dark, 0)
+	assert_true(not t.arc_live(), "early in a panel there is no arc")
+	t.act({"axis": "c", "i": 3, "dir": -1})
+	assert_eq(t.left, 2, "without the arc only sockets under a pop light")

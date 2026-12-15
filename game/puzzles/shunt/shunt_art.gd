@@ -547,12 +547,11 @@ static func tile(c: int, k := "", sc := -1, dim := false) -> ImageTexture:
 		var img: Image
 		if c == Shunt.STONE:
 			img = _paint(SPECIALS.stone, COMP, dim)
+		elif k == "star":
+			img = _paint(PARTS[maxi(0, sc)], COMP, dim)
+			img.blend_rect(_paint(SPECIALS.star, COMP, dim), Rect2i(0, 0, COMP, COMP), Vector2i.ZERO)
 		elif c == Shunt.SPECIAL:
-			if k == "star":
-				img = _paint(PARTS[maxi(0, sc)], COMP, dim)
-				img.blend_rect(_paint(SPECIALS.star, COMP, dim), Rect2i(0, 0, COMP, COMP), Vector2i.ZERO)
-			else:
-				img = _paint(SPECIALS[k], COMP, dim)
+			img = _paint(SPECIALS[k], COMP, dim)
 		else:
 			img = _paint(PARTS[c], COMP, dim)
 		_cache[key] = ImageTexture.create_from_image(img)

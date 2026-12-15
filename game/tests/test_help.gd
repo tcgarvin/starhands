@@ -5,7 +5,7 @@ extends TestCase
 func test_pages_by_grade() -> void:
 	assert_eq(StationHelp.pages("helm", 1).size(), 4)
 	assert_eq(StationHelp.pages("engine", 1).size(), 4)   # BOOST from grade 1 (Tim)
-	assert_eq(StationHelp.pages("electrical", 1).size(), 3)
+	assert_eq(StationHelp.pages("electrical", 1).size(), 4)   # THE ARC from grade 1
 	assert_true(StationHelp.pages("electrical", 40).size() > StationHelp.pages("electrical", 9).size())
 	assert_eq(int(StationHelp.next_page("electrical", 1).g), 2)
 	assert_true(StationHelp.next_page("helm", 99).is_empty())

@@ -22,7 +22,7 @@ static func panel(rows: Array, dark: Array, hand_c: int, colours := 5) -> Shunt:
 			s.ids += 1
 			var t := {"id": s.ids}
 			match tok[0]:
-				"S": t.c = Shunt.SPECIAL; t.k = "star"; t.sc = int(tok.substr(1))
+				"S": t.c = int(tok.substr(1)); t.k = "star"; t.sc = int(tok.substr(1))
 				"B": t.c = Shunt.SPECIAL; t.k = "bolt"
 				"Q": t.c = Shunt.SPECIAL; t.k = "cell"
 				"A": t.c = Shunt.SPECIAL; t.k = "anchor"
@@ -34,6 +34,7 @@ static func panel(rows: Array, dark: Array, hand_c: int, colours := 5) -> Shunt:
 		for x in s.w:
 			s.dark.append(not dark.is_empty() and String(dark[y])[x] == "#")
 	s.left = s.dark.count(true)
+	s.p.cells = s.left
 	s.ids += 1
 	s.hand = {"id": s.ids, "c": hand_c}
 	s.pushes = 20
@@ -79,6 +80,7 @@ static func make(id: String) -> HelpDemo:
 		"pop": d.setup = _pop
 		"light": d.setup = _light
 		"star": d.setup = _star
+		"arc": d.setup = _arc
 		"bolt": d.setup = _bolt
 		"cell": d.setup = _cell
 		"anchor": d.setup = _anchor
@@ -136,18 +138,40 @@ static func _light(d: HelpDemo) -> void:
 	push(d, b, {"axis": "c", "i": 4, "dir": 1}, 1.2)
 	d.leave(2.2)
 
-# Push a star out the far end: every part of its colour pops.
+# A star matches its colour; when it pops, every part of that colour pops too.
 static func _star(d: HelpDemo) -> void:
 	_fresh(d)
 	d.loop = 5.0
 	var s := panel([
-		"0 2 3 0 1",
-		"3 0 1 2 0",
-		"1 3 0 4 S0",
-		"0 4 2 1 3"], [], 2)
+		"0 2 3 1 0",
+		"3 1 4 2 1",
+		"4 1 3 S0 0",
+		"2 4 0 1 3"], [
+		"#...#",
+		".....",
+		"..###",
+		"..#.."], 0)
 	var b := _board(d, s)
-	push(d, b, {"axis": "r", "i": 2, "dir": 1}, 1.2)
-	d.leave(2.2)
+	push(d, b, {"axis": "r", "i": 2, "dir": -1}, 1.2)
+	d.leave(2.4)
+
+# The arc: with most of the panel lit, a pop lights the dead sockets beside it.
+static func _arc(d: HelpDemo) -> void:
+	_fresh(d)
+	d.loop = 5.0
+	var s := panel([
+		"1 2 3 4 1",
+		"3 4 1 2 3",
+		"2 0 0 1 4",
+		"4 3 2 0 3"], [
+		".....",
+		".#...",
+		"....#",
+		"....."], 0)
+	s.p.cells = 8      # most of this panel is already lit: the arc is live
+	var b := _board(d, s)
+	push(d, b, {"axis": "c", "i": 3, "dir": -1}, 1.4)
+	d.leave(2.4)
 
 # Push a bolt out: it blasts its whole line and lights it.
 static func _bolt(d: HelpDemo) -> void:
