@@ -4,9 +4,7 @@ python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
 
 A grid file has a header line "w h" and then h rows of w characters. Spaces
 are ignored, and '.' is transparent. key.txt maps each letter to a
-Spacehands 96 colour name, one "letter NAME" per line. A view may add its own
-letters in <view>.key (port_<id>.key also serves port_<id>_front), using only
-letters key.txt leaves free: @ , : ; < > / | { } [ ] ( ) _ -
+Spacehands 96 colour name, one "letter NAME" per line.
 Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
 <view>_1x.png, and prints every problem it finds.
 """
@@ -18,33 +16,17 @@ sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
 from kit import Img, RGB  # noqa: E402
 
 
-def read_key(d, view=None):
-    """key.txt, plus the view's own extra letters, if it has them: port_<id>.key
-    (shared by port_<id> and port_<id>_front). An extra key may only add letters
-    key.txt doesn't use, so ports drawn at the same time never collide."""
-    key = _read_key_file(os.path.join(d, 'key.txt'))
-    if view:
-        extra = os.path.join(d, view[:-6] if view.endswith('_front') else view) + '.key'
-        if os.path.exists(extra):
-            for ch, name in _read_key_file(extra).items():
-                if ch in key:
-                    print('%s: %r is already in key.txt (%s)' % (os.path.basename(extra), ch, key[ch]))
-                    continue
-                key[ch] = name
-    return key
-
-
-def _read_key_file(path):
+def read_key(d):
     key = {}
-    for n, line in enumerate(open(path), 1):
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
         line = line.split('#')[0].split()
         if not line:
             continue
         if len(line) != 2 or len(line[0]) != 1:
-            print('%s:%d: expected "letter NAME"' % (os.path.basename(path), n))
+            print('key.txt:%d: expected "letter NAME"' % n)
             continue
         if line[1] not in RGB:
-            print('%s:%d: %s is not in Spacehands 96' % (os.path.basename(path), n, line[1]))
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
         key[line[0]] = line[1]
     return key
 
@@ -102,7 +84,8 @@ def preview(d, view, key):
 
 if __name__ == '__main__':
     d = sys.argv[1]
+    key = read_key(d)
     views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
     for v in views:
-        w, h, bad = preview(d, v, read_key(d, v))
+        w, h, bad = preview(d, v, key)
         print('%s: %dx%d, %s' % (v, w, h, 'ok' if not bad else '%d problems' % bad))
