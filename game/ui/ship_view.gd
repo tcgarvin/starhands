@@ -62,6 +62,8 @@ var _t := 0.0
 var _clock := 0.0
 var _stars: Array = []
 var _dust: Array = []
+## Seconds of x1 flight the dust has streamed for (speed x eased way, summed).
+var _run := 0.0
 ## Dev: "left:<s>" or "since:<s>" to watch that moment of the voyage.
 var dev_at := ""
 
@@ -139,6 +141,7 @@ func _process(d: float) -> void:
 		var n := float(dev_at.get_slice(":", 1))
 		docked = dev_at.begins_with("since") and n + _t < 0
 		_clock = (arrive - n if dev_at.begins_with("left") else depart + n) + _t
+	_run += d * maxf(0.0, speed) * _way()
 	if is_visible_in_tree():
 		queue_redraw()
 
@@ -155,15 +158,17 @@ func _draw() -> void:
 
 func _draw_stars(w: int, h: int) -> void:
 	var cols := [Pal.SLATE, Pal.STEEL, Pal.HAZE, Pal.MIST]
-	var spd := 0.0 if docked else (6.0 if mode == "nav" else 3.0)
+	# the nearest stars pass at SHIP's scale of her speed; farther ones slower
+	var v := dust_px(_run, "ship") * 400.0 / maxf(1.0, w)
+	var ln := clampi(int(1.0 + 0.5 * speed * _way()), 1, 8)
 	for s in _stars:
 		var depth: int = s[2]
-		var x := fposmod(float(s[0]) - _t * spd * (1 + depth), 400.0) * w / 400.0
+		var x := fposmod(float(s[0]) - v * (1 + depth) / 4.0, 400.0) * w / 400.0
 		var y := float(s[1]) * h
 		var c: Color = cols[depth]
 		draw_rect(Rect2(int(x), int(y), 1, 1), c)
-		if depth == 3 and not docked:
-			draw_rect(Rect2(int(x) + 1, int(y), 2, 1), Pal.SLATE)
+		if depth == 3 and _way() > 0.0:
+			draw_rect(Rect2(int(x) + 1, int(y), ln, 1), Pal.SLATE)
 
 ## The far stars barely move: they're far.
 func _draw_far_stars(w: int, h: int) -> void:
@@ -395,13 +400,28 @@ func _draw_dust(w: int, h: int) -> void:
 	var way := _way()
 	if way <= 0.0:
 		return
-	var v := (30.0 + 12.0 * speed) * way
-	var ln := clampi(int(2 + 1.5 * speed * way), 1, 10)
+	var v := dust_px(_run, "nav") * 400.0 / maxf(1.0, w)
+	var ln := clampi(int(1 + 0.7 * speed * way), 1, 8)
 	for s in _dust:
-		var x := fposmod(float(s[0]) - _t * v * float(s[2]), 400.0) * w / 400.0
+		var x := fposmod(float(s[0]) - v * float(s[2]), 400.0) * w / 400.0
 		var y := int(float(s[1]) * h)
 		var c := Pal.HAZE if float(s[2]) > 1.2 else (Pal.STEEL if float(s[2]) > 0.9 else Pal.SLATE)
 		draw_rect(Rect2(int(x), y, ln, 1), c)
+
+## Screen pixels dust has passed her by, for `run` seconds at x1 (her speed,
+## x1 = robots, eased in and out at the docks, summed each frame in _process):
+## straight in proportion, so x3 looks three times as fast. SHIP is the same
+## sky seen closer (her hull drawn _zoom() times as big), so it streams faster
+## than NAV, never slower (Tim, 15 Dec).
+const DUST_X1 := 8.0         # NAV, robot speed
+func dust_px(run: float, view: String) -> float:
+	return DUST_X1 * run * (_zoom() if view == "ship" else 1.0)
+
+## How much bigger SHIP draws her than NAV: her top art over her nav art.
+func _zoom() -> float:
+	var a := _art("top")
+	var b := _art("nav")
+	return float(a.get_width()) / float(b.get_width()) if a and b else 3.0
 
 func _draw_ship(w: int, h: int) -> void:
 	var lay: String = LAYERS[pin_layer if pin_layer >= 0 else layer]
