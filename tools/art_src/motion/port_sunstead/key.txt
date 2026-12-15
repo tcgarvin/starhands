@@ -1,0 +1,8 @@
+# letter  Spacehands colour
+y YELLOW
+m LEMON
+t MUSTARD
+g GREEN
+h LEAF
+p PINE
+u MINT

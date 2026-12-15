@@ -1,5 +1,5 @@
-# Kettle Reach near lip
+# Kettle Reach clamps
 
-The gate follows the outer guides on the 4.6 second kettle_bay cycle. A shadow crosses one warm cabin pane over 2.12 seconds every 9–22 seconds. No state conditions.
+Each clamp pair starts 190 ms after its hose lamp and passes the pulse inward on the 4.9 second kettle_bay cycle. A vent behind the central lip flares twice with every set to [7, 16]. This part of the boiler bank is on the near painting. No state conditions.
 
-Tim, watch the hull slip under the near lip and behind the gate at x34.
+Tim, check the order of the clamp lights on a mirrored approach.

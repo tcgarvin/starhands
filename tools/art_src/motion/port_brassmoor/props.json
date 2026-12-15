@@ -1,8 +1,8 @@
-{"props":[
-  {"id":"mast","at":[60,0],"play":"loop","ms":[4180,140,660,150]},
-  {"id":"gallery","at":[46,35],"play":"now_and_then","ms":[270,360,500,390,270],"every":[8,19],"rest":-1},
-  {"id":"outer","at":[19,49],"play":"loop","clock":"brassmoor_bay","ms":[4600,160,440]},
-  {"id":"lower","at":[19,60],"play":"loop","clock":"brassmoor_bay","ms":[4600,160,440]},
-  {"id":"inner","at":[26,43],"play":"loop","clock":"brassmoor_bay","ms":[180,100,4620,140,160]},
-  {"id":"bend","at":[24,66],"play":"loop","clock":"brassmoor_bay","ms":[180,100,4620,140,160]}
+{"props": [
+  {"id":"mouth_4","at":[23,26],"ms":[180,165,325,210,4720],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"mouth_5","at":[8,66],"ms":[900,165,325,210,4000],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"mouth_6","at":[4,106],"ms":[1720,165,325,210,3180],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"mouth_7","at":[9,146],"ms":[2470,165,325,210,2430],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"mouth_8","at":[23,186],"ms":[3300,165,325,210,1600],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"rim_walk","at":[93,115],"ms":[140,260,340,320,270,310,220],"play":"now_and_then","rest":0,"every":[8,19]}
 ]}

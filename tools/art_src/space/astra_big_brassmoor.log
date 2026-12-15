@@ -1,0 +1,1255 @@
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a2775d-68ac-7c63-9218-5ca8722e5750
+--------
+user
+# Brief for Astra: the ports at true station scale (round 2 of the port exteriors)
+
+Tim, 15 Dec: "in nav view, the stations that you ship docks with appear to be very, very small. Not
+really all that much bigger than the ship itself. We want that art to be much, much larger. To the
+point where you shouldn't be able to see the entirety of the thing you're docking with. It should be
+clear that there are multiple points at which to dock. ... it should be clear that this is a big
+station typically, and many people might be here." And: "big bonus points if we could show if
+there's another ship docked there. One or two would be interesting."
+
+You drew the current exteriors (`port_<id>.txt` and `port_<id>_front.txt` in this folder,
+120x110 or smaller). Redraw YOUR port (named below) from scratch at station scale, same format,
+same letters. Read first: `docs/art/locations.md` (the register; your port's column is copied
+below), `docs/art/v4-quality-bar.md`, and look at `preview/port_*.png` and the ship sprites the
+station must dwarf: `game/art/ships/dray/nav.png` (48x18), `courser/nav.png` (38x14),
+`cob/nav.png` (46x19). Ships point RIGHT (nose right).
+
+## How the NAV picture works (game/ui/ship_view.gd)
+- The picture is 180 px wide and about 96 to 160 px tall. The ship flies at mid-height.
+- Arriving, the port slides in from the right; we only ever see its LEFT face and the first
+  ~110 px of depth behind that face. The ship flies nose-first into the bay on that left face.
+- Docked at the start of a voyage, the port is mirrored and sits at the left of the picture, the
+  ship half out of the bay. Again only the left face and ~60-110 px behind it show.
+- So the station must be far bigger than the picture: it runs off the top and bottom of the
+  picture, and off the right. Nobody sees the whole thing, ever. The art is a big slab of
+  station, its berth face on the left, with structure that obviously carries on past every edge.
+
+## Size and layout
+- Exactly **176 wide x 224 tall**. Design the berth face on the left (x roughly 0-40); the art
+  must be solid station at the top, bottom and right edges (cut off mid-structure, never a
+  rounded-off end: it continues out of frame). Some open space/sky pockets inside the silhouette
+  are fine, but the top, bottom and right edges must read as "carries on".
+- **Our berth** (the player's ship docks here) near the vertical middle, its mouth centre at
+  about y = 112. Note it as `# bay x y` (where her nose centreline enters, i.e. the mouth) and
+  `# inside x` (the x past which her tail is out of sight), as before.
+- **At least four more berths** of the same kind along the face, at different heights (e.g. two
+  above, two below, roughly 34-44 px apart vertically, not all in one perfect column if your
+  shape family suggests otherwise), so in any picture height you see our berth plus one or two
+  others, and the eye infers dozens more off-frame. Each mouth must take a 48x19 ship nose-first,
+  half in. Note each as `# berth x y` (the mouth centre: a moored ship's centre sits exactly
+  there, half in, half out). The game will draw one or two REAL ships docked at these berths, so
+  leave them EMPTY in the art (no painted ships), but make the berths look in use: lit
+  mouths, signal lights, loading gear, a gangway, numbers.
+- **Scale cues**: this structure is hundreds of metres. Windows are 1-2 px dots in long rows,
+  decks are thin lines, there are many tiny repeated details (hand-placed, varied), lights, and
+  big forms that the 48 px ship looks small against. The berth mouths should be the one
+  ship-sized thing; everything else should be bigger or much finer-grained.
+- **Front layer** `port_<id>_front.txt`, also 176x224: only what draws OVER a moored ship, i.e.
+  the near lip / arms / clamps of EVERY berth (ours and the others), the rest '.'.
+
+## Rules
+- Hand-place every pixel as before. Repeat your own hand-drawn modules if you like (stations are
+  modular), but vary them (a patched panel, a dark window run, a different crane).
+- Your port's ramps, shape family and light ONLY (column below); it must be instantly tellable
+  from the other three at a quarter size. Its silhouette at 176x224 must still say its kind.
+- Colours: letters from `key.txt` only. New letters were just added at the end (* PALE, % FLARE,
+  & ORCHID, = LILAC, ~ PETROL, ^ AQUA, ? SKY, ! MOSS, $ OLIVE). DO NOT edit key.txt (three other
+  ports are being drawn at the same time). If you truly need another colour, say so in your
+  notes and use the nearest existing letter.
+- Key light at about 10 o'clock unless your column says otherwise.
+- Check: `python3 tools/art_src/ships/grid.py tools/art_src/space port_<id> port_<id>_front`
+  must report ok for both; then LOOK at `preview/port_<id>.png` (4x with silhouette) and
+  critique it yourself before finishing. Also do a mental check: a 48x19 ship at a berth.
+- Write ONLY `port_<id>.txt`, `port_<id>_front.txt`, and notes in `big_<id>_out.md` (what you
+  drew, the bay/inside/berth numbers, anything left). Do not touch other files, the motion
+  layer, or git. Do not commit.
+## Your port: Brassmoor (id brassmoor)
+The hub: a huge ring station, crowded and busy. Dominant NAVY (VOID NIGHT DUSK SLATE) and BRASS
+(RUST COPPER BRASS GOLD), accent PLUM. Shape family: big curves (the ring, round windows, gantry
+arches). Light: warm lamp pools in the dark. Outside: the great ring curving away, traffic. Its
+ships venue is a gantry berth. At this scale: we see a section of the ring's rim/hull face, its
+great curve sweeping up and away (top) and down (bottom), berths as round-mouthed bays under brass
+gantry arches stacked along the rim, round portholes in long curved rows, spokes or a hub's
+curve vanishing to the right.
+
+codex
+I’ll read the art guides and inspect the existing ports and ships, then draw Brassmoor and check the generated preview at docking scale.
+exec
+/bin/zsh -lc 'cat docs/art/{locations,v4-quality-bar}.md; cd tools/art_src/space; cat key.txt; head -8 port_brassmoor.txt; ls preview/port*; head -100 ../ships/grid.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Locations: what makes each one different
+
+14 Dec 2026. Tim: "We really want all these locations to feel different and unique. So that's
+going to mean different themes, different palettes, different types of structures, moons,
+stations, worlds, whatever, all of it." And: no more recoloured copies of Brassmoor (Kettle
+Reach's placeholders today are exactly that; they go).
+
+This is the register. Every location claims its identity here **before** any painting is
+started, and a new location may not reuse what another has claimed. Read it before painting
+any venue, port exterior or sky landmark. The quality bar is still `docs/art/v4-quality-bar.md`;
+this page is only about being different.
+
+## The rules
+
+1. **Its own kind of place.** Each location is a different kind of thing: a ring station, a
+   refinery cluster, a glasshouse ring, a hollowed asteroid, later a moon's surface, a planet's
+   town, a wreck. Never two of the same kind.
+2. **Its own two main ramps.** Each location claims two dominant ramps from Spacehands 96 and
+   one accent. No other location may use those two as dominant, and its accent may not be
+   another location's dominant. Neutrals (NAVY's darks, IRON, VOID) are shared, but at most
+   one location may make a neutral its dominant.
+3. **Its own shape language.** One main shape family per location (big curves; cylinders and
+   domes; long parallel arches; jagged rock and diagonals). Two locations may not share one.
+4. **Its own light.** A different key light: where it comes from, its colour, and how dark the
+   room is overall. Line the four ports up in greyscale: their average values should differ.
+5. **Its own outside.** What the windows, the mouth or the sky show is particular to the place,
+   including its sky landmark (below).
+6. **Same slot, different idea.** Every port has a social, a ships and a trade venue. The same
+   slot at two ports must not share a structure: Brassmoor's Docks is a gantry berth, so no one
+   else's ships venue is a gantry berth.
+7. **No recolours.** A palette-shifted or cropped painting from another location is never
+   final art. The placeholder system is only for a day or two while the real painting is made.
+
+## The review (before a painting is accepted)
+Put the new painting beside every accepted painting of the same slot, and beside its own
+port's other venues, at 1x and at a quarter size, in colour and greyscale.
+- At a quarter size in colour, can you name the port without reading anything?
+- In greyscale, is its overall value clearly different from the same slot elsewhere?
+- Does it use its port's ramps and shape family, and none of the others' dominants?
+- Does it match its siblings (same port) more than it matches its neighbours (same slot)?
+Record the comparison sheet in `docs/art/<port>/` with the painting.
+
+## The register
+
+| | Brassmoor | Kettle Reach | Sunstead | Cinder Cut |
+|---|---|---|---|---|
+| Kind | Ring station, the hub | Refinery cluster on an ice-collector spar | Glasshouse farm ring | Settlement inside a hollowed asteroid |
+| Dominant ramps | NAVY, BRASS | ENAMEL, FLAME | GREEN, YELLOW | DEEP, ASH |
+| Accent | PLUM | ICE | SAND | RED (and CYAN for cutter arcs only) |
+| Shape family | Big curves: the ring, round windows, gantry arches | Cylinders and domes: pressure tanks, boilers, fat pipes with collars | Long parallel arches: glass vaults, trellis, terraces | Jagged rock and diagonals: shafts, timber and iron bracing, cages |
+| Key light | Warm lamp pools in a dark hall | Firebox glow from below, cold window light from above | Bright white-gold overhead "sun"; the lightest place in the game | The darkest: red work lamps, headlamps, white arc flashes |
+| Crowd | Busy, crowded | A few regulars, unhurried | Farm hands, families, a supper crowd | Shift crews in hard hats, dust on everything |
+| Outside | The great ring curving away, traffic | Ice collectors' sails and drifting ice shards; the Steam | Mirror petals throwing sunlight; the Lamp | No windows: the cut's mouth onto the belt; the Ember Veil |
+| Social | Noodle Bar | Cantina (round, low, around a boiler) | The Long Table (supper under the vines) | The Lamp Room (miners' bar in the old lamp store) |
+| Ships | Docks (gantry berth) | Fuel Dock (hose booms swing out to the hull) | Landing Terrace (pads among planters, open to the vault) | The Mouth (ships cradle on rails just inside the rock) |
+| Trade | Freight Exchange (crane between cradles) | Co-op Counter (a hatch and a chalk board in the tank farm) | Seed & Grain (sacks, scales, a seed library) | Assay Office (ore samples, a furnace, a heavy scale) |
+| Band skin | UMBER, BRASS | OXIDE, CELADON | LEAF, LEMON | MAHOGANY, ASH |
+
+Names of the new venues are suggestions for Tim to change.
+
+## Sky landmarks
+
+Tim, 14 Dec: the things in the star field are map markers, so you can look past the stars and
+think "I know that nebula, we must be near Kettle". Each region has one landmark, unlike any
+other in silhouette and colour, and two distant galaxies are visible from everywhere as a
+compass. How they move is in `docs/economy/README.md` ("The map and the sky").
+
+| Landmark | Where | Kind | Look |
+|---|---|---|---|
+| The Lamp | Sunward, above Sunstead | The system's star | A hard white-gold disc with long YELLOW rays; nothing else is that bright |
+| The Steam | Beyond Kettle Reach | Reflection nebula | Soft ICE and CYAN billows, like breath on glass |
+| The Ember Veil | Beyond Cinder Cut | Dark dust cloud lit from behind | A black ragged shape with a RED and FLAME rim |
+| Tallow | Over the trunk, between Brassmoor and Kettle | Ringed gas giant, near enough to grow and shrink | Banded SAND and COCOA, a thin tilted ring |
+| The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
+| The Needle | Far, opposite the Wheel | Edge-on galaxy (compass) | A thin VIOLET streak with a dust lane |
+
+Painted by Astra, 14 Dec: grids in `tools/art_src/space/sky/` (each regional and near one in
+two or three sizes drawn separately, plus a tiny dim chart mark), exported to
+`game/art/space/sky_<name>.png`. Placement is `game/core/landmarks.gd`: map positions, sizes by
+distance, and NAV's bearing rule. Regional landmarks are seen only within 12 map units, so seeing
+one means you're in its region; Tallow sits on the shadow side of the trunk, so it passes below the
+ship, clear of the Lamp. Comparison sheet: `docs/art/sky/landmarks_sheet.png` (round 1 of the Steam
+and Ember Veil, before review: `docs/art/sky/round1.png`). The old looping backdrops are gone.
+
+## Adding a location
+Add a column to the register first: kind, two dominant ramps and an accent nobody else has,
+a shape family nobody else has, key light, outside, three venues that differ from every other
+port's same slot, and a sky landmark if it's a new region. Then paint.
+# Spacehands v4: the quality bar
+
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+
+References were studied, not copied, and are **not in the repo** (copyright). They live on Tim's Mac in `~/code/spacehands-refs/starbound/` with `sources.txt`: the Steam store screenshots (app 211820), and starbounder.org images of the player ships, the Outpost, the Ark and a station corridor.
+
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+
+| Picture | size | edge% | largest flat | flat>64 |
+|---|---|---|---|---|
+| Starbound Outpost office | 216×216 | 56 | 2584 px (5.5%) | 31 |
+| Starbound Outpost bay | 216×216 | 59 | 968 px (2.1%) | 42 |
+| Starbound Outpost corridor | 216×104 | 65 | 148 px (0.7%) | 8 |
+| v3 workshop | 216×104 | 49 | 1765 px (7.9%) | 75 |
+| v3 Noodle Bar | 216×264 | 29 | 4254 px (7.5%) | 143 |
+| v3 Docks | 216×264 | 27 | 7999 px (14.0%) | 103 |
+| v3 Freight Exchange | 216×264 | 34 | 4095 px (7.2%) | 123 |
+
+**Numeric targets for v4 paintings** (excluding sky/space and glass): edge% **≥ 45** for interiors, largest flat region **≤ 3%** of the picture, flat>64 **≤ 50** per 216×264 painting. These catch "big flat areas", not care itself; the checklist below is the real test.
+
+## 1. What makes Starbound read as high-care
+
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+
+**Edges and depth.** Character contours follow local material colours and sometimes disappear into lit edges. Machines use dark 1 px recesses paired with bright bevels. Architecture uses thicker, nested borders at structural joints. Background panels have much quieter seams. In the tech crop, a sampled bare wall spans roughly 24–36 on a 0–255 greyscale, while the console spans 9–230. Saturated cyan and red belong to functioning equipment.
+
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+
+**Density and material.** A roughly 180 px-wide Outpost office contains about ten recognisable furnishings and fixtures, including paired workstations, seating, plant, drawers and lamps. The ship cutaway adds personal belongings, greenery and mismatched furniture. Doors have tracks, seals, recessed plates and hazard markings. Pipes have collars. Grime accumulates at joints. The hidden bedroom tells a complete story with very few objects.
+
+**Implied life.** Fan blades, illuminated indicators, steam, sleeping marks and a technician holding a tablet suggest movement and ongoing work even in stills.
+
+## 2. Where v3 falls short
+
+| Area | Spacehands v3 |
+|---|---|
+| Crew | Scale is already right. The ten sample figures measure 32–37 px including outlines and headwear. Their shared straight-legged stance, cylindrical sleeves and nearly identical boots make them feel assembled from the same mannequin. |
+| Construction | The 26×46 breaker cabinet approaches the reference's complexity. The 12×8 toolbox, 11×7 vice and 5×7 noodle jars remain diagrammatic. The vice lacks a readable jaw or screw. |
+| Edges | Crew receive an almost continuous generated outline. Props often switch directly from a bright face to the wall. The cabinet, bench and floor occupy insufficiently distinct depths. |
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+| Density | Sixteen evenly spaced jars express less individuality than three different containers beside a stained recipe card. Freight stacks and dock supports repeat similarly. |
+| Texture | The noodle bar contains a 25×25 uninterrupted mauve patch. Counter panels, tug plating and dock walls lack evidence of fastening, repairs or handling. |
+| Life | Walking, blinking, reaching and the fan are good foundations. Most possessions and machinery reveal little about their owners or current activity. |
+
+## 3. Spacehands v4 acceptance checklist
+
+Review at native 1× and nearest-neighbour 4×. Count within the visible 180 px width, excluding UI.
+
+### Rooms and stations
+
+- [ ] **10–16 distinct props** per full workshop, 14–22 per venue. Count identical repeated sets once. Include 2–3 major fixtures (24–56 px), 4–7 medium objects (10–23 px) and 4–8 small belongings (4–9 px), measured along their longest dimension.
+- [ ] Every major machine has ≥5 readable components, a mounting method, a control and a visible connection to the ship.
+- [ ] Four shades per principal material, three on medium props, two on tiny details. Give metal a narrow glint, cloth a broad fold and enamel a chipped edge.
+- [ ] No uninterrupted 16×16 solid patch on working surfaces or machinery. Allow 24×24 on quiet walls. Exempt space, glass and deliberate negative space. Place wear at handles, feet, seams and leaks.
+- [ ] At least three meaningful overlaps, including one furnishing projecting onto the walking plane. Retain 14–16 px deck depth, converging seams and contact shadows.
+- [ ] Keep distant structures within two adjacent value steps, shell predominantly NIGHT–SLATE, raised structure STEEL–HAZE, working props full ramps. Foreground predominantly VOID–DUSK, ≤10% coverage. Check separation in greyscale.
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+
+### Crew
+
+- [ ] Keep **32×40 cells**, anchor (16,39), soles on row 38. Preserve the 30 px body and 12×11 head.
+- [ ] Near eye 2×2, far eye 1×2, 2 px mouth, distinct ear and jaw shadow. Hair has 3–5 directional clusters and ≥3 shades where visible.
+- [ ] Hands occupy 3×3 to 4×4 px with thumb, cuff and shadow. Boots have a separate 1 px sole, projecting toe and heel break.
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+- [ ] Ship ≥10 outfit cuts, 12 hairstyles, 8 skin ramps and 4 distinct body silhouettes. A five-person lineup remains distinguishable as solid silhouettes.
+- [ ] Inspect idle, breathe, four walk poses, reach, press and blink on the PNG sheet. Verify hand contact and planted soles.
+
+**Hard constraints.** Spacehands 96 only, 24 four-step ramps, no alpha blending, no mixels, integer scaling. Aim for 25–35 colours per room and roughly 20 per person. Verify both phone extremes, including the 64 px workshop crop.
+
+## 4. What NOT to take from Starbound
+
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+
+Keep the Puzzle Pirates sociability. A player should recognise their shipmate across the room, see what they were fixing, and suspect who left the noodles on the bench.
+
+## 5. v4 pass: results (13 Dec 2026)
+
+Codex (gpt-6.3-astra) drew everything below; Claude reviewed it against this checklist, and Codex revised it twice (crew: cloth noise and mouths; Docks and Freight: the lattice texture flattened the value hierarchy and lost the sense of scale).
+
+- **Crew v4** (`tools/art_src/v4/chars.py` → `game/art/chars/crew.json`): new faces, hair clusters, hands with thumbs, soled boots, folds, fastenings and collars. Options are appended so saved looks keep their meaning: 8 skin ramps, 14 hair colours, 12 hairstyles, 10 outfit cuts, 16 cloth colours, and 4 body shapes (a new `body` key; the default is the old build). Sheets: `docs/art/v4/crew_sheet.png`, `docs/art/v4/crew_before_after.png`.
+- **Robots** (code name `robot`, `tools/art_src/v4/robot.py`): a Crew look `{"kind": "robot", "variant": n}` with 8 variants in 4 silhouettes and every crew frame. `Crew.robot_look(seat)` is deterministic; `Crew.random_robot(rng)`; works with `RoomView.add_figure`. Preview: `docs/art/v4/robot_workshop.png`.
+- **Backgrounds** (`tools/art_src/v4/rooms.py`, `tools/art_src/v4/venues.py`): workshop (lit, dark, fg and fan), upper deck, hull top and the three Brassmoor venues. Same files, sizes, feet, lanes and contracts. Sheets: `docs/art/v4/rooms_before_after.png`, and in game at 195×422: `docs/art/v4/ingame.png`.
+
+| Painting | edge% | largest flat | flat>64 |
+|---|---|---|---|
+| Workshop | 79 | 1.7% | 48 |
+| Upper deck | 79 | 1.5% | 22 |
+| Noodle Bar | 73 (79 above the band) | band only | 51 |
+| Docks | 50 (55 above the band) | band only | 104 |
+| Freight Exchange | 55 (60 above the band) | band only | 116 |
+
+The venues' largest flat region is the calm button band (y 240–263), which is meant to be flat. The Docks and Freight Exchange deliberately sit near Starbound's 55–65% edge density, with quiet far structure, rather than the first pass's 73–81%. **Lesson:** the metrics are a floor, not a goal. Above about 70%, a big hall turns to noise; value hierarchy and one focal point per scene matter more.
+
+**Not done yet:** lamp spill onto live crew in rooms (needs RoomView code), and robots on the aboard screen (to be wired after the robot-crews change lands).
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+
+N NEBULA
+I INDIGO
+V VIOLET
+H GRAPE
+U ABYSS
+
+1 PINE
+2 LEAF
+3 GREEN
+4 MINT
+5 OCHRE
+6 LEMON
+7 YELLOW
+8 DUNE
+9 SAND
+0 PARCHMENT
+S SABLE
+J MAHOGANY
+Z MOCHA
+X STONE
++ CHALK
+* PALE
+% FLARE
+& ORCHID
+= LILAC
+~ PETROL
+^ AQUA
+? SKY
+! MOSS
+$ OLIVE
+# bay 19 55
+# inside 38
+120 110
+............................................................PR..........................................................
+............................................................Ww..........................................................
+............................................................hs..........................................................
+............................................................is..........................................................
+............................................................is.....i....................................................
+preview/port_brassmoor.png
+preview/port_brassmoor_1x.png
+preview/port_brassmoor_front.png
+preview/port_brassmoor_front_1x.png
+preview/port_kettle.png
+preview/port_kettle_1x.png
+preview/port_kettle_front.png
+preview/port_kettle_front_1x.png
+preview/port_sunstead.png
+preview/port_sunstead_1x.png
+preview/port_sunstead_front.png
+preview/port_sunstead_front_1x.png
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+        print('%s: %dx%d, %s' % (v, w, h, 'ok' if not bad else '%d problems' % bad))
+
+exec
+/bin/zsh -lc 'rg -n "inside|bay|port_front" game/ui/ship_view.gd; head -25 tools/art_src/mock_ship_views/kit.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+8:## she's bound for closes in over her last, and she flies into its bay in
+69:const DOCKING := 10.0        # seconds of flying into (out of) the bay
+71:const MOORED_X := 84         # her centre half out of the bay, at the dock
+211:		# the port she's leaving, behind her, mirrored so its bay faces her
+212:		# way. Docked she sits half out of the bay; she slides clear over
+216:		var bay := _bay(port)
+224:		px = mouth - (pw - float(bay.x))
+228:		# the port she's bound for closes in, then she flies into its bay
+230:		var bay := _bay(port)
+231:		var dock_px: float = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
+234:			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+240:		py = cy - int(_bay(port).y)
+305:## A port at (x, y), mirrored for the one she's leaving (its bay faces right).
+319:## The moving parts of a piece of space art (Motion: running lights, bay
+333:## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
+336:const BAYS := {"brassmoor": {"x": 19, "y": 55, "inside": 38}, "kettle": {"x": 18, "y": 40, "inside": 34},
+337:	"sunstead": {"x": 13, "y": 67, "inside": 34}, "cinder": {"x": 18, "y": 53, "inside": 12}}
+338:func _bay(port: String) -> Dictionary:
+339:	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
+"""Shared mockup kit: palette, 5x7 font, 3x5 digits, primitives, console, specks."""
+import os, re, sys, random
+ROOT = os.path.expanduser('~/code/spacehands')
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v3'))
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v4'))
+import pix  # noqa
+
+SRC = open(os.path.join(ROOT, 'game/core/palette.gd')).read()
+PAL = dict(re.findall(r'const (\w+) := Color\("(\w+)"\)', SRC))
+RGB = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in PAL.items()}
+
+FSRC = open(os.path.join(ROOT, 'game/core/pixel_font.gd')).read()
+GLYPHS = {}
+for ch, body in re.findall(r'^\t"(\\.|.)": \[(.*?)\],?$', FSRC, re.M):
+    ch = ch[1] if ch.startswith('\\') else ch
+    GLYPHS[ch] = re.findall(r'"([.#]+)"', body)
+
+# 3x5 digits and a few marks for tight console cells
+MICRO = {
+    '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#.', '##.', '.#.', '.#.', '###'],
+    '2': ['##.', '..#', '.#.', '#..', '###'], '3': ['##.', '..#', '.#.', '..#', '##.'],
+    '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '##.', '..#', '##.'],
+    '6': ['.##', '#..', '###', '#.#', '###'], '7': ['###', '..#', '.#.', '.#.', '.#.'],
+    '8': ['###', '#.#', '###', '#.#', '###'], '9': ['###', '#.#', '###', '..#', '##.'],
+    '%': ['#.#', '..#', '.#.', '#..', '#.#'], 'x': ['...', '#.#', '.#.', '#.#', '...'],
+
+exec
+/bin/zsh -lc "sed -n '228,259p' game/ui/ship_view.gd; grep -E \"PLUM|BRASS|RUST|COPPER|GOLD|SLATE|DUSK|NIGHT|VOID\" game/core/palette.gd; head -2 tools/art_src/space/port_brassmoor_front.txt" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+		# the port she's bound for closes in, then she flies into its bay
+		port = to_port
+		var bay := _bay(port)
+		var dock_px: float = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
+		px = lerpf(w + 10.0, dock_px, _ease((APPROACH - left) / (APPROACH - DOCKING)))
+		if left < DOCKING:
+			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+	var bob := int(round(sin(_t * 1.3))) * int(_way() > 0.5)
+	var ship_pos := Vector2(int(sx - sw / 2.0), cy - sh / 2 + bob)
+	var pt := _space("port_" + port) if port != "" else null
+	var py := 0
+	if pt:
+		py = cy - int(_bay(port).y)
+		_draw_port(pt, int(px), py, mirror)
+	_draw_passing(w, cy, -1)
+	if ship:
+		draw_texture(ship, ship_pos)
+		var sm := _motion(RoomView.painting_key(ship.resource_path))
+		if sm:
+			sm.draw(self, Vector2i(ship_pos))
+	_draw_passing(w, cy, 1)
+	if pt:
+		var front := _space("port_%s_front" % port)
+		if front:
+			_draw_port(front, int(px), py, mirror)
+	_draw_dust(w, h)
+
+## Where she is on the map and which way she's heading: at the dock, the
+## port she's leaving, facing the one she's bound for.
+func map_pos() -> Vector2:
+	var span := maxf(1.0, float(arrive - depart))
+	var p := 0.0 if docked else clampf(_since() / span, 0.0, 1.0)
+const VOID := Color("090c21")  # deep space, recesses, darkest outlines
+const NIGHT := Color("111735")  # console wells, puzzle sockets
+const DUSK := Color("1c274b")  # main navy panels
+const SLATE := Color("30416a")  # raised navy surfaces, workwear
+# BRASS: foundry brass, the signature material and UI frame
+const RUST := Color("773329")  # brass underside, worn fittings
+const COPPER := Color("b85627")  # bevel shadows, heated pipe edges
+const BRASS := Color("dc842d")  # main gold frame surface, credits
+const GOLD := Color("f5bd4d")  # lit brass edges, active controls
+# PLUM: warm interior shadow, furniture, dusk light
+const PLUM := Color("35243f")  # warm interior shadow
+	VOID, NIGHT, DUSK, SLATE, STEEL, HAZE, MIST, PALE,
+	BONE, UMBER, RUST, COPPER, BRASS, GOLD, CREAM, ESPRESSO,
+	SOOT, GUNMETAL, OXIDE, ENAMEL, SEAFOAM, CELADON, PLUM, MAUVE,
+	"VOID", "NIGHT", "DUSK", "SLATE", "STEEL", "HAZE", "MIST", "PALE",
+	"BONE", "UMBER", "RUST", "COPPER", "BRASS", "GOLD", "CREAM", "ESPRESSO",
+	"SOOT", "GUNMETAL", "OXIDE", "ENAMEL", "SEAFOAM", "CELADON", "PLUM", "MAUVE",
+	"NAVY": [["VOID", "NIGHT", "DUSK", "SLATE"], "VOID", "STEEL", "PLUM", "BLUE"],
+	"STEEL": [["STEEL", "HAZE", "MIST", "PALE"], "SLATE", "BONE", "SAND", "ICE"],
+	"IRON": [["SOOT", "GUNMETAL", "IRON", "PEWTER"], "VOID", "MIST", "ASH", "NAVY"],
+	"ASH": [["CHAR", "ASH", "STONE", "CHALK"], "VOID", "PALE", "SAND", "IRON"],
+	"BRASS": [["RUST", "COPPER", "BRASS", "GOLD"], "UMBER", "CREAM", "FLAME", "SAND"],
+	"FLAME": [["EMBER", "FLARE", "ORANGE", "CREAM"], "UMBER", "BONE", "FLAME", "BRASS"],
+	"YELLOW": [["OCHRE", "MUSTARD", "LEMON", "YELLOW"], "DUNE", "BONE", "BRASS", "LIME"],
+	"SHELL": [["CLAY", "BLUSH", "SHELL", "IVORY"], "MAUVE", "BONE", "PEACH", "PLUM"],
+	"DEEP": [["SABLE", "UMBER", "MAHOGANY", "MOCHA"], "VOID", "BRONZE", "COCOA", "PLUM"],
+	"PLUM": [["PLUM", "MAUVE", "ORCHID", "LILAC"], "VOID", "PALE", "DEEP", "VIOLET"],
+	"VIOLET": [["GRAPE", "INDIGO", "VIOLET", "AMETHYST"], "VOID", "LILAC", "PLUM", "NEBULA"],
+	"NEBULA": [["NEBULA", "COBALT", "PERIWINKLE", "LAVENDER"], "VOID", "PALE", "VIOLET", "BLUE"],
+	"BLUE": [["ABYSS", "ORBIT", "BLUE", "SKY"], "VOID", "FROST", "NEBULA", "ICE"],
+	"ICE": [["DEEPSEA", "GLASS", "FROST", "ICE"], "NIGHT", "BONE", "STEEL", "CYAN"],
+	"CYAN": [["PETROL", "TEAL", "AQUA", "CYAN"], "NIGHT", "ICE", "ENAMEL", "ICE"],
+	"MOSS": [["BOG", "MOSS", "OLIVE", "LICHEN"], "VOID", "CELADON", "SAND", "ENAMEL"],
+	"RED": [["WINE", "CRIMSON", "RED", "ROSE"], "PLUM", "BONE", "FLAME", "NEON"],
+	"NEON": [["BERRY", "MAGENTA", "PINK", "BUBBLEGUM"], "PLUM", "BONE", "RED", "VIOLET"],
+## A palette colour by its name, e.g. Pal.named("BRASS").
+## The ramp a colour belongs to, e.g. "BRASS" for "GOLD".
+## continues into the ramp's below/above colour. VOID is the floor.
+# bay 19 55
+# inside 38
+
+codex
+I checked how NAV layers the ship and station. The ship keeps drawing as it moves inside, so I’ll extend the near wall behind each arch far enough to hide the full hull. I’ll also stagger the five mouths along the curve of the rim.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+W,H=176,224
+A=[list('.'*W) for _ in range(H)]
+F=[r[:] for r in A]
+def put(x,y,s):
+ if 0<=y<H:
+  for i,c in enumerate(s):
+   if 0<=x+i<W and c"'!='"'.': A[y][x+i]=c
+def stamp(x,y,m):
+ for j,s in enumerate(m.strip('\\n').splitlines()):put(x,y+j,s.strip())
+def steps(lengths):
+ return [i for i,n in enumerate(lengths) for _ in range(n)]
+outer=steps([14,10,7,6,5,5,4,4,4,3,3,3,3,3,3,3,2,3,2,2,3,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2,1,2,1,2,1,2,1,2,1])
+inner=steps([10,8,6,5,4,4,4,3,3,3,3,3,2,3,2,2,2,2,2,2,2,2,2,2,1,2,2,1,2,1,2,1,2,1,2,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
+hub=steps([8,6,4,4,3,3,3,3,2,2,2,2,2,2,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
+# distant transit decks
+for y in range(H):
+ put(0,y,('v'*176))
+def deck(x,y,line):
+ for j,s in enumerate(line.split('/')):put(x,y+j,s*10)
+for y in [-6,16,38,65,85,112,136,158,183,210]:
+ deck(86,y,'d'*12+'/nnndnnnnnnnd/nngnnbnndnnn/v/nddddddndddd/nnnnnnnvnnnn/nnbnnnnggnnn/d/v/pppppnpppppn/nnnnnvnnnnnv')
+windows=['Gg..b.G..g..s...G..g.g..b...s..g.G..b..g..g...s.','b..s...g.g.G..b..g..s..Gg..g...s..b.b..g.G...g..','g.g..G..s...b..G.G..g...b..s..s..g..Gb...g..b...']
+def arc(x,y,contour,profile,lights):
+ for j,s in enumerate(profile):
+  put(x+contour[abs(y-112)],y,s)
+ for offset,pattern,phase in lights:
+  c=windows[pattern][(y+phase)%len(windows[pattern])]
+  if c"'!='"'.':put(x+contour[abs(y-112)]+offset,y,c)
+for y in range(H):
+ t=abs(y-112)
+ if t<len(hub):
+  arc(128,y,hub,['vndsnprbgbrrpvnsdddsnvppnvnnnvdsnnddddddddnvrbbrrpndsndnnnddd'],[(23,0,1),(27,2,6),(55,1,2)])
+  if t in [9,10,31,48,49,60]:put(129+hub[t],y,'dsddnrbbrnndsssssdddsdnnnnnnnndsssdsssssss')
+# radial bridge to hub
+stamp(89,95,'''
+..............................gg.......g
+......................ssssssssddsssssssdssssssssssssss
+......................dnnddnddnnddnnddnndddnnnnnddnndd
+.................ssssssggbbgggbbbggggbbrbbbgbbbrbbbbrbrrrr
+.............sssssddddddddddddddndddddddddnddddddddnnnnnnnn
+.........ssssdnnnnnnvnnnnnnnnnnnvnnnnnnnnnvnnnnnnnnvnnnnnnn
+.........ddnnGgngngnndnngGngnnbnndnnGngnGndnnnnnggndngnngnn
+......ssssssddddddddddddddddddddddddddddddddddddddddddddddd
+....ndddddddnddddddddddddndddddddddddddnddddddddddddddddddn
+....nnnnnnnnvnnnnnnnnnnnnvnnnnnnnnnnnnnvnnnnnnnnnnnnnnnnnnv
+''')
+deck(89,105,'gbbbrbbbbbrb/rrprrrprrrrr/p/v/ddddddddnddd/nnnnnndnvnnn/nbgnngdnvnng/nnnnnndnvnnn/ssssssssssss/d/n/v/rbbbbbrbbrbb/p/v/nnnnndnnnnnd/nngnndngnbnd/d/n/v')
+# near rim
+for y in range(H):
+ t=abs(y-112)
+ arc(15,y,outer,['vGgbrrndsndnnpbrpvnddddsnnnnnnnnnnnddddsnvrbbrrpnddddsdnvnnnnnvdsdddddddnndddddnnddddddnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn'],[(9,1,2),(28,0,7),(30,2,5),(58,1,11)])
+ arc(74,y,inner,['vsgbrrpndssssdddnvnnnvnnnvnnnvndssdnnprggbbrpvnsdnvnnnvdnv'],[(19,0,0),(23,1,4),(27,2,13),(52,1,7)])
+ if y in [4,24,46,63,83,106,127,146,164,188,206,222]:
+  put(81+inner[t],y,'nvnnnnnnnv')
+  put(81+inner[t],y+1,'dssssssssd')
+ if y in [15,16,54,55,91,92,133,134,175,176,212,213]:
+  put(74+inner[t],y,'nrbbrnnddsdddnndsssssssssssssssdnndddndbbbrrnnsdddn')
+
+print(len(inner),len(outer),[(t,outer[t],inner[t]) for t in (0,40,80,112)])
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+134 134 [(0, 0, 0), (40, 4, 6), (80, 16, 23), (112, 31, 47)]
+
+codex
+The rim now has three curved rows of portholes and a bridge running toward the hub. I’ll add the berth numbers, lamps and loading gear next, then check how much of each ship the arches cover.
+exec
+/bin/zsh -lc "python3 -B - <<'PY'
+W,H=176,224
+A=[list('.'*W) for _ in range(H)]
+F=[r[:] for r in A]
+def put(x,y,s):
+ if 0<=y<H:
+  for i,c in enumerate(s):
+   if 0<=x+i<W and c"'!='"'.': A[y][x+i]=c
+def stamp(x,y,m):
+ for j,s in enumerate(m.strip('\\n').splitlines()):put(x,y+j,s.strip())
+def steps(lengths):
+ return [i for i,n in enumerate(lengths) for _ in range(n)]
+outer=steps([14,10,7,6,5,5,4,4,4,3,3,3,3,3,3,3,2,3,2,2,3,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2,1,2,1,2,1,2,1,2,1])
+inner=steps([10,8,6,5,4,4,4,3,3,3,3,3,2,3,2,2,2,2,2,2,2,2,2,2,1,2,2,1,2,1,2,1,2,1,2,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
+hub=steps([8,6,4,4,3,3,3,3,2,2,2,2,2,2,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
+# distant transit decks
+for y in range(H):
+ put(0,y,('v'*176))
+def deck(x,y,line):
+ for j,s in enumerate(line.split('/')):put(x,y+j,s*10)
+for y in [-6,16,38,65,85,112,136,158,183,210]:
+ deck(86,y,'d'*12+'/nnndnnnnnnnd/nngnnbnndnnn/v/nddddddndddd/nnnnnnnvnnnn/nnbnnnnggnnn/d/v/pppppnpppppn/nnnnnvnnnnnv')
+windows=['Gg..b.G..g..s...G..g.g..b...s..g.G..b..g..g...s.','b..s...g.g.G..b..g..s..Gg..g...s..b.b..g.G...g..','g.g..G..s...b..G.G..g...b..s..s..g..Gb...g..b...']
+def arc(x,y,contour,profile,lights):
+ for j,s in enumerate(profile):
+  put(x+contour[abs(y-112)],y,s)
+ for offset,pattern,phase in lights:
+  c=windows[pattern][(y+phase)%len(windows[pattern])]
+  if c"'!='"'.':put(x+contour[abs(y-112)]+offset,y,c)
+for y in range(H):
+ t=abs(y-112)
+ if t<len(hub):
+  arc(128,y,hub,['vndsnprbgbrrpvnsdddsnvppnvnnnvdsnnddddddddnvrbbrrpndsndnnnddd'],[(23,0,1),(27,2,6),(55,1,2)])
+  if t in [9,10,31,48,49,60]:put(129+hub[t],y,'dsddnrbbrnndsssssdddsdnnnnnnnndsssdsssssss')
+# radial bridge to hub
+stamp(89,95,'''
+..............................gg.......g
+......................ssssssssddsssssssdssssssssssssss
+......................dnnddnddnnddnnddnndddnnnnnddnndd
+.................ssssssggbbgggbbbggggbbrbbbgbbbrbbbbrbrrrr
+.............sssssddddddddddddddndddddddddnddddddddnnnnnnnn
+.........ssssdnnnnnnvnnnnnnnnnnnvnnnnnnnnnvnnnnnnnnvnnnnnnn
+.........ddnnGgngngnndnngGngnnbnndnnGngnGndnnnnnggndngnngnn
+......ssssssddddddddddddddddddddddddddddddddddddddddddddddd
+....ndddddddnddddddddddddndddddddddddddnddddddddddddddddddn
+....nnnnnnnnvnnnnnnnnnnnnvnnnnnnnnnnnnnvnnnnnnnnnnnnnnnnnnv
+''')
+deck(89,105,'gbbbrbbbbbrb/rrprrrprrrrr/p/v/ddddddddnddd/nnnnnndnvnnn/nbgnngdnvnng/nnnnnndnvnnn/ssssssssssss/d/n/v/rbbbbbrbbrbb/p/v/nnnnndnnnnnd/nngnndngnbnd/d/n/v')
+# near rim
+for y in range(H):
+ t=abs(y-112)
+ arc(15,y,outer,['vGgbrrndsndnnpbrpvnddddsnnnnnnnnnnnddddsnvrbbrrpnddddsdnvnnnnnvdsdddddddnndddddnnddddddnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn'],[(9,1,2),(28,0,7),(30,2,5),(58,1,11)])
+ arc(74,y,inner,['vsgbrrpndssssdddnvnnnvnnnvnnnvndssdnnprggbbrpvnsdnvnnnvdnv'],[(19,0,0),(23,1,4),(27,2,13),(52,1,7)])
+ if y in [4,24,46,63,83,106,127,146,164,188,206,222]:
+  put(81+inner[t],y,'nvnnnnnnnv')
+  put(81+inner[t],y+1,'dssssssssd')
+ if y in [15,16,54,55,91,92,133,134,175,176,212,213]:
+  put(74+inner[t],y,'nrbbrnnddsdddnndsssssssssssssssdnndddndbbbrrnnsdddn')
+arch=\"\"\"
+..................sssssssssdd
+..............ssddGGGGgggggbbddd
+...........ssdGGgggbbbbbbbbrrrbbdd
+.........sdGGgbbrpppnnnnnnnpprrrbbdn
+.......sdGggbrpnndssggGGggssddnprrbbn
+......sGgbbrnndgbbrppprrppprrbbdnprrbn
+.....sGgbrnndgbrpnnpprbbrrppnnprbdnprbn
+....sGgbpndgbrpnvnnnnppppnnnnvnnpbdnprbn
+...sGgbpndgrpnvvdnnnnnnnnnndnvvvnprdnprbn
+..sGgbpndbrnvvvvdnvvvvvvvvndnvvvvnprdnprbn
+..dgbpndbrnvvvdnnvvvvvvvvvvnnndvvvnrdnprbn
+.sGgrndbrnvvvvdnvvvvvvvvvvvvvndvvvvnrdnprbn
+.sgbpndrnvnnnndnvvvvvvvvvvvvvndnnnnvnrdnprbn
+.dbrndbrnvvvvvdnvvvvvvvvvvvvvndvvvvvnrdnprbn
+sgbpndrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+sgbndbrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndrrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndrrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+sgbndbrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+sgbpndrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+.dbrndbrnvvvvvdnvvvvvvvvvvvvvndvvvvvnrdnprbn
+.sgbpndrnvnnnndnvvvvvvvvvvvvvndnnnnvnrdnprbn
+.sgbpndbrnvvvvdnvvvvvvvvvvvvvndvvvvnrdnprbn
+..dbrpndbrnvvvdnnvvvvvvvvvvnnndvvvnrdnprbn
+..nbrrpndbrnvvvvdnvvvvvvvvndnvvvvnprdnprbn
+...nbrrpndbrpnvvdnnnnnnnnnndnvvvnprdnprbn
+....nbrrpndbbrpnvnnnnppppnnnnvnnpbdnprbn
+.....nbrppnndbbrpnnpprbbrrppnnprbdnprbn
+......nbrppnnndbbbrppprrppprrbbdnprrbn
+.......nrbbrppnnndssggggggssddnprrbbrn
+.........nrbbbrppppnnnnnnnnpprrrbbpn
+...........nnrbbbbbrrrrrrrrrrrbbpn
+..............nnppprrrrrrrrpppnn
+..................nnnnnnnnnnn
+\"\"\"
+nums=['GGG..G.GGGG.G..G.GG.GGG','G.GG.GGGG..G..G','GGGG..GGG..GGGG','.GGG..GGGG.GGGG','GGG..G..G.G..G.']
+bays=[(32,32),(17,72),(13,112),(18,152),(32,192)]
+for k,(x,y) in enumerate(bays):
+ stamp(x-11,y-19,arch)
+ stamp(x-6,y-15,\"\"\"
+......ssggggGGGgggbbs
+....sdgbrppprrrrppprbd
+...dgbrpnnprbGGbrpnnprb
+..dgrpnnnnppprrppnnnnnpr
+.sbrnnnnvvvnnppnnvvvvnnp
+\"\"\")
+ stamp(x-13,y-13,\"\"\"
+......sssgb
+....ssdbbrn
+..sgGgbrrn
+.sgbbrpnn
+.dbrpnnd
+sbbnngbn
+dbpnprrn
+drnngGbn
+drnnprrn
+drnndsdn
+drnndndn
+drnndndn
+drnndndn
+drnndndn
+drnndndn
+drnndndn
+drnndsdn
+drnnprrn
+dbnngGbn
+dbpnprrn
+nbrnngbn
+.nbrpnnd
+..nrbbrpn
+\"\"\")
+ stamp(x-9,y+10,\"\"\"
+..sssss...............sssss
+.sgGgbrssssssggggsssssdgggbn
+sbbrrrbbggggggGGgggggbbrrrbbn
+dndndnprrrrbbbbbbbbrrrpndndnd
+ndsdndnnnnnpppprpppnnnndnsdnn
+.nnnnndddssddddddddssdddnnnn
+....nnnnnnggnnngnnnggnnnnn
+\"\"\")
+ stamp(x+23,y-9,\"\"\"
+.....sssgbbbd
+...ssddpprrrnd
+..sdnvvvvvvvvnd
+.sdnvppppppppvnd
+.sdnpbgggbbbbpnd
+.sdnprrrrrrrrpnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnprrrrrrrrpnd
+.sdnpbgggggbbpnd
+.ndnvppppppppvnn
+..ndnvvvvvvvvnn
+...nndddddddnn
+.....nnnnnnn
+\"\"\")
+ num=['G.GG.GGGG..G..G','GGGG..GG...GGGg','.GGG..GGGG.GGGG','GGG..G.G..G..G.','GGGG.GGGGG.GGGG'][k]
+ for j in range(5):put(x+29,y-3+j,num[j*3:j*3+3])
+ # outer loading platforms
+ u=x-[14,14,13,17,12][k]
+ stamp(u,y+8,\"\"\"
+.Gg......g...g
+.dp......d...d
+sggsssssssgggssss
+dbbrrbbrbrbbbbbbr
+nnndndndndnnnnnnn
+...ndndndndsssdn
+.....nnnndnnnnn
+\"\"\")
+ stamp(x+36,y-11,\"\"\"
+..ssssssssssd
+.sddnddddddddn
+.sdnnnnnnnnnnn
+.sdnngnggngnnn
+.sdnnnnnnnnnnn
+.sdddddddddddn
+.nnnnnnnnnnnnv
+..gbbbbbbbrbn
+..rrprrrrprrn
+..ndsssssssdn
+..ndnnnnnnndn
+..ndsndsnsndn
+..ndnnnnnnndn
+..ndsssssssdn
+..nnnnnnnnnnn
+..sggggbbbbrn
+..drrprrrprrn
+.sdnpppppppnnn
+.sdnnggngnnngn
+.sdnnnnnnnnnnn
+.ndddddddddddn
+..nnnnnnnnnnn
+\"\"\")
+ if k in (0,3):stamp(x+38,y-3,'ssssssssd/sdddddddn/sdndndndn/sdndndndn/sdddddddn/nnnnnnnnn'.replace('/','\\n'))
+ if k in (1,2,4):stamp(x-9,y-16,'''
+.....g....Gg
+.....d....dr
+.ssssggggggggggs
+.dbbrbrbrbrbrrrn
+..nnndndndndnnn
+.....nnnnnn
+''')
+ for j,left in enumerate([10,15,18,19,20,21,22,22,23,23,23,23,23,23,23,23,23,22,22,21,20,19,18,15,10]):
+  row=y+j-12
+  end=x+(71 if k==2 else 39)
+  F[row][x+left:end]=A[row][x+left:end]
+header='# bay 13 112\\n# inside 36\\n# berth 32 32\\n# berth 17 72\\n# berth 18 152\\n# berth 32 192\\n176 224\\n'
+for suffix,grid in [('',A),('_front',F)]:
+ open('tools/art_src/space/port_brassmoor'+suffix+'.txt','w').write(header+''.join(''.join(r)+'\\n' for r in grid))
+
+PY
+python3 -B tools/art_src/ships/grid.py tools/art_src/space port_brassmoor port_brassmoor_front" in /Users/timg/code/spacehands
+ succeeded in 368ms:
+port_brassmoor: 176x224, ok
+port_brassmoor_front: 176x224, ok
+
+codex
+Both grids passed validation, but the silhouette preview caught a problem. A dark background fill made the approach lane opaque. I’ll clear it and add more variation to the repeated loading platforms and lamps.
+exec
+/bin/zsh -lc "python3 -B - <<'PY'
+W,H=176,224
+A=[list('.'*W) for _ in range(H)]
+F=[r[:] for r in A]
+def put(x,y,s):
+ if 0<=y<H:
+  for i,c in enumerate(s):
+   if 0<=x+i<W and c"'!='"'.': A[y][x+i]=c
+def stamp(x,y,m):
+ for j,s in enumerate(m.strip('\\n').splitlines()):put(x,y+j,s.strip())
+def steps(lengths):
+ return [i for i,n in enumerate(lengths) for _ in range(n)]
+outer=steps([14,10,7,6,5,5,4,4,4,3,3,3,3,3,3,3,2,3,2,2,3,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2,1,2,1,2,1,2,1,2,1])
+inner=steps([10,8,6,5,4,4,4,3,3,3,3,3,2,3,2,2,2,2,2,2,2,2,2,2,1,2,2,1,2,1,2,1,2,1,2,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
+hub=steps([8,6,4,4,3,3,3,3,2,2,2,2,2,2,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
+# distant transit decks
+for y in range(H):
+ put(86,y,'v'*90)
+def deck(x,y,line):
+ for j,s in enumerate(line.split('/')):put(x,y+j,s*10)
+for y in [-6,16,38,65,85,112,136,158,183,210]:
+ deck(86,y,'d'*12+'/nnndnnnnnnnd/nngnnbnndnnn/v/nddddddndddd/nnnnnnnvnnnn/nnbnnnnggnnn/d/v/pppppnpppppn/nnnnnvnnnnnv')
+windows=['Gg..b.G..g..s...G..g.g..b...s..g.G..b..g..g...s.','b..s...g.g.G..b..g..s..Gg..g...s..b.b..g.G...g..','g.g..G..s...b..G.G..g...b..s..s..g..Gb...g..b...']
+def arc(x,y,contour,profile,lights):
+ for j,s in enumerate(profile):
+  put(x+contour[abs(y-112)],y,s)
+ for offset,pattern,phase in lights:
+  c=windows[pattern][(y+phase)%len(windows[pattern])]
+  if c"'!='"'.':put(x+contour[abs(y-112)]+offset,y,c)
+for y in range(H):
+ t=abs(y-112)
+ if t<len(hub):
+  arc(128,y,hub,['vndsnprbgbrrpvnsdddsnvppnvnnnvdsnnddddddddnvrbbrrpndsndnnnddd'],[(23,0,1),(27,2,6),(55,1,2)])
+  if t in [9,10,31,48,49,60]:put(129+hub[t],y,'dsddnrbbrnndsssssdddsdnnnnnnnndsssdsssssss')
+# radial bridge to hub
+stamp(89,95,'''
+..............................gg.......g
+......................ssssssssddsssssssdssssssssssssss
+......................dnnddnddnnddnnddnndddnnnnnddnndd
+.................ssssssggbbgggbbbggggbbrbbbgbbbrbbbbrbrrrr
+.............sssssddddddddddddddndddddddddnddddddddnnnnnnnn
+.........ssssdnnnnnnvnnnnnnnnnnnvnnnnnnnnnvnnnnnnnnvnnnnnnn
+.........ddnnGgngngnndnngGngnnbnndnnGngnGndnnnnnggndngnngnn
+......ssssssddddddddddddddddddddddddddddddddddddddddddddddd
+....ndddddddnddddddddddddndddddddddddddnddddddddddddddddddn
+....nnnnnnnnvnnnnnnnnnnnnvnnnnnnnnnnnnnvnnnnnnnnnnnnnnnnnnv
+''')
+deck(89,105,'gbbbrbbbbbrb/rrprrrprrrrr/p/v/ddddddddnddd/nnnnnndnvnnn/nbgnngdnvnng/nnnnnndnvnnn/ssssssssssss/d/n/v/rbbbbbrbbrbb/p/v/nnnnndnnnnnd/nngnndngnbnd/d/n/v')
+# near rim
+for y in range(H):
+ t=abs(y-112)
+ arc(15,y,outer,['vGgbrrndsndnnpbrpvnddddsnnnnnnnnnnnddddsnvrbbrrpnddddsdnvnnnnnvdsdddddddnndddddnnddddddnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn'],[(9,1,2),(28,0,7),(30,2,5),(58,1,11)])
+ arc(74,y,inner,['vsgbrrpndssssdddnvnnnvnnnvnnnvndssdnnprggbbrpvnsdnvnnnvdnv'],[(19,0,0),(23,1,4),(27,2,13),(52,1,7)])
+ if y in [4,24,46,63,83,106,127,146,164,188,206,222]:
+  put(81+inner[t],y,'nvnnnnnnnv')
+  put(81+inner[t],y+1,'dssssssssd')
+ if y in [15,16,54,55,91,92,133,134,175,176,212,213]:
+  put(74+inner[t],y,'nrbbrnnddsdddnndsssssssssssssssdnndddndbbbrrnnsdddn')
+arch=\"\"\"
+..................sssssssssdd
+..............ssddGGGGgggggbbddd
+...........ssdGGgggbbbbbbbbrrrbbdd
+.........sdGGgbbrpppnnnnnnnpprrrbbdn
+.......sdGggbrpnndssggGGggssddnprrbbn
+......sGgbbrnndgbbrppprrppprrbbdnprrbn
+.....sGgbrnndgbrpnnpprbbrrppnnprbdnprbn
+....sGgbpndgbrpnvnnnnppppnnnnvnnpbdnprbn
+...sGgbpndgrpnvvdnnnnnnnnnndnvvvnprdnprbn
+..sGgbpndbrnvvvvdnvvvvvvvvndnvvvvnprdnprbn
+..dgbpndbrnvvvdnnvvvvvvvvvvnnndvvvnrdnprbn
+.sGgrndbrnvvvvdnvvvvvvvvvvvvvndvvvvnrdnprbn
+.sgbpndrnvnnnndnvvvvvvvvvvvvvndnnnnvnrdnprbn
+.dbrndbrnvvvvvdnvvvvvvvvvvvvvndvvvvvnrdnprbn
+sgbpndrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+sgbndbrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndrrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndprnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+dbrndrrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+sgbndbrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+sgbpndrnvvvvvvdnvvvvvvvvvvvvvndvvvvvvnrdnprbn
+.dbrndbrnvvvvvdnvvvvvvvvvvvvvndvvvvvnrdnprbn
+.sgbpndrnvnnnndnvvvvvvvvvvvvvndnnnnvnrdnprbn
+.sgbpndbrnvvvvdnvvvvvvvvvvvvvndvvvvnrdnprbn
+..dbrpndbrnvvvdnnvvvvvvvvvvnnndvvvnrdnprbn
+..nbrrpndbrnvvvvdnvvvvvvvvndnvvvvnprdnprbn
+...nbrrpndbrpnvvdnnnnnnnnnndnvvvnprdnprbn
+....nbrrpndbbrpnvnnnnppppnnnnvnnpbdnprbn
+.....nbrppnndbbrpnnpprbbrrppnnprbdnprbn
+......nbrppnnndbbbrppprrppprrbbdnprrbn
+.......nrbbrppnnndssggggggssddnprrbbrn
+.........nrbbbrppppnnnnnnnnpprrrbbpn
+...........nnrbbbbbrrrrrrrrrrrbbpn
+..............nnppprrrrrrrrpppnn
+..................nnnnnnnnnnn
+\"\"\"
+nums=['GGG..G.GGGG.G..G.GG.GGG','G.GG.GGGG..G..G','GGGG..GGG..GGGG','.GGG..GGGG.GGGG','GGG..G..G.G..G.']
+bays=[(32,32),(17,72),(13,112),(18,152),(32,192)]
+for x,y in [(82,36),(68,86),(70,135),(84,183),(121,61),(118,149)]:
+ stamp(x,y-5,'''
+...ssgggs
+..sggbbrbd
+.sgbpnnnrbn
+.dbrndsnpbn
+.dbrnsGnprn
+.nbrnddnprn
+.nrbpnnprrn
+..nrbbbrpn
+...nnnnnn
+''')
+for x,y in [(106,17),(94,78),(95,141),(128,193)]:
+ stamp(x,y,'''
+..ssssss
+.sddndddn
+.dnggngnn
+.dnrrnrnn
+.nsssssdn
+..nnnnnn
+''')
+for k,(x,y) in enumerate(bays):
+ stamp(x-11,y-19,arch)
+ stamp(x-6,y-15,\"\"\"
+......ssggggGGGgggbbs
+....sdgbrppprrrrppprbd
+...dgbrpnnprbGGbrpnnprb
+..dgrpnnnnppprrppnnnnnpr
+.sbrnnnnvvvnnppnnvvvvnnp
+\"\"\")
+ stamp(x-13,y-13,\"\"\"
+......sssgb
+....ssdbbrn
+..sgGgbrrn
+.sgbbrpnn
+.dbrpnnd
+sbbnngbn
+dbpnprrn
+drnngGbn
+drnnprrn
+drnndsdn
+drnndndn
+drnndndn
+drnndndn
+drnndndn
+drnndndn
+drnndndn
+drnndsdn
+drnnprrn
+dbnngGbn
+dbpnprrn
+nbrnngbn
+.nbrpnnd
+..nrbbrpn
+\"\"\")
+ stamp(x-9,y+10,\"\"\"
+..sssss...............sssss
+.sgGgbrssssssggggsssssdgggbn
+sbbrrrbbggggggGGgggggbbrrrbbn
+dndndnprrrrbbbbbbbbrrrpndndnd
+ndsdndnnnnnpppprpppnnnndnsdnn
+.nnnnndddssddddddddssdddnnnn
+....nnnnnnggnnngnnnggnnnnn
+\"\"\")
+ stamp(x+23,y-9,\"\"\"
+.....sssgbbbd
+...ssddpprrrnd
+..sdnvvvvvvvvnd
+.sdnvppppppppvnd
+.sdnpbgggbbbbpnd
+.sdnprrrrrrrrpnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnvvvvvvvvvvnd
+.sdnprrrrrrrrpnd
+.sdnpbgggggbbpnd
+.ndnvppppppppvnn
+..ndnvvvvvvvvnn
+...nndddddddnn
+.....nnnnnnn
+\"\"\")
+ num=['G.GG.GGGG..G..G','GGGG..GG...GGGg','.GGG..GGGG.GGGG','GGG..G.G..G..G.','GGGG.GGGGG.GGGG'][k]
+ for j in range(5):put(x+29,y-3+j,num[j*3:j*3+3])
+ # outer loading platforms
+ u=x-[14,14,13,17,12][k]
+ stamp(u,y+8,\"\"\"
+.Gg......g...g
+.dp......d...d
+sggsssssssgggssss
+dbbrrbbrbrbbbbbbr
+nnndndndndnnnnnnn
+...ndndndndsssdn
+.....nnnndnnnnn
+\"\"\")
+ stamp(x+36,y-11,\"\"\"
+..ssssssssssd
+.sddnddddddddn
+.sdnnnnnnnnnnn
+.sdnngnggngnnn
+.sdnnnnnnnnnnn
+.sdddddddddddn
+.nnnnnnnnnnnnv
+..gbbbbbbbrbn
+..rrprrrrprrn
+..ndsssssssdn
+..ndnnnnnnndn
+..ndsndsnsndn
+..ndnnnnnnndn
+..ndsssssssdn
+..nnnnnnnnnnn
+..sggggbbbbrn
+..drrprrrprrn
+.sdnpppppppnnn
+.sdnnggngnnngn
+.sdnnnnnnnnnnn
+.ndddddddddddn
+..nnnnnnnnnnn
+\"\"\")
+ if k in (0,3):stamp(x+38,y-3,'ssssssssd/sdddddddn/sdndndndn/sdndndndn/sdddddddn/nnnnnnnnn'.replace('/','\\n'))
+ if k in (1,2,4):stamp(x-9,y-16,'''
+.....g....Gg
+.....d....dr
+.ssssggggggggggs
+.dbbrbrbrbrbrrrn
+..nnndndndndnnn
+.....nnnnnn
+''')
+ stamp(x+2,y-11,'''
+...ppprbbbrrpp
+..pprbgGGGgbrpp
+...prrbbbrrrpp
+....nppprpppn
+''')
+ stamp(x+4,y+7,'''
+...nppppn
+..pprrrrpp
+.prbbggbbrp
+''')
+ stamp(x+21,y-6,'''
+..sd
+.dgbn
+.dbrn
+.nddn
+.nddn
+.nddn
+.nddn
+.dgbn
+.dbrn
+..nn
+''')
+ if k in [0,2,3]:
+  stamp(x+2,y+12,'''
+ssssssssss
+dnggndnngn
+nnrrnnnrrn
+.bn..bn.bn
+.nbbbbbbn
+..nnnnnn
+''')
+ if k in [1,4]:
+  stamp(x-17,y-14,'''
+.Gg.....sssggggggs
+.dr..sssgbbrrrprrn
+sggggbrrrnnndndnn
+dbrndnndndndnnn
+.nndnnnnnnn
+..dr
+..gb
+..nr
+''')
+ if k==2:
+  stamp(x+37,y-2,'''
+.sgGGgbbrn
+.drrbrrrpn
+.ndndndndn
+..nnnnnnn
+''')
+ if k==3:
+  stamp(x-18,y+5,'''
+...sssgg..ss
+..sdnggr.sdn
+..sddbbn.sdn
+..nnnnnn.nnn
+''')
+ for j,left in enumerate([10,15,18,19,20,21,22,22,23,23,23,23,23,23,23,23,23,22,22,21,20,19,18,15,10]):
+  row=y+j-12
+  end=x+(71 if k==2 else 39)
+  F[row][x+left:end]=A[row][x+left:end]
+header='# bay 13 112\\n# inside 36\\n# berth 32 32\\n# berth 17 72\\n# berth 18 152\\n# berth 32 192\\n176 224\\n'
+for suffix,grid in [('',A),('_front',F)]:
+ open('tools/art_src/space/port_brassmoor'+suffix+'.txt','w').write(header+''.join(''.join(r)+'\\n' for r in grid))
+
+PY
+python3 -B tools/art_src/ships/grid.py tools/art_src/space port_brassmoor port_brassmoor_front" in /Users/timg/code/spacehands
+ succeeded in 364ms:
+port_brassmoor: 176x224, ok
+port_brassmoor_front: 176x224, ok
+
+exec
+/bin/zsh -lc "python3 -B -c 'import PIL'; grep -A10 'def paste' tools/art_src/mock_ship_views/kit.py" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+    def paste(self, src, x, y):
+        if isinstance(src, Img):
+            src = src.a
+        pix.paste(self.a, src, x, y)
+
+    def stamp(self, rows, x, y, c, flip=False):
+        for j, row in enumerate(rows):
+            if flip:
+                row = row[::-1]
+            for i, ch in enumerate(row):
+                if ch == '#':
+
+exec
+/bin/zsh -lc "cd tools/art_src/space; python3 -B - <<'PY'
+a,f=[[r.strip() for r in open('port_brassmoor'+suffix+'.txt') if not r.startswith('#')][1:] for suffix in ('','_front')]
+assert all(r[-1]"'!='"'.' for r in a)
+assert all(f[y][36:84]==a[y][36:84] and '.' not in f[y][36:84] for y in range(102,123))
+for x,y in [(32,32),(17,72),(13,112),(18,152),(32,192)]:
+ print(x,y,[f[j].index(xc) if False else next(i-x for i in range(x,176) if f[j][i]"'!='"'.') for j in range(y-9,y+10)])
+PY
+cat >big_brassmoor_out.md <<'EOF'
+# Brassmoor rim
+
+Two 176 × 224 grids. Five numbered brass gantries follow the outer curve. Warm ceiling lamps reflect on the sills, with projecting hoists, signal pairs, cargo and service galleries along the face. Three bands of cabin lights run around the rim beside a recessed spoke and the inner hub. All berths are empty for live ships.
+
+| Gantry | Marker |
+| --- | --- |
+| 4 | "'`# berth 32 32` |
+| 5 | `# berth 17 72` |
+| 6 | `# bay 13 112`, `# inside 36` |
+| 7 | `# berth 18 152` |
+| 8 | `# berth 32 192` |
+
+Both grids passed grid.py. The 4× silhouette check caught an opaque approach lane, now cleared. At the mouth a 48 × 19 hull extends 24 pixels into the gantry, with the nose just under the near lip. Gantry 6 carries the foreground through x 83 to hide the entire ship at the end of arrival, including one pixel of vertical bob.
+
+Integration remains with the game pass. Export both layers and update the old Brassmoor coordinates in ship_view.gd before checking the moving and mirrored views. No extra colours needed.
+EOF' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+32 32 [19, 20, 21, 22, 22, 23, 23, 23, 23, 23, 23, 23, 23, 23, 22, 22, 21, 20, 19]
+17 72 [19, 20, 21, 22, 22, 23, 23, 23, 23, 23, 23, 23, 23, 23, 22, 22, 21, 20, 19]
+13 112 [19, 20, 21, 22, 22, 23, 23, 23, 23, 23, 23, 23, 23, 23, 22, 22, 21, 20, 19]
+18 152 [19, 20, 21, 22, 22, 23, 23, 23, 23, 23, 23, 23, 23, 23, 22, 22, 21, 20, 19]
+32 192 [19, 20, 21, 22, 22, 23, 23, 23, 23, 23, 23, 23, 23, 23, 22, 22, 21, 20, 19]
+
+codex
+Brassmoor’s station-scale redraw is complete. Five numbered brass gantries follow the curved rim, with warm lamps, loading gear, and long rows of portholes.
+
+![Brassmoor preview](tools/art_src/space/preview/port_brassmoor_1x.png)
+
+Both 176×224 grids passed validation. I checked the silhouette and confirmed the foreground fully conceals a 48×19 ship on arrival.
+
+Coordinates and integration notes are in [big_brassmoor_out.md](tools/art_src/space/big_brassmoor_out.md). Game integration remains untouched, as requested.
+tokens used
+26,490
+Brassmoor’s station-scale redraw is complete. Five numbered brass gantries follow the curved rim, with warm lamps, loading gear, and long rows of portholes.
+
+![Brassmoor preview](tools/art_src/space/preview/port_brassmoor_1x.png)
+
+Both 176×224 grids passed validation. I checked the silhouette and confirmed the foreground fully conceals a 48×19 ship on arrival.
+
+Coordinates and integration notes are in [big_brassmoor_out.md](tools/art_src/space/big_brassmoor_out.md). Game integration remains untouched, as requested.

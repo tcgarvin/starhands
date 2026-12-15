@@ -1,0 +1,8 @@
+{"props": [
+  {"id":"pin_16","at":[22,33],"ms":[260,165,325,210,5240],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pin_17","at":[11,76],"ms":[1140,165,325,210,4360],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pin_18","at":[6,119],"ms":[2070,165,325,210,3430],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pin_19","at":[15,162],"ms":[2920,165,325,210,2580],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pin_20","at":[26,205],"ms":[3910,165,325,210,1590],"play":"loop","clock":"sunstead_bay"},
+  {"id":"lift","at":[98,112],"ms":[150,230,190,175,175,180,210,1800,245,195,180,170,195,260],"play":"now_and_then","rest":0,"every":[6,20]}
+]}

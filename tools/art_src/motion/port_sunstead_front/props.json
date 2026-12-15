@@ -1,0 +1,7 @@
+{"props": [
+  {"id":"pad_16","at":[25,37],"ms":[480,165,325,210,5020],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pad_17","at":[14,80],"ms":[1360,165,325,210,4140],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pad_18","at":[9,123],"ms":[2290,165,325,210,3210],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pad_19","at":[18,166],"ms":[3140,165,325,210,2360],"play":"loop","clock":"sunstead_bay"},
+  {"id":"pad_20","at":[29,209],"ms":[4130,165,325,210,1370],"play":"loop","clock":"sunstead_bay"}
+]}

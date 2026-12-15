@@ -1,0 +1,14 @@
+# letter  Spacehands colour
+r RED
+s CRIMSON
+w WINE
+d CHAR
+b SOOT
+v VOID
+a ASH
+m MOCHA
+u UMBER
+h IRON
+g GUNMETAL
+t TEAL
+c CYAN

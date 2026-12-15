@@ -239,6 +239,7 @@ func _draw_nav(w: int, h: int) -> void:
 	if pt:
 		py = cy - int(_bay(port).y)
 		_draw_port(pt, int(px), py, mirror)
+		_draw_berthed(port, int(px), py, pt.get_width(), mirror)
 	_draw_passing(w, cy, -1)
 	if ship:
 		draw_texture(ship, ship_pos)
@@ -333,10 +334,57 @@ func _motion(key: String) -> Motion:
 ## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
 ## tools/art_src/space/port_<id>.txt): where her nose centreline enters,
 ## and the x past which her tail is out of sight.
-const BAYS := {"brassmoor": {"x": 19, "y": 55, "inside": 38}, "kettle": {"x": 18, "y": 40, "inside": 34},
-	"sunstead": {"x": 13, "y": 67, "inside": 34}, "cinder": {"x": 18, "y": 53, "inside": 12}}
+const BAYS := {"brassmoor": {"x": 13, "y": 112, "inside": 36},
+	"kettle": {"x": 27, "y": 112, "inside": 36},
+	"sunstead": {"x": 9, "y": 112, "inside": 40},
+	"cinder": {"x": 33, "y": 112, "inside": 37}}
 func _bay(port: String) -> Dictionary:
 	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
+
+## The port's other berths (the "# berth x y" notes in its art): the mouth
+## centre, where a moored ship's centre sits, half in.
+const BERTHS := {"brassmoor": [Vector2i(32, 32), Vector2i(17, 72), Vector2i(18, 152), Vector2i(32, 192)],
+	"kettle": [Vector2i(30, 28), Vector2i(23, 70), Vector2i(32, 154), Vector2i(24, 196)],
+	"sunstead": [Vector2i(25, 26), Vector2i(14, 69), Vector2i(18, 155), Vector2i(29, 198)],
+	"cinder": [Vector2i(30, 29), Vector2i(45, 70), Vector2i(24, 154), Vector2i(37, 197)]}
+
+## Tim (15 Dec): the ports are huge, many might be docked there; show one or
+## two of the real ships in port (World.ships_at_port) at the other berths,
+## each always at the same one (by her id), never every ship.
+var _berthed := {}
+var _berthed_at := -100.0
+func _draw_berthed(port: String, x: int, y: int, pw: int, mirror: bool) -> void:
+	var spots: Array = BERTHS.get(port, [])
+	if spots.is_empty():
+		return
+	if absf(_clock - _berthed_at) > 1.0 or not _berthed.has(port):
+		_berthed_at = _clock
+		var ids := World.ships_at_port(port, int(_clock))
+		ids.erase(ship_id)
+		ids.sort()
+		var at := {}
+		for id in ids:
+			if at.size() >= mini(2, spots.size()):
+				break
+			var i := absi(hash(id)) % spots.size()
+			while at.has(i):
+				i = (i + 1) % spots.size()
+			at[i] = id
+		_berthed = {port: at}
+	var at: Dictionary = _berthed[port]
+	for i in at:
+		var k := "%s/nav" % World.hull_art(at[i])
+		if not _tex.has(k):
+			var p := ART % [World.hull_art(at[i]), "nav"]
+			_tex[k] = load(p) if ResourceLoader.exists(p) else null
+		var t: Texture2D = _tex[k]
+		if t == null:
+			continue
+		# pointing right like her, half in the berth (the
+		# mirrored port's berths face right, so the ship isn't flipped)
+		var b: Vector2i = spots[i]
+		var bx := x + pw - b.x if mirror else x + b.x
+		draw_texture(t, Vector2(bx - t.get_width() / 2, y + b.y - t.get_height() / 2))
 
 func _pw(port: String) -> float:
 	var t := _space("port_" + port)

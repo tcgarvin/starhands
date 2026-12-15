@@ -82,6 +82,17 @@ one means you're in its region; Tallow sits on the shadow side of the trunk, so 
 ship, clear of the Lamp. Comparison sheet: `docs/art/sky/landmarks_sheet.png` (round 1 of the Steam
 and Ember Veil, before review: `docs/art/sky/round1.png`). The old looping backdrops are gone.
 
+## The ports from space (NAV)
+
+Tim, 15 Dec: the ports must be huge next to the ship, never seen whole, with many berths, and
+one or two real ships docked. Astra redrew all four at 256x224 (`tools/art_src/space/port_<id>.txt`):
+only the berth face and the structure behind it show, running off the top, bottom and right of
+the picture. Each has five berths on its face (ours is the `# bay`, the rest `# berth x y`, copied
+into `BAYS`/`BERTHS` in `game/ui/ship_view.gd`), and NAV draws up to two of the real ships in
+port (`World.ships_at_port`) at the other berths, each always at the same one. Berth guide lights
+and signs of life are motion layers (`tools/art_src/motion/port_<id>/`). Comparison sheet:
+`docs/art/ports_big/comparison.png`.
+
 ## Adding a location
 Add a column to the register first: kind, two dominant ramps and an accent nobody else has,
 a shape family nobody else has, key light, outside, three venues that differ from every other

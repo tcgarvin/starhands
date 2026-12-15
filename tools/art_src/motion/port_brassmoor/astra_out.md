@@ -1,5 +1,5 @@
-# Brassmoor exterior
+# Brassmoor rim
 
-The mast dips every 5.13 s. A shadow crosses three gallery panes in 1.79 s with every set to [8, 19]. The green pairs return to painted strength 280 ms apart on brassmoor_bay every 5.2 s. The front gate finishes the sequence. No state conditions.
+The five brass mouth lamps dip in order on brassmoor_bay over 5.6 seconds. A shadow crosses the inner gallery just past gantry 6 in 1.86 seconds, with every set to [8, 19]. The rim keeps working while docked. No state conditions.
 
-Tim, watch the ring when the mast and gallery overlap. The windows should suggest someone passing inside.
+Tim, look for the little interruption in the window rows behind 6. It should read as someone walking inside the ring.

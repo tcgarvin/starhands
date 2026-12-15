@@ -1,5 +1,5 @@
-# Kettle Reach spar
+# Kettle Reach hose booms
 
-The mast dips every 4.55 seconds. The mouth lights lead the recess markers and lower bend on the shared 4.6 second kettle_bay cycle. Every 12–26 seconds the upper left sail catches light for 1.18 seconds. No state conditions.
+The orange tips below the five mouths dip in sequence on kettle_bay every 4.9 seconds. Above cradle 2 one burner rises to painted heat for 540 ms with every set to [5, 13]. No state conditions.
 
-Tim, watch the glint on a mirrored approach and check whether the bay lights still lead the eye inward.
+Tim, check whether that small flare still reads against the other burners at phone scale.

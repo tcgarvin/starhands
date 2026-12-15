@@ -1,3 +1,12 @@
-{"props":[
-  {"id":"gate","at":[40,57],"play":"loop","clock":"brassmoor_bay","ms":[240,140,340,140,4340]}
+{"props": [
+  {"id":"post_4","at":[55,27],"ms":[440,165,325,210,4460],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"foot_4","at":[55,33],"ms":[530,165,325,210,4370],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"post_5","at":[40,67],"ms":[1160,165,325,210,3740],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"foot_5","at":[40,73],"ms":[1250,165,325,210,3650],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"post_6","at":[36,107],"ms":[1980,165,325,210,2920],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"foot_6","at":[36,113],"ms":[2070,165,325,210,2830],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"post_7","at":[41,147],"ms":[2730,165,325,210,2170],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"foot_7","at":[41,153],"ms":[2820,165,325,210,2080],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"post_8","at":[55,187],"ms":[3560,165,325,210,1340],"play":"loop","clock":"brassmoor_bay"},
+  {"id":"foot_8","at":[55,193],"ms":[3650,165,325,210,1250],"play":"loop","clock":"brassmoor_bay"}
 ]}

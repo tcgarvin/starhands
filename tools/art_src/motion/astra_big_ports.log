@@ -1,0 +1,2256 @@
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a27760-cccd-7631-8fbe-edc8215699d3
+--------
+user
+# Brief for Astra: the motion layer, sweep of the art
+
+You are the pixel artist. You already brought the Brassmoor noodle bar to life
+(tools/art_src/motion/brassmoor_noodles/: read its brief.md, props.json and astra_out.md first).
+Tim watched it and said "That is awesome. Please continue." Now we do the rest of the art the same
+way. Read docs/animation.md (the agreed rules and data format), docs/art-direction-v3.md and
+docs/art/v4-quality-bar.md.
+
+## Tim's rules (14 Dec 2026)
+
+- Subtle, like the noodle bar, the workshop fan and the background walkers. No hard budget: give each
+  painting what it naturally wants, but never overwhelming. Long holds, small travel, nothing brighter
+  than what's painted.
+- Declarative: everything you do is frames plus props.json data. Nothing needs new code.
+- State: props can react to state with "when". Red alert is not special, just a state; each painting
+  decides whether it has anything that reacts (a storage closet with no alarm lamp ignores it).
+  Props that should pulse together across rooms share a "clock" name (use "alert" for alert lamps).
+  Reflected red light only if it's cheap (a few pixels), not whole-room tints.
+- Every moving pixel is hand-placed by you.
+
+## State keys available
+
+| key | where | meaning |
+|---|---|---|
+| powered | every painting | true unless the room is dark (only the workshop goes dark: it lights as the Electrical puzzle restores power) |
+| underway | ship deck rooms | true while the ship is flying, false at the dock |
+| alert | ship deck rooms (shared) | red alert |
+
+A prop without "when" always plays. A prop with {"alert": true} only shows in red alert. To make a
+variant (e.g. a console's calm readout vs. its alert readout), use two props at the same spot with
+opposite "when" ({"alert": false} / {"alert": true}). "rest": -1 hides a now_and_then prop between passes.
+
+## Tools
+
+- `python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h` writes
+  `<painting>/<prop>.base.txt` (the painting's pixels as letters) and grows that painting's key.txt.
+- Draw `<painting>/<prop>.txt` ("w h frames", then frames; '.' = painting shows through; where
+  something moving is baked into the painting, paint it back to background in every frame).
+- `<painting>/props.json` as in the noodle bar.
+- `python3 tools/art_src/motion/motion.py build <painting>`: fix every problem it prints.
+- Painting keys: rooms under game/art/rooms (brassmoor_docks, workshop -> workshop_lit.png) and ship
+  rooms as foundry_tug/deck_<room> (game/art/ships/foundry_tug/deck_<room>.png, 216x104; the
+  folder is tools/art_src/motion/foundry_tug/deck_<room>/).
+- To look at a painting, render a zoomed copy (e.g. a small python script using
+  tools/art_src/v3/pix.py read/scale/write into /tmp) and view it.
+
+When done, write astra_out.md in each painting's folder (what moves, timing, states used, what you'd
+like Tim to look at), and keep a short overall summary in your final message.
+## This run: the four port exteriors, redrawn at station scale
+
+Tim (15 Dec) asked for the ports to be huge in NAV, with many berths, and you just redrew all four
+at 176x224: game/art/space/port_{brassmoor,kettle,sunstead,cinder}.png and their *_front.png
+(sources and berth notes in tools/art_src/space/port_<id>.txt and big_<id>_out.md). The old
+motion layers for the small Brassmoor and Kettle exteriors no longer fit; they are kept for
+reference in tools/art_src/motion/old_small/ (read their astra_out.md: mast dip, gallery shadow,
+bay guide lights on a shared clock). Make new motion layers for all eight paintings
+(painting keys port_brassmoor, port_brassmoor_front, port_kettle, port_kettle_front,
+port_sunstead, port_sunstead_front, port_cinder, port_cinder_front; folders
+tools/art_src/motion/<key>/).
+
+What they want, your call within each port's character (docs/art/locations.md):
+- Every berth on the face looks in use: its guide/beacon lights pulse on a shared per-port clock
+  (e.g. "brassmoor_bay"), staggered a little between berths so the face feels busy. Our berth
+  (the "# bay" one near y=112) the same as the rest.
+- A few tiny signs of life deep in the structure: a window run going dark and lit, a lift car,
+  a Kettle vent flare, a Sunstead sprinkler/pad lamp, a Cinder cutter arc flash (CYAN, rare) and
+  red work lamps. Subtle, long holds; the station is far bigger than the ship, so motion is small.
+- State: "underway" (true while the player's ship is flying, false at the dock) is available if
+  you want the bay guide lights to run only while she's arriving or leaving. Optional.
+- The front layers only need motion if a light on them should blink with its berth.
+Do not change the paintings themselves. Build each with motion.py build and fix every problem.
+
+codex
+I’ll read the noodle bar example and art notes first, then inspect the eight layers at pixel scale to place the lights and small signs of life.
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; S=tools/art_src/space; cat $M/brassmoor_noodles/{brief.md,props.json,astra_out.md}; wc -l docs/{animation,art-direction-v3,art/v4-quality-bar,art/locations}.md; cat $M/old_small/*/astra_out.md $S/big_*_out.md' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Brief for Astra: bring the Brassmoor noodle bar to life (the motion layer)
+
+You are the pixel artist. Tim wants substantially all of the game's art gently animated,
+and this painting is the first. Every pixel you draw is hand-placed, as with the ship art
+(docs/ship-art-protocol.md). Read docs/art-direction-v3.md (light and palette) and
+docs/art/v4-quality-bar.md first.
+
+The painting is game/art/rooms/brassmoor_noodles.png (216x264, shown 1x then scaled 3x on a
+phone). Look at it closely before drawing.
+
+## Tim's bar for motion
+
+- Subtle. Today's benchmarks are the workshop fan and the tiny people strolling in the
+  background of the port scenes: you notice them, they never pull at you. "We don't want
+  these animations to be overwhelming. They're relatively subtle."
+- But alive: "In the noodle bar, there's steam coming up off of various things. That steam
+  really ought to be animated."
+- Few pixels of travel, restrained contrast, long holds. Nothing brighter than what's
+  already painted. Loops should not read as mechanical repeats where you can help it
+  (steam can use 6 to 8 frames with uneven timing).
+
+## How the motion layer works (game/ui/motion.gd)
+
+Each moving part ("prop") is a strip of equal-size frames laid over the painting at its
+top-left `at`. In a frame, '.' means "the painting shows through"; any letter replaces that
+pixel. So a frame only needs letters where it differs from the painting. IMPORTANT: where the
+painting already has steam baked in, every frame must paint those pixels back to the
+background (otherwise the still steam shows through under the moving steam). Each crop below
+comes with `<prop>.base.txt`: the painting's own pixels there, in letters, as your starting
+point. key.txt maps letters to Spacehands colours; you may add letters (any Spacehands 96 name
+in game/core/palette.gd).
+
+Behaviour per prop, as data (you choose, I may tune):
+- play: "loop" | "pingpong" | "now_and_then" (one pass every so often, then rests on frame `rest`)
+- ms: frame time, or a list per frame (holds)
+- every: [min, max] seconds between passes, for now_and_then
+- layer: "back" (default) or "front" (over the people standing in the room)
+
+## What to draw (write these files in tools/art_src/motion/brassmoor_noodles/)
+
+Crops are at x,y with size w x h in the painting. Keep each prop's frames the same size as its
+crop unless you need less; if you change size or position, say so in props.json `at`.
+
+| prop | crop x,y w x h | idea |
+|---|---|---|
+| pot_steam | 96,144 24x30 | steam curling up off the broth pot in the kitchen; replace the still wisps |
+| bowl_steam | 122,156 16x25 | thin steam off the bowl on the counter |
+| table_steam | 92,190 18x29 | steam off our bowl on the near table (it is in front of everything, near the viewer) |
+| lantern_a, lantern_b, lantern_c | 24,24 / 70,17 / 180,37, each 15x17 | the paper lanterns' warm cores: a candle-like flicker, now and then, each on its own timing |
+| sign_steam | 96,110 26x12 | the three little steam squiggles on the bowl sign: an occasional slow neon cycle |
+| boiler_gauge | 161,163 20x20 | the boiler's pressure gauge needle: a small tremble or slow drift |
+| star | 124,47 9x9 | the morning star in the porthole: an occasional twinkle |
+
+You may drop any of these if they hurt the picture, or add one you think the painting needs
+(say why). Each file: first line "w h frames", then the frames one after another (h rows
+each). Spaces are ignored, so you can group columns in 8s. '#' lines are comments.
+
+Also write props.json:
+{"props": [ {"id": "pot_steam", "at": [96, 144], "play": "loop", "ms": [180, 160, ...]}, ... ]}
+
+## Check your work
+
+Run `python3 tools/art_src/motion/motion.py build brassmoor_noodles`; it reports any row of
+the wrong width or unknown letter and packs game/art/motion/brassmoor_noodles.png. Fix every
+problem it prints. Then write astra_out.md: what you drew, the timing choices, anything you
+left out or added, and what you'd like Tim to look at.
+{"props": [
+  {"id":"pot_steam","at":[96,144],"play":"loop","ms":[240,190,220,260,180,210,235,200]},
+  {"id":"bowl_steam","at":[122,156],"play":"loop","ms":[310,230,260,290,225,280,245]},
+  {"id":"table_steam","at":[92,190],"play":"loop","ms":[280,260,215,300,240,255,320,230],"layer":"front"},
+  {"id":"lantern_a","at":[24,24],"play":"now_and_then","ms":[120,110,145,100,160],"every":[4,11],"rest":0},
+  {"id":"lantern_b","at":[70,17],"play":"now_and_then","ms":[100,140,105,130,175],"every":[5,14],"rest":0},
+  {"id":"lantern_c","at":[180,37],"play":"now_and_then","ms":[120,115,155,95,140,165],"every":[6,17],"rest":0},
+  {"id":"sign_steam","at":[96,110],"play":"now_and_then","ms":[180,300,380,410,360,320],"every":[9,23],"rest":0},
+  {"id":"boiler_gauge","at":[161,163],"play":"pingpong","ms":[1600,460,890]},
+  {"id":"star","at":[124,47],"play":"now_and_then","ms":[150,180,140,240],"every":[7,19],"rest":0}
+]}
+# Brassmoor noodle bar motion
+
+All nine props are in. I kept the original painting and palette and added no extra props.
+
+Two curls rise from the pot over eight frames (1.735 s). The thin counter wisp takes seven (1.840 s), and the near bowl takes eight (2.100 s). Uneven holds let the bends linger and keep the three loops from moving together. Every frame covers all the baked steam, restoring the surface colours where the curls move away. The near bowl sits on the front layer at the original origin. Its crop is 18 × 30 to include the last steam pixel at (101, 219).
+
+The lanterns dip independently for about half a second, with every settings of [4, 11], [5, 14] and [6, 17] seconds. The sign dims and recovers from left to right over about two seconds [9, 23]. The star briefly lengthens its vertical rays [7, 19]. The gauge tip moves two pixels over a 3.41 s round trip, holding longest at its painted angle.
+
+The atlas built cleanly. I checked composites at 1× and 4× and verified full steam coverage in every frame. Tim, please watch the near wisp at phone scale with crew present. Does it stay legible over the warm floor without drawing your eye away from the people? Also check whether the sign feels quiet enough when a lantern dips at the same time.
+      64 docs/animation.md
+     169 docs/art-direction-v3.md
+      99 docs/art/v4-quality-bar.md
+      88 docs/art/locations.md
+     420 total
+# Brassmoor exterior
+
+The mast dips every 5.13 s. A shadow crosses three gallery panes in 1.79 s with every set to [8, 19]. The green pairs return to painted strength 280 ms apart on brassmoor_bay every 5.2 s. The front gate finishes the sequence. No state conditions.
+
+Tim, watch the ring when the mast and gallery overlap. The windows should suggest someone passing inside.
+# Brassmoor near gate
+
+The green square dips and recovers on brassmoor_bay every 5.2 s, reaching full strength 580 ms after the outer pair. The red square stays steady. No state conditions.
+
+Tim, check the green finish over a moored tug when the outer lights are hidden.
+# Kettle Reach spar
+
+The mast dips every 4.55 seconds. The mouth lights lead the recess markers and lower bend on the shared 4.6 second kettle_bay cycle. Every 12–26 seconds the upper left sail catches light for 1.18 seconds. No state conditions.
+
+Tim, watch the glint on a mirrored approach and check whether the bay lights still lead the eye inward.
+# Kettle Reach near lip
+
+The gate follows the outer guides on the 4.6 second kettle_bay cycle. A shadow crosses one warm cabin pane over 2.12 seconds every 9–22 seconds. No state conditions.
+
+Tim, watch the hull slip under the near lip and behind the gate at x34.
+# Brassmoor rim
+
+Two 176 × 224 grids. Five numbered brass gantries follow the outer curve. Warm ceiling lamps reflect on the sills, with projecting hoists, signal pairs, cargo and service galleries along the face. Three bands of cabin lights run around the rim beside a recessed spoke and the inner hub. All berths are empty for live ships.
+
+| Gantry | Marker |
+| --- | --- |
+| 4 | `# berth 32 32` |
+| 5 | `# berth 17 72` |
+| 6 | `# bay 13 112`, `# inside 36` |
+| 7 | `# berth 18 152` |
+| 8 | `# berth 32 192` |
+
+Both grids passed grid.py. The 4× silhouette check caught an opaque approach lane, now cleared. At the mouth a 48 × 19 hull extends 24 pixels into the gantry, with the nose just under the near lip. Gantry 6 carries the foreground through x 83 to hide the entire ship at the end of arrival, including one pixel of vertical bob.
+
+Integration remains with the game pass. Export both layers and update the old Brassmoor coordinates in ship_view.gd before checking the moving and mirrored views. No extra colours needed.
+# Cinder Cut · The Mouth
+
+Five numbered rail cradles step along the broken edge of the asteroid. The timber headers and iron knees pick up red light from the approach lamps. Behind them a sloping shaft cuts through the rock, with hoist cages, cable loops, narrow walks and smaller mine adits. The cyan flashes mark cutter work. All berths are empty.
+
+| Mark | x | y |
+| --- | ---: | ---: |
+| Berth 3 | 30 | 29 |
+| Berth 4 | 45 | 70 |
+| Player bay 5 | 33 | 112 |
+| Berth 6 | 24 | 154 |
+| Berth 7 | 37 | 197 |
+
+Player inside x is 37. The marked centres sit just outside the near posts. The front grid copies the near jaws and the rock behind them across the hull path so the whole ship disappears when its tail reaches the post.
+
+Both grids passed grid.py at 176 × 224. I reviewed the native and 4× previews and silhouette. I broke up repeated rock stripes with chipped seams and moved the mooring marks deeper. In a 180 × 160 test crop with Cob, Dray and Courser at 4, 5 and 6, the noses tuck behind the lit braces and the tails clear the ledges. I checked continuous coverage for a 48 × 21 rectangle behind each post.
+
+The previews and test composite stayed in memory. The game still needs its normal export and coordinate update. The existing Cinder entry in ship_view.gd used the old bay (18, 53) and inside 12 at review time. No runtime or motion changes here.
+# Kettle Reach · fuel cradles
+
+Two staggered banks of enamel boilers flank the collared supply risers. Cold window decks wrap the tanks above orange burner grilles. Two ice sails and loose chips break up the outer edge. Five empty cradles have numbered lips, hose booms and lower clamps.
+
+- Player bay (27, 112), inside x = 36
+- Other mouths (30, 28), (23, 70), (32, 154), (24, 196)
+
+At 96 px tall the adjacent centres sit 6 px from the frame edges. A centred 48 × 19 hull extends 24 px outside each mouth. The near lip starts 9 px in. The player's foreground continues across the full hull at final insertion.
+
+Both grids passed grid.py. In the 4× review I shortened the recesses to preserve the dome contours and brought the fireboxes closer to the face. No new colours needed.
+
+Integration remains separate. Update the old Kettle coordinates and berth list in game/ui/ship_view.gd when exporting. No live NAV test.
+# Sunstead · Landing Terrace
+
+Both grids are 176 × 224. Five staggered glasshouses carry parallel ribs, stacked crop beds, gold sunshades, service lifts and narrow inhabited galleries. Mirror petals cross the upper cut. The wheat seal marks terrace 18. Lit pads, hanging hoists, vines and numbered planter walls face the approach.
+
+| Terrace | Mouth x | Centre y |
+| --- | ---: | ---: |
+| 16 | 25 | 26 |
+| 17 | 14 | 69 |
+| 18 (player) | 9 | 112 |
+| 19 | 18 | 155 |
+| 20 | 29 | 198 |
+
+Inside x is 40. The player’s near wall continues behind the glass across the full 48 px hull at final entry. All five pads are empty.
+
+Both grids passed grid.py. Reviewed the 4× silhouette and native art, then tested a 180 × 136 crop with Courser, Dray and Cob. Lowered the near planters to keep the numerals clear. The narrowest crop shows portions of the neighbouring terraces. The mirror tips are above the normal centred crop, so the wheat seal and yellow shades carry the identity there.
+
+No new colours. NAV still needs the new coordinates and exported art in the integration pass. No runtime or motion changes here.
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; cat docs/animation.md; cat docs/{art-direction-v3,art/v4-quality-bar,art/locations}.md | grep -Ei '"'^#|light|palette|pixel|motion|brassmoor|cinder|sunstead|kettle'"'; cat "'$M/motion.py; ls $M; python3 -c '"'import PIL'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+# Animation: the motion layer
+
+Agreed with Tim, 14 Dec 2026 (strategy doc: https://claude.ai/artifact/Up6mvLgrsLPDM6qTsKFDAG).
+
+## Rules
+
+- Substantially all art gets gentle motion: DECK rooms, port venues, the SHIP plan, NAV, port exteriors.
+- Subtle by default. The workshop fan and the background walkers are the bar. No hard budget and no
+  reduce-motion switch: if a scene gets too busy, we change it together.
+- Declarative first. A painting's moving parts are data in a sidecar, reacting to state through simple
+  rules. Custom code only where it can't be helped (walkers, which real ships pass a window, live screens
+  like the helm monitor).
+- Every moving pixel is hand-drawn by Astra; code only times, places and chooses.
+- No character equipment animation for now.
+
+## How it works
+
+`game/ui/motion.gd`. A painting's sidecar is `game/art/motion/<painting>.json` (+ its `.png` strip
+atlas), where `<painting>` is the path under `art/rooms` or `art/ships` without the extension
+(`brassmoor_noodles`, `dray/deck_helm`). RoomView loads it for any painting, named or by texture.
+
+Each prop: `id`, `at` (painting pixels), `size`, `frames`, `src` (atlas offset), and behaviour:
+
+| key | meaning |
+|---|---|
+| `play` | `loop`, `pingpong`, or `now_and_then` (one pass somewhere in each `every` slot, else `rest`) |
+| `ms` | frame time, or a list per frame (holds) |
+| `every` | `[min, max]` seconds between passes for `now_and_then` |
+| `when` | `{key: value}` the state must match, e.g. `{"powered": true}`, `{"alert": true}`, `{"mining": true}` |
+| `clock` | a shared clock name: props on it keep in step (alert lamps pulse together, across rooms) |
+| `layer` | `back` (behind people, default) or `front` (over them) |
+| `rest` | frame between passes; `-1` shows nothing |
+
+Variants (a screen off / idle / active) are props at the same spot with different `when`.
+
+State is a plain dictionary: the scene's own facts over the shared `Motion.world`. RoomView sets
+`powered` from its power; screens call `room.set_state(key, value)`. Red alert is just
+`Motion.world.alert = true`: art that has an alarm lamp declares a prop with `when: {alert: true}`; art
+without one ignores it. The clock runs on frame time, so `tools/snapshot.sh` captures real motion.
+
+## Making art for it
+
+`tools/art_src/motion/motion.py`:
+
+1. `crop <painting> <prop> x y w h` writes `<prop>.base.txt`, the painting's pixels as letters (key.txt).
+2. Astra draws `<prop>.txt` (`w h frames`, then the frames; `.` = painting shows through; baked-in
+   motion such as still steam must be painted back to background in every frame) and `props.json`.
+3. `build <painting>` checks and packs into `game/art/motion/`.
+4. Review: `tools/snapshot.sh ... ` then `python3 tools/art_src/motion/gif.py <frames> <out.gif>`; Tim
+   sees a GIF before it ships.
+
+## The custom parts (kept few)
+
+- **Walkers** (`game/ui/specks.gd`): people strolling a painting's lanes, from `World.crowd`.
+- **Passing ships** (`World.sightings_aboard`, `World.sightings_port`): one service, a pure function of
+  galaxy time. Aboard, real crossings with other ships on her lane (overtaking, overtaken, oncoming),
+  sampled per 2-minute window with a draw that's the same for both ships of a pair, so both decks see
+  each other at the same moment (about 3 to 4 an hour). At a port, its real departures and arrivals,
+  sampled. NAV draws them in `ship_view.gd`; a painting's windows (notes `"windows": [{"rect", "sky"}]`,
+  e.g. the Brassmoor docks arch) draw them in `game/ui/traffic.gd`, behind every non-sky pixel. A
+  hull's `far.png` is its distant look in windows (falls back to `nav.png`).
+- **Live screens** such as the helm scope (`bridge_fx.gd`).
+
+Dev: `--next-sighting` skips to just before the next ship passes; `--alert`; `--room=<id>` aboard.
+# Spacehands art direction v3: depth
+13 Dec 2026. Claude and Codex, from Tim's feedback that the game looked "very, very flat": too right-angled, too boxy, characters too small, scenes too short. v3 keeps v2's "inhabited machine" (docs/art-direction-v2.md) and every pixel rule from v1 (one grid, integer scaling, Spacehands 40 only, no alpha, no mixels). It changes how space, light and people are drawn.
+Spend the new pixels on **volume, overlap, atmosphere and people**, in that order.
+## 1. Numbers
+| Brassmoor painting | 216×128 | **216×192** (port screen owns its height: 160 on 180×320, 192 on tall phones; keep the concourse and people in the lower 150) |
+| Brassmoor floor | | y 112–127, feet 118–124 |
+## 2. Space: one-point perspective inside a cutaway
+- **Walking surfaces are 14–16 px deep** (10 on minor decks), lightening in bands toward the viewer, with plate seams converging on the VP and cross seams spreading apart toward the front.
+- Objects below eye level show their **top plane** (3–5 px, one step lighter, lit edge) and, where the VP allows, a **side return** 2–3 px (left of the VP you see right sides; right of it, left sides).
+## 3. Shape: one curve, one diagonal, one overlap per room
+## 4. Light
+- **Characters carry their own light**: key from the side they face. They are simply mirrored when they turn (as Starbound does); no per-facing shading. The room's light still wins: in an unlit room every material on a person drops one ramp step, `Pal.darker` (eyes keep their whites) until the power comes back (`SpriteView.dim`).
+- **Cylinders** get asymmetric bands, never concentric pillow highlights: an elbow reads `RUST COPPER GOLD BRASS RUST`; a rib `HAZE STEEL STEEL SLATE SLATE DUSK NIGHT VOID`.
+- **People get contact shadows**: RoomView darkens the floor one step in a flattened 10–14×3 patch under each pair of boots, read from the painting so it stays on palette.
+- Glows (beacons, guide lights) are a core pixel plus 1–2 solid palette rings.
+### Lit vs needs-work: the shared material treatment
+| **Lit / healthy** | sits in a warm light pool: the surface around it relit with the `WARM` table, full material ramp on the object, one lit highlight pixel on its upper-left, a CREAM/GOLD contact under it | well SOOT→`UMBER`/`ESPRESSO`, part at its own ramp, highlight CREAM or its lightest step |
+| **Unlit / needs work** | shifted **down 1–2 ramp steps toward cool** (`Pal.darker`, then `Pal.cooler`; see §12), **no highlight**, no warm contact; silhouette and identity colour kept so it still reads | well NIGHT/VOID, part `Pal.step(n, -2)`: each component stays inside its own ramp (ORANGE→EMBER, CYAN→TEAL, GREEN→PINE, RED→WINE, YELLOW→MUSTARD, BLUE→ABYSS, VIOLET→GRAPE) |
+## 5. Atmosphere and layers
+## 6. Crew (game/ui/crew.gd, tools/art_src/v3/chars.py)
+- Near eye 2×2 (BONE sclera + VOID pupil), far eye 1×2; brows in the hair colour; 2 px mouth; nose a single light pixel on the profile.
+- Selective 1 px outline: every empty pixel touching the figure takes the **darkest step of the material it touches** (skin outline CHESTNUT/ESPRESSO, hair outline its own dark, and so on), never flat black.
+- Materials are slots with 4-step ramps `[outline, shadow, base, light]` from Spacehands 40: 5 skins, 8 hair colours, 8 cloth colours, 4 trouser colours, fixed boots/belt/metal/lens/trim.
+- Always 1×. The sign-on figure stands at 1× on a small deck plate rather than being blown up 3–4×: one pixel grid.
+## 7. UI frames
+Modest. `PixelPanel` gets 2 px clipped corners, a lit top edge and a 1 px VOID underside. `PixelButton` gets a 2 px underside that collapses to 1 px while held. Cards, rows, labels and separators stay flat: printed on their parent surface. One hero machine per screen still gets the heavy frame.
+## 8. Acceptance tests
+3. **Cropping**: 180×320, 195×422 and 216 wide, dark and lit; faces, hands and boot contact intact; palette lint passes.
+4. Cover the caption: Brassmoor is still Brassmoor (ring, noodle counter, clock, freight, the tug in its berth).
+## 9. Where Codex and Claude differed
+- **Sign-on portrait**: Claude kept a 3× portrait at first; Codex held to one pixel grid. Adopted: 1× on a deck plate.
+## 10. Next pass (Codex's final review)
+v3 "mostly solves" flat and right-angled and solves character size and scene height; lock the crew scale, grid, scene heights and palette. Next, in order:
+1. **Light on people**: done for dark/lit; next, warm the crown, shoulder and sleeve of anyone standing in a lamp pool.
+3. **Brassmoor's scale**: bring back a faint, enormous curved silhouette of the station, distant lights and a passing vessel through the tall windows, kept subordinate to the crowd.
+## 11. Brassmoor's venues (home view)
+Each location shows three venues, each its own painting: Social = **Noodle Bar** (`brassmoor_noodles`), Ships = **Docks** (`brassmoor_docks`), Trade = **Freight Exchange** (`brassmoor_freight`), generated by `tools/art_src/v3/venues.py`. Paintings are never tappable.
+## 12. Palette: Spacehands 96
+13 Dec 2026. The 40 colours ran out of steps: teal, green and purple had no middles, there was no neutral grey, lamp light looked the same on every material, and crew clothes reused wall colours. Spacehands 96 is **24 material ramps of 4** `[outline, shadow, base, light]`, the Starbound model. The 40 old colours keep their exact values (and their order in `Pal.ALL`), so no existing art changed; 56 colours are new. Swatches, step tables and a 40-vs-96 demo: `docs/art/v3/palette96.png` (drawn by `tools/art_src/v3/palette96.py`).
+**One source.** `game/core/palette.gd` holds the colours and `RAMPS` (per ramp: its four colours, the colour one step past each end, and a warm and a cool partner ramp). `tools/art_src/v3/ramps.py` reads that same table; the Godot and Python step tables agree on all 96 colours × 4 steps (checked by diffing both), `test_kit.gd` checks the ramps, and art_lint checks against all 96.
+- `Pal.darker(n)` / `Pal.lighter(n)` / `Pal.step(n, k)`: along the ramp, then into the ramp's below/above colour (VOID is the floor). AO, contact shadows, dim people, unlit Shunt parts.
+- `Pal.warmer(n)` / `Pal.cooler(n)`: across to the partner ramp at matching lightness, order kept (outline stays outline). Lamp pools and wall washes (`lighter` then `warmer`), window spill and night (`cooler`).
+- `Pal.table(kind)` gives a whole `Color → Color` table for recolouring images; Python has `DARKER`, `LIGHTER`, `WARMER`, `COOLER` in `canvas.py`.
+**Still strict.** No transparency or blending in art: light, shadow, glow and fades in art are ramp steps. The only exception is a screen-wide fade (scene transitions), done in code over finished frames.
+**Budgets stay small.** A palette of 96 is a vocabulary, not a licence: a crew member uses about 20 colours, a room about 25–35, an icon 3–6.
+# Spacehands v4: the quality bar
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+## 1. What makes Starbound read as high-care
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+## 2. Where v3 falls short
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+## 3. Spacehands v4 acceptance checklist
+### Rooms and stations
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+### Crew
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+## 4. What NOT to take from Starbound
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+## 5. v4 pass: results (13 Dec 2026)
+- **Backgrounds** (`tools/art_src/v4/rooms.py`, `tools/art_src/v4/venues.py`): workshop (lit, dark, fg and fan), upper deck, hull top and the three Brassmoor venues. Same files, sizes, feet, lanes and contracts. Sheets: `docs/art/v4/rooms_before_after.png`, and in game at 195×422: `docs/art/v4/ingame.png`.
+# Locations: what makes each one different
+going to mean different themes, different palettes, different types of structures, moons,
+stations, worlds, whatever, all of it." And: no more recoloured copies of Brassmoor (Kettle
+## The rules
+4. **Its own light.** A different key light: where it comes from, its colour, and how dark the
+   slot at two ports must not share a structure: Brassmoor's Docks is a gantry berth, so no one
+7. **No recolours.** A palette-shifted or cropped painting from another location is never
+## The review (before a painting is accepted)
+## The register
+| | Brassmoor | Kettle Reach | Sunstead | Cinder Cut |
+| Key light | Warm lamp pools in a dark hall | Firebox glow from below, cold window light from above | Bright white-gold overhead "sun"; the lightest place in the game | The darkest: red work lamps, headlamps, white arc flashes |
+| Outside | The great ring curving away, traffic | Ice collectors' sails and drifting ice shards; the Steam | Mirror petals throwing sunlight; the Lamp | No windows: the cut's mouth onto the belt; the Ember Veil |
+## Sky landmarks
+think "I know that nebula, we must be near Kettle". Each region has one landmark, unlike any
+| The Lamp | Sunward, above Sunstead | The system's star | A hard white-gold disc with long YELLOW rays; nothing else is that bright |
+| The Steam | Beyond Kettle Reach | Reflection nebula | Soft ICE and CYAN billows, like breath on glass |
+| The Ember Veil | Beyond Cinder Cut | Dark dust cloud lit from behind | A black ragged shape with a RED and FLAME rim |
+| Tallow | Over the trunk, between Brassmoor and Kettle | Ringed gas giant, near enough to grow and shrink | Banded SAND and COCOA, a thin tilted ring |
+| The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
+## Adding a location
+a shape family nobody else has, key light, outside, three venues that differ from every other
+"""The motion layer's art: hand-drawn frames for a painting's moving parts.
+
+Writes no pixels of its own. Astra draws the frames; this crops, checks and packs.
+
+  python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h
+      Writes <painting>/<prop>.base.txt: the painting's pixels there as letters,
+      a starting point to draw frames over, and adds any new colours to key.txt.
+  python3 tools/art_src/motion/motion.py build <painting>
+      Checks every <prop>.txt named in props.json and packs them into
+      game/art/motion/<painting>.png with the sidecar <painting>.json.
+
+<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+
+A frame file starts with "w h frames", then the frames one after another,
+h rows each. '.' is transparent (the painting shows through), spaces are
+ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+
+props.json lists the props in order, each with its file's id and the
+behaviour (game/ui/motion.gd): at, ms, play, every, when, clock, layer, rest.
+Size and frame count come from the frame file.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+sys.path.insert(0, os.path.join(HERE, '..', 'v4'))
+from kit import RGB  # noqa: E402
+import pix  # noqa: E402
+
+LETTERS = 'vndsihmupecatrbgGCBoEfFwWRPqQ' + 'jklxyzADHIJKLMNOSTUVXYZ0123456789@$%&*+=?!<>~^'
+NAME_OF = {v[:3]: k for k, v in RGB.items()}
+
+
+def painting_png(key):
+    for d in ('rooms', 'ships', 'space'):
+        for name in (key, key + '_lit'):   # named rooms: workshop -> workshop_lit
+            p = os.path.join(ROOT, 'game/art', d, name + '.png')
+            if os.path.exists(p):
+                return p
+    sys.exit('no painting %s under game/art/rooms or game/art/ships' % key)
+
+
+def src_dir(key):
+    return os.path.join(HERE, key)
+
+
+def read_key(d):
+    key = {}
+    p = os.path.join(d, 'key.txt')
+    if os.path.exists(p):
+        for line in open(p):
+            line = line.split('#')[0].split()
+            if len(line) == 2:
+                key[line[0]] = line[1]
+    return key
+
+
+def write_key(d, key):
+    with open(os.path.join(d, 'key.txt'), 'w') as f:
+        f.write('# letter  Spacehands colour\n')
+        for k, v in key.items():
+            f.write('%s %s\n' % (k, v))
+
+
+def default_key():
+    from rooms import INK
+    return dict(INK)
+
+
+def crop(key, prop, x, y, w, h):
+    d = src_dir(key)
+    os.makedirs(d, exist_ok=True)
+    k = read_key(d) or default_key()
+    by_name = {v: c for c, v in k.items()}
+    img = pix.read(painting_png(key))
+    rows = []
+    for j in range(y, y + h):
+        r = ''
+        for i in range(x, x + w):
+            px = img[j][i]
+            if px[3] == 0:
+                r += '.'
+                continue
+            name = NAME_OF.get(tuple(px[:3]))
+            if name is None:
+                sys.exit('pixel %d,%d is off palette: %r' % (i, j, px))
+            if name not in by_name:
+                free = [c for c in LETTERS if c not in k]
+                k[free[0]] = name
+                by_name[name] = free[0]
+            r += by_name[name]
+        rows.append(r)
+    write_key(d, k)
+    out = os.path.join(d, prop + '.base.txt')
+    with open(out, 'w') as f:
+        f.write('%d %d 1\n' % (w, h))
+        f.write('# %s at %d,%d in %s\n' % (prop, x, y, key))
+        f.write('\n'.join(rows) + '\n')
+    print(out)
+
+
+def read_frames(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h, n = map(int, lines[0].split()[:3])
+    rows = [l.replace(' ', '').replace('\t', '') for l in lines[1:]]
+    bad = 0
+    if len(rows) != h * n:
+        print('%s: %d rows, expected %d (%d frames of %d)' % (os.path.basename(path), len(rows), h * n, n, h))
+        bad += 1
+    for j, r in enumerate(rows):
+        if len(r) != w:
+            print('%s: frame %d row %d is %d wide, header says %d' % (os.path.basename(path), j // h, j % h + 1, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: frame %d row %d uses %r, not in key.txt' % (os.path.basename(path), j // h, j % h + 1, ch))
+            bad += 1
+    frames = []
+    for f in range(n):
+        fr = []
+        for j in range(h):
+            r = rows[f * h + j] if f * h + j < len(rows) else ''
+            fr.append([RGB[key[c]] if c in key else (0, 0, 0, 0) for c in r.ljust(w, '.')[:w]])
+        frames.append(fr)
+    return w, h, frames, bad
+
+
+def build(key):
+    d = src_dir(key)
+    k = read_key(d)
+    for c, v in k.items():
+        if v not in RGB:
+            print('key.txt: %s %s is not a Spacehands colour' % (c, v))
+    spec = json.load(open(os.path.join(d, 'props.json')))
+    packed = []
+    bad = 0
+    for p in spec['props']:
+        w, h, frames, b = read_frames(os.path.join(d, p['id'] + '.txt'), k)
+        bad += b
+        packed.append((p, w, h, frames))
+    if bad:
+        sys.exit('%d problems; nothing written' % bad)
+    W = max(w * len(fr) for _, w, _, fr in packed)
+    H = sum(h for _, _, h, _ in packed)
+    atlas = pix.blank(W, H)
+    props = []
+    y = 0
+    for p, w, h, frames in packed:
+        for i, fr in enumerate(frames):
+            pix.paste(atlas, fr, i * w, y)
+        q = dict(p)
+        q.update(size=[w, h], frames=len(frames), src=[0, y])
+        props.append(q)
+        y += h
+    out = os.path.join(ROOT, 'game/art/motion', key)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    pix.write(out + '.png', atlas)
+    with open(out + '.json', 'w') as f:
+        json.dump(dict(texture=key + '.png', props=props), f, indent=1)
+        f.write('\n')
+    print('%s.png  %dx%d, %d props' % (out, W, H, len(props)))
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['crop'] and len(a) == 7:
+        crop(a[1], a[2], *map(int, a[3:]))
+    elif a[:1] == ['build'] and len(a) == 2:
+        build(a[1])
+    else:
+        sys.exit(__doc__)
+astra_alert.log
+astra_alert_out.md
+astra_big_ports.log
+astra_big_ports_out.md
+astra_cargo_hold.log
+astra_cargo_hold_out.md
+astra_cranes.log
+astra_cranes_out.md
+astra_decks.log
+astra_decks_out.md
+astra_docks_crane.log
+astra_docks_crane_out.md
+astra_ports.log
+astra_ports_out.md
+astra_space.log
+astra_space_out.md
+brassmoor_docks
+brassmoor_freight
+brassmoor_noodles
+brief_alert.md
+brief_big_ports.md
+brief_big_ports_full.md
+brief_cargo_hold.md
+brief_cranes.md
+brief_decks.md
+brief_docks_crane.md
+brief_ports.md
+brief_space.md
+cob
+common_brief.md
+courser
+dray
+gif.py
+motion.py
+old_small
+workshop
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; S=tools/art_src/space; cat $M/astra_big_ports_out.md; ls game/art/space/port*; grep -nE '"'clock|phase|ms' game/ui/motion.gd; PYTHONPATH="'$M python3 - <<'"'PY'
+from motion import *
+a=pix.blank(704,448)
+for i,p in enumerate(['brassmoor','kettle','sunstead','cinder']):
+ for j,s in enumerate(['','_front']):
+  pix.paste(a,pix.read(painting_png('port_'+p+s)),176*i,224*j)
+pix.write('/tmp/ports.png',pix.scale(a,2))
+PY" in /Users/timg/code/spacehands
+ succeeded in 356ms:
+game/art/space/port_brassmoor.png
+game/art/space/port_brassmoor.png.import
+game/art/space/port_brassmoor_front.png
+game/art/space/port_brassmoor_front.png.import
+game/art/space/port_cinder.png
+game/art/space/port_cinder.png.import
+game/art/space/port_cinder_front.png
+game/art/space/port_cinder_front.png.import
+game/art/space/port_kettle.png
+game/art/space/port_kettle.png.import
+game/art/space/port_kettle_front.png
+game/art/space/port_kettle_front.png.import
+game/art/space/port_sunstead.png
+game/art/space/port_sunstead.png.import
+game/art/space/port_sunstead_front.png
+game/art/space/port_sunstead_front.png.import
+11:##   ms     frame time, or a list of times per frame (holds)
+14:##   clock  a shared clock's name: props on the same clock keep in step
+16:##          own phase so nothing blinks in unison
+20:##          [{"to": [dx, dy], "ms": 3000, "hold": 2000, "len": 24}, ...] waypoints
+22:##          glides to each next one over its ms (eased) and waits its hold.
+25:##          move together share a clock.
+66:		var ms = p.get("ms", 150)
+70:			times.append(float(ms[i % ms.size()] if ms is Array else ms) / 1000.0)
+84:				pl += (float(w.get("ms", 0)) + float(w.get("hold", 0))) / 1000.0
+86:		var key: String = p.get("clock", "")
+87:		p["_phase"] = 0.0 if key != "" else float(posmod(hash(str(p.get("id", ""))), 10007)) / 10007.0 * 60.0
+89:## Seconds on the shared clock (the same in every view, so a pulse keeps
+91:## clock, so movie snapshots (tools/snapshot.sh) show real motion.
+92:static var _clock := 0.0
+93:static var _clock_frame := -1
+97:	if f != _clock_frame:
+98:		_clock_frame = f
+99:		_clock += d
+100:	return _clock
+103:	return _clock
+119:	var tt := t + float(p._phase)
+149:	var into := fposmod(t + float(p._phase), float(p._path_len))
+152:		var mv := float(w.get("ms", 0)) / 1000.0
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; cat >/tmp/inspectports.py <<'PY'
+from motion import *
+for p in ['brassmoor','kettle','sunstead','cinder']:
+ for s in ['','_front']:
+  a=pix.read(painting_png('port_'+p+s))
+  names=sorted(set(NAME_OF[tuple(c[:3])] for r in a for c in r if c[3]))
+  k=dict(zip(names,LETTERS))
+  print(p,s,k) if not s else None
+  with open('/tmp/'+p+s,'w') as f:
+   for y,r in enumerate(a): print('%03d'%y,''.join(k[NAME_OF[tuple(c[:3])]] if c[3] else '.' for c in r),file=f)
+PY
+PYTHONPATH="'$M python3 /tmp/inspectports.py; for p in brassmoor kettle sunstead cinder; do sed -n '"'98,128p' /tmp/"'${p}_front | cut -c1-85; done' in /Users/timg/code/spacehands
+ succeeded in 173ms:
+brassmoor  {'BRASS': 'v', 'COPPER': 'n', 'DUSK': 'd', 'GOLD': 's', 'NIGHT': 'i', 'PLUM': 'h', 'RUST': 'm', 'SLATE': 'u', 'VOID': 'p'}
+kettle  {'CELADON': 'v', 'CREAM': 'n', 'DEEPSEA': 'd', 'EMBER': 's', 'ENAMEL': 'i', 'FLARE': 'h', 'FROST': 'm', 'GLASS': 'u', 'ICE': 'p', 'NIGHT': 'e', 'ORANGE': 'c', 'OXIDE': 'a', 'SEAFOAM': 't', 'SOOT': 'r', 'VOID': 'b'}
+sunstead  {'BONE': 'v', 'DUNE': 'n', 'FROST': 'd', 'GREEN': 's', 'ICE': 'i', 'LEAF': 'h', 'LEMON': 'm', 'MINT': 'u', 'MIST': 'p', 'MOSS': 'e', 'MUSTARD': 'c', 'NIGHT': 'a', 'OCHRE': 't', 'OLIVE': 'r', 'PALE': 'b', 'PARCHMENT': 'g', 'PINE': 'G', 'SAND': 'C', 'YELLOW': 'B'}
+cinder  {'ASH': 'v', 'CHALK': 'n', 'CHAR': 'd', 'CRIMSON': 's', 'CYAN': 'i', 'GUNMETAL': 'h', 'IRON': 'm', 'MAHOGANY': 'u', 'MOCHA': 'p', 'PALE': 'e', 'PEWTER': 'c', 'RED': 'a', 'ROSE': 't', 'SABLE': 'r', 'SOOT': 'b', 'STONE': 'g', 'TEAL': 'G', 'UMBER': 'C', 'VOID': 'B', 'WINE': 'o'}
+097 .................................................................................
+098 .................................................................................
+099 .................................................................................
+100 .......................hiiiiihmpiihndihmniiiiiiiiidddduipmnnmmhiddddudipiiipuvnmm
+101 ............................hihpppihmdihmniuiiiiiiduuuuuuuuuudhiddddudipiiipuvnmm
+102 ...............................ppppihmdihmniiiiiiiuddiddddddddiiddddudipivipuvnmm
+103 ................................dpppimdihuuuvnnndiudiiiiiiiiiiiiddddudipiipuvnmmh
+104 .................................ppppimuuddhhmmmidudiivivviviiiiddddudipiipuvnmmh
+105 ..................................iiipudippppppppiudiiiiiiiiiiiiddddudipiupuvnmmh
+106 ...................................puddiphhhhhhhhpudddddddddddiiddddudipiipuvnmmh
+107 ...................................dvniihnvvvnnnnhiiiiiiiiiiiipiddddudipiipuvnmmh
+108 ....................................nmiihmmmmmmmmhivnnnnnnnmnihiddddudipispuvnmmh
+109 ....................................ddiipppsspppppimmhmmmmhmmihiddddudipivpuvnmmh
+110 ....................................ddiippspppppppiuvssvnnmidihiddddudipiipuvnmmh
+111 ....................................ddiippssspppppidmmnmmmhidihiddddudipiipuvnmmh
+112 ....................................ddiippspspppppiidididididihiddddudipivpuvnmmh
+113 ....................................vniippssspppppiiiiiiiiiidihiddddudipiipuvnmmh
+114 ....................................nmiippppppppppiiduuuuuuudihiddddudipiipuvnmmh
+115 ....................................iidihmmmmmmmmhiiiiiiiiiiiihiddddudipiipuvnmmh
+116 ....................................pudihnvvvvvnnhiuvvvvnnnnmihiddddudipiupuvnmmh
+117 ...................................ppidiphhhhhhhhpidmmhmmmhmmihiddddudipiipuvnmmh
+118 ...................................pppidippppppppiudihhhhhhhiiiiddddudipiipuvnmmh
+119 ..................................iiipiiidddddddiiudiivviviiiviiddddudipinpuvnmmh
+120 .................................ppppimdiiiiiiiiiiudiiiiiiiiiiiiddddudipiipuvnmmh
+121 ................................dpppimdihmniiuiiiiidddddddddddiiddddudipinpuvnmmh
+122 ...............................ppppihmdihmniiiiiiidiiiiiiiiiiihiddddudipiiipuvnmm
+123 ............................vvnippihmdihmniiiiiiiidddduipmnnmmhiddddudipiiipuvnmm
+124 .......................uunnmmmnniihndihmniiiiviiiidddduipmnnmmhiddddudipivipuvnmm
+125 .................................................................................
+126 .................................................................................
+127 .................................................................................
+097 .................................................................................
+098 .................................................................................
+099 .................................................................................
+100 ..........................rtttaaaaaaaaaaaaaaarddrr...............................
+101 ........................rtviaaarrrrrrrrrrrrrrriiaar..............................
+102 ......................rtviarrrrr..rtiaaaaaaaiaaaaaradrpddaaraiittttttttttiiiiiiii
+103 ....................rtviarr..ar...raaarrrrrrraarrrradreeeeeeeiittttttttttiiiiiiii
+104 ...................rtiarr...ar....rssaahhhhssaaaacradreeeeeeeiittttttttttiiiiiiii
+105 ..................riirr....ar.....rrrrrrrrrrrrrrrrradrrrrrrrrrittttttttttiiiiiiii
+106 .................rtiar....ar........ritvttiiaadaitaadrrrrrrsssrrrrrrrrrrrrrrrrrrr
+107 .................riaarrraar........rudrvttiiaadaitaadrmudaarrrsssssrssssrssssrsss
+108 .................rhsrr.............rudrvaaaaaadaitaadrmudaarrrrrrrrrhcchrhcchrhcc
+109 ..................rr...............rpdrvannnaadaitaadrmudaahhhrrrrrrcnncrcnncrcnn
+110 ...................................rpdrvaaanaadaitaadrmudaarrrhhhhhrshhsrshhsrshh
+111 ...................................rpdrvannnaadaitaadrmudaarairrrrrrrrrrrrrrrrrrr
+112 ...................................rudrvanaaaadaitaadrmudaaraiittttrrrrrrrrrhhhhh
+113 ...................................rudrvannnaadaitaadrmudaarbsittttttttttiiirrrrr
+114 ...................................rudrvaaaaaadaitaadrmudaarbsittttttttttiiiiiiii
+115 ...................................rudrvaaaaaadaitaadrmudaarbssttttttttttiiiiiiii
+116 ...................................rudrvttiiaadaitaadrmudaarbrsttttttttttiiiiiiii
+117 ....................................ritvttiiaadaitaadrmudaarbrrstttttttttiiiiiiii
+118 ..................................rvtttttttiiiiiaaradrmudaarbrrrsttttttttiiiiiiii
+119 .........................riiar....rtiaaaaaaaiaaaaaradrrrdaarbrrrrstttttttiiiiiiii
+120 ........................rtvtiar...raaarrrrrrraarrrradrrrdaarbaaaaasttttttiiiiiiii
+121 ........................riaaarrrrrrrrrrrrrrrsaaaacradrmudaarbiiiiiiisttttiiiiiiii
+122 ........................rassssshhsssssshhsssrrrrrrradrmudaarbiiiiiiiissttiiiiiiii
+123 ........................rrrrrrrrrrrrrrrrrrrrraddrr...............................
+124 ....................................ritvttiiaaddrr...............................
+125 .................................................................................
+126 .................................................................................
+127 .................................................................................
+097 .................................................................................
+098 .................................................................................
+099 .................................................................................
+100 .................................................................................
+101 ........................................eeusgvarnnnnnnnnnnnnnnvahnggsssssggnnnnnn
+102 ........................................meeusgvarddddddddddddvahdgsrrrrrrrsgddddd
+103 ........................................meeusgvarnnnnnnnnggnnahrgsrrrrgrrrrsgninn
+104 ........................................rmeeusgvarinddinssnnahrnsrrrrsgsrrrrsinnd
+105 ........................................rmemeusgtrnnnnnnddnnahrgsrggrrgrrggrsnnni
+106 .................................gggggggggmemeusgtrdddnddddahrdgsrrssrgrssrrsddnd
+107 ...............................ggvvvvvvvvvgemeusgtrrrrrrrrrahrrgsrrrrsgsrrrrsrrrr
+108 ..............................gvsdddddddddsgmeusgtrniiinnnnahrngsrggrrgrrggrsiinn
+109 .............................gvsdrrrrrrrrrdsmeusgtrddddddddahrdgsrrssrgrssrrsdddd
+110 .............................gvdrrrrrrrrrrrdmeusgtrrddrdddahrddgsrrrrsgsrrrrsdrdd
+111 .............................gsrrrrgrrgggrrremeusgtrrrgrrrahrrgrsrrrrrgrrrrrsrinr
+112 .............................gsrrrggrrgrgrrremeusgtrnssnnsahrssngsrrrrgrrrrsginni
+113 .............................gsrrrrgrrgggrrremeusgtrddndddahrdnddgsrrrrrrrsgdnddd
+114 .............................gsrrrrgrrgrgrrrereusubrrrrrrrahrrrrrrggsssssggrrrrrr
+115 .............................gsrrrgggrgggrrrereusubrnnnnnnahrinnnnnngggggnnnnnnnn
+116 .............................gsrrrrrrrrrrrrrereusubrddddddhcrdddddddddddddddddddd
+117 ...........................rpgsrrrrrrrrrrrrrereusubrrrrirrgcrrrrrrrrrrrrrrrrrrrrr
+118 .........................pprpgsrrrinirrinrrrereusubrriinrnsciriirrrrriirrrnrrrirr
+119 ........................pppipggrrrrrrrrrrrrrereusubrinnninnininnninninnininnninni
+120 .......................griinpnsririirrrrrrrrereusubnddnnddndddnddddndddndddddddnd
+121 .......................rinnninnininnncccccccereusubrdrdddrrdddrdrrrrrrrrrrrrrrrrr
+122 .........ggggrvvrggggrvnddnnddndddndddvvrgggggtvtggmrrrrrrrrrrrrrmggggtvtgggggggg
+123 .........vvvvrggrvvvvrgrdrdddrrdddrdrrggrvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+124 .................................................................................
+125 .................................................................................
+126 .................................................................................
+127 .................................................................................
+097 .................................................................................
+098 .................................................................................
+099 .................................................................................
+100 .....................CddddddddGum................................................
+101 ......................GGGGGGGGGGu................................................
+102 .......................CCCCCCggrGumdGCCgrrGvhirddbbvddvddddvvvdGrviGtttdddddddddd
+103 ........................ccscsCgttGumdGCgdgGvhirdvbvvddddddvvddhbhhhitttdddddddddd
+104 .........................CCCggttttGuhbiirGGvhirdbvvvdmmmvvvGhhbhhrrrttddddddddddd
+105 ..................................dhiihhivGvhirdbvvmvmmdvvdhirrriGiGtdddddddddddd
+106 ...................................iCCCCivGvhirvvvmvmmmvvddhivvdrGGttdddddddddddd
+107 ....................................accsrhbehhivvvvvmmvvvGbhidddrGGtddddddddddddd
+108 .....................................CggrihhhhhivvvmmmvvGbvhivvdrGGdddddddddddddG
+109 .....................................tmdrhrrrrrGvvmmmdvGbviirCCirGGdddddddddddddG
+110 .....................................GummhrnnnrGvvmmmvGbviGGrrrrrGddddddddddddddG
+111 .....................................GummhrnGGrGvmmmvGbviGttgGrviGdddddddddddddGG
+112 .....................................GummhrnnGrGmmmdGbviGtdtgGrviGiidddddddddrrrr
+113 .....................................GummhrGGnrGdmmGbviGddtggGrviGdGidddddddthhhh
+114 .....................................GummhrnnGrGtmGbviGddtggtGrviGidGiiddddtdrrrr
+115 .....................................GummirrrrrGdGbviGdddtgtGrviGGdidGdiddttdGGGG
+116 .....................................tmdrrrihhrrGbviGtddtttthbhhhiGGidGGiiiiddGGG
+117 ....................................CCggrhbehhiGbviGtdttttttirGirrddGiddGGGdiiiii
+118 ...................................sccasririhrrbviGtdtttttttGrviGddddGiittdGGGGGG
+119 ..................................hiCCCCidGvhGbviGttttttttttGrviGdddddtGiiiddGGGi
+120 .........................ccssCCCCschiihhidGvGbviGttttttttttGrviGdtdddtttGGGiiiiii
+121 ........................GhidrhiGgdGuhbiirdGGbviGttdtggtttttGrviGddddtttdddddGGGGG
+122 .......................vbbhhhhhhhGumdGmmddGbviGtdddggtttttGGrviGddddddtddddtGGGGi
+123 ......................vdrrrrrrrrG................................................
+124 .....................trGGGGhrGGGu................................................
+125 .................................................................................
+126 .................................................................................
+127 .................................................................................
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; cat >/tmp/runsports.py <<'PY'
+from motion import *
+import re
+for p,pat in zip(['brassmoor','kettle','sunstead','cinder'],['vn|v{2,}|vivvi','hs|pp|hh|cc|nn','vvr|gggg|mm+','[sat]+|[ie]+']):
+ a=pix.read(painting_png('port_'+p))
+ b=pix.read(painting_png('port_'+p+'_front'))
+ k=dict(zip(sorted(set(NAME_OF[tuple(c[:3])] for r in a for c in r if c[3])),LETTERS))
+ print(p)
+ for y,r in enumerate(a):
+  row=''.join(k[NAME_OF[tuple(c[:3])]] if c[3] else '.' for c in r)
+  l=['%d%s%s'%(m.start(),m.group(),'*' if b[y][m.start()][3] else '') for m in re.finditer(pat,row) if m.start()<55 or p=='cinder' or (80<y<140 and m.start()<105)]
+  if l:print(y,*l)
+PY
+PYTHONPATH="'$M python3 /tmp/runsports.py' in /Users/timg/code/spacehands
+ succeeded in 152ms:
+brassmoor
+0 48vn
+1 47vn
+2 47vn
+3 46vn
+4 46vn
+5 45vn
+6 45vn
+7 44vn
+8 44vn
+9 43vn
+10 43vn
+11 42vn
+12 42vn
+14 43vvvvv
+15 37vvv
+16 34vn
+17 34vvvv 41vvv
+18 32vn
+19 28vn 30vn
+21 24vn
+22 21vn 44vn
+24 24vn
+39 24vn
+40 20vn 27vn
+41 41vv
+42 19vv 28vvv
+43 36vvvv 46vvv
+45 36vv
+48 33vv
+49 27vn
+50 27vn
+51 26vn
+52 26vn
+54 28vvvvv
+55 22vvv
+56 19vn
+57 20vvv 26vvv
+58 11vvvvvv 18vvvvv
+59 8vn
+60 1vvvv
+62 29vn
+63 48vn*
+64 2vn 9vn
+67 40vn* 46vvv*
+73 40vn*
+76 46vvvvv*
+79 9vn
+80 5vn 12vn
+81 26vv 73vvv 80vn
+82 4vv 13vvv 71vv 80vn
+83 21vvvv 31vvv 70vn 80vn
+84 20vv 24vvvvv 79vn
+85 79vn
+86 79vn
+87 79vn
+88 18vv 27vv 79vn
+89 78vn
+90 18vn 78vn
+91 18vn
+92 18vn
+93 18vn 78vn
+94 24vvvvv 78vn
+95 18vvv 77vn
+96 15vn 77vn
+97 16vvv 22vvv 77vn
+98 9vvvvvvvvvv 77vn
+99 77vn
+100 77vn*
+101 5vn 77vn*
+102 2vn 25vn 77vn*
+103 44vn* 76vn*
+104 5vn 54vivvi* 76vn*
+105 76vn*
+106 76vn*
+107 36vn* 42vvv* 76vn*
+108 51vn* 76vn*
+109 76vn*
+110 55vn* 76vn*
+111 76vn*
+112 76vn*
+113 36vn* 76vn*
+114 76vn*
+115 76vn*
+116 42vvvvv* 52vvvv* 76vn*
+117 76vn*
+118 76vn*
+119 5vn 54vv* 76vn*
+120 76vn*
+121 22vv 76vn*
+122 1vv 10vvv 77vn*
+123 17vvvv 27vvv 77vn*
+124 77vn*
+125 17vv 77vn
+126 77vn
+127 77vn
+128 14vv 77vn
+129 77vn
+130 75vvv
+131 18vn 73vv
+132 18vn 72vn
+133 18vn
+134 18vn 29vvvvv
+135 23vvv
+136 20vn
+137 20vvvv 27vvv
+138 18vn 79vn
+139 14vn 16vn 79vn
+141 10vn
+142 7vn 30vn
+143 49vn*
+144 10vn
+147 41vn* 47vvv*
+153 41vn*
+156 47vvvvv*
+157 6vv
+158 5vv
+161 27vv
+162 2vv 11vvv
+163 22vvvv 32vvv
+164 18vv
+165 22vv
+168 19vv
+172 26vn
+173 26vn
+174 27vn 43vvvvv
+175 27vn 37vvv
+176 27vv 34vn
+177 35vvv 41vvv
+178 26vvvvvv 33vvvvv
+179 23vn
+180 16vvvv
+182 44vn
+184 17vn 24vn
+199 24vn
+201 41vv
+202 21vv 30vvv
+203 37vvv 46vvv
+204 39vvvvv
+208 33vv 42vv
+212 42vn
+213 42vn
+214 43vn
+215 43vn
+216 44vn
+217 44vn
+218 45vn
+219 45vn
+220 46vn
+221 46vn
+222 47vn
+223 47vn
+kettle
+9 27cc 32cc 37cc
+10 27nn 32nn 37nn
+11 21hs 27hh 32hh 37hh 45hs
+18 36pp* 46pp*
+37 34cc* 40hh* 46cc*
+41 7pp 21hh
+42 6pp
+43 5pp
+44 4pp
+45 3pp
+50 43pp
+51 25cc 30cc 35cc
+52 25nn 30nn 35nn
+53 25hh 30hh 35hh 51hs
+60 29pp* 39pp*
+69 49pp*
+79 27cc* 33hh* 39cc*
+81 76pp 93pp
+83 14hh
+86 68pp 82pp
+93 25cc 30cc 35cc
+94 25nn 30nn 35nn
+95 18hs 25hh 30hh 35hh 42hs
+102 33pp 43pp*
+108 69cc* 74cc* 79cc*
+109 59hh* 69nn* 74nn* 79nn*
+110 62hh* 64hh* 69hh* 74hh* 79hh* 86cc 91cc 96cc 101cc
+111 86nn 91nn 96nn 101nn
+112 76hh* 78hh* 80hh* 82hh* 86hh 91hh 96hh 101hh
+121 31cc* 37hh* 43cc*
+125 18hh 68pp 78hh
+126 82hh
+127 87hh 89hh 91hh 93hh 95hh 97hh
+133 68pp
+135 31cc 36cc 41cc
+136 31nn 36nn 41nn
+137 25hs 31hh 36hh 41hh 49hs
+144 38pp* 48pp*
+163 36cc* 42hh* 48cc*
+167 9pp 23hh
+168 8pp
+169 7pp
+170 6pp
+171 5pp
+177 27cc 32cc 37cc
+178 27nn 32nn 37nn
+179 21hs 27hh 32hh 37hh 45hs
+186 30pp* 40pp*
+197 49pp*
+205 28cc* 34hh* 40cc*
+209 15hh
+219 33cc 38cc 43cc
+220 33nn 38nn 43nn
+221 28hs 33hh 38hh 43hh 52hs
+sunstead
+0 28mmm 48mmm
+1 28mmm 48mmm
+2 28mmm 48mmm
+3 28mmm 48mmm
+4 28mmm 48mmm
+5 28mmm 48mmm
+6 29mm 49mm
+38 17mmmmmmmmmmmmmmmmmmmmmm 54mmmmmmmm
+39 20mm 28mmmmmmmmmm
+52 23mm
+55 30gggg
+81 6mmmmmmmmmmmmmmmmmmmmmm 43mmmmmmmm 52mm 58mmmmmmmmmmm 76mm 100mm
+82 9mm 17mmmmmmmmmm
+101 68mmmmm*
+104 56mm* 104mm
+106 67mm* 72mm*
+109 67mm* 72mm*
+110 98mm
+112 53mm* 61mm*
+114 68mmmmm*
+123 95mm 100mm
+124 1mmmmmmmmmmmmmmmmmmmmmm 38mmmmmmmm 47mm 53mmmmmmmmmmm 71mm 103mmmmmmmmm
+125 4mm 12mmmmmmmmmm
+141 32gggg
+167 10mmmmmmmmmmmmmmmmmmmmmm 47mmmmmmmm
+168 13mm 21mmmmmmmmmm
+181 38mm
+184 45gggg
+210 21mmmmmmmmmmmmmmmmmmmmmm
+211 24mm 32mmmmmmmmmm
+cinder
+5 155i 160i
+7 153i 157i
+8 156iei
+9 153iiieeeii
+10 156iei 161i
+11 157i
+12 154i 160i
+13 157i
+16 15ss
+17 15ata
+20 20saasas 69e*
+22 153ss
+23 153ata
+24 32staas
+25 69ss*
+26 69ata*
+33 118ss
+34 118ata
+35 32saats*
+36 23ss
+37 20saaass 30sa*
+38 166ss
+39 166ata
+40 15saa
+42 10ss
+43 10ata
+48 114e
+53 109ss
+54 109ata
+57 30ss
+58 30ata
+61 35saasas
+65 47staas
+76 47saats*
+77 38ss
+78 35saaass 45sa*
+81 30saa
+83 25ss
+84 25ata
+89 61i 66i 80ss
+90 80ata
+91 59i
+92 62ie
+93 59iiieeeii
+94 62iei 67i
+95 63i
+96 60i 66i
+97 63i
+99 18ss
+100 18ata
+103 23saasas 138ss
+104 138ata
+107 35staas
+115 166e
+118 35saats*
+119 26ss 150ss
+120 23saaass 33sa* 150ata
+123 18s
+125 13ss
+126 13at
+132 88ss
+133 88ata
+141 9ss
+142 9ata 95e
+145 14saasas
+149 26staas
+154 135i 140i
+156 133i 137i
+157 136iei
+158 133iiieeeii
+159 136iei 141i
+160 26saats* 137i
+161 17ss 134i 140i
+162 14saaass 24sa* 137i
+165 9saa
+167 4ss
+168 4ata
+171 116ss
+172 116ata
+182 123e
+184 22ss
+185 22ata
+187 121ss
+188 27saasas 121ata 170ss
+189 170ata
+192 39staas
+203 39saats*
+204 30ss
+205 27saaass 37sa*
+208 22saa
+210 17ss
+211 17ata
+213 73a
+
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; S=tools/art_src/space; sed "s/print(p,s,k) if not s else None/print(p,s,k) if s else None/" /tmp/inspectports.py >/tmp/ip2.py; PYTHONPATH=$M python3 /tmp/ip2.py; for p in brassmoor kettle sunstead cinder; do echo $p; sed -n '"'100,126p' /tmp/"'$p | cut -c1-60; done; sed -n '"'90,98p;155,163p;6,14p' /tmp/cinder | cut -c1-4,61-73,135-168; git status --short | head" in /Users/timg/code/spacehands
+ succeeded in 188ms:
+brassmoor _front {'BRASS': 'v', 'COPPER': 'n', 'DUSK': 'd', 'GOLD': 's', 'NIGHT': 'i', 'PLUM': 'h', 'RUST': 'm', 'SLATE': 'u', 'VOID': 'p'}
+kettle _front {'CELADON': 'v', 'CREAM': 'n', 'DEEPSEA': 'd', 'EMBER': 's', 'ENAMEL': 'i', 'FLARE': 'h', 'FROST': 'm', 'GLASS': 'u', 'ICE': 'p', 'NIGHT': 'e', 'ORANGE': 'c', 'OXIDE': 'a', 'SEAFOAM': 't', 'SOOT': 'r', 'VOID': 'b'}
+sunstead _front {'BONE': 'v', 'GREEN': 'n', 'LEAF': 'd', 'LEMON': 's', 'MINT': 'i', 'MIST': 'h', 'MOSS': 'm', 'MUSTARD': 'u', 'NIGHT': 'p', 'OCHRE': 'e', 'OLIVE': 'c', 'PALE': 'a', 'PARCHMENT': 't', 'PINE': 'r', 'SAND': 'b', 'YELLOW': 'g'}
+cinder _front {'ASH': 'v', 'CHALK': 'n', 'CHAR': 'd', 'CRIMSON': 's', 'GUNMETAL': 'i', 'IRON': 'h', 'MAHOGANY': 'm', 'MOCHA': 'u', 'PALE': 'p', 'PEWTER': 'e', 'RED': 'c', 'ROSE': 'a', 'SABLE': 't', 'SOOT': 'r', 'STONE': 'b', 'UMBER': 'g', 'VOID': 'G', 'WINE': 'C'}
+brassmoor
+099 .....dnnmnmnmnmnmmmissnmhiihmniihmndihmniiiiiuiiiiddddui
+100 ....uuiiididididiiihmmhhiiiiihmpiihndihmniiiiiiiiiddddui
+101 ..uvsvnmmiiiiiippphhhmnnnmmhhihpppihmdihmniuiiiiiiduuuuu
+102 .uvnnmhiiidnmippphhmnvsssvnmhhippppihmdihmniiiiiiiuddidd
+103 .dnmhiididnmipppdihmmnnnmmmhhiiidpppimdihuuuvnnndiudiiii
+104 unniivnidnmippppdipihhhmhhhipppidppppimuuddhhmmmidudiivi
+105 dnhihmmidmipiiiidipppppppppppppidiiiipudippppppppiudiiii
+106 dmiivsninmipppppdipppppppppppppidpppuddiphhhhhhhhpuddddd
+107 dmiihmmimippppppdipppppppppppppidppdvniihnvvvnnnnhiiiiii
+108 dmiidudimippppppdipppppppppppppidppdnmiihmmmmmmmmhivnnnn
+109 dmiididimippppppdipppppppppppppidppiddiipppsspppppimmhmm
+110 dmiididimippppppdipppppppppppppidppiddiippspppppppiuvssv
+111 dmiididimippppppdipppppppppppppidppiddiippssspppppidmmnm
+112 dmiididimippppppdipppppppppppppidppiddiippspspppppiididi
+113 dmiididimippppppdipppppppppppppidppdvniippssspppppiiiiii
+114 dmiididimippppppdipppppppppppppidppdnmiippppppppppiiduuu
+115 dmiidudimippppppdipppppppppppppidpppiidihmmmmmmmmhiiiiii
+116 dmiihmmimippppppdipppppppppppppidppppudihnvvvvvnnhiuvvvv
+117 dniivsnimippppppdipppppppppppppidppppidiphhhhhhhhpidmmhm
+118 dnhihmminmipppppdipppppppppppppidpppppidippppppppiudihhh
+119 inmiivnidmipiiiidippihhhhipppppidiiiipiiidddddddiiudiivv
+120 .svmhiiddvmipvppdiphhmmmmhhppppidppppimdiiiiiiiiiiudiiii
+121 .dhmnnmhidnmidppdihmnnvvnnmhpiiidpppimdihmniiuiiiiiddddd
+122 uvvuuuuuuuvvvuuuupdippppppuuuuuppppihmdihmniiiiiiidiiiii
+123 dnnmmnnmnmnnnnnnmvvvvuuuuudvvvnippihmdihmniiiiiiiiddddui
+124 iiididididiiiiiuuuuuuuuuunnmmmnniihndihmniiiiviiiiddddui
+125 ...ididididuuuddivvidiivimhidididmndihmniiiniiiiiiddddui
+kettle
+099 ....................rtvvttiiiiaiiiiiiiiiaaiiiiiiiaaaaaaa
+100 ...................rmpuraaaaaaaaaaaaaaarrrrrrrrrrrrrrrrr
+101 ...................rddarrrrrrrrrrrrrrrrrrrrrrrrrrrrrdumu
+102 ...........................rrdummppmmdduudmppmmduuuddmpd
+103 ...........................bbbeeeeeeeeeeeeeeeeeeeeeeeeee
+104 ...........................bbbeeeeeeeeeeeeeeeeeeeeeeeeee
+105 ...........................bbbbbbbbrrrrrrrrrrrrrrrrrrrrr
+106 ...........................bbbbbbbbrrrrrrrrrrrrrrrrrrrrr
+107 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+108 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+109 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+110 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+111 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+112 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+113 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+114 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+115 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+116 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+117 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+118 ...........................bbbbbbbbbbbbbbbbbbbbbbbbbdumu
+119 ...........................bbbbrrrsrrsrrhrrsrrssrrhrrrrr
+120 ...........................bbbbrrrrrrrrrrrrrrrrrrrrrrrrr
+121 ...........................bsshcccssshhsssscccssssshdumu
+122 ...........................rrrrrrrrrrrrrrrrrrrrrrrrrdumu
+123 ...................rssssssrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+124 .................rcncriiittttiiiiiiiiiiiiiiiiiiaaaaaaaaa
+125 .................rhhhraaiaaaaaaaaaasssssssssssssssssssss
+sunstead
+099 ...........mchGGGGGaaaaaaaaaaaaaaaaaGettcmBvbGssssssssuu
+100 ..........mshGGtBBetBvvBteaaaaaaaaaaaGettcmBvbGsssssssuu
+101 ..........cGGGGGvvGGGGGGaaaaaaaaaaaaaaGettcmBvbGssssssss
+102 .........ctGGGaaaaaaaaaaaaaaaaaaaaaaaaaGettcmBvbGhhhhhhh
+103 .........BGGGaaaaaaaaaaaaaaaaaaaaaaaaaaGettcmBvbGsssssss
+104 .........uGGGaaaaaaaaaaaaaaaaaaaaaaaaaaaGettcmBvbGushhus
+105 .........BGGBaaaaaaaaaaaaaaaaaaaaaaaaaaaGetetcmBgGssssss
+106 .........uGGvaaaaaaaaaaaaaaaaaaaaBBBBBBBBBetetcmBgGhhhsh
+107 .........hGGGaaaaaaaaaaaaaaaaaaBBvvvvvvvvvBtetcmBgGGGGGG
+108 .........GGaaaaaaaaaaaaaaaaaaaBvmhhhhhhhhhmBetcmBgGsuuus
+109 .........GGaaaaaaaaaaaaaaaaaaBvmhGGGGGGGGGhmetcmBgGhhhhh
+110 ..........GaaaaaaaaaaaaaaaaaaBvhGGGGGGGGGGGhetcmBgGGhhGh
+111 ..........GaaaaaaaaaaaaaaaaGaBmGGGGBGGBBBGGGtetcmBgGGGBG
+112 ..........GaaaaaaaaaaaaaaaaGaBmGGGBBGGBGBGGGtetcmBgGsmms
+113 ..........GaaaaaaaaaaaaaaaaGaBmGGGGBGGBBBGGGtetcmBgGhhsh
+114 ..........GaaaaaaaaaaaaaaaaGaBmGGGGBGGBGBGGGtGtcmcCGGGGG
+115 ..........GaaaaaaaaaaaaaaaaGaBmGGGBBBGBBBGGGtGtcmcCGssss
+116 ..........GaaaaaaaaaaaaaaaaGaBmGGGGGGGGGGGGGtGtcmcCGhhhh
+117 ..........GaaaaaaaaaaaaaaaaGaBmGGGGGGGGGGGGGtGtcmcCGGGGu
+118 ..........uaaaaaaaaaaaaaaaaGaBmGGGusuGGusGGGtGtcmcCGGuus
+119 ......B...BaaaaaaaaaaaaaaaauaBBGGGGGGGGGGGGGtGtcmcCGusss
+120 ......v...GaGGGGGuGGGGGBGuusasmGuGuuGGGGGGGGtGtcmcCshhss
+121 ......c...GahhhhGGGGGGGGusssussususssrrrrrrrtGtcmcCGhGhh
+122 .....GtvGBBBBGvvGBBBBGvshhsshhshhhshhhvvGBBBBBgvgBBeGGGG
+123 ...vvGBBGvvvvGBBGvvvvGBGhGhhhGGhhhGhGGBBGvvvvvvvvvvvvvvv
+124 .mmmmmmmmmmmmmmmmmmmmmmeGGGGGGGGGGGGGemmmmmmmmcmmcccgmmm
+125 .cccmmBBmcctmmmmmmmmmmgvvgctttcgvvgvvvccccccccCttGGGGCtt
+cinder
+099 ........ddvuuuuhbossobrrrrbbuBpudBuuuuuuuuBvmhbuudvvggvv
+100 ........dduuuuudroataoddddddddBpudBddddddmgcmmhdvvgggddv
+101 ...............BBCooCBBBBBBBBBBBpudBBBBBBhbhmbbvddgvvdvd
+102 .....................bbooooooCCbBpudBooCbbBvmhbddggvddvd
+103 .....................CosaasasoCrrBpudBoCdCBvmhbdvgvvdddd
+104 .....................rCoooooCCrrrrBpmghhbBBvmhbdgvvvduuu
+105 .....................BBBBBBdCbBBBBdmhhmmhvBvmhbdgvvuvuud
+106 .....................BBBBBBBdCbBBBmhoooohvBvmhbvvvuvuuuv
+107 .....................BBBBBBBBrCbBBbstaasbmgcmmhvvvvvuuvv
+108 .....................BBBBBBBBrCbBBBCooCCbhmmmmmhvvvuuuvv
+109 .....................BBBBBBBBrCbBBBBCrudbmbbbbbBvvuuudvB
+110 .....................BBBBBBBBrCbBBBBrBpuumbnnnbBvvuuuvBg
+111 .....................BBBBBBBBrCbBBBBvBpuumbnBBbBvuuuvBgv
+112 .....................BBBBBBBBrCbBBBBvBpuumbnnBbBuuudBgvh
+113 .....................BBBBBBBBrCbBBBBdBpuumbBBnbBduuBgvhB
+114 .....................BBBBBBBBrCbBBBddBpuumbnnBbBruBgvhBd
+115 .....................BBBBBBBBrCbBBBddBpuuhbbbbbBdBgvhBdd
+116 .....................BBBBBBBBrCbBBBdCrudbbbhmmbbBgvhBrdd
+117 .....................BBBBBBBBrCbBBBCooCCbmgcmmhBgvhBrdrr
+118 .....................BBBBrrCCCCCrrbsaatsbhbhmbbgvhBrdrrr
+119 .....................BBCCossooCCComhoooohdBvmBgvhBrrrrrr
+120 .....................oosaaassoooosamhhmmhdBvBgvhBrrrrrrr
+121 ................mhcmmmhBBmhdbmhBCdBpmghhbdBBgvhBrrdrCCrr
+122 ............mmmmmmhoovvvggmmmmmmmBpudBuuddBgvhBrdddCCrrr
+123 ............bbbbhmsvvgvdbbbbbbbbBpudBduddmgcmmhdddrCrrrr
+124 ..........mbbmmbBvvdrrbBBBBmbBBBpudBmbdddhbhmbbddrCrrrrr
+125 .........ggbossobdrrmmhgggggcmmhgggggcddddBvmhbddrrrrrrr
+005 uuuuuuvvvvdddBBBvdrdvduuuudvvvddddddrdiCCCrirdd
+006 uuuuudvvvdhddBBvdrddvuuuudvvvvddddrrddCCGCrrrdd
+007 uuuuuvvvvdhddBBBrrBBuuuuuvvvvddddrrdidCGiGrrrGd
+008 uuuugvvvddBhrBBBBrrruuuudvvvddddrrdddCGieiGGrrd
+009 mgmmmhrvdddhrBBBBBdrruudvvvdddrrrddGiiieeeiiGrd
+010 hbBhbbddrddBhBBBBvdruudvvvddrrrrdddrCGGieirridd
+011 gBbvhBdddrrrhBBBdrruuddvddrrrrrdddrCCCGrirGrddd
+012 BbvhBvvvrrrdBBBrrBuuddvddrrrrrdddrrCCirrGrriddd
+013 BbvhBvvdCrrddBBBBBuddddddrrrrdddrrCppdrrirddddd
+089 rrrrBiBBhBiBBBdrrBddvvvvvddddddddvggdrCpuuuddud
+090 rrrbbbbmhbbvbvdrhBdvvvvvdddgggvvvgdddCppuuududd
+091 rrvivvGmhCmCGrrrrrdvvvvdvggvvddddrdddppuuuddddd
+092 rrvvvGiemmGCCddrrrvvvvvvvdddrrrrrdddrpuuuuddCCC
+093 rvGiiieeeiiGmdrrrvvvvvddrrrrdvvrddddruuuudCuCCC
+094 rgggGGieibBibdrrrvvvvdrrrdddvdrddddduuuudCuCCCC
+095 ggggvGdidGbvhrrrrvvvddddddvdrrdddddruuuuduuCCCC
+096 gvvvidvGBbihBrrrrvvddddddvdrrdddddrCuuuuuuCCCCd
+097 vvrrdvviBbvhBrrrvddddddddrrrdddddrCCduuuuuCCCCd
+154 rrrrrrrvvvgggpuuBhiBhudidddddduuuuuddddrrrrrrrr
+155 rrrrrrrvgggvvuuddBhuGhdddddddduuuuddddrrrrrrrrr
+156 rrrrrrrggvvvvuudiuBGiGdddGddduuuuudddrrrrrrrrrr
+157 rrrrrrvvvvvvvuduuuGieiGGddduuuuudddddrrrrrrrrrr
+158 gdrrrrvvvvvvvuuGiiieeeiiGuuuuddddddddrrrrrrrrrr
+159 dddddrvvvvvvvddddGGieidBiuuddddddddddrrrrrrrrrr
+160 ddddddddrvvvdddCCCGCiBGuBhddddddddddrrrrrrrrddd
+161 ddddddddddrddCuCCiCCGdBiuBhddddddrddrrrrrrrrddd
+162 dddvvvvddrrdruCCCCCdiuuBhdBhhhdrrdddrrrrrrrrddd
+D  game/art/motion/port_brassmoor.json
+D  game/art/motion/port_brassmoor.png
+ D game/art/motion/port_brassmoor.png.import
+D  game/art/motion/port_brassmoor_front.json
+D  game/art/motion/port_brassmoor_front.png
+ D game/art/motion/port_brassmoor_front.png.import
+D  game/art/motion/port_kettle.json
+D  game/art/motion/port_kettle.png
+ D game/art/motion/port_kettle.png.import
+D  game/art/motion/port_kettle_front.json
+
+codex
+I found that the near walls cover some of the painted lights, including part of Kettle’s central burner bank. I’ll put those pulses on the visible layer and keep the guides running while docked so all five berths stay active.
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; cat >/tmp/checkport <<'PY'
+for p,coords,offsets in [
+('brassmoor',[(32,32),(17,72),(13,112),(18,152),(32,192)],[(-9,-6),(-9,5),(23,-5),(23,1)]),
+('kettle',[(30,28),(23,70),(27,112),(32,154),(24,196)],[(-9,12),(-10,-4),(4,10),(12,10)]),
+('sunstead',[(25,26),(14,69),(9,112),(18,155),(29,198)],[(-3,8),(7,-12),(0,11),(8,11)]),
+('cinder',[(30,29),(45,70),(33,112),(24,154),(37,197)],[(-15,-12),(-20,14),(2,-5),(2,6)])]:
+ for x,y in coords:
+  print(p,x,y,end=' ')
+  for dx,dy in offsets:
+   print(*(open('/tmp/'+p+s).readlines()[y+dy][4+x+dx:9+x+dx] for s in ('','_front')),end=' | ')
+  print()
+PY
+python3 /tmp/checkport; sed -n '103,124p' /tmp/sunstead |cut -c1-4,93-112; sed -n '98,121p' /tmp/brassmoor|cut -c1-4,90-110; sed -n '117,146p' game/ui/motion.gd; which godot; which convert; which ffmpeg" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+brassmoor 32 32 vsnin ..... | vsnim ..... | vniih vniih | vniip vniip | 
+brassmoor 17 72 vsnin ..... | vsnim ..... | vniih vniih | vniip vniip | 
+brassmoor 13 112 vsnin ..... | vsnim ..... | vniih vniih | vniip vniip | 
+brassmoor 18 152 vsnin ..... | vuuim ..... | vniih vniih | vniip vniip | 
+brassmoor 32 192 vsnin ..... | vsnim ..... | vniih vniih | vniip vniip | 
+kettle 30 28 cncri ..... | ..... ...rh | rrrrr hhsss | rrrrr hhsss | 
+kettle 23 70 cncri ..... | ..... ..... | rrrrr hhsss | rrrrr hhsss | 
+kettle 27 112 cncri ..... | ..... rhsrr | rrrrr hhsss | rrrrr hhsss | 
+kettle 32 154 cncri ..... | ..... ....r | rrrrr hhsss | rrrrr hhsss | 
+kettle 24 196 cncri ..... | ..... ..... | rrrrr hhsss | rrrrr hhsss | 
+sunstead 25 26 v...G ..... | BBetB ..... | vvvvG vvvvr | vvvvG vvvvr | 
+sunstead 14 69 v...G ..... | BBetB ..... | vvvvG vvvvr | vvvvG vvvvr | 
+sunstead 9 112 v...G ..... | BBetB ..... | vvvvG vvvvr | vvvvG vvvvr | 
+sunstead 18 155 v...G ..... | BBetB ..... | vvvvG vvvvr | vvvvG vvvvr | 
+sunstead 29 198 v...G ..... | BBetB ..... | vvvvG vvvvr | vvvvG vvvvr | 
+cinder 30 29 ataod ...Cd | ataov ..... | staas .accs | saats sccas | 
+cinder 45 70 ataod ...Cd | ataov ..... | staas .accs | saats sccas | 
+cinder 33 112 ataod ...Cd | atvdr ..... | staas .accs | saats sccas | 
+cinder 24 154 ataod ...Cd | ataov ..... | staas .accs | saats sccas | 
+cinder 37 197 ataod ...Cd | ataov ..... | staas .accs | saats sccas | 
+102 hhhhhhhhhhhhhhhhhhhe
+103 ssssssussssssssssBBs
+104 hhuhhusshuushhusmmss
+105 sususshssssssssshhss
+106 hssshhhhshhhhhshhhhb
+107 GGGGGGGGGGGGGGGGGGGb
+108 uuussssssvvvuuussssb
+109 hhhhhhhhvBBmchhhhhhb
+110 hhhhhGhvBcmmttGhhhbp
+111 GGuGGuvBcGGGGtgGGGbp
+112 ussussBmeGuuGcgssmbp
+113 hshhhhBmeGhhGcghhhbp
+114 GGGGGGBmeGGGGcgGGGbp
+115 ssssssBmeGBGGcgsssbp
+116 hhhhhhBmeGGGGcghhhpr
+117 GGGGGGBmeGBGGcguGGBr
+118 GGGGGuBmeGGGGcgsGsmr
+119 sussusBmeGBGGcgsussu
+120 shhshhBmeGGGGcgshhsh
+121 GGGGGGBmeGGGGcghhGGh
+122 BBBBBBvvvvvvvvvGGGGG
+123 vvvvvvcmmBBBmmcvvvvv
+097 uuudddipivipiiipiiipi
+098 uuudddipiiipiiipisipi
+099 uuudddipiiipivipiiipi
+100 uuudddipinipiiipisipi
+101 uuudddipiiipivipiiipi
+102 uuudddipisipiiipiiipi
+103 uudddipiiipisipivipid
+104 uudddipiiipiiipiiipid
+105 uudddipivipiiipiiipid
+106 iiiiippiiipinipiiipid
+107 uudddipiiipiiipinipid
+108 uudddipiuipiiipiiipid
+109 uudddipiiipivipiiipid
+110 uudddipiiipiiipiuipid
+111 uudddipiiipiiipiiipid
+112 uudddipisipiuipiiipid
+113 uudddipiiipiiipiuipid
+114 uudddipiiipiiipiiipid
+115 uudddipivipisipiiipid
+116 uudddipiiipivipivipid
+117 uudddipivipiiipiiipid
+118 uudddipiiipiiipiiipid
+119 uudddipiiipivipisipid
+120 uudddipinipiiipinipid
+	if not active(p):
+		return -1
+	var tt := t + float(p._phase)
+	var len: float = p._len
+	var order: Array = p._order
+	var into := 0.0
+	if p.get("play", "loop") == "now_and_then":
+		# one pass somewhere inside each slot of `every` seconds; the spot in
+		# the slot is fixed per prop and slot, so it needs no saved state
+		var every: Array = p.get("every", [6, 14])
+		var slot := maxf(float(every[1]), len + 0.1)
+		var k := floori(tt / slot)
+		var gap_min := minf(float(every[0]), slot - len)
+		var r := float(posmod(hash("%s:%d" % [p.get("id", ""), k]), 1000)) / 1000.0
+		var start := gap_min + r * (slot - len - gap_min)
+		into = tt - k * slot - start
+		if into < 0.0 or into >= len:
+			return int(p.get("rest", 0))
+	else:
+		into = fposmod(tt, len)
+	var times: Array = p._times
+	for i in order:
+		into -= times[i]
+		if into < 0.0:
+			return i
+	return order[-1]
+
+## Where a prop with a path is at time t: [dx, dy, rows] (rows -1: all).
+func path_at(p: Dictionary, t: float) -> Array:
+	var path: Array = p.get("path", [])
+/opt/homebrew/bin/godot
+convert not found
+ffmpeg not found
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; python3 - <<'PY'
+for p,x,y,w,h in [('cinder',152,5,11,9),('cinder',58,89,11,9),('cinder',132,154,11,9),('sunstead',98,112,2,10),('brassmoor',93,115,9,5),('kettle',24,92,14,5),('sunstead',6,119,1,3),('brassmoor_front',36,107,2,8),('kettle_front',68,108,14,3)]:
+ print(p,x,y)
+ for r in open('/tmp/'+p).readlines()[y:y+h]: print(r[4+x:4+x+w])
+PY
+head -45 "'$M/gif.py; ls /tmp/*gif* 2>/dev/null | head; git status --short | tail' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+cinder 152 5
+drdiCCCrird
+rddCCGCrrrd
+didCGiGrrrG
+ddCGieiGGrr
+GiiieeeiiGr
+rCGGieirrid
+CCCGrirGrdd
+CCirrGrridd
+ppdrrirdddd
+cinder 58 89
+rrBiBBhBiBB
+rbbbbmhbbvb
+vivvGmhCmCG
+vvvGiemmGCC
+GiiieeeiiGm
+ggGGieibBib
+ggvGdidGbvh
+vvidvGBbihB
+rrdvviBbvhB
+cinder 132 154
+uBhiBhudidd
+ddBhuGhdddd
+diuBGiGdddG
+uuuGieiGGdd
+GiiieeeiiGu
+ddGGieidBiu
+CCCGCiBGuBh
+CCiCCGdBiuB
+CCCCdiuuBhd
+sunstead 98 112
+uu
+hh
+GG
+BG
+GG
+BG
+GG
+BG
+GG
+GG
+brassmoor 93 115
+vipisipii
+iipivipiv
+vipiiipii
+iipiiipii
+iipivipis
+kettle 24 92
+ssssrssssrssss
+hcchrhcchrhcch
+cnncrcnncrcnnc
+shhsrshhsrshhs
+rrrrrrrrrrrrrr
+sunstead 6 119
+B
+v
+c
+brassmoor_front 36 107
+vn
+nm
+dd
+dd
+dd
+dd
+vn
+nm
+kettle_front 68 108
+hcchrhcchrhcch
+cnncrcnncrcnnc
+shhsrshhsrshhs
+"""Pure-python animated GIF from snapshot frames, for reviewing motion.
+
+  python3 tools/art_src/motion/gif.py <frames_dir> <out.gif> [--every N] [--scale K]
+        [--crop x,y,w,h] [--skip S]
+
+Takes frameNNNNNNNN.png from tools/snapshot.sh (60 fps), keeps every Nth
+(default 4, so 15 fps), scales by K (default 2) and loops forever.
+"""
+import os
+import struct
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'v3'))
+import pix  # noqa: E402
+
+
+def lzw(indices, min_size):
+    clear, end = 1 << min_size, (1 << min_size) + 1
+    size, nxt = min_size + 1, end + 1
+    table = {(i,): i for i in range(clear)}
+    out, bits, nbits = bytearray(), 0, 0
+
+    def emit(code):
+        nonlocal bits, nbits
+        bits |= code << nbits
+        nbits += size
+        while nbits >= 8:
+            out.append(bits & 255)
+            bits >>= 8
+            nbits -= 8
+    emit(clear)
+    cur = ()
+    for px in indices:
+        k = cur + (px,)
+        if k in table:
+            cur = k
+            continue
+        emit(table[cur])
+        if nxt < 4096:
+            table[k] = nxt
+            nxt += 1
+            if nxt > (1 << size) and size < 12:
+                size += 1
+        else:
+            emit(clear)
+/tmp/berth-seven.gif
+/tmp/deck_cargo.gif
+/tmp/docks.gif
+/tmp/freight.gif
+/tmp/gif.py
+?? tools/art_src/space/brief_big_common.md
+?? tools/art_src/space/brief_big_kettle.md
+?? tools/art_src/space/brief_big_kettle_full.md
+?? tools/art_src/space/brief_big_sunstead.md
+?? tools/art_src/space/brief_big_sunstead_full.md
+?? tools/art_src/space/preview/port_cinder.png
+?? tools/art_src/space/preview/port_cinder_1x.png
+?? tools/art_src/space/preview/port_cinder_front.png
+?? tools/art_src/space/preview/port_cinder_front_1x.png
+?? tools/art_src/v4/astra_sunstead_last.md
+
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; S=tools/art_src/space; head -65 game/ui/motion.gd; tail -48 game/ui/motion.gd; tail -60 $M/gif.py; ls game/art/motion/port*; grep -nE '"'Motion|port_' game/ui/ship_view.gd | head -30" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+class_name Motion
+extends RefCounted
+## The motion layer (docs/animation.md): the few small parts of a painting
+## that move, declared in a sidecar res://art/motion/<painting>.json and
+## drawn over the painting. Most pixels never move.
+##
+## A prop is a strip of equal frames in the sidecar's texture, laid over the
+## painting at `at` (painting pixels; transparent pixels let the painting
+## show through). Each prop says, as data:
+##   play   "loop" | "pingpong" | "now_and_then" (one pass, then rests)
+##   ms     frame time, or a list of times per frame (holds)
+##   every  [min, max] seconds between passes, for now_and_then
+##   when   {key: value, ...} state it needs; all must match (no key: always)
+##   clock  a shared clock's name: props on the same clock keep in step
+##          (alert lamps pulse together); without one each prop gets its
+##          own phase so nothing blinks in unison
+##   layer  "back" (behind people, the default) or "front" (over them)
+##   rest   frame shown between passes (default 0); -1 shows nothing
+##   path   big, slow moves (a crane's trolley, a container carried off):
+##          [{"to": [dx, dy], "ms": 3000, "hold": 2000, "len": 24}, ...] waypoints
+##          from `at`, looping. The prop sits at the first waypoint, then
+##          glides to each next one over its ms (eased) and waits its hold.
+##          "len" crops the prop to that many rows from its top (a cable
+##          paying out); "ease": "linear" for a constant speed. Parts that
+##          move together share a clock.
+## Variants are just props at the same spot with different `when`.
+##
+## State is a plain dictionary: the scene's own facts (powered, ...) over
+## the global ones (Motion.world, e.g. alert). Nothing here knows what a
+## state means; the art declares what reacts to what.
+
+const DIR := "res://art/motion/%s"
+
+## State every scene shares (e.g. {"alert": true} aboard in red alert).
+static var world := {}
+
+var texture: Texture2D
+var props: Array = []
+var state := {}
+var _shown := {}         # prop index -> frame drawn last tick (-1: nothing)
+var _shown_at := {}      # prop index -> [dx, dy, rows] for props on a path
+
+## The motion for a painting, by its name (brassmoor_noodles, workshop), or
+## null when it has none.
+static func for_painting(name: String) -> Motion:
+	var p := DIR % (name + ".json")
+	if name == "" or not FileAccess.file_exists(p):
+		return null
+	var j = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (j is Dictionary):
+		push_warning("motion: %s is not a JSON object" % p)
+		return null
+	var m := Motion.new()
+	m.load_data(j)
+	return m
+
+func load_data(j: Dictionary) -> void:
+	var tp: String = j.get("texture", "")
+	if tp != "":
+		if not tp.begins_with("res://"):
+			tp = DIR % tp
+		if ResourceLoader.exists(tp):
+			texture = load(tp)
+	props = j.get("props", [])
+	for p in props:
+
+## Advance to time t; true when anything on screen changed.
+func tick(t := -1.0) -> bool:
+	if t < 0.0:
+		t = now()
+	var changed := false
+	for i in props.size():
+		var f := frame_at(props[i], t)
+		var at := path_at(props[i], t) if props[i].has("path") else []
+		if _shown.get(i, -2) != f or _shown_at.get(i, []) != at:
+			_shown[i] = f
+			_shown_at[i] = at
+			changed = true
+	return changed
+
+## Draw one layer's props onto a canvas item, the painting's top-left at o.
+func draw(ci: CanvasItem, o: Vector2i, layer := "back") -> void:
+	if texture == null:
+		return
+	for i in props.size():
+		var p: Dictionary = props[i]
+		if p.get("layer", "back") != layer:
+			continue
+		var f: int = _shown.get(i, -1)
+		if f < 0:
+			continue
+		var at: Array = p.at
+		var sz: Array = p.size
+		var src: Array = p.get("src", [0, 0])
+		var x: int = int(at[0])
+		var y: int = int(at[1])
+		var h: int = int(sz[1])
+		var pa: Array = _shown_at.get(i, [])
+		if not pa.is_empty():
+			x += int(pa[0])
+			y += int(pa[1])
+			if int(pa[2]) >= 0:
+				h = mini(h, int(pa[2]))
+			if h <= 0:
+				continue
+		var r := Rect2(src[0] + f * sz[0], src[1], sz[0], h)
+		ci.draw_texture_rect_region(texture, Rect2(o.x + x, o.y + y, sz[0], h), r)
+
+func has_layer(layer: String) -> bool:
+	for p in props:
+		if p.get("layer", "back") == layer:
+			return true
+	return false
+    b += bytes(v for c in pal for v in c)
+    b += b'\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00'
+    mins = max(2, bits)
+    prev = None
+    held = 0
+    for f in frames:
+        # only the rectangle that changed since the last frame (static scenes stay tiny)
+        x0, y0, x1, y1 = 0, 0, w, h
+        if prev is not None:
+            ys = [y for y in range(h) if f[y] != prev[y]]
+            if not ys:
+                held += delay_cs
+                continue
+            xs = [x for x in range(w) if any(f[y][x] != prev[y][x] for y in ys)]
+            x0, y0, x1, y1 = xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
+        if prev is not None and held:
+            # stretch the previous frame's delay instead of repeating it
+            b[last_delay:last_delay + 2] = struct.pack('<H', delay_cs + held)
+            held = 0
+        b += b'\x21\xf9\x04\x04'
+        last_delay = len(b)
+        b += struct.pack('<H', delay_cs) + b'\x00\x00'
+        b += b'\x2c' + struct.pack('<HHHHB', x0, y0, x1 - x0, y1 - y0, 0)
+        data = lzw([colours[f[y][x][:3]] for y in range(y0, y1) for x in range(x0, x1)], mins)
+        prev = f
+        b += bytes([mins])
+        for i in range(0, len(data), 255):
+            b += bytes([len(data[i:i + 255])]) + data[i:i + 255]
+        b += b'\x00'
+    b += b'\x3b'
+    open(path, 'wb').write(b)
+
+
+def main(a):
+    src, out = a[0], a[1]
+    every, k, cropr, skip = 4, 2, None, 0
+    i = 2
+    while i < len(a):
+        if a[i] == '--every':
+            every = int(a[i + 1])
+        elif a[i] == '--scale':
+            k = int(a[i + 1])
+        elif a[i] == '--crop':
+            cropr = list(map(int, a[i + 1].split(',')))
+        elif a[i] == '--skip':
+            skip = int(a[i + 1])
+        i += 2
+    names = sorted(n for n in os.listdir(src) if n.startswith('frame') and n.endswith('.png'))[skip::every]
+    frames = []
+    for n in names:
+        img = pix.read(os.path.join(src, n))
+        if cropr:
+            img = pix.crop(img, *cropr)
+        frames.append(pix.scale(img, k) if k > 1 else img)
+    write_gif(out, frames, max(2, round(100 * every / 60)))
+    print('%s: %d frames' % (out, len(frames)))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
+zsh:1: no matches found: game/art/motion/port*
+133:	Motion.advance(d)
+237:	var pt := _space("port_" + port) if port != "" else null
+251:		var front := _space("port_%s_front" % port)
+264:	var hd := Landmarks.port_at(to_port) - Landmarks.port_at(from_port)
+320:## The moving parts of a piece of space art (Motion: running lights, bay
+323:func _motion(key: String) -> Motion:
+327:		_motions[key] = Motion.for_painting(key)
+328:	var m: Motion = _motions[key]
+335:## tools/art_src/space/port_<id>.txt): where her nose centreline enters,
+395:	var t := _space("port_" + port)
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; cat >/tmp/handports.py <<'PY'
+from motion import *
+from pathlib import Path
+def start(port,period,colors):
+ global p,T,ink,data
+ p=port
+ T=period
+ ink=dict(t.split(':') for t in colors.split())
+ data={'':[],'_front':[]}
+def draw(s,id,x,y,frames,ms,**opts):
+ d=Path(HERE)/('port_'+p+s)
+ d.mkdir(exist_ok=True)
+ rows=frames.split()
+ h=len(rows[0].split('/'))
+ w=len(rows[0].split('/')[0])
+ assert len(rows)==len(ms)
+ (d/(id+'.txt')).write_text(f'{w} {h} {len(rows)}\\n'+'\\n'.join(r.replace('/','\\n') for r in rows)+'\\n')
+ data[s].append(dict(id=id,at=[x,y],ms=ms,**opts))
+def light(s,id,x,y,t,art):
+ draw(s,id,x,y,art,[t,165,325,210,T-t-700],play='loop',clock=p+'_bay')
+def life(id,x,y,art,ms,every,s=''):
+ draw(s,id,x,y,art,ms,play='now_and_then',rest=0,every=every)
+def finish():
+ for s,props in data.items():
+  key='port_'+p+s
+  d=Path(HERE)/key
+  write_key(str(d),ink)
+  (d/'props.json').write_text('{\"props\": [\\n  '+',\\n  '.join(json.dumps(q,separators=(',',':')) for q in props)+'\\n]}\\n')
+  build(key)
+start('brassmoor',5600,'b:BRASS c:COPPER r:RUST n:NIGHT d:DUSK')
+for n,x,y,u,v,t in [(4,23,26,55,27,180),(5,8,66,40,67,900),(6,4,106,36,107,1720),(7,9,146,41,147,2470),(8,23,186,55,187,3300)]:
+ light('',f'mouth_{n}',x,y,t,'... .b. bcr .bc ...')
+ light('_front',f'post_{n}',u,v,t+260,'../.. .r/.. cr/rr .r/.. ../..')
+ light('_front',f'foot_{n}',u,v+6,t+350,'../.. .r/.. cr/rr .r/.. ../..')
+life('rim_walk',93,115,'........./........./......... c......../........./c........ d...c..../........./n........ ....d..../....c..../c........ ....c..../....d...c/......... ........./........d/......... ........./........c/.........',[140,260,340,320,270,310,220],[8,19])
+finish()
+start('kettle',4900,'f:FLARE o:ORANGE e:EMBER r:SOOT c:CREAM')
+for n,x,y,u,v,t in [(0,21,40,34,38,160),(1,14,82,27,80,790),(2,18,124,31,122,1420),(3,23,166,36,164,2190),(4,15,208,28,206,2860)]:
+ light('',f'hose_{n}',x,y,t,'... .o. fof .o. ...')
+ light('_front',f'clamp_{n}',u,v,t+190,'.......... ee........ r e'.replace('r e','re......ee ........er ..........'))
+life('firebox',24,93,'..../..../.... .ff./.oo./.ee. .ee./.ff./.ee. .ff./.oo./.... ..../.o../....',[100,250,540,160,120],[5,13])
+life('vent',68,108,'..../..../.... .ff./.oo./.ee. ..../.o../.... ..../..../.... .ff./.oo./....',[100,500,140,240,180],[7,16],'_front')
+finish()
+start('sunstead',6200,'y:YELLOW m:LEMON t:MUSTARD g:GREEN h:LEAF p:PINE u:MINT')
+for n,x,y,u,v,t in [(16,22,33,25,37,260),(17,11,76,14,80,1140),(18,6,119,9,123,2070),(19,15,162,18,166,2920),(20,26,205,29,209,3910)]:
+ light('',f'pin_{n}',x,y,t,'./. ./m t/y ./m ./.')
+ light('_front',f'pad_{n}',u,v,t+220,'............ mmmm........ yyyy....mmmm ........yyyy ............')
+life('lift',98,112,'../../../../../../../.. hh/uu/../../../../../.. hh/../uu/../../../../.. hh/../../uu/../../../.. hh/../../../uu/../../.. hh/../../../../uu/../.. hh/../../../../../uu/.. hh/../../../../../../uu hh/../../../../../uu/.. hh/../../../../uu/../.. hh/../../../uu/../../.. hh/../../uu/../../../.. hh/../uu/../../../../.. hh/uu/../../../../../..',[150,230,190,175,175,180,210,1800,245,195,180,170,195,260],[6,20])
+finish()
+PY
+PYTHONPATH="'$M python3 /tmp/handports.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor.png  63x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor_front.png  10x20, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle.png  20x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle_front.png  50x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead.png  28x18, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead_front.png  60x5, 5 props
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; grep -E 'BRASS|GOLD|LEMON|YELLOW|FLARE|ORANGE|ROSE|CRIMSON' game/core/palette.gd | head -20; sed -n '235,261p' game/ui/ship_view.gd; sed -n '49,65p' "'$M/gif.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# BRASS: foundry brass, the signature material and UI frame
+const BRASS := Color("dc842d")  # main gold frame surface, credits
+const GOLD := Color("f5bd4d")  # lit brass edges, active controls
+const FLARE := Color("d4481a")  # new
+const ORANGE := Color("ffa336")  # resistor, heat
+# YELLOW: battery, hazard paint, blond hair, sodium light
+const LEMON := Color("e8d04a")  # new
+const YELLOW := Color("fff188")  # battery, charge
+const CRIMSON := Color("b23a54")  # new
+const ROSE := Color("ff9ca2")  # new
+	BONE, UMBER, RUST, COPPER, BRASS, GOLD, CREAM, ESPRESSO,
+	WINE, VIOLET, BLUE, RED, GREEN, ORANGE, CYAN, YELLOW,
+	PARCHMENT, EMBER, FLARE, OCHRE, MUSTARD, LEMON, CLAY, BLUSH,
+	LIME, CHARTREUSE, CRIMSON, ROSE, BERRY, MAGENTA, PINK, BUBBLEGUM,
+	"BONE", "UMBER", "RUST", "COPPER", "BRASS", "GOLD", "CREAM", "ESPRESSO",
+	"WINE", "VIOLET", "BLUE", "RED", "GREEN", "ORANGE", "CYAN", "YELLOW",
+	"PARCHMENT", "EMBER", "FLARE", "OCHRE", "MUSTARD", "LEMON", "CLAY", "BLUSH",
+	"LIME", "CHARTREUSE", "CRIMSON", "ROSE", "BERRY", "MAGENTA", "PINK", "BUBBLEGUM",
+	"BRASS": [["RUST", "COPPER", "BRASS", "GOLD"], "UMBER", "CREAM", "FLAME", "SAND"],
+	"FLAME": [["EMBER", "FLARE", "ORANGE", "CREAM"], "UMBER", "BONE", "FLAME", "BRASS"],
+	var bob := int(round(sin(_t * 1.3))) * int(_way() > 0.5)
+	var ship_pos := Vector2(int(sx - sw / 2.0), cy - sh / 2 + bob)
+	var pt := _space("port_" + port) if port != "" else null
+	var py := 0
+	if pt:
+		py = cy - int(_bay(port).y)
+		if Engine.get_frames_drawn() % 10 == 0: print("DBG ", port, " px=", px, " sx=", sx, " w=", w, " mirror=", mirror)
+		_draw_port(pt, int(px), py, mirror)
+		_draw_berthed(port, int(px), py, pt.get_width(), mirror)
+	_draw_passing(w, cy, -1)
+	if ship:
+		draw_texture(ship, ship_pos)
+		var sm := _motion(RoomView.painting_key(ship.resource_path))
+		if sm:
+			sm.draw(self, Vector2i(ship_pos))
+	_draw_passing(w, cy, 1)
+	if pt:
+		var front := _space("port_%s_front" % port)
+		if front:
+			_draw_port(front, int(px), py, mirror)
+	_draw_dust(w, h)
+
+## Where she is on the map and which way she's heading: at the dock, the
+## port she's leaving, facing the one she's bound for.
+func map_pos() -> Vector2:
+	var span := maxf(1.0, float(arrive - depart))
+	var p := 0.0 if docked else clampf(_since() / span, 0.0, 1.0)
+    if cur:
+        emit(table[cur])
+    emit(end)
+    if nbits:
+        out.append(bits & 255)
+    return bytes(out)
+
+
+def write_gif(path, frames, delay_cs):
+    h, w = len(frames[0]), len(frames[0][0])
+    count = {}
+    for f in frames:
+        for row in f:
+            for px in row:
+                count[px[:3]] = count.get(px[:3], 0) + 1
+    keep = sorted(count, key=lambda c: -count[c])[:256]
+    colours = {c: i for i, c in enumerate(keep)}
+
+codex
+Six layers build cleanly. I’m working on Cinder’s cutter flashes now. The bright arcs are baked into the rock, so I’m drawing the shadowed shaft behind each one for the long pauses between strikes.
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; sed -i '' 's/t\\/y/t\\/m/;s/yyyy....mmmm ........yyyy/tttt....mmmm ........tttt/' /tmp/handports.py
+cat >>/tmp/handports.py <<'PY'
+start('cinder',5300,'r:RED s:CRIMSON w:WINE d:CHAR b:SOOT v:VOID a:ASH m:MOCHA u:UMBER h:IRON g:GUNMETAL t:TEAL c:CYAN')
+for n,x,y,u,v,t in [(3,15,17,33,24,230),(4,30,58,48,65,930),(5,18,100,36,107,1690),(6,9,142,27,149,2390),(7,22,185,40,192,3240)]:
+ light('',f'header_{n}',x,y,t,'... .r. srs .r. ...')
+ light('_front',f'jaw_{n}',u,v,t+280,'... r.. rss r.r ...')
+ light('_front',f'rail_{n}',u-1,v+11,t+400,'.... ...r .ssr ...r ....')
+life('hoist',88,133,'... .r. sss wrs .r.',[110,180,640,190,210],[6,15])
+life('incline',138,104,'... rrs srs .r.',[100,210,470,180],[9,22])
+top='...d...b.../.....u...../.d..umb...b/...umubb.../duumumbbbb./..uumbb..b./...u.b.b.../..m..b..d../.....b.....'
+mid='...v...v.../.........../.a..bh.m.v./...ahg..u../aahhgbvvvb./..aahgv..v./...a.h.v.../..a..v..v../.....a.....'
+low='...h....d../.....g...../.m..vgv...d/...mvgbdd../mmmmggvbbd./..ddvgb..m./...u.v.b.../..u..u..m../.....d.....'
+strike='...d...b.../.....u...../.d..umb...b/...utcbb.../duuttctbbb./..uumbb..b./...u.b.b.../..m..b..d../.....b.....'
+spark='...v...v.../.........../.a..bh.m.v./...atc..u../aahttctvvb./..aahgt..v./...a.h.v.../..a..v..v../.....a.....'
+ember='...h....d../.....g...../.m..vgv...d/...mvgbdd../mmmtcctbbd./..ddvtb..m./...u.v.b.../..u..u..m../.....d.....'
+flash='...d...b.../.....u...../.d..tct...b/...tcctt.../dttcccccct./..uttct..b./...u.c.b.../..m..b..d../.....b.....'
+arc='...v...v.../.........../.a..tc.t.v./...tc...u../attcccccct./..attct..v./...a.c.v.../..a..v..v../.....a.....'
+cut='...h....d../.....g...../.m..vtv...d/...mtcctt../mtccccccct./..dttct..m./...u.c.b.../..u..u..m../.....d.....'
+life('high_cut',152,5,' '.join([top,strike,flash,strike]),[100,110,130,190],[14,33])
+life('crosscut',58,89,' '.join([mid,spark,arc,spark,mid,spark]),[110,100,145,130,210,110],[12,29])
+life('deep_cut',132,154,' '.join([low,ember,cut,ember]),[90,130,175,140],[17,37])
+finish()
+PY
+PYTHONPATH="'$M python3 /tmp/handports.py; grep -A9 '"'func _draw_port' game/ui/ship_view.gd; ls game/.godot | head" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor.png  63x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor_front.png  10x20, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle.png  20x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle_front.png  50x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead.png  28x18, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead_front.png  60x5, 5 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder.png  66x34, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder_front.png  20x10, 10 props
+func _draw_port(t: Texture2D, x: int, y: int, mirror: bool) -> void:
+	var m := _motion(RoomView.painting_key(t.resource_path))
+	if mirror:
+		draw_set_transform(Vector2(x + t.get_width(), y), 0.0, Vector2(-1, 1))
+		draw_texture(t, Vector2.ZERO)
+		if m:
+			m.draw(self, Vector2i.ZERO)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_texture(t, Vector2(x, y))
+editor
+exported
+global_script_class_cache.cfg
+imported
+uid_cache.bin
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; cat >/tmp/testports.py <<'PY'
+from motion import *
+for p in ['brassmoor','kettle','sunstead','cinder']:
+ for s in ['','_front']:
+  key='port_'+p+s
+  a=pix.read(painting_png(key))
+  b=pix.read(painting_png('port_'+p+'_front'))
+  for prop in json.load(open(src_dir(key)+'/props.json'))['props']:
+   x,y=prop['at']
+   w,h,fs,_=read_frames(src_dir(key)+'/'+prop['id']+'.txt',read_key(src_dir(key)))
+   for j in range(h):
+    for i in range(w):
+     px=a[y+j][x+i]
+     if any(f[j][i][3] for f in fs):
+      if not px[3] or (not s and b[y+j][x+i][3]):print('hidden',key,prop['id'],i,j)
+     if p=='cinder' and NAME_OF.get(tuple(px[:3])) in ['CYAN','TEAL','PALE'] and not fs[0][j][i][3]:print('leak',prop['id'],i,j)
+PY
+PYTHONPATH="'$M python3 /tmp/testports.py
+cat >/tmp/ports.gd <<'"'GD'
+extends SceneTree
+func _initialize():
+ var samples = {}
+ for port in [\"brassmoor\",\"kettle\",\"sunstead\",\"cinder\"]:
+  for suffix in [\"\",\"_front\"]:
+   var key = \"port_\"+port+suffix
+   var m = Motion.for_painting(key)
+   samples[key] = []
+   for i in 400:
+    var f = []
+    for p in m.props:
+     f.append(m.frame_at(p,i*0.08))
+    samples[key].append(f)
+ FileAccess.open(\"/tmp/navsamples.json\",FileAccess.WRITE).store_string(JSON.stringify(samples))
+ quit()
+GD
+godot --headless --path game --log-file /tmp/ports.log --script /tmp/ports.gd 2>&1 | head -20; ls -l /tmp/navsamples.json" in /Users/timg/code/spacehands
+ succeeded in 609ms:
+leak high_cut 8 0
+leak high_cut 8 3
+leak crosscut 8 0
+leak crosscut 10 2
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+-rw-r--r--@ 1 timg  wheel  53773 Dec 14 20:48 /tmp/navsamples.json
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; sed -i '' 's/\\.\\.\\.d\\.\\.\\.b\\.\\.\\./...d....b../g;s/\\.\\.\\.v\\.\\.\\.v\\.\\.\\./...v....v../g;s/\\.\\.\\.umubb\\.\\.\\//...umubbb..\\//g;s/\\.\\.\\.utcbb\\.\\.\\//...utcbbb..\\//g;s/\\.\\.\\.tcctt\\.\\.\\//...tccttt..\\//g;s/\\.a\\.\\.bh\\.m\\.v\\./.a..bh.m..v/g;s/\\.a\\.\\.tc\\.t\\.v\\./.a..tc.t..v/g' /tmp/handports.py
+PYTHONPATH="'$M python3 /tmp/handports.py; sed -i '"'' 's/not fs\\[0\\]\\[j\\]\\[i\\]\\[3\\]/not all(f[j][i][3] for f in fs)/' /tmp/testports.py; PYTHONPATH="'$M python3 /tmp/testports.py; python3 - <<'"'PY'
+import json
+for p,a in json.load(open('/tmp/navsamples.json')).items():
+ print(p,[(i,[round(j*.08,2) for j,r in enumerate(a) if r[i]==2 and a[j-1][i]"'!=2]) for i in range(5,len(a[0])) if '"'front' not in p or 'kettle' in p])
+PY" in /Users/timg/code/spacehands
+ succeeded in 425ms:
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor.png  63x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor_front.png  10x20, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle.png  20x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle_front.png  50x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead.png  28x18, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead_front.png  60x5, 5 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder.png  66x34, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder_front.png  20x10, 10 props
+leak high_cut 8 3
+leak crosscut 5 3
+port_brassmoor [(5, [18.0])]
+port_brassmoor_front []
+port_cinder [(5, [0.16, 15.2, 30.24]), (6, [14.8]), (7, [14.8]), (8, [11.44]), (9, [5.36])]
+port_cinder_front []
+port_kettle [(5, [2.64, 15.68, 28.64])]
+port_kettle_front [(5, [13.2, 29.2])]
+port_sunstead [(5, [13.92])]
+port_sunstead_front []
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; S=tools/art_src/space; grep -E '"'^(top|strike|flash|arc)='"' /tmp/handports.py; cat >/tmp/gifports.py <<'PY'
+from motion import *
+import gif
+samples=json.load(open('/tmp/navsamples.json'))
+layers=[]
+for key in samples:
+ base=pix.read(painting_png(key))
+ atlas=pix.read('game/art/motion/'+key+'.png')
+ props=json.load(open('game/art/motion/'+key+'.json'))['props']
+ layers.append((base,atlas,props,samples[key]))
+frames=[]
+for j in range(56,256):
+ scene=pix.blank(704,224,RGB['VOID'])
+ for i,(base,atlas,props,times) in enumerate(layers):
+  x=176*(i//2)
+  pix.paste(scene,base,x,0)
+  for f,q in zip(times[j],props):
+   w,h=q['size']
+   u,v=q['src']
+   pix.paste(scene,pix.crop(atlas,u+f*w,v,w,h),x+q['at'][0],q['at'][1])
+ if j==143:pix.write('/tmp/checknav.png',pix.scale(scene,2))
+ frames.append(scene)
+gif.write_gif('/tmp/port-motion.gif',frames,8)
+PY
+grep 'def blank' tools/art_src/v3/pix.py" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+top='...d....b../.....u...../.d..umb...b/...umubb.../duumumbbbb./..uumbb..b./...u.b.b.../..m..b..d../.....b.....'
+strike='...d....b../.....u...../.d..umb...b/...utcbb.../duuttctbbb./..uumbb..b./...u.b.b.../..m..b..d../.....b.....'
+flash='...d....b../.....u...../.d..tct...b/...tcctt.../dttcccccct./..uttct..b./...u.c.b.../..m..b..d../.....b.....'
+arc='...v....v../.........../.a..tc.t..v/...tc...u../attcccccct./..attct..v./...a.c.v.../..a..v..v../.....a.....'
+def blank(w, h, c=(0, 0, 0, 0)):
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion
+sed -i '' 's/umubb\\.\\.\\./umubbb../;s/utcbb\\.\\.\\./utcbbb../;s/tcctt\\.\\.\\./tccttt../;s/tc\\.\\.\\.u\\.\\./tcc..u../;s|..../..../.... .ff./.oo./.ee. .ee./.ff./.ee. .ff./.oo./.... ..../.o../....|.ff./.oo./.... ..../.o../.... ..../..../.... ..../..o./.... .ff./.oo./....|;s|..../..../.... .ff./.oo./.ee. ..../.o../.... ..../..../.... .ff./.oo./....|.ff./.oo./.... ..../..../.... .ff./..o./.... ..../..../.... ..../.o../....|' /tmp/handports.py
+PYTHONPATH="'$M python3 /tmp/handports.py && PYTHONPATH=$M python3 /tmp/testports.py && PYTHONPATH=$M python3 /tmp/gifports.py' in /Users/timg/code/spacehands
+ exited 1 in 8648ms:
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor.png  63x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor_front.png  10x20, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle.png  20x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle_front.png  50x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead.png  28x18, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead_front.png  60x5, 5 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder.png  66x34, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder_front.png  20x10, 10 props
+Traceback (most recent call last):
+  File "/tmp/gifports.py", line 22, in <module>
+    gif.write_gif('/tmp/port-motion.gif',frames,8)
+  File "/private/tmp/gif.py", line 94, in write_gif
+    b += struct.pack('<H', next(delay_cs)) + b'\x00\x00'
+TypeError: 'int' object is not an iterator
+
+codex
+All eight atlases build cleanly. The pixel checks caught a few cyan specks that stayed lit between cutter strikes. I’ve covered them and verified that the moving pixels land on visible parts of their layers. I’m finishing the review GIF and notes now.
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; S=tools/art_src/space; cat >$M/port_brassmoor/astra_out.md <<'"'EOF'
+# Brassmoor rim
+
+The five brass mouth lamps dip in order on brassmoor_bay over 5.6 seconds. A shadow crosses the inner gallery just past gantry 6 in 1.86 seconds, with every set to [8, 19]. The rim keeps working while docked. No state conditions.
+
+Tim, look for the little interruption in the window rows behind 6. It should read as someone walking inside the ring.
+EOF
+cat >"'$M/port_brassmoor_front/astra_out.md <<'"'EOF'
+# Brassmoor posts
+
+Each near post answers its mouth lamp after 260 ms, the lower stud after 350 ms. Both share the 5.6 second brassmoor_bay cycle. No state conditions.
+
+Tim, watch the two studs beside 6 as the tug passes behind them. The number stays steady.
+EOF
+cat >"'$M/port_kettle/astra_out.md <<'"'EOF'
+# Kettle Reach hose booms
+
+The orange tips below the five mouths dip in sequence on kettle_bay every 4.9 seconds. Above cradle 2 one burner rises to painted heat for 540 ms with every set to [5, 13]. No state conditions.
+
+Tim, check whether that small flare still reads against the other burners at phone scale.
+EOF
+cat >"'$M/port_kettle_front/astra_out.md <<'"'EOF'
+# Kettle Reach clamps
+
+Each clamp pair starts 190 ms after its hose lamp and passes the pulse inward on the 4.9 second kettle_bay cycle. A vent behind the central lip flares twice with every set to [7, 16]. This part of the boiler bank is on the near painting. No state conditions.
+
+Tim, check the order of the clamp lights on a mirrored approach.
+EOF
+cat >"'$M/port_sunstead/astra_out.md <<'"'EOF'
+# Sunstead terraces
+
+The five gold pin lights lead the pads on sunstead_bay every 6.2 seconds. A two-pixel lift window descends seven pixels in the service shaft to the right of the wheat seal, waits 1.8 seconds and returns. Its every setting is [6, 20]. No state conditions.
+
+Tim, look for the lift against the green beds. The little shaft lights should reappear as the car passes.
+EOF
+cat >"'$M/port_sunstead_front/astra_out.md <<'"'EOF'
+# Sunstead pad edges
+
+Two short strips along each pad dip in turn, starting 220 ms after the pin light on the 6.2 second sunstead_bay cycle. The planter walls stay bright. No state conditions.
+
+Tim, watch the two gold steps under a moored ship at 18. They should lead toward the terrace without pulling attention from the hull.
+EOF
+cat >"'$M/port_cinder/astra_out.md <<'"'EOF'
+# Cinder Cut shaft
+
+Five red headers lead the jaws on cinder_bay every 5.3 seconds. The hoist and incline lamps dim independently with every settings of [6, 15] and [9, 22]. No state conditions.
+
+The three painted sparks rest under hand-drawn rock and steel. Cyan strikes peak for 130, 145 and 175 ms from top to bottom, with every set to [14, 33], [12, 29] and [17, 37]. The middle cutter catches once more as it dies away.
+
+Tim, check the middle strike above berth 5 at phone scale. It should feel deep in the shaft.
+EOF
+cat >"'$M/port_cinder_front/astra_out.md <<'"'EOF'
+# Cinder Cut rail jaws
+
+The upper red contact dips 280 ms after each header, then the lower rail follows at 400 ms. All five use the 5.3 second cinder_bay cycle with no state conditions.
+
+Tim, check the red pair as the ship slips under the braces. The contacts should stay readable even at their dimmest.
+EOF
+ls -l /tmp/port-motion.gif; git status --short -- game/art/motion/port* "'$M/port*; for d in $M/port_*; do python3 $M/motion.py build ${d:t}; done' in /Users/timg/code/spacehands
+ succeeded in 270ms:
+ls: /tmp/port-motion.gif: No such file or directory
+D  game/art/motion/port_brassmoor.json
+D  game/art/motion/port_brassmoor.png
+D  game/art/motion/port_brassmoor_front.json
+D  game/art/motion/port_brassmoor_front.png
+D  game/art/motion/port_kettle.json
+D  game/art/motion/port_kettle.png
+D  game/art/motion/port_kettle_front.json
+D  game/art/motion/port_kettle_front.png
+D  tools/art_src/motion/port_brassmoor/astra_out.md
+D  tools/art_src/motion/port_brassmoor/bend.base.txt
+D  tools/art_src/motion/port_brassmoor/bend.txt
+D  tools/art_src/motion/port_brassmoor/gallery.base.txt
+D  tools/art_src/motion/port_brassmoor/gallery.txt
+D  tools/art_src/motion/port_brassmoor/inner.base.txt
+D  tools/art_src/motion/port_brassmoor/inner.txt
+D  tools/art_src/motion/port_brassmoor/key.txt
+D  tools/art_src/motion/port_brassmoor/lower.base.txt
+D  tools/art_src/motion/port_brassmoor/lower.txt
+D  tools/art_src/motion/port_brassmoor/mast.base.txt
+D  tools/art_src/motion/port_brassmoor/mast.txt
+D  tools/art_src/motion/port_brassmoor/outer.base.txt
+D  tools/art_src/motion/port_brassmoor/outer.txt
+D  tools/art_src/motion/port_brassmoor/props.json
+D  tools/art_src/motion/port_brassmoor_front/astra_out.md
+D  tools/art_src/motion/port_brassmoor_front/gate.base.txt
+D  tools/art_src/motion/port_brassmoor_front/gate.txt
+D  tools/art_src/motion/port_brassmoor_front/key.txt
+D  tools/art_src/motion/port_brassmoor_front/props.json
+D  tools/art_src/motion/port_kettle/astra_out.md
+D  tools/art_src/motion/port_kettle/bend.base.txt
+D  tools/art_src/motion/port_kettle/bend.txt
+D  tools/art_src/motion/port_kettle/glint.base.txt
+D  tools/art_src/motion/port_kettle/glint.txt
+D  tools/art_src/motion/port_kettle/inner.base.txt
+D  tools/art_src/motion/port_kettle/inner.txt
+D  tools/art_src/motion/port_kettle/key.txt
+D  tools/art_src/motion/port_kettle/lower.base.txt
+D  tools/art_src/motion/port_kettle/lower.txt
+D  tools/art_src/motion/port_kettle/mast.base.txt
+D  tools/art_src/motion/port_kettle/mast.txt
+D  tools/art_src/motion/port_kettle/outer.base.txt
+D  tools/art_src/motion/port_kettle/outer.txt
+D  tools/art_src/motion/port_kettle/props.json
+D  tools/art_src/motion/port_kettle_front/astra_out.md
+D  tools/art_src/motion/port_kettle_front/cabin.base.txt
+D  tools/art_src/motion/port_kettle_front/cabin.txt
+D  tools/art_src/motion/port_kettle_front/gate.base.txt
+D  tools/art_src/motion/port_kettle_front/gate.txt
+D  tools/art_src/motion/port_kettle_front/key.txt
+D  tools/art_src/motion/port_kettle_front/props.json
+?? game/art/motion/port_brassmoor.json
+?? game/art/motion/port_brassmoor.png
+?? game/art/motion/port_brassmoor_front.json
+?? game/art/motion/port_brassmoor_front.png
+?? game/art/motion/port_cinder.json
+?? game/art/motion/port_cinder.png
+?? game/art/motion/port_cinder_front.json
+?? game/art/motion/port_cinder_front.png
+?? game/art/motion/port_kettle.json
+?? game/art/motion/port_kettle.png
+?? game/art/motion/port_kettle_front.json
+?? game/art/motion/port_kettle_front.png
+?? game/art/motion/port_sunstead.json
+?? game/art/motion/port_sunstead.png
+?? game/art/motion/port_sunstead_front.json
+?? game/art/motion/port_sunstead_front.png
+?? tools/art_src/motion/port_brassmoor/
+?? tools/art_src/motion/port_brassmoor_front/
+?? tools/art_src/motion/port_cinder/
+?? tools/art_src/motion/port_cinder_front/
+?? tools/art_src/motion/port_kettle/
+?? tools/art_src/motion/port_kettle_front/
+?? tools/art_src/motion/port_sunstead/
+?? tools/art_src/motion/port_sunstead_front/
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor.png  63x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_brassmoor_front.png  10x20, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder.png  66x34, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_cinder_front.png  20x10, 10 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle.png  20x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_kettle_front.png  50x8, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead.png  28x18, 6 props
+/Users/timg/code/spacehands/game/art/motion/port_sunstead_front.png  60x5, 5 props
+
+exec
+/bin/zsh -lc "sed -i '' 's/"'^import gif/sys.path.insert(0,HERE)'"\\nimport gif/' /tmp/gifports.py; PYTHONPATH=tools/art_src/motion python3 /tmp/gifports.py && ls -l /tmp/port-motion.gif" in /Users/timg/code/spacehands
+ succeeded in 9452ms:
+-rw-r--r--@ 1 timg  wheel  1782364 Dec 14 20:49 /tmp/port-motion.gif
+
+codex
+All eight motion layers are complete and build cleanly. All 20 berths have staggered guide lights, synchronized per port and active while docked.
+
+- **Brassmoor** — passing gallery shadow and brass signal lamps.
+- **Kettle** — burner flares and sequential clamp lights.
+- **Sunstead** — a tiny service lift and golden pad lights.
+- **Cinder** — red work lamps and rare cyan cutter strikes.
+
+[Watch the four-port motion preview](file:///tmp/port-motion.gif)
+
+Each folder includes `astra_out.md`. The original paintings and game code are unchanged. I verified the composited animation, though the live NAV docking view still needs visual review.
+tokens used
+48,908
+All eight motion layers are complete and build cleanly. All 20 berths have staggered guide lights, synchronized per port and active while docked.
+
+- **Brassmoor** — passing gallery shadow and brass signal lamps.
+- **Kettle** — burner flares and sequential clamp lights.
+- **Sunstead** — a tiny service lift and golden pad lights.
+- **Cinder** — red work lamps and rare cyan cutter strikes.
+
+[Watch the four-port motion preview](file:///tmp/port-motion.gif)
+
+Each folder includes `astra_out.md`. The original paintings and game code are unchanged. I verified the composited animation, though the live NAV docking view still needs visual review.

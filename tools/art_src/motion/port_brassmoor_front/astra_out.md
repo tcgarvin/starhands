@@ -1,5 +1,5 @@
-# Brassmoor near gate
+# Brassmoor posts
 
-The green square dips and recovers on brassmoor_bay every 5.2 s, reaching full strength 580 ms after the outer pair. The red square stays steady. No state conditions.
+Each near post answers its mouth lamp after 260 ms, the lower stud after 350 ms. Both share the 5.6 second brassmoor_bay cycle. No state conditions.
 
-Tim, check the green finish over a moored tug when the outer lights are hidden.
+Tim, watch the two studs beside 6 as the tug passes behind them. The number stays steady.

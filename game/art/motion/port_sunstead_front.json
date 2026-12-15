@@ -1,0 +1,130 @@
+{
+ "texture": "port_sunstead_front.png",
+ "props": [
+  {
+   "id": "pad_16",
+   "at": [
+    25,
+    37
+   ],
+   "ms": [
+    480,
+    165,
+    325,
+    210,
+    5020
+   ],
+   "play": "loop",
+   "clock": "sunstead_bay",
+   "size": [
+    12,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "pad_17",
+   "at": [
+    14,
+    80
+   ],
+   "ms": [
+    1360,
+    165,
+    325,
+    210,
+    4140
+   ],
+   "play": "loop",
+   "clock": "sunstead_bay",
+   "size": [
+    12,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "pad_18",
+   "at": [
+    9,
+    123
+   ],
+   "ms": [
+    2290,
+    165,
+    325,
+    210,
+    3210
+   ],
+   "play": "loop",
+   "clock": "sunstead_bay",
+   "size": [
+    12,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "pad_19",
+   "at": [
+    18,
+    166
+   ],
+   "ms": [
+    3140,
+    165,
+    325,
+    210,
+    2360
+   ],
+   "play": "loop",
+   "clock": "sunstead_bay",
+   "size": [
+    12,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "pad_20",
+   "at": [
+    29,
+    209
+   ],
+   "ms": [
+    4130,
+    165,
+    325,
+    210,
+    1370
+   ],
+   "play": "loop",
+   "clock": "sunstead_bay",
+   "size": [
+    12,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    4
+   ]
+  }
+ ]
+}
