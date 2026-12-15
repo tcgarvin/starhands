@@ -33,35 +33,17 @@
 		"social": {
 			"name": "The Ballroom",
 			"art": "lastpost_ballroom",
-			"size": "full",
-			"placeholder": {
-				"src": "sunstead_table",
-				"notes": "sunstead_table",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "full"
 		},
 		"ships": {
 			"name": "Lifeboat Doors",
 			"art": "lastpost_doors",
-			"size": "mixed",
-			"placeholder": {
-				"src": "sunstead_terrace",
-				"notes": "sunstead_terrace",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "mixed"
 		},
 		"trade": {
 			"name": "Baggage Claim",
 			"art": "lastpost_claim",
-			"size": "mixed",
-			"placeholder": {
-				"src": "sunstead_seed",
-				"notes": "sunstead_seed",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "mixed"
 		}
 	}
 }

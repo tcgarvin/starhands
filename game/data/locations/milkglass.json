@@ -33,35 +33,17 @@
 		"social": {
 			"name": "The Baths",
 			"art": "milkglass_baths",
-			"size": "full",
-			"placeholder": {
-				"src": "cinder_lamproom",
-				"notes": "cinder_lamproom",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "full"
 		},
 		"ships": {
 			"name": "The Trench",
 			"art": "milkglass_trench",
-			"size": "mixed",
-			"placeholder": {
-				"src": "cinder_mouth",
-				"notes": "cinder_mouth",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "mixed"
 		},
 		"trade": {
 			"name": "Salt Steps",
 			"art": "milkglass_steps",
-			"size": "mixed",
-			"placeholder": {
-				"src": "cinder_assay",
-				"notes": "cinder_assay",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "mixed"
 		}
 	}
 }

@@ -107,6 +107,7 @@ compass. How they move is in `docs/economy/README.md` ("The map and the sky").
 | The Wishbone | The Orchard, past Last Post (-21, -6) | A broken comet (15 Dec) | Two long diverging tails, LIME and CHARTREUSE, with ICE fragments between them; a tiny bright head |
 | The Chimes | The Sound, past Undertow (30, -3) | Five eclipsing moons in a chain (15 Dec) | Five discs, each smaller than the last, each a different thin PEACH or APRICOT crescent on black |
 
+The Wishbone (15 Dec) by Astra too, at (-21, -6) in `game/core/landmarks.gd`.
 Painted by Astra, 14 Dec: grids in `tools/art_src/space/sky/` (each regional and near one in
 two or three sizes drawn separately, plus a tiny dim chart mark), exported to
 `game/art/space/sky_<name>.png`. Placement is `game/core/landmarks.gd`: map positions, sizes by
