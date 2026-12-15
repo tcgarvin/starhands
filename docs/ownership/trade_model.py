@@ -12,8 +12,8 @@ for m in re.finditer(r'"(\w+)": \{"name": "[^"]+", "hull": "(dray|courser)".*?"r
     path=[m[3]]+via+[m[4]]
     NPC.append(dict(id=m[1],hold=30 if m[2]=='dray' else 15,a=m[3],b=m[4],d=sum(D(path[i],path[i+1]) for i in range(len(path)-1)),leg=int(m[6]),dwell=int(m[7])))
 GOODS=J['order']
-P=dict(clock=12.0,pace=1080,dwell=1200,hold=30,swing=.35,spread=.01,days_stock=5.0,fore=True,eta=.1,k=5.0,es=1.0,ed=1.0,down=.4,
-       thin=.0,load=.6,npc_mark=.95,fuel_u=.06,parts_u=.004,elastic=True,standby=True,grow=True,start=2.5,floor=.4,smooth=1.0,cmin=9.5,cmax=30.,mstar=.0,kc=.0,share=.05,gate=.8,look=1.,cship=11.5,lock=False,edge=.0,fish=240,mix=(.8,1.,.6),lot=5,shift=220,raw=dict(ore=110,crops=70,fuel=130),conv=dict(rations=50,parts=150))
+P=dict(clock=12.0,npcwear=1.,slack=1.05,slow=2.,mult=80.,wear=.2,npcx=1,money=.5,pace=1080,dwell=1200,hold=30,swing=.15,spread=.01,days_stock=10.0,fore=True,eta=.1,k=5.0,es=1.0,ed=1.0,down=.4,
+       thin=.0,load=.6,npc_mark=.95,fuel_u=.06,elastic=True,standby=True,grow=True,start=2.,floor=.4,smooth=1.0,cmin=9.5,cmax=30.,mstar=.0,kc=.0,share=1.,gate=.8,look=1.,cship=11.5,lock=False,edge=.0,fish=240,mix=(.8,1.,.6),lot=5,shift=None,raw=dict(ore=110,crops=70,fuel=130),conv=dict(rations=50,parts=150))
 def dijkstra(src):
     d={src:0}; q=[(0,src)]
     while q:
@@ -26,16 +26,26 @@ def dijkstra(src):
 DIST={p:dijkstra(p) for p in AT}
 class Sim:
     def __init__(s,n=0,seed=1,crew=None,**kw):
-        s.p=dict(P,**kw); s.r=random.Random(seed); p=s.p
+        s.p=dict(P,**kw); s.r=random.Random(seed); p=s.p;z=p['money'];p['raw']={k:v*z for k,v in p['raw'].items()};p['conv']={k:v*z for k,v in p['conv'].items()};p['fish']*=z
+        p['pace']*=p['slow'];p['shift']=p['shift'] or .17/3*(p['mult']-1)*300/math.log(2);s.refp=600*z;s.reff=220*z;s.sup={}
         # haul cost per crate per map unit for a robot-run Dray, at an average load
-        s.leg_cost=lambda d:p['clock']*(p['pace']*d+p['dwell'])/60
+        s.leg_cost=lambda d:p['wear']*p['pace']*d/3600*s.refp+p['fuel_u']*d*s.reff
         s.h=lambda d:s.leg_cost(d)/(p['hold']*p['load'])
         s.ports=list(J['ports']); s.works=[]; s.use={}; s.norm={}
         for q in s.ports:
             for w in J['ports'][q]['works']: s.works.append(dict(port=q,out=w['out'],inp=w['in'],K=w['per_day']*p['start'],K0=w['per_day']*p['start']))
             z=J['ports'][q]['use']['rations']*p['start'];s.use[q]=dict(ore=0,crops=0,fuel=p['mix'][0]*z,rations=p['mix'][1]*z,parts=p['mix'][2]*z)
+        # size the works to what the towns and the NPC ships' upkeep need
+        npc=lambda g:sum(86400/(x['leg']*p['slow']+x['dwell'])*(p['fuel_u']*x['d'] if g=='fuel' else p['npcwear']*p['wear']*x['leg']*p['slow']/3600 if g=='parts' else 0) for x in NPC*p['npcx'])
+        need={g:sum(u[g] for u in s.use.values())+npc(g) for g in GOODS};s.npcneed=npc('parts')
+        for g in('parts','rations','ore','crops','fuel'):
+            W_=[w for w in s.works if w['out']==g];tot=sum(w['K'] for w in W_);f=p['slack']*need[g]/tot
+            for w in W_:
+                w['K']*=f;w['K0']=w['K']
+                for i_,n_ in w['inp'].items():need[i_]+=n_*w['K']
         s.use0={q:dict(u) for q,u in s.use.items()}
-        s.norms()
+        for _ in range(30):
+            s.norms();s.refp=sum(s.norm[q]['parts'] for q in s.ports)/10;s.reff=sum(s.norm[q]['fuel'] for q in s.ports)/10
         s.S={};s.T={};s.inb={}
         for q in s.ports:
             s.S[q]={};s.T[q]={};s.inb[q]={g:0 for g in GOODS}
@@ -46,8 +56,8 @@ class Sim:
         s.ema={};s.util={};s.served={}
         for q in s.ports:
             for g in GOODS:s.S[q][g]=s.T[q][g]*1.0;s.ema[(q,g)]=s.norm[q][g]
-        s.t=0;s.ev=[];s.seq=0;s.ships=[];s.hist=[];s.hauled=0;s.npc_hauled=0;s.burn=0
-        for i,x in enumerate(NPC): s.push(s.r.random()*(x['leg']+x['dwell']),'npc',dict(x,at=x['a'],to=x['b'],cargo=[]))
+        s.took={};s.t=0;s.ev=[];s.seq=0;s.ships=[];s.hist=[];s.hauled=0;s.npc_hauled=0;s.burn=0
+        for i,x in enumerate(NPC*p['npcx']): x=dict(x,leg=x['leg']*p['slow']);s.push(s.r.random()*(x['leg']+x['dwell']),'npc',dict(x,at=x['a'],to=x['b'],cargo=[]))
         s.crew=crew or (lambda i:0)
         for i in range(n): s.add()
         s.push(3600,'hour',None)
@@ -78,9 +88,9 @@ class Sim:
         for w in s.works:
             w['VA0']=s.norm[w['port']][w['out']]-sum(s.norm[w['port']][i]*n for i,n in w['inp'].items())
     def path_cost(s,o,q):
-        return s.h(1)*0+ (DIST[o][q]*s.p['pace']/60*s.p['clock']+ s.p['dwell']/60*s.p['clock']*max(1,round(DIST[o][q]/9)))/(s.p['hold']*s.p['load'])
+        return s.leg_cost(DIST[o][q])/(s.p['hold']*s.p['load'])
     def flow(s,q,g):
-        f=s.use[q][g]
+        f=s.use[q][g]+s.sup.get((q,g),0)
         for w in s.works:
             if w['port']==q:
                 if w['out']==g:f=max(f,w['K'])
@@ -90,7 +100,7 @@ class Sim:
         for q in s.ports:
             for g in GOODS: s.T[q][g]=max(30.,s.p['days_stock']*s.flow(q,g))
     def eats(s):
-        s.eat={(q,g):s.use[q][g]+sum(w['inp'].get(g,0)*w['K'] for w in s.works if w['port']==q)-sum(w['K'] for w in s.works if w['port']==q and w['out']==g) for q in s.ports for g in GOODS}
+        s.eat={(q,g):s.use[q][g]+s.sup.get((q,g),0)+sum(w['inp'].get(g,0)*w['K'] for w in s.works if w['port']==q)-sum(w['K'] for w in s.works if w['port']==q and w['out']==g) for q in s.ports for g in GOODS}
     def price(s,q,g,S=None):
         S=s.S[q][g] if S is None else S
         return s.norm[q][g]*(1+s.p['swing']*max(-1,min(1,1-S/s.T[q][g])))
@@ -117,10 +127,14 @@ class Sim:
     def loadup(s,x,a,b,ld):
         for g,n in ld.items():
             pr=s.price(a,g,s.S[a][g]-n/2)*(1+s.p['spread']);s.S[a][g]-=n;s.inb[b][g]+=n;x['cargo'].append((g,n,pr*n))
-    def fuel(s,a,d):
-        n=s.p['fuel_u']*d;k=s.p['parts_u']*d;c=s.price(a,'fuel')*n+s.price(a,'parts')*k
-        s.S[a]['fuel']=max(0,s.S[a]['fuel']-n);s.S[a]['parts']=max(0,s.S[a]['parts']-k);s.burn+=c
-        return c-(s.norm[a]['fuel']*n+s.norm[a]['parts']*k)    # the clock already covers these at their norms
+    def cost(s,a,d,save=0):
+        "Fuel by distance, parts by hours under way, at this port's prices."
+        return s.price(a,'fuel')*s.p['fuel_u']*d+s.price(a,'parts')*s.p['wear']*(s.p['pace']*d-save)/3600
+    def fuel(s,a,d,save=0):
+        c=s.cost(a,d,save)
+        for g,n in(('fuel',s.p['fuel_u']*d),('parts',s.p['wear']*(s.p['pace']*d-save)/3600)):
+            s.S[a][g]=max(0,s.S[a][g]-n);s.took[(a,g)]=s.took.get((a,g),0)+n
+        s.burn+=c;return c
     def step(s,until):
         while s.ev and s.ev[0][0]<=until:
             t,_,k,x=heapq.heappop(s.ev);s.t=t
@@ -128,7 +142,7 @@ class Sim:
             elif k=='npc':
                 s.unload(x);a,b=x['at'],x['to']
                 floor=s.path_cost(a,b)*s.p['npc_mark'] if len(x)else 0
-                ld,_=s.best(a,b,x['hold'],floor);s.loadup(x,a,b,ld);s.fuel(a,x['d']);n=sum(ld.values());s.npc_hauled+=n*x['d']
+                ld,_=s.best(a,b,x['hold'],floor);s.loadup(x,a,b,ld);s.fuel(a,x['d'],(s.p['pace']*x['d']-x['leg']*s.p['npcwear']));n=sum(ld.values());s.npc_hauled+=n*x['d']
                 x['at'],x['to']=b,a;s.push(t+x['leg']+x['dwell'],'npc',x)
             else:
                 d=D(x['at'],x['to'])
@@ -143,7 +157,7 @@ class Sim:
                 a,b=x['at'],x['to'];bk=x['booked'];x['booked']=None
                 if bk:ld,out=bk;back=1e9
                 else:ld,out=s.best(a,b,s.p['hold']);bl,back=s.best(b,a,s.p['hold'])
-                ck=s.clk[(a,b)];c=s.leg_cost(d)*ck/s.p['clock']
+                ck=1;c=(s.cost(a,d)+s.cost(b,d))/2
                 if s.p['standby'] and out+back<2*c*(1+s.p['edge']):
                     x['wait']+=3600
                     if s.r.random()<s.p['look']/12 if x['wait']<1 else s.p['look']/6:s.switch(x)
@@ -154,9 +168,9 @@ class Sim:
                     s.loadup(x,a,b,ld)
                     if s.p['lock']:x['booked']=(bl,back)
                     for g,q in bl.items() if s.p['lock'] else ():s.S[b][g]-=q;s.inb[a][g]+=q
-                save=min(.75*s.p['pace']*d,s.crew(x['id'])*s.p.get('shift',440))
+                save=min((1-1.5/s.p['mult'])*s.p['pace']*d,s.crew(x['id'])*s.p['shift'])
                 T=s.p['pace']*d+s.p['dwell']-save
-                cc=ck*T/60+s.fuel(a,d);x['net']-=cc;x['cost']+=cc;x['saved']+=ck*save/60;x['robot']+=s.leg_cost(d)*ck/s.p['clock'];x['legs']+=1;x['lastc']=cc;x['lastk']=s.crew(x['id']);x['sold']=out;x['shifts']+=s.crew(x['id'])
+                c0=s.cost(a,d);cc=s.fuel(a,d,save);x['net']-=cc;x['cost']+=cc;x['saved']+=c0-cc;x['robot']+=c0;x['legs']+=1;x['lastc']=cc;x['lastk']=s.crew(x['id']);x['sold']=out;x['shifts']+=s.crew(x['id'])
                 s.hauled+=sum(ld.values())*d;x['at'],x['to']=b,a
                 s.push(t+T,'own',x)
         s.t=until
@@ -166,10 +180,12 @@ class Sim:
         for l in LANES:
             if a in l:
                 b=l[0] if l[1]==a else l[1];d=D(a,b)
-                o.append(((s.best(a,b,30)[1]+s.best(b,a,30)[1])/(2*s.leg_cost(d)*s.clk[(a,b)]/s.p['clock']),b))
+                o.append(((s.best(a,b,30)[1]+s.best(b,a,30)[1])/(s.cost(a,d)+s.cost(b,d)),b))
         x['a'],x['b'],x['to']=a,max(o)[1],max(o)[1]
     def hour(s):
         p=s.p;H=s.leg_cost(8.5)/p['hold']
+        for k in sorted(set(s.took)|set(s.sup)):s.sup[k]=s.sup.get(k,0)+(s.took.get(k,0)*24-s.sup.get(k,0))/72
+        s.took={}
         for w in s.works:
             q,g=w['port'],w['out'];S,T=s.S[q][g],s.T[q][g];u=1 if S<=T else max(0,(3*T-S)/(2*T))
             va=s.price(q,g)-sum(s.price(q,i)*k for i,k in w['inp'].items())
@@ -180,10 +196,6 @@ class Sim:
         for q in s.ports:
             for g in GOODS:
                 n=s.use[q][g]/24*math.exp(-p['ed']*(s.price(q,g)-s.norm[q][g])/H);z=min(1,s.S[q][g]/n) if n>0 else 1;s.served[(q,g)]=s.served.get((q,g),1.)+(z-s.served.get((q,g),1.))/72;s.S[q][g]=max(0,s.S[q][g]-n)
-        for a,b in LANES:
-            d=D(a,b);c0=s.clk[(a,b)]*(p['pace']*d+p['dwell'])/60
-            m=(s.best(a,b,p['hold'])[1]+s.best(b,a,p['hold'])[1])/(2*c0)-1;s.marg[(a,b)]=m
-            s.clk[(a,b)]=s.clk[(b,a)]=max(p['cmin'],min(p['cmax'],s.clk[(a,b)]*math.exp(p['kc']*max(-1,min(1,4*(m-p['mstar']))))))
         a=1/(24*p['smooth'])
         for q in s.ports:
             for g in GOODS:s.ema[(q,g)]+=a*(s.price(q,g)-s.ema[(q,g)])

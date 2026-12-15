@@ -11,7 +11,7 @@ https://claude.ai/artifact/7TEF5nKBkazMmuoo3i55v2 (that doc is the current versi
 - **State**: split into world, ship and hand records; hands keyed by id; routes as segments by voyage number.
 - **Build order**: rework the economy, own, command, choose cargo, hire.
 
-Settled 15 Dec: boosts keep the five-minute fade; cutting pay is fine. Open for Tim: half pay (32 CR) with goods 10 to 40 times dearer;
-selling at the price on arrival, so trades can lose.
+Settled 15 Dec: boosts keep the five-minute fade; no robot pay, upkeep is parts and fuel. Open for Tim: about 130 CR a day for an idle ship;
+15% of round trips losing money in a busy, growing world.
 
 `round1/` holds the first version's takes and sim (mail income and world-paid wages, both rejected).

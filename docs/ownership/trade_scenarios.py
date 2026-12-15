@@ -32,7 +32,7 @@ def worth(a):
     c=[x for x in s.ships if x['id']%4==0];o=[x for x in s.ships if x['id']%4] or run(n,days=60,seed=seed)[0].ships
     m=lambda L,f:sum(x[f] for x in L)/len(L)/60
     v=(m(c,'settled')-m(o,'settled'))/m(c,'shifts')
-    return dict(ships=n,perleg=k,seed=seed,robots=m(o,'settled'),crewed=m(c,'settled'),shifts=m(c,'shifts'),worth=v,after=m(c,'settled')-32.5*m(c,'shifts'))
+    return dict(ships=n,perleg=k,seed=seed,robots=m(o,'settled'),crewed=m(c,'settled'),shifts=m(c,'shifts'),worth=v,after=m(c,'settled')-32*m(c,'shifts'))
 def lane(i):
     out=[]
     for sw in(True,False):
@@ -45,7 +45,7 @@ def thousand(_):return series(('1,000 ships on one day',{},'k',60))
 PL['k']=lambda d,n:1000 if d==0 else 0
 if __name__=='__main__':
     with Pool(10) as p:
-        A=p.imap(worth,[(n,k,sd) for n in(1,8,24,100) for k in(1,3,6) for sd in(1,2)])
+        A=p.imap(worth,[(n,k,sd) for n in(1,8,24,100) for k in(2,4,8) for sd in(1,2)])
         B=p.imap(series,[(f'{pl} seed {sd}',dict(seed=sd),pl,100) for pl in PL if pl!='k' for sd in(1,2)]+[('rush, growth off',dict(grow=False),'rush',100)])
         C=p.map_async(lane,range(len(LANES)),chunksize=1);K=p.map_async(thousand,[0])
         print('WORTH OF A SHIFT TO THE OWNER (60 days, every fourth ship crewed). A rested shift costs 32 CR.')
