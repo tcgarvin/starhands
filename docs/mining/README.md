@@ -18,7 +18,7 @@ also always playable from anywhere as **Work the Face** (sample rock from Cinder
 | | Little Ember | Moth |
 |---|---|---|
 | Owner | npc:sev (rate x1.1) | npc:rasp |
-| Hull | Dray (stand-in; a mining model of her own is next) | Dray (likewise) |
+| Hull | Foundry Cob (ore tender, `docs/ships.md`) | Foundry Cob |
 | Route | Cinder Cut to The Scree | same, three hours behind |
 | Times | dwell 4320 s, leg 2160 s, mine 12960 s | same |
 | Hold | 10 crates = 500 scoops | same |
@@ -82,7 +82,12 @@ A keen shift of about 30 scoops brings a miner home about 13 minutes sooner.
 - **Hopper share**: Codex proposed 45% of the dealer's line, +1 a grade. The sim showed first-timers
   filling almost nothing at 45%, so it starts at 30%.
 
+## The Foundry Cob
+The miners' own model (Tim: every base ship type has its own art), hand-drawn by Astra
+(`tools/art_src/ships/cob/`): a squat Foundry hull with a diagonal grapple at the bow, an ore hopper with
+scraps of all six Hew ores, twin drives and spread feet. Mining seats are worked from the ore hold
+under the hopper; her model bonus is Mining shifts x1.20. The SHIP tab shows her ore, not freight.
+
 ## Not yet
-- A mining hull of her own (Tim: every base ship type has its own art). Miners are Drays until then.
 - A painted room for Work the Face (`res://art/rooms/cinder_face.png` is used if present) and NAV art
   for The Scree.

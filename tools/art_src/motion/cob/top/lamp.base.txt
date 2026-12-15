@@ -1,0 +1,12 @@
+5 10 1
+# lamp at 102,23 in cob/top
+GGGGg
+GCCCG
+GCBCG
+GGGGg
+sdd..
+sdd..
+GGGGg
+GCCCG
+GCBCG
+GGGGg

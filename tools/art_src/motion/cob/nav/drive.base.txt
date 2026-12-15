@@ -1,0 +1,17 @@
+2 15 1
+# drive at 0,2 in cob/nav
+mh
+hj
+ij
+jk
+ll
+..
+..
+..
+.R
+..
+mh
+hj
+ij
+jk
+ll

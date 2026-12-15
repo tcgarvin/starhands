@@ -90,17 +90,28 @@ func _draw() -> void:
 	if String(ta.phase) in ["unload", "load"]:
 		sub = "%s · %d crates to go" % ["unloading" if ta.phase == "unload" else "loading", int(ta.left)]
 	y = _well(top, h, "HOLD", sub)
-	_text("Freight", 5, y, Pal.MIST)
-	_bar(62, y + 2, 10, float(used) / maxf(1.0, float(cap)), Pal.STEEL)
-	_text_r("%d/%d crates" % [used, cap], w - 5, y, Pal.CREAM)
-	y += LINE
-	if fr.is_empty():
-		_text("Nothing booked this voyage", 11, y, Pal.HAZE, w - 14)
-	for f in fr:
-		_text(Economy.good_name(f.good), 11, y, Pal.MIST)
-		_text_r("%d" % int(f.qty), w - 5, y, Pal.CREAM)
+	if World.is_miner(ship):
+		# her hold is ore she cuts herself (docs/mining/README.md)
+		var mn := World.mining(ship, voyage, Game.now())
+		var ore := 0.0
+		var line := "Empty: bound for %s" % World.port_name(vt.to)
+		if String(mn.phase) == "mining":
+			ore = float(int(mn.total) - int(mn.left)) / World.SCOOPS_PER_CRATE
+			line = "Mining at %s" % World.port_name(vt.from)
+		elif String(mn.phase) == "away":
+			ore = float(World.SHIPS[ship].hold)
+			line = "Bound home with ore"
+		elif String(ta.phase) == "unload":
+			line = "Landing her ore"
+		_text("Ore", 5, y, Pal.MIST)
+		_bar(62, y + 2, 10, ore / maxf(1.0, float(World.SHIPS[ship].hold)), Pal.STEEL)
+		_text_r("%.1f/%d crates" % [ore, int(World.SHIPS[ship].hold)], w - 5, y, Pal.CREAM)
 		y += LINE
-	y = top + h + 2
+		_text(line, 11, y, Pal.HAZE, w - 14)
+		y = top + h + 2
+	else:
+		y = _freight_rows(y, fr, used, cap)
+		y = top + h + 2
 
 	# bonuses: her owner's pay rate and her model's, both live
 	var pk := ShipInfo.bonuses(ship)
@@ -112,3 +123,17 @@ func _draw() -> void:
 		_stamp([".#.", "###", ".#."], 5, int(y) + 2, c)
 		_text(p.text, 11, y, Pal.CREAM, w - 14)
 		y += LINE
+
+func _freight_rows(y: float, fr: Array, used: int, cap: int) -> float:
+	var w := size.x
+	_text("Freight", 5, y, Pal.MIST)
+	_bar(62, y + 2, 10, float(used) / maxf(1.0, float(cap)), Pal.STEEL)
+	_text_r("%d/%d crates" % [used, cap], w - 5, y, Pal.CREAM)
+	y += LINE
+	if fr.is_empty():
+		_text("Nothing booked this voyage", 11, y, Pal.HAZE, w - 14)
+	for f in fr:
+		_text(Economy.good_name(f.good), 11, y, Pal.MIST)
+		_text_r("%d" % int(f.qty), w - 5, y, Pal.CREAM)
+		y += LINE
+	return y

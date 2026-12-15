@@ -9,10 +9,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
 from kit import Img, load, ROOT  # noqa: E402
 
-MODELS = [('dray', 'FOUNDRY DRAY  light freighter'), ('courser', 'FOUNDRY COURSER  fast packet')]
+MODELS = [('dray', 'FOUNDRY DRAY  light freighter'), ('courser', 'FOUNDRY COURSER  fast packet'),
+          ('cob', 'FOUNDRY COB  ore tender')]
 SHOTS = [('molly', 'ship', 0, 'COURSER SHIP outside'), ('molly', 'ship', 1, 'bridge deck'),
          ('molly', 'ship', 2, 'main deck'), ('molly', 'nav', 0, 'COURSER NAV'),
-         ('hearth', 'ship', 0, 'DRAY SHIP tab')]
+         ('hearth', 'ship', 0, 'DRAY SHIP tab'), ('ember', 'ship', 0, 'COB SHIP tab'),
+         ('ember', 'nav', 0, 'COB NAV')]
 G = 10
 
 

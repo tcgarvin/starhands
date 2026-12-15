@@ -1,0 +1,22 @@
+# Pixels from zero. x runs forward, y to starboard, z down from the sock.
+# Top (x,y), port side (x,z), front (55-y,z), rear (y,z). A dash means hidden.
+# name                 top       side      front     rear
+sock_band              14,27     14,1      28,1      27,1
+fin_stripe             -         18,13     -         27,13
+port_bell_lip          0,7       0,38      -         7,38
+starboard_bell_lip     0,34      -         -         34,38
+hopper_lip             48,6      48,15     49,15     6,15
+roof_vent              68,20     68,4      35,4      20,4
+roof_brow              88,27     88,8      28,8      -
+bridge_glass           91,26     91,15     29,15     -
+gangway_edge           79,0      79,51     55,51     0,51
+upper_hinge            97,14     97,29     -         -
+lower_hinge            97,41     97,51     -         -
+port_flood             105,25    105,35    30,35     -
+starboard_flood        105,30    -         25,35     -
+upper_jaw_lamp         112,14    112,29    41,29     -
+lower_jaw_lamp         113,40    113,51    15,51     -
+upper_jaw_tip          135,17    135,34    38,34     -
+lower_jaw_tip          135,37    135,46    18,46     -
+aft_skid_port          -         36,62     -         13,62
+fore_skid_port         -         85,62     42,62     -

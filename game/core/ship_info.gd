@@ -47,6 +47,16 @@ const MODELS := {
 			"rooms": {"engine": Vector2i(34, 20), "workshop": Vector2i(49, 24), "cargo": Vector2i(49, 13),
 				"galley": Vector2i(60, 20), "hall": Vector2i(73, 16)},
 			"bridge_at": Vector2i(54, 8), "helm_seat": Vector2i(24, 10)}},
+	"cob": {"name": "Cob", "family": "Foundry", "role": "ore tender", "size": "medium",
+		"art": "cob", "decks": "dray", "manifest": 20, "unload": 0.5,
+		"perk": {"station": "mining", "pay": 1.2, "text": "Big grip: Mining shifts pay x1.20"},
+		"corridor": ["engine", "workshop", "cargo", "galley", "hall"],
+		"plan": {
+			"spots": {"engine": [Vector2i(29, 27)], "electrical": [Vector2i(48, 37)], "cargo": [Vector2i(49, 14)],
+				"mining": [Vector2i(49, 14), Vector2i(52, 22)]},
+			"rooms": {"engine": Vector2i(29, 27), "workshop": Vector2i(48, 37), "cargo": Vector2i(49, 14),
+				"galley": Vector2i(66, 25), "hall": Vector2i(79, 17)},
+			"bridge_at": Vector2i(60, 14), "helm_seat": Vector2i(20, 11)}},
 }
 
 static func model(id: String) -> Dictionary:

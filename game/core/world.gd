@@ -128,10 +128,10 @@ const SHIPS := {
 	# Miners: Cinder Cut - the Scree (2.5 units). docs/mining/README.md (Tim, 14 Dec 2026: a
 	# trip is 20% loading, 20% transit, 60% mining). dwell is loading at Cinder Cut, mine the
 	# time on the field; hold is crates of ore she brings home. Three hours apart.
-	"ember": {"name": "Little Ember", "hull": "dray", "owner": "npc:sev", "pace": 864,
+	"ember": {"name": "Little Ember", "hull": "cob", "owner": "npc:sev", "pace": 864,
 		"route": ["cinder", "scree"], "leg": 2160, "dwell": 4320, "mine": 12960, "hold": 10, "phase": 0,
 		"slots": ["electrical", "mining", "helm", "engine", "cargo", "mining"], "fare": 12, "rate": 1.1, "grade": 1},
-	"moth": {"name": "Moth", "hull": "dray", "owner": "npc:rasp", "pace": 864,
+	"moth": {"name": "Moth", "hull": "cob", "owner": "npc:rasp", "pace": 864,
 		"route": ["cinder", "scree"], "leg": 2160, "dwell": 4320, "mine": 12960, "hold": 10, "phase": 10800,
 		"slots": ["electrical", "mining", "helm", "engine", "cargo", "mining"], "fare": 12, "rate": 1.0, "grade": 1},
 }

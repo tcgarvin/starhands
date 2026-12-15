@@ -16,11 +16,15 @@ paintings (`art/ships/dray/deck_*`): a Courser's galley is the same kind of room
 |---|---|---|---|---|
 | **Dray** | light freighter, the patient workhorse (was "Foundry tug") | `ships/dray/`, 144 long | 60 crates | Cargo shifts pay x1.20 |
 | **Courser** | fast packet: post, parcels and a few crates; always leaving | `ships/courser/`, 112 long | 30 crates | Helm shifts pay x1.20 |
+| **Cob** | ore tender: a grapple at the bow, a hopper on the roof; comes home scuffed | `ships/cob/`, 136 long | 20 crates (10 of ore home) | Mining shifts pay x1.20 |
 
 Names (Tim asked for a cooler name than "light freighter"; Astra agreed): a dray hauls goods from the
 docks, a courser is a swift horse. Later Foundry models keep the working-horse naming.
 
-The fleet: one of each per lane. Coursers: Molly's Folly, Thimble, Paper Dart, Grey Tern, Lantern.
+A cob is a short, stout horse (Astra's pick to keep). The Cob's Mining seats are worked from the
+ore hold under the hopper. The miners Little Ember and Moth are Cobs (`docs/mining/README.md`).
+
+The fleet: one Courser and one Dray per lane. Coursers: Molly's Folly, Thimble, Paper Dart, Grey Tern, Lantern.
 Drays: Hearthstone, Magpie, Long Auger, Slow Wick, Bucket of Bolts. Pace, fare, pay rate and seats stay
 per ship (her age and her owner), the model sets art, hold, economy size and the bonus.
 

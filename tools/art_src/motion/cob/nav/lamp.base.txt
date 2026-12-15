@@ -1,0 +1,5 @@
+2 3 1
+# lamp at 35,8 in cob/nav
+GB
+gg
+GB

@@ -1,0 +1,4171 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a27721-34ff-7c52-bd15-69599c1dcdb3
+--------
+user
+# Brief for Astra: the Foundry Cob, stage 4 (plan, bridge inset, NAV, distant sprite, motion)
+
+Your four views of the Cob (`tools/art_src/ships/cob/`, preview/four_views.png) passed Claude's review:
+the diagonal grip with the bite of sky between the jaws reads at every size, the hopper with its
+scraps of all six Hew ores tells the story, the twin bells and spread feet make her squat and heavy,
+and she is plainly a Foundry boat and not a Dray with a claw. Keep the name Cob, as you advised.
+
+Claude's room check is `rooms_layout.json` here, taken from your clearances, and accepts them:
+engine x17-34; ore hold to port (x36-58, y5-26) under the hopper, where the **Mining** station is
+worked; workshop (Electrical) to starboard (x36-58, y28-48); galley nook x60-72; gangway hall x74-90
+with the ladder (x77-83, y30-36) up to the bridge cabin, which holds the helm. Adjust a boundary if the
+art needs it and update the json to match.
+
+The game reuses the Foundry family's DECK room paintings, so there are no room paintings in this run.
+Draw, in `tools/art_src/ships/cob/`, as you did for the Dray and the Courser (look at
+`tools/art_src/ships/courser/plan.txt`, `plan_bridge.txt`, `nav.txt`, `far.txt`, their previews,
+`astra_out_rooms.md`, and `game/ui/ship_view.gd` to see how SHIP and NAV use them):
+
+1. `plan.txt` (136 x 56): the roof-off MAIN deck over the top view's hull. Every room readable from
+   above with its furniture: both drives in the engine room; in the ore hold, ore bins or a heap under
+   the hopper chute and a Mining console against its forward wall; the electrical cabinet and bench;
+   the galley nook; the hall with the door, gangway and ladder. The grapple stays as drawn outside the
+   hull. Keep floors calm: 5x5 crew figures are drawn on them by code, so leave a clear patch of floor
+   (at least 7x7) in the engine room, the workshop, the ore hold (by the Mining console), the galley
+   and the hall, and list each patch's centre.
+2. `plan_bridge.txt`: the bridge cabin with its roof off, an inset drawn over the top view at the
+   cabin, with the helm seat and controls (perhaps the grapple levers too: the helm looks over the
+   jaws), and a clear 7x7 spot at the helm seat. Give its top-left on the top view and the helm seat
+   centre inside it.
+3. `nav.txt`: the small NAV sprite, redrawn by hand at about 46 x 19 (your silhouette study). The
+   grapple, the hopper and the twin bells must read.
+4. `far.txt`: the distant sprite, about 18 x 8.
+5. Motion, as for the Dray and Courser (`tools/art_src/motion/courser/top`, `nav`, `plan`: running lamp
+   and drive glow underway, same props and clocks). Make `tools/art_src/motion/cob/top`, `nav` and
+   `plan` using `tools/art_src/motion/motion.py crop` then drawing frames, and
+   `python3 tools/art_src/motion/motion.py build cob/top` (and nav, plan). The jaw floodlights are a
+   natural running light.
+
+Check every grid with `python3 tools/art_src/ships/grid.py tools/art_src/ships/cob plan plan_bridge nav far`
+until it reports no problems, and look at the previews (put the bridge inset over top.png to check).
+
+Then write `tools/art_src/ships/cob/astra_out_rooms.md`: what you drew, and as a list the numbers the
+game needs: each room's clear-floor centre on plan.txt (engine, workshop, cargo, galley, hall), the
+bridge inset's top-left on the top view, and the helm seat centre inside the inset.
+Do not touch the Dray's or Courser's files or any game code, and do not commit.
+
+codex
+I’ll check the Cob’s hull and room layout against the Courser and Dray examples, then draw the grids, build the motion frames, and verify the crew clearances and previews.
+exec
+/bin/zsh -lc 'git status --short; find . -name AGENTS.md; ls -R tools/art_src/ships/cob; ls tools/art_src/ships/courser; ls -R tools/art_src/motion/courser; cat tools/art_src/ships/{cob/rooms_layout.json,courser/astra_out_rooms.md}; cat tools/art_src/ships/grid.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+?? tools/art_src/ships/cob/
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+astra.log
+astra_final.md
+astra_final_rooms.md
+astra_out.md
+astra_rooms.log
+brief_rooms.md
+brief_views.md
+front.txt
+hull.md
+key.txt
+landmarks.txt
+preview
+rear.txt
+rooms_layout.json
+side.txt
+top.txt
+
+tools/art_src/ships/cob/preview:
+four_views.png
+front.png
+front_1x.png
+rear.png
+rear_1x.png
+side.png
+side_1x.png
+top.png
+top_1x.png
+astra.log
+astra_final.md
+astra_final_rooms.md
+astra_out.md
+astra_out_rooms.md
+astra_rooms.log
+brief_rooms.md
+brief_views.md
+far.txt
+front.txt
+hull.md
+key.txt
+landmarks.txt
+nav.txt
+plan.txt
+plan_bridge.txt
+preview
+rear.txt
+rooms_layout.json
+side.txt
+top.txt
+nav
+plan
+top
+
+tools/art_src/motion/courser/nav:
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+
+tools/art_src/motion/courser/plan:
+drive.base.txt
+drive.txt
+key.txt
+props.json
+
+tools/art_src/motion/courser/top:
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+{
+  "note": "Claude's room-fit check (protocol stage 2), from Astra's clearances in astra_out.md. Review overlay only, not art. Top coords: x along the hull, y port(0) to starboard. Rooms reuse the Foundry family's DECK paintings (tools/art_src/ships/dray/deck_*.txt). The Mining station is worked from the ore hold (the cargo room).",
+  "rooms": [
+    {"id": "engine", "name": "Engine room", "deck": "main", "top": [17, 10, 34, 45]},
+    {"id": "cargo", "name": "Ore hold (Mining) under the hopper", "deck": "main", "top": [36, 5, 58, 26]},
+    {"id": "workshop", "name": "Workshop (Electrical)", "deck": "main", "top": [36, 28, 58, 48]},
+    {"id": "galley", "name": "Galley nook", "deck": "main", "top": [60, 6, 72, 42]},
+    {"id": "hall", "name": "Gangway hall + ladder", "deck": "main", "top": [74, 8, 90, 39]},
+    {"id": "helm", "name": "Helm (bridge cabin)", "deck": "bridge", "top": [63, 16, 87, 37]}
+  ]
+}
+# Foundry Courser · Stage 4
+
+[Outside, bridge, main deck and small sprites at 4× and 1×](preview/plan_sheet.png)
+
+## Placement for SHIP
+
+Coordinates are zero-based pixels from the upper left, with the bow to the right and port at the top. Each centre has a solid 7×7 patch for the figure and its outline.
+
+- `engine` on the main deck — **(34, 20)**
+- `workshop` on the main deck, station `electrical` — **(49, 24)**
+- `cargo` on the main deck — **(49, 13)**
+- `galley` on the main deck — **(60, 20)**
+- `hall` on the main deck — **(73, 16)**
+- `bridge_at`, top-left of the 38×23 inset on `top.txt` — **(54, 8)**
+- `helm_seat`, local to the inset — **(24, 10)**, giving **(78, 18)** on the ship
+
+The current Courser entries in `ship_info.gd` place Electrical to port and cargo to starboard. Use the centres above for both the station spots and the walking positions. The hold sits directly under the red port hatch.
+
+## The cutaways
+
+The [112×40 main deck](preview/plan.png) keeps the outside silhouette. A single shaft runs from the bell to the green barrel and its hot brass hub. Two tied mail sacks sit beside two crates. Across the bulkhead, a cyan meter lights the electrical cabinet above the workbench. The galley has a red banquette, a table with a cup, a sink and a stove. The gangway leads through the port door into the hall.
+
+The [bridge inset](preview/plan_bridge.png) keeps the cream rim and red stripe. A chart desk sits aft of the padded helm seat, with a brass wheel between the instrument banks at the three forward panes. I adjusted only the helm bounds in `rooms_layout.json` to follow the cabin from the aft wall to the glass. The ladder occupies x 68–75, y 23–29 on both decks.
+
+## Small sprites and motion
+
+I redrew [NAV](preview/nav.png) at 38×14 and the [distant ship](preview/far.png) at 15×6. The far sprite keeps a brass point at each end for the fin and lamp.
+
+The bow lamp dips to amber every 4.2 seconds on `tug_running` in top and NAV. Underway, a cool glint travels down the bell in five frames over 1.57 seconds on `tug_drive`. Top and main share the same drive frames. The main deck keeps a steady lamp, following the Dray’s drive-only plan.
+
+All four grids passed `grid.py`. I checked the inset over the hull, the six crew footprints, the matching ladder pixels and the packed motion frames. The Courser reuses the Dray’s DECK paintings.
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+        print('%s: %dx%d, %s' % (v, w, h, 'ok' if not bad else '%d problems' % bad))
+
+exec
+/bin/zsh -lc 'cat tools/art_src/ships/cob/{hull.md,astra_out.md,key.txt,landmarks.txt,brief_views.md}; cat tools/art_src/ships/courser/{key,plan,plan_bridge,nav,far}.txt; cat tools/art_src/ships/dray/astra_out_rooms.md' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+# Foundry Cob
+
+Cinder Cut’s short-range ore tender. One or two hands and the robots, ten crates home from The Scree. 136 pixels from drive lips to fingertips, 56 across, 64 from sock to skid soles.
+
+- **Hull** — A deep, round belly carried low between two broad pairs of skids. Orange-brass plates, a white belt and a white blaze over the bridge. A dark 12 on the port flank.
+- **Machinery** — Two stubby iron bells set into green enamel housings with deep louvres. A flared steel hopper beside the tail fin empties into the port hold. The grapple works across the bow on a slant, port jaw high, starboard low.
+- **Lighting** — Key at ten o’clock. Warm bridge light under a thick brow. Twin floods above the intake and a smaller lamp inside each jaw, all trained on the same patch of rock.
+- **Windows** — Two round port lights, a little pane in the gangway door and three raked panes each way on the forward cabin. The helm can see down into the grip.
+- **Signature** — Open iron fingers with yellow and black backs, the hopper’s rolled lip and a short striped fin flying the red wind sock.
+- **Story** — The crew clean the glass every time they tie up. The dust below the hopper gets one pass with a rag. There’s always a little colour left in the corners of the chute.
+
+One main deck. The engine room feeds both drives. Electrical sits to starboard of the ore hold, then a galley nook and the gangway hall. A ladder from the hall reaches the bridge on the roof.
+# Foundry Cob · Stage 1
+
+[Four outside views at 4× and 1×](preview/four_views.png)
+
+**Keep Cob.** It’s a short, sturdy word for a short, sturdy horse. Dray, Courser and Cob sound like three jobs you could ask the same yard to build for. I’d keep Little Ember and Moth as the individual boats’ names.
+
+## The grip
+
+I hung the jaws on a diagonal. One reaches over the rock from port, the other cups it from below to starboard. That leaves a bite of sky between the fingers in both long views. From ahead you can see straight through the middle to the two floodlights and the intake. The small lamps under the yellow bands point into the empty grip. I’d start a motion test with the rock centred near x 117, y 28, z 40.
+
+Most of the length ahead of the gangway belongs to the grapple. I gave the Cob the beam to carry her load under a much shorter roof than the Dray’s. The twin bells straddle a stubby fin, the feet spread wide and the hopper sits low enough for the bridge to look back over its lip. There are scraps of all six Hew ores down in the chute. A streak of grit has taken the white paint off below it.
+
+## Dimensions and checks
+
+| View | Pixels |
+| --- | --- |
+| [Top](preview/top.png) | 136 × 56 |
+| [Port side](preview/side.png) | 136 × 64 |
+| [Front](preview/front.png) | 56 × 64 |
+| [Rear](preview/rear.png) | 56 × 64 |
+
+All four hand-drawn grids passed `grid.py` with the Dray’s key plus Spacehands 96 colours for dust, hazard paint and ore. I checked the previews together at both sizes and beside the two other Foundry hulls. The end silhouettes match exactly when mirrored. All 19 [landmarks](landmarks.txt) land on painted pixels and agree on their shared axes.
+
+I also tried the top outline by hand in solid ink at 46 × 19. The hooks still turn inwards with three clear rows between the tips. That was a temporary silhouette study. The finished NAV sprite belongs to the later pass.
+
+## Room clearances
+
+These rectangles fit inside the top and side silhouettes. Coordinates are zero-based and inclusive, with x increasing towards the grip, y towards starboard and z down. The gangway meets the main deck at z 51. The bridge floor is at z 21.
+
+| Space | Top x | Top y | Side z | Fit |
+| --- | --- | --- | --- | --- |
+| Engine room | 17–34 | 10–45 | 25–50 | Across both drives |
+| Ore hold and Mining | 36–58 | 5–26 | 25–50 | Port, 23 × 22 under the hopper. The aft round light looks into this room. |
+| Workshop and Electrical | 36–58 | 28–48 | 25–50 | Starboard under the service hatch |
+| Galley nook | 60–72 | 6–42 | 25–50 | Forward round light |
+| Gangway hall | 74–90 | 8–39 | 25–50 | Extend the threshold to port for the door and steps. |
+| Helm | 63–87 | 16–37 | 8–20 | Inside the roof cabin, with extra space forward under the rake |
+
+A ladder at x 77–83, y 30–36 clears both decks. I’d put the Mining console against the forward wall of the hold with a live view down the jaw lamps. The hall and galley are in the way of a direct sightline from the hold. Bulkheads and room art are still open.
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+U DUNE
+S SAND
+V PARCHMENT
+N STONE
+I CHALK
+X OCHRE
+J LEMON
+H YELLOW
+Z BLUE
+1 SKY
+2 GREEN
+3 MINT
+4 AMETHYST
+# Pixels from zero. x runs forward, y to starboard, z down from the sock.
+# Top (x,y), port side (x,z), front (55-y,z), rear (y,z). A dash means hidden.
+# name                 top       side      front     rear
+sock_band              14,27     14,1      28,1      27,1
+fin_stripe             -         18,13     -         27,13
+port_bell_lip          0,7       0,38      -         7,38
+starboard_bell_lip     0,34      -         -         34,38
+hopper_lip             48,6      48,15     49,15     6,15
+roof_vent              68,20     68,4      35,4      20,4
+roof_brow              88,27     88,8      28,8      -
+bridge_glass           91,26     91,15     29,15     -
+gangway_edge           79,0      79,51     55,51     0,51
+upper_hinge            97,14     97,29     -         -
+lower_hinge            97,41     97,51     -         -
+port_flood             105,25    105,35    30,35     -
+starboard_flood        105,30    -         25,35     -
+upper_jaw_lamp         112,14    112,29    41,29     -
+lower_jaw_lamp         113,40    113,51    15,51     -
+upper_jaw_tip          135,17    135,34    38,34     -
+lower_jaw_tip          135,37    135,46    18,46     -
+aft_skid_port          -         36,62     -         13,62
+fore_skid_port         -         85,62     42,62     -
+# Brief for Astra: a third Foundry model, the miner, stage 1 (four outside views)
+
+You drew the Foundry Dray (`tools/art_src/ships/dray/`, light freighter, 144 long) and the Foundry
+Courser (`tools/art_src/ships/courser/`, fast packet, 112 long). Tim (14 Dec 2026) wants every base
+ship type to have its own art. The game now has **asteroid mining** (`docs/mining/README.md`): two
+robot miners, Little Ember and Moth, run six-hour rounds from Cinder Cut (a mining settlement built
+into the hollow end of an asteroid) out to The Scree, a rubble field, where they spend most of the
+round holding rocks in a **grapple** and cutting seams of ore out of them into a **hopper**; then they
+carry ten crates of ore home. Today they borrow the Dray's hull. This run is their own model's four
+outside views: top, side, front, rear.
+
+Read first:
+1. `docs/ship-art-protocol.md` (rules, file formats, orientation, landmarks).
+2. `tools/art_src/ships/dray/` and `tools/art_src/ships/courser/`: `hull.md`, `key.txt`, `top.txt`,
+   `side.txt`, `front.txt`, `rear.txt`, and look at both `preview/four_views.png`, plus
+   `docs/art/ships/foundry_family.png` (the two together).
+3. `docs/art/v4-quality-bar.md`, `game/core/palette.gd` (Spacehands 96 only), and for the miners' world
+   `docs/art/cinder/README.md` and `docs/mining/README.md`. The Hew puzzle's ores are copper (orange),
+   cobalt (blue), malachite (green), gold, amethyst, quartz.
+
+## The miner
+
+Working name **Foundry Cob** (a cob is a short, stout, strong horse; the family keeps working-horse
+names). Give your opinion on the name; suggest a better one if you have it.
+
+A slow, sturdy, short-range ore tender: one or two hands plus robots, a hopper of ore, and a forward
+**grapple** that holds a rock while cutters work it. Where the Dray is the patient freighter and the
+Courser always leaving, the Cob is the one that comes home scuffed and dusty.
+
+Family sensibility to keep: orange-brass riveted plating on rounded, swollen curves; the white trim
+stripe; green enamel engine housings with louvres; bare iron drive gear at the stern; round portholes;
+a raised bridge cabin on the roof with raked warm glass; the tail aerial with a red wind sock; key
+light at 10 o'clock; "maintained, not replaced" wear.
+
+Its own identity (your call, but it must not read as a Dray with a claw bolted on):
+- **Size**: about 120-136 long in top and side, beam a little wider than the Dray's for its length
+  (squat and heavy). Same pixel scale as the other two.
+- **The grapple** at the bow is the signature and must read in solid black at NAV size: jaws or arms
+  that hold a rock forward of the nose, with cutter heads or lamps aimed into them. Draw it open or
+  closed on an empty grip (no rock in the views; a rock may be added in motion later).
+- An ore **hopper** or bins (a chute down into the hold), heavy skids or landing feet, dust and
+  scuffing low on the hull, maybe a work-lamp bar. Unarmed: tools, not weapons.
+- Paint: the family's orange-brass base; its own accent (e.g. yellow-and-black hazard banding on the
+  grapple, a soot-darkened lower hull, a different number).
+
+Rooms must fit later, roughly aft to fore: engine room; a workshop (Electrical) and the ore hold side
+by side or one behind the other (the Mining station is worked from the hold, watching the grapple);
+a galley nook; a gangway hall with the port-side door and a ladder up to the **bridge cabin on the
+roof** (helm). One main deck plus the bridge cabin, like the others.
+
+## Files to write, in `tools/art_src/ships/cob/`
+- `hull.md`: the ship definition (hull, machinery, lighting, windows, signature, story) in the style of
+  the Courser's.
+- `key.txt`: start from a copy of the Dray's key; add letters if you need them.
+- `top.txt`, `side.txt`, `front.txt`, `rear.txt`: hand-drawn, finished, agreeing with each other
+  (top.w == side.w, front.w == rear.w == the beam, front.h == side.h). `landmarks.txt` if you use one.
+- Check with `python3 tools/art_src/ships/grid.py tools/art_src/ships/cob top side front rear` until it
+  reports no problems, and look at the previews it writes. If `tools/art_src/ships/compare_family.py`
+  helps, use it to see the Cob beside the Dray and Courser.
+
+Then write `tools/art_src/ships/cob/astra_out.md`: what you drew and why, its sizes, your take on the
+name, and the room clearances you left (x ranges on the top view for each room). Do not touch the
+Dray's or Courser's files or any game code, and do not commit.
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+U DUNE
+S SAND
+V PARCHMENT
+112 40
+........ ........ ........ ........ ........ ...PRRRR RRRRP... ........ .mhhhiii iiiiiiss d....... ........ ........ ........
+........ ........ ........ ........ ....GGGG PRwwwwww wwwwwWGG GGGGGGGG hissssss sssssssd dd...... ........ ........ ........
+........ ........ ........ ........ ..GGGGGG PRRRRRRR RRRRRWWg gggggggg hidnnnni nnnnnnnd sd...... ........ ........ ........
+........ ........ ........ .......G GGGGgggg brwwwwww wwwwwwrg gggggggg hiiiiiih iiiiiiis sdb..... ........ ........ ........
+........ ........ ........ .....GGG Gggggggh hhiihmmm hhhiiihb gggGgggg ghhhisll llllllis hhb..... ........ ........ ........
+........ ........ ........ ...GGGgg Gggggggi dnnnWRRR RWWVVnib gggggggg gihisKlK KlKKlKKs ihggb... ........ ........ ........
+........ ........ ........ ..Gggggg gggggggi hgggbnVV nnnWWnib gggggggg gihisKkk kkkkkkks ihgggggg b....... ........ ........
+........ ........ ...fFFFF Ffffffff fEEEGggi gagabnWR nnVBVVih iihhiiih hhhiGddd dddddddG ihhhiiih ggb..... ........ ........
+........ ........ .fFFffff ffffffff ffEEoggi gaagbVBB VnVVVSid nnnssnnn didisiii iiiiiiis idnnnnnd igggb... ........ ........
+........ ........ fFhhhiii ihhiiiii ihiiihii ggggbVVS SUVSSUid hiiiiihs didsdddd dddddddd sdssssss diggggb. ........ ........
+........ .......f FEidnnnn nnnnnddd dddddsdi rrrrreKK KKKKKdid iWRRRWis didsssdi iiiiisds sdssssss digggggg b....... ........
+mhh..... .mhmiiif Efidhhhi ihhisdss sssdsssi KKKKKkKK KKKKKdhd swwwwwss didsssdi iihiisds sdhhhihi digggggg ggb..... ........
+hhils... mhhiihif EEidfEEo oooEsdss sssdsssi hgggbkKK KKKKKKlp hgaaaabe piddddds iiiiisds sdifEEEo sigggggg gggb.... ........
+hlLiihhh hllshhlf EEidoooo ollondss sssdsssi gaagbkKK KKKKKKlp gaaBatbe pidsssss sssssssd sdiEEEoo sigggggg gggggb.. ........
+hlKsshLl lKKslKif EEidsssd nKKndddd dddddddi ggagbkKK KKKKKKlp gcaaacbe pidsssss sssssssd sdiooooo sigggggg ggggGGGb ........
+ilKdnill KKkslKif Efihhhhi ihmhidss ssssssdi ggggbkKK KKKKKdhp eeeeeeee pidsssss sssssssd sdssssss digggggg ggggGGGG GGGg....
+ilKdnhll llKshhlf EfifFFfm fffEEsss ssssssdi rrrrekKK KKKKKdip oooooooo pidsssss sssssssd sdnnnnnn digggggg gggGghhh hiGBCg..
+ilKdniss sssdhiif EEifEooi EEooEoss ssssssdh iiihhiii iiihhiho EEEEEEEE oidsssss sssssssd ssssssss digggggg ggbGbhhi shGCBBg.
+ilKdnKKK KPRGCCCG GGllLlkh lKggboss sssssssi dnnnnnnd nnnnndio EEEEEEEE ohdsssss sssssssd ssssssss digggggg ggrGgbis siGCBBBC
+lKKdnPRR RRBCGGGG GGKKllkl KGCCGbss sssssssi hfffEoss sssssdio EEEEEEEE Elssssss sssssssd ssssssss digggggg ggrGgbis liGCBBBG
+lKPRRRWW Wwhibggg ggKKllkl KgGgbbss sssssssi fEooEoss sssssdio EEEEEEEE Elssssdd dddddddd dddddddd digggggg ggrggbis liGCBBBG
+RWWwwKkk kkkdbbbb bbkkkkkK krbbross sssssssi fnYYdoss sssssdio EEEEEEEE Elssssss sssssssd ssssssss digggggg ggbgbbis liGCCBCg
+lKKdnlKK KKKdlKlE EEiEEooi EEooEoss ssssssdi EnTTooss sssssdho EEEEEEEE ohdsssss sssssssd ssssssss digggggg bbbgbbss lsGGCGg.
+lKKdndss sssdillE EEiEEEEs EEEoodss ssssssdi EfEEEoss sssssslo EEEEEEEE oidsgGGg ggggdssd ssssssss digggggg bbbbrrrd ddbgGb..
+KKksdsss sssdKKKE EEiooooo oKKonddd dddddddh ooogbrss sssssslo oooooooo oidsghvv vvignssd ssssssss digggggg bbbbbbbb bbb.....
+kKkdnddd dddnKKKE EEindddd nllnddss ssdssssl sssrrdss ssssssld ssgCCgss didsghLl llignssd ssdhhhis digbgggg bbbbbbbb b.......
+lKKdnddd dddnkkko EEidfEEE EElEodss sssssssl ssssssss sssssdhh mmmhhhhh iidsghvv vvignssd ssdiWRWs dibbgggb bbbbbbbb ........
+kKkdd... .nnnkkko EEidEoss sssEodss sssssssl ssssssss sssssdii KllKihmh iidsghLl llignssd ssdiwwws dibbggbb bbbbbbb. ........
+kkk..... .......o EEidoooo oooondss ssssssdh dddddddd ddddddii lsklimRW iidsghvv vvignssd ssdssssd dibbgbbb bbbbb... ........
+........ .......o EEiddddd dddddddd dddddsdi ssssssds sssssdii llllihww iidsgbbb bbbgnssd ssdnnnnn dibbbbbb bbb..... ........
+........ ........ oEhhiiii ihhiiihh iiihhiii hhhhiiih hhiiidid ssssssss didddddd dddddddd dddddddd ibbbbbbb b....... ........
+........ ........ .ooEEooo oooooooo ooooonri ifEEodsh GRslidih hiiiihii ihiiihhi iiiihhii iiihhiii hbbbbb.. ........ ........
+........ ........ ...nnnnn nnnnnnnn nnnrrrbi ioooossh bbslidis dddddddd sssddddd ddddddds ddddddds bbbb.... ........ ........
+........ ........ ........ ....bbbb brbbbbbi issssssd ssssidir bbbbbbbb bbbbrbbb bbbbbbbb bbbbbbbb b....... ........ ........
+........ ........ ........ ......bb brbbbbbi dddddddd ddddddir bbbbbbbb bbbbrbbb bbbbbbbb bbbbb... ........ ........ ........
+........ ........ ........ ........ rbbbbbbh hhiiiihh iiiiihhr bbbbbbbb bbbbrbbb bbbbbbbb b....... ........ ........ ........
+........ ........ ........ ........ ..bbbbbb bbbbbbbb bbbbbbbr bbbbbbbb bbbbrbbb bbbbb... ........ ........ ........ ........
+........ ........ ........ ........ .....rrr bbbbbbbb bbbbbbbr bbbbbbbb bbbbrbbb br...... ........ ........ ........ ........
+........ ........ ........ ........ ........ rrrrrrrr rrrrrrrr rrrrrrrr rrrrrr.. ........ ........ ........ ........ ........
+........ ........ ........ ........ ........ ....eeee eeeeeeee eeeeeee. ........ ........ ........ ........ ........ ........
+38 23
+......GG GGGGGGGG GGGGGGGG GGGGGGG. ......
+...BBBBB BBBBBBBB BBBBBBBB BBBCCgy. ......
+.BCChhhh iiiihhhi iiiiihhh iiiihhgb g.....
+BCihsddd dddddddd dddddddd ddddssih g.....
+BCidnnnn nnnnnnnn nnnnnnnn nnnnisqQ qgb...
+BCidshhh iihisssd ssssssss ssnhTiqQ qqDg..
+BCidsiVV VgiEsnsd ssshggbb bbshYisq qqDnb.
+BCidsiBV Sgiosndd dshacjjj jjjjDisq qDDnb.
+BCidshbb bbbbsnss shbacjjj jjjjhisq DDDnb.
+BCidsddd ddddnsss shbacjjj jjjjisdn nnnrrb
+BCidssss ssssdsss sibacjjj jjjjgGgi QqqDnb
+BRidssss ssssdsss sibacjjj jjjjgnbi qqDDnb
+BRiddddd dddddddd sdbccjjj jjjjbgbi qDDDnb
+BWidssss ssssdsss sdsrcjjj jjjjhdsq DDDnb.
+BCidssss ssssdsss ssdddsrr rrshisnn nnnrrb
+BCidssss ssssdsgG Ggggggsd dddhTisq QqDnb.
+CCidssss ssssdsgh vvvvigss sshiYisq qqDnb.
+CCiddddd ddddddgh Lllligss sshiDisq qDDnb.
+bCidssss ssssdsgh vvvvigss sshRdisq DDDnb.
+rCidssss ssssdsgh Lllligss ssiiisdn nngb..
+bbiihhii iihhiigh vvvvighi hiiiiihb rb....
+.bssssss ssssssgb bbbbbgss ssssssrr e.....
+....rrrr rrrrrrrr rrrrrrrr rrrrrrrr ......
+38 14
+............ .PRRRRW..hii iisd........ ..
+.........GGG Ggwwwwbggggg ggggb....... ..
+......fFfffE ogggggggGGGG GGGGggggb... ..
+.....fEEEEEo ibgggggBBCCC CCCCybggggb. ..
+mh.hiffooooE ibggggBCCCgC CCCCynqGgggg ..
+hlhllEfEEEEo sbgGGgBChisC CggCynqGgggh Gb
+ilnPRBCGGGGG GGgbbgBRisdR RRRRwnnrbghs CB
+RWWhbggggggg ggbgggBRisdR RRRRwnqCgbil CB
+lKnddEEooooo sbggggCCddsC CggCynqGgbsi Gg
+kk.kkoEooooE sbgggggCCCCC CCCCybnrbbbb ..
+.....oEEEEEo bbbbbbbbyyyy yyyybbrbbb.. ..
+......oooooo bgbbgbbbbbbb bbbbbbbb.... ..
+..........bb bbbbbbbbbbbb bbbb........ ..
+............ .rrrrrrrrrrr ............ ..
+15 6
+.....ss.is.....
+..issdddisss...
+isdsdddisiissd.
+gissssdssssdssg
+..ndddddddndd..
+.....nnnnnn....
+cat: tools/art_src/ships/dray/astra_out_rooms.md: No such file or directory
+
+exec
+/bin/zsh -lc "cat docs/ship-art-protocol.md; cat tools/art_src/motion/courser/{top,nav,plan}/{props.json,*.base.txt}; cat tools/art_src/motion/courser/{top,nav}/{lamp,drive}.txt; cat tools/art_src/motion/motion.py; rg -n 'plan|helm|bridge|crew|nav|motion|spot' game/ui/ship_view.gd" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Ship art protocol: hand-drawn hulls with Astra
+
+Draft, 13 Dec 2026. Tim: the blueprint-generated tug was "too procedural; I'd rather have everything done by hand." This protocol replaces the generated views. Astra (Codex, gpt-6.3-astra) draws every pixel. Claude writes no pixels: Claude keeps the tooling that renders, measures and checks, and reviews each stage against the quality bar (`docs/art/v4-quality-bar.md`).
+
+## The rule
+
+Every view is a hand-placed pixel grid, one character per pixel, in the Spacehands 96 palette. There is no shading code, no generated plating, no noise, and no scaling from another view. When a smaller version is needed (the NAV sprite), Astra redraws it at that size.
+
+## Files
+
+One folder per hull: `art_src/ships/<hull>/`
+
+| File | What it is |
+|---|---|
+| `hull.md` | A short brief: family, size, role, three signature features, paint. Tim or Claude writes it; Astra may push back. |
+| `key.txt` | The letter-to-palette map for this hull. It starts from the shared `INK` map in `tools/art_src/v4/rooms.py`, and Astra may add letters. `.` is transparent. |
+| `top.txt` | Stage 1 |
+| `side.txt` | Stage 2 |
+| `front.txt`, `rear.txt` | Stage 3 |
+| `top_rooms.txt`, `side_rooms.txt` | Stage 4: the room layers |
+| `plan.txt` | Stage 4: the roof-off interior, drawn over the top view's hull |
+| `nav.txt` | Stage 5: the small NAV sprite |
+
+Each grid file has a one-line header (`w h`), then `h` rows of `w` characters. Spaces are ignored, so Astra can break each row into groups of 8 to keep count. The checker reports any row whose width is wrong, with its line number and actual width, and the 4× preview has a numbered ruler.
+
+Orientation is fixed. Fore is to the right in `top` and `side`. `top` has port at the top. `side` shows the port flank. `front` is seen from ahead of the bow, so port is on the viewer's right. `rear` is seen from behind, so port is on the left.
+
+`landmarks.txt` is the one shared list of anchors, a handful per hull: bow tip, the lip of each engine bell, the collar centre, the canopy front. Each anchor has its coordinates in every view it shows in. Grids carry no coordinate tables of their own, because those drift from the art.
+
+## The stages
+
+Revised 14 Dec 2026 (third version), after Tim's reviews. Starting from an engineering plan made a box that ignored the art direction ("if you start with a hard engineering bit, it'll be hard to come up with interesting aesthetics"). So the look comes first, Astra draws all four outside views before anyone talks about rooms, and rooms take whatever shapes the hull gives them.
+
+1. **Astra draws the hull: top, side, front and rear.** All four are hand-drawn and finished in our art direction, starting from a ship definition in the style of `docs/art-direction-v2.md` (hull, machinery, lighting, window, signature, story) and, where one exists, a portrait. The side and top views face right. The views must agree with each other: the same length, beam and height, and each feature in the same place in every view that shows it.
+2. **Claude checks that rooms can work.** Rooms do not have to be squares; everything is hand-drawn. Claude works out a room layout that fits inside the hull as drawn: which rooms, where, their rough shapes, the doors between them, and how each one would read as a side-on DECK painting (its floor, ceiling and windows). This is a review overlay, not art. If rooms can't work, Claude goes back to Astra with the smallest change to the hull that fixes it.
+3. **Tim approves** the four views together with the room layout.
+4. **Claude and Astra make the rooms.** These are the room layers on the top and side views, the roof-off SHIP plan, the DECK room paintings and the NAV sprite, all hand-drawn by Astra and reviewed by Claude.
+
+For the Foundry tug, the portrait is the tug in berth seven of the Brassmoor Docks painting (`tools/art_src/v4/venues.py`, `tug()`, crop in `foundry_tug/portrait_docks.png`). The first top view (`old_top_v0.txt`) was drawn under the engineering-first order and is kept only as a record.
+
+## Checks (Claude's tooling, run every stage)
+
+- **Palette:** every letter is in `key.txt`, and every colour is in Spacehands 96.
+- **Sizes:** each grid's rows are all the same width, and the dimensions agree between views (`top.w == side.w == L`, `front.w == B`, `front.h == side.h`).
+- **Registration:** each landmark in `landmarks.txt` is checked against the pixels. Its x in the top and side views agrees to within 1 px, and its y and z in the front view agree likewise.
+- **Rooms:** the room letters stay inside the hull mask, and the room spans match between the top and side layers.
+- **Quality review**, with no density targets. Quiet armour is what lets a hand-inked latch or patch read; the v4 venue pass showed what chasing edge% does. The review asks: does the silhouette read in solid black, is the key light at 10 o'clock, and does it look built and lived in?
+- **Contact sheet:** all the views at 1× and 4×, lined up on shared rulers, so a misaligned feature shows at a glance.
+
+## What Tim sees
+
+- At stage 3: the four views on one sheet, with the room layout overlaid.
+- After stage 4: the rooms, the SHIP plan, the DECK paintings and NAV, in the mockup frames.
+
+## Astra's changes to the first draft
+
+Astra reviewed Claude's draft, and all five of its changes are adopted above:
+
+- Tim approves a blocked-in silhouette before any finishing.
+- Rows can be grouped in 8s, and the checker reports the line and width of any bad row.
+- One shared landmark list replaces per-file coordinate tables, and each view's orientation is fixed.
+- Deck and bulkhead positions are roughed in during the side blocking, and room letters get their own legend.
+- Density targets are dropped for hulls.
+{"props":[
+  {"id":"lamp","at":[106,16],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,13],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+3 14 1
+# drive at 0,13 in courser/top
+hjk
+hjl
+ijl
+ijl
+ijl
+ijl
+jll
+jlP
+RWW
+jll
+jll
+llx
+xlx
+jll
+6 8 1
+# lamp at 106,16 in courser/top
+GBCg..
+GCBBg.
+GCBBBC
+GCBBBG
+GCBBBG
+GCCBCg
+GGCGg.
+bgGb..
+{"props":[
+  {"id":"lamp","at":[36,5],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,4],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+2 6 1
+# drive at 0,4 in courser/nav
+mh
+hj
+ij
+RW
+jk
+ll
+2 4 1
+# lamp at 36,5 in courser/nav
+Gb
+CB
+CB
+Gg
+{"props":[
+  {"id":"drive","at":[0,13],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+3 14 1
+# drive at 0,13 in courser/plan
+hjk
+hjl
+ijl
+ijl
+ijl
+ijl
+jll
+jlP
+RWW
+jll
+jll
+llx
+xlx
+jll
+6 8 3
+......
+......
+......
+......
+......
+......
+......
+......
+
+..G...
+...C..
+.G..CG
+.G.CC.
+.GCCC.
+.GGCG.
+.gG...
+..g...
+
+..G...
+.GCC..
+.GCCGG
+.GCGGg
+.gGGGg
+.ggGg.
+.gg...
+..g...
+3 14 5
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+m..
+mh.
+Qh.
+mi.
+h..
+hi.
+i..
+...
+...
+i..
+s..
+...
+...
+...
+
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+h..
+hi.
+mh.
+mi.
+...
+Qh.
+hi.
+is.
+s..
+...
+
+...
+...
+h..
+...
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+2 4 3
+..
+..
+..
+..
+
+..
+GC
+GC
+..
+
+g.
+GG
+gG
+g.
+2 6 5
+..
+..
+h.
+..
+i.
+..
+
+.m
+Qh
+h.
+..
+i.
+..
+
+..
+mh
+Qi
+..
+is
+..
+
+..
+..
+hi
+..
+Qh
+i.
+
+..
+..
+..
+..
+mh
+hi
+"""The motion layer's art: hand-drawn frames for a painting's moving parts.
+
+Writes no pixels of its own. Astra draws the frames; this crops, checks and packs.
+
+  python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h
+      Writes <painting>/<prop>.base.txt: the painting's pixels there as letters,
+      a starting point to draw frames over, and adds any new colours to key.txt.
+  python3 tools/art_src/motion/motion.py build <painting>
+      Checks every <prop>.txt named in props.json and packs them into
+      game/art/motion/<painting>.png with the sidecar <painting>.json.
+
+<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+
+A frame file starts with "w h frames", then the frames one after another,
+h rows each. '.' is transparent (the painting shows through), spaces are
+ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+
+props.json lists the props in order, each with its file's id and the
+behaviour (game/ui/motion.gd): at, ms, play, every, when, clock, layer, rest.
+Size and frame count come from the frame file.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+sys.path.insert(0, os.path.join(HERE, '..', 'v4'))
+from kit import RGB  # noqa: E402
+import pix  # noqa: E402
+
+LETTERS = 'vndsihmupecatrbgGCBoEfFwWRPqQ' + 'jklxyzADHIJKLMNOSTUVXYZ0123456789@$%&*+=?!<>~^'
+NAME_OF = {v[:3]: k for k, v in RGB.items()}
+
+
+def painting_png(key):
+    for d in ('rooms', 'ships', 'space'):
+        for name in (key, key + '_lit'):   # named rooms: workshop -> workshop_lit
+            p = os.path.join(ROOT, 'game/art', d, name + '.png')
+            if os.path.exists(p):
+                return p
+    sys.exit('no painting %s under game/art/rooms or game/art/ships' % key)
+
+
+def src_dir(key):
+    return os.path.join(HERE, key)
+
+
+def read_key(d):
+    key = {}
+    p = os.path.join(d, 'key.txt')
+    if os.path.exists(p):
+        for line in open(p):
+            line = line.split('#')[0].split()
+            if len(line) == 2:
+                key[line[0]] = line[1]
+    return key
+
+
+def write_key(d, key):
+    with open(os.path.join(d, 'key.txt'), 'w') as f:
+        f.write('# letter  Spacehands colour\n')
+        for k, v in key.items():
+            f.write('%s %s\n' % (k, v))
+
+
+def default_key():
+    from rooms import INK
+    return dict(INK)
+
+
+def crop(key, prop, x, y, w, h):
+    d = src_dir(key)
+    os.makedirs(d, exist_ok=True)
+    k = read_key(d) or default_key()
+    by_name = {v: c for c, v in k.items()}
+    img = pix.read(painting_png(key))
+    rows = []
+    for j in range(y, y + h):
+        r = ''
+        for i in range(x, x + w):
+            px = img[j][i]
+            if px[3] == 0:
+                r += '.'
+                continue
+            name = NAME_OF.get(tuple(px[:3]))
+            if name is None:
+                sys.exit('pixel %d,%d is off palette: %r' % (i, j, px))
+            if name not in by_name:
+                free = [c for c in LETTERS if c not in k]
+                k[free[0]] = name
+                by_name[name] = free[0]
+            r += by_name[name]
+        rows.append(r)
+    write_key(d, k)
+    out = os.path.join(d, prop + '.base.txt')
+    with open(out, 'w') as f:
+        f.write('%d %d 1\n' % (w, h))
+        f.write('# %s at %d,%d in %s\n' % (prop, x, y, key))
+        f.write('\n'.join(rows) + '\n')
+    print(out)
+
+
+def read_frames(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h, n = map(int, lines[0].split()[:3])
+    rows = [l.replace(' ', '').replace('\t', '') for l in lines[1:]]
+    bad = 0
+    if len(rows) != h * n:
+        print('%s: %d rows, expected %d (%d frames of %d)' % (os.path.basename(path), len(rows), h * n, n, h))
+        bad += 1
+    for j, r in enumerate(rows):
+        if len(r) != w:
+            print('%s: frame %d row %d is %d wide, header says %d' % (os.path.basename(path), j // h, j % h + 1, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: frame %d row %d uses %r, not in key.txt' % (os.path.basename(path), j // h, j % h + 1, ch))
+            bad += 1
+    frames = []
+    for f in range(n):
+        fr = []
+        for j in range(h):
+            r = rows[f * h + j] if f * h + j < len(rows) else ''
+            fr.append([RGB[key[c]] if c in key else (0, 0, 0, 0) for c in r.ljust(w, '.')[:w]])
+        frames.append(fr)
+    return w, h, frames, bad
+
+
+def build(key):
+    d = src_dir(key)
+    k = read_key(d)
+    for c, v in k.items():
+        if v not in RGB:
+            print('key.txt: %s %s is not a Spacehands colour' % (c, v))
+    spec = json.load(open(os.path.join(d, 'props.json')))
+    packed = []
+    bad = 0
+    for p in spec['props']:
+        w, h, frames, b = read_frames(os.path.join(d, p['id'] + '.txt'), k)
+        bad += b
+        packed.append((p, w, h, frames))
+    if bad:
+        sys.exit('%d problems; nothing written' % bad)
+    W = max(w * len(fr) for _, w, _, fr in packed)
+    H = sum(h for _, _, h, _ in packed)
+    atlas = pix.blank(W, H)
+    props = []
+    y = 0
+    for p, w, h, frames in packed:
+        for i, fr in enumerate(frames):
+            pix.paste(atlas, fr, i * w, y)
+        q = dict(p)
+        q.update(size=[w, h], frames=len(frames), src=[0, y])
+        props.append(q)
+        y += h
+    out = os.path.join(ROOT, 'game/art/motion', key)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    pix.write(out + '.png', atlas)
+    with open(out + '.json', 'w') as f:
+        json.dump(dict(texture=key + '.png', props=props), f, indent=1)
+        f.write('\n')
+    print('%s.png  %dx%d, %d props' % (out, W, H, len(props)))
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['crop'] and len(a) == 7:
+        crop(a[1], a[2], *map(int, a[3:]))
+    elif a[:1] == ['build'] and len(a) == 2:
+        build(a[1])
+    else:
+        sys.exit(__doc__)
+11:## seeing two decks at once is distracting): outside, then the bridge deck
+18:## Where crew stand on the plan, the bridge cabin's inset and the helm seat
+20:## (ShipInfo.MODELS plan), set with the hull.
+21:var plan: Dictionary = ShipInfo.MODELS.dray.plan
+23:const LAYERS := ["top", "bridge", "main"]
+24:const LAYER_NAMES := {"top": "OUTSIDE  tap to look in", "bridge": "BRIDGE DECK", "main": "MAIN DECK"}
+29:var mode := "nav":
+34:## Set the hull art and plan from a ship's model.
+37:	plan = ShipInfo.model(id).plan
+41:var crew: Array = []          # from Game.crew_for
+107:	return {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm", "mining": "cargo"}.get(st, "workshop")
+119:		# dev: --nav=left:30 or since:-5 plays that moment of the voyage
+130:	if mode == "nav":
+132:		_draw_nav(w, h)
+139:	var spd := 0.0 if docked else (6.0 if mode == "nav" else 3.0)
+176:func _draw_nav(w: int, h: int) -> void:
+181:	var ship := _art("nav")
+200:		# she drifts back to her flying spot while it falls away behind
+226:		var sm := _motion(RoomView.painting_key(ship.resource_path))
+269:		var k := "%s/nav" % hull
+271:			var p := ART % [hull, "nav"]
+288:	var m := _motion(RoomView.painting_key(t.resource_path))
+302:var _motions := {}
+303:func _motion(key: String) -> Motion:
+306:	if not _motions.has(key):
+307:		_motions[key] = Motion.for_painting(key)
+308:	var m: Motion = _motions[key]
+341:	var base := _art("plan" if lay == "main" else "top")
+346:	var bm := _motion(RoomView.painting_key(base.resource_path))
+349:	if lay == "bridge":
+350:		var b := _art("plan_bridge")
+352:			draw_texture(b, Vector2(o + plan.bridge_at))
+356:		for c in crew:
+359:			var on_bridge: bool = (you_room == "helm") if walking else (st == "helm")
+360:			if on_bridge != (lay == "bridge"):
+364:				at = (o + plan.bridge_at + plan.helm_seat) if you_room == "helm" else o + plan.rooms.get(you_room, Vector2i(base.get_width() / 2, base.get_height() / 2))
+365:			elif st == "helm":
+366:				at = o + plan.bridge_at + plan.helm_seat
+368:				var spots: Array = plan.spots.get(st, [Vector2i(base.get_width() / 2, base.get_height() / 2)])
+371:				at = o + spots[k % spots.size()] + Vector2i(0, 6 * (k / spots.size()))
+
+exec
+/bin/zsh -lc "ls game/art/ships/{cob,courser}; ls tools/art_src/ships; sed -n '176,236p;321,429p' game/ui/ship_view.gd; cat tools/art_src/ships/cob/top.txt; cat tools/art_src/ships/dray/{nav,far}.txt; cat tools/art_src/motion/dray/{top,nav,plan}/props.json; python3 -c 'import PIL;print(PIL.__version__)'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+ls: game/art/ships/cob: No such file or directory
+game/art/ships/courser:
+far.png
+far.png.import
+nav.png
+nav.png.import
+plan.png
+plan.png.import
+plan_bridge.png
+plan_bridge.png.import
+top.png
+top.png.import
+blueprint.py
+cob
+compare_family.py
+courser
+dray
+foundry_tug.json
+frames_tug.py
+grid.py
+rooms_check.py
+func _draw_nav(w: int, h: int) -> void:
+	var cy := int(h / 2.0) + 6        # below the status strip
+	# the sky landmarks, by bearing from where she is on the map (Landmarks.view):
+	# you can tell where you are by what's out there
+	_draw_sky(w, h)
+	var ship := _art("nav")
+	var sw := ship.get_width() if ship else 48
+	var sh := ship.get_height() if ship else 18
+	# the ports: where each one stands, and where she is against them
+	var sx := float(SHIP_X)
+	var port := ""
+	var px := 0.0
+	var mirror := false
+	var since := _since()
+	var left := _left()
+	if docked or since < APPROACH:
+		# the port she's leaving, behind her, mirrored so its bay faces her
+		# way. Docked she sits half out of the bay; she slides clear over
+		# DOCKING seconds, then it falls behind.
+		port = from_port
+		mirror = true
+		var bay := _bay(port)
+		var pw := _pw(port)
+		# at rest she's moored further along, so the port shows; pulling out,
+		# she drifts back to her flying spot while it falls away behind
+		var go := 0.0 if docked else since
+		var e := _ease(go / DOCKING)
+		var mouth := lerpf(MOORED_X, SHIP_X - sw / 2.0 - 4.0, e)
+		sx = lerpf(MOORED_X, SHIP_X, e)
+		px = mouth - (pw - float(bay.x))
+		if go > DOCKING:
+			px -= _ease((go - DOCKING) / (APPROACH - DOCKING)) * (px + pw + 10.0)
+	elif left < APPROACH:
+		# the port she's bound for closes in, then she flies into its bay
+		port = to_port
+		var bay := _bay(port)
+		var dock_px: float = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
+		px = lerpf(w + 10.0, dock_px, _ease((APPROACH - left) / (APPROACH - DOCKING)))
+		if left < DOCKING:
+			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+	var bob := int(round(sin(_t * 1.3))) * int(_way() > 0.5)
+	var ship_pos := Vector2(int(sx - sw / 2.0), cy - sh / 2 + bob)
+	var pt := _space("port_" + port) if port != "" else null
+	var py := 0
+	if pt:
+		py = cy - int(_bay(port).y)
+		_draw_port(pt, int(px), py, mirror)
+	_draw_passing(w, cy, -1)
+	if ship:
+		draw_texture(ship, ship_pos)
+		var sm := _motion(RoomView.painting_key(ship.resource_path))
+		if sm:
+			sm.draw(self, Vector2i(ship_pos))
+	_draw_passing(w, cy, 1)
+	if pt:
+		var front := _space("port_%s_front" % port)
+		if front:
+			_draw_port(front, int(px), py, mirror)
+	_draw_dust(w, h)
+
+## Where she is on the map and which way she's heading: at the dock, the
+
+func _pw(port: String) -> float:
+	var t := _space("port_" + port)
+	return float(t.get_width()) if t else 96.0
+
+## Dust in front of her: streaks as long as she's fast.
+func _draw_dust(w: int, h: int) -> void:
+	var way := _way()
+	if way <= 0.0:
+		return
+	var v := (30.0 + 12.0 * speed) * way
+	var ln := clampi(int(2 + 1.5 * speed * way), 1, 10)
+	for s in _dust:
+		var x := fposmod(float(s[0]) - _t * v * float(s[2]), 400.0) * w / 400.0
+		var y := int(float(s[1]) * h)
+		var c := Pal.HAZE if float(s[2]) > 1.2 else (Pal.STEEL if float(s[2]) > 0.9 else Pal.SLATE)
+		draw_rect(Rect2(int(x), y, ln, 1), c)
+
+func _draw_ship(w: int, h: int) -> void:
+	var lay: String = LAYERS[layer]
+	var base := _art("plan" if lay == "main" else "top")
+	if base == null:
+		return
+	var o := _origin_for(base)
+	draw_texture(base, Vector2(o))
+	var bm := _motion(RoomView.painting_key(base.resource_path))
+	if bm:
+		bm.draw(self, o)
+	if lay == "bridge":
+		var b := _art("plan_bridge")
+		if b:
+			draw_texture(b, Vector2(o + plan.bridge_at))
+	# who is where, on the deck you're looking at
+	if lay != "top":
+		var used := {}
+		for c in crew:
+			var st: String = c.station
+			var walking: bool = c.you and you_room != "" and you_room != _station_room(st)
+			var on_bridge: bool = (you_room == "helm") if walking else (st == "helm")
+			if on_bridge != (lay == "bridge"):
+				continue
+			var at: Vector2i
+			if walking:
+				at = (o + plan.bridge_at + plan.helm_seat) if you_room == "helm" else o + plan.rooms.get(you_room, Vector2i(base.get_width() / 2, base.get_height() / 2))
+			elif st == "helm":
+				at = o + plan.bridge_at + plan.helm_seat
+			else:
+				var spots: Array = plan.spots.get(st, [Vector2i(base.get_width() / 2, base.get_height() / 2)])
+				var k: int = used.get(st, 0)
+				used[st] = k + 1
+				at = o + spots[k % spots.size()] + Vector2i(0, 6 * (k / spots.size()))
+			_figure(at, "you" if c.you else ("robot" if c.robot else "hand"))
+	var f := PixelFont.get_font()
+	draw_string(f, Vector2(4, h - 4), LAYER_NAMES[lay], HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.STEEL)
+
+
+func _figure(at: Vector2i, who: String) -> void:
+	var x := at.x - 2
+	var y := at.y - 2
+	# a dark halo so 5 px people read on any floor
+	var shape: Array = ROBOT if who == "robot" else HAND
+	for j in shape.size():
+		for i in shape[j].length():
+			if shape[j][i] != ".":
+				draw_rect(Rect2(x + i - 1, y + j - 1, 3, 3), Pal.VOID)
+	if who == "robot":
+		for j in ROBOT.size():
+			var row: String = ROBOT[j]
+			for i in row.length():
+				var ch := row[i]
+				var col: Color
+				match ch:
+					"#": col = Pal.ASH if j == 0 else Pal.PEWTER
+					"c": col = Pal.CYAN
+					"x": col = Pal.IRON
+					_: continue
+				draw_rect(Rect2(x + i, y + j, 1, 1), col)
+		return
+	var hair := Pal.CHESTNUT
+	var skin := Pal.PEACH
+	var cloth := Pal.ORANGE if who == "you" else Pal.BONE
+	var lit := Pal.CREAM if who == "you" else Pal.PALE
+	for j in HAND.size():
+		var row: String = HAND[j]
+		for i in row.length():
+			var col: Color
+			match row[i]:
+				"h": col = hair
+				"s": col = skin
+				"O", "a": col = cloth
+				"o": col = lit
+				_: continue
+			draw_rect(Rect2(x + i, y + j, 1, 1), col)
+	if who == "you":
+		draw_rect(Rect2(x + 1, y - 3, 3, 1), Pal.GOLD)
+		draw_rect(Rect2(x + 2, y - 2, 1, 1), Pal.GOLD)
+136 56
+........ ........ ........ ........ ........ ........ ........ ........ ........ .mhhhiii iiiissd. ........ ........ ........ ........ ........ ........
+........ ........ ..fFFFFF ffffffff ........ ........ ........ ........ ........ hissssss sssssidd ........ ........ ........ ........ ........ ........
+........ .......f FFffffff fffEEEfE Eo...... ........ ........ ........ ........ hidnnnnn nnnnnsdd ........ ........ ........ ........ ........ ........
+........ ......fF fEEEEEEE EEEEEEEE EfobGGGG GGGGGGGG GGGGGGGG GGGGGGGg gggggggg hiiiiiii iiiiissd ........ ........ ....mhhh hhhii... ........ ........
+........ .....fFf EEffffff fffEEEEE EEoGGggg gggggggg gggggggg gggggggb Gggggggg gggggggg gggggb.. ........ ........ .mhhilll llllihhL l....... ........
+........ .....fEf Eooooooo oooooofE EEoGgmhh mmmmmmmm mmmhhhhh higgGggb gggggggg ggggggbg gggggggg b....... ........ mhhilllK KKKKKllL Llliib.. ........
+........ .....fEE fEssssss ssdssEFE fEoGmhLL LLLLLLLL LLLLLLll lihbgggb gggggggg ggggggbg gggggggg gggb.... ......mh hilKKkJJ JJJkkkJJ JJJlkhlb b.......
+mhh..... .....fEE EEEEEEEE EEEEEEEE EooGhLKK KKKKKKKK KKkKKKKK Klhbgggb gggggggg ggggggbg gggggggg gggggb.. ....hhil lKKkJJJJ JkkkJJJJ Jkkkklhl lb......
+hLlih... ....mfEf EEffffff ffffEEEE EooGhLll KKkkkkkk kkkkkkKl llhbgggb Gggggggg ggggggbG gggggggg gggggggb ..mhillK KkJJJJJk kkJJJJJk kkJJJkKl Llhb....
+hlKsmhhh hhmihfEE Eooooooo oooooofE EooGhLlK lkknnnnn nnnnnkll Klhbgggb gggggggg ggggggbg gggggggg gggggggg mhilKKkk JJJJkkky yJJJkkky yJJJJkKl llLhb...
+ilKdhLLl lhhihfEE fEdddddd dddsdEEE EooGhLlK Klkkvvvv vvvvkkll Klhbgggb gggggggg ggggggbg ggGggggg ggggbgGh hhhhhlKl lyyyykkK KyykkKKK KyyyXkKK KKllh...
+ilKdhllK KllshfEE EEEEEEEE EEEElKEE EooGhLlK kKlknvvv vvnkklKk Klhbgggb gggggggg ggggggbg gggggggg ggggbgGL llllishl KKKKklll lllKKkkk kKKKKkkk kkKilh..
+ilKdhiss sshsifEE EEEEEEEE EEEEkEEE EooGhLlK kkKllkkk kkkllKkk Klhbgggb gggggggg ggggggbg gggggggg ggggbmhK KKKKKlsl llkkksdm mhhhdd.. ..ksshhh hllKlhb.
+ilKdhllK KllsioEE EEEEoooo oooooooo oobGhLlK kkkKllll lllKKkkk Klhbgggb gggggggg ggggggbg gggggggg ggggbmhK hhmhKlsl KkkisdhG CCCGk... ...hlKKK lllKllh.
+llKdhlll lllsiooo EEEEEEEE EEEEEooo orbGhLlK kkkknnnn nnnnkkkn KlhbgggG GGGGGGGG GGGGGGGG GGGGggbg ggggghlK mLhlKlsl kksd..iG BBCGk... ....iKkm mhlKKlh.
+llKdhKKK KKKsdnno oooooooo ooooooon nrbGhLlK kkknvvvv vvvvknnk KlhbgGGC CCGGGGGG GGGGGGGG GGGGGGgg bgggghlK lllKKlsd dd....sG CGgb.... ....kLlm mhlKKlhb
+lKKdliss ssisdnnn nnnnnnnn nnnnnnnn rrbGhLlK kknvvvvv vvvvvnkk KlhbGGgg gggggggg gggggggb gggggggg brgggbhl KKKKlsdd ......dr rrd..... .....hll lllKKlli
+lKKdllKK Kllsdlss ssdggggb gggggggg ggbGhLlK knnvvvvv vvvvvnkk KlhbGggg gGgggggg gggggggb Gggggggg grbgggbh llllsd.. ........ ........ .....hKk klKKKlli
+lKKslKkk kklsdKll lsdggggb gggggggg ggbGhLlK F3nvnvvv vvn11Qzk KlhbGggg gggggggg gggggggb gggggggg grnbgggg bbbbr... ........ ........ ......il lKKKllls
+KKkdkkdd ddkkdkkk ksdggggb gggggggg ggbGhLlE 22Envvnk kkknZ1ZK KlhbGggg gggggggg gGGGGGGb gggggggg grnqGggg ggggbb.. ........ ........ ......iK khmlllsd
+kKd..... ...nnddd ddnggggb gggggggg ggbGhLlK oEokgOkn k44pddKK KlhbGggg ggmhhhhi igGggggg gggggggg grnqCGgg ggggbb.. ........ ........ .......m BlKllisd
+kk...... ....nnnn nngggggb gggggggg ggbGhLll lKOgObbl lpjkGCKl llhbGggg ghhiiiss sgGgGggg ggGggggg grnqCGgg gggggr.. ........ ........ .......l lKKlsdd.
+........ .......G GGGggggb gggggggg ggbGhLLl lllbbKll lkkgGyll LlhbGggg ghisdddd sgGggggg gggggggg grnqGGgg ghhiisb. ........ ........ ........ LLksdd..
+........ ......Gg gggggggb gggggggg ggbGhmhh hLLLlLLL LLIIILLL hihbGggg ghidnnnn sgGggggg gggggggg grndgggg hhlllhGG GGgb.... ........ ........ ........
+........ .....Ggg gggggggb gggggggg ggbGiiii iiiiiiiL IViiiiii sshbGggg ghidssss sgGggggg gggggggg grnnnrbg hlKKKhGC CCGb.... ........ ........ ........
+........ ....Gggg gggggggb gggggggg ggbGglKK KKKKKKKl KKKKKKKK KdsbGBBB Bhidnnnn smBBBBBB BBBBBBBB brnqGGbg hlKKKhGC BCGb.... ........ ........ ........
+........ ...GggGG GGGGGGGG GGGGGGGG GGGGgbdd dddddddd dddddddd ddrbGBBB Bhidssss smBBBBBB BBBBBBBB brnqCCgb hiisssGG GGgb.... ........ ........ ........
+.......P RRRRRRBC GGGggggg gggggggg gggggbbr rrrrrrrr rrrrrrrr rrrbGmmm mhidnnnn smBGGGGG GGGmmmmm brnqCCgb hlKKKlsd d....... ........ ........ ........
+....PRRR RWWwwwih gggggggg gggggggg gggggggg gggggggg gggggggg gggbGmmm mhisssss smBGgggg ggbmmmmm brnqGGgb hlKKKlsd d....... ........ ........ ........
+...RWww. ..bbbbis bbbbbbbb bbbbbbbb bbbbgggg gggggggg gggggggb gggbgbbb bbsddddd dbBGgggh hibbbbbg brnqGGgb hiisssGG GGgb.... ........ ........ ........
+........ ...gbbbr rrrrrrrr rrrrrrrr rrrrrbbg gggggggg gggggggb gggbgggg ggrrrrrr rgBGgggi sdbggggg brnnnrrb hlKKKhGC CCGb.... ........ ........ ........
+........ ....gbbb bbbbbbbb bbbbbbbb bbbbbbbg gggggggg gggggggb gggbgggg gggggggg ggBGgggg ggbggggg brnqGGbb hlKKKhGC BCGb.... ........ ........ ........
+........ .....ggg gggggggb gggggggg gggggggg gggggggg gggggggb gggbgggg gggggggg ggBGgggg ggbggggg brnqCGbb ihlllsGG GGgb.... ........ ........ ........
+........ ......gg gggggggb gggggggg gggggggg gggggggg gggggggb gggbgggg gggggggg ggbbbbbb bbbggggg brnqCGbb bisdddr. ........ ........ ........ mhhlsd..
+mhh..... ....mhhh hhgggggb gggggggg ggggGGGG GGGGGGGG GGGGgggb gggbgggg gggggggg ggrrrrrr rrrggggg brnqGbbb bbbber.. ........ ........ .......m hllKlsd.
+hLlih... ...mhill lidggggb gggggggg gggGgggg gggggggg gggbrggb gggbgggg gGgggggg gggggggb gggggggg brndbbbb bbbbe... ........ ........ ......hL lKKKllsd
+hlldmhhh hhmihllK lsdggggb gggggggg gggGgGgg gggggggg gGgbrggb gggbgggg gggggggg gggggggb gggggggg brrbbbbb bbbre... ........ ........ ......hh mhKKllsd
+hlldhlLl lhhshiss ssdbbbbf ffffffff fffGgbbb bbbbbbbb bbgbrbbb bbbbgGGg gggggggg gggggggb gggggggg brbbbbmm hhhhid.. ........ ........ .....mll lKKKllsd
+ilKdhllK KlshifFF Ffffffff fEEEEEEo obbGgggg gggggggg gggbrbbb bbbbgggg gggggggg gggggggb gggggggb rrbbbhhL Llllishh ......hm hhi..... .....mhl KKKKllsd
+ilKdhiss ssihffEE EEEEEEEE EEEEEEEE oobGgggg gggggggg gggbrbbb bbbbbrbb bbbbbbbb bbbbbbbb bbbbbbbr rebbhhlK KKKKllih hb....hG CCGl.... ....hlmm mKKKllsd
+ilKdhllK KllhfFEE EEffffff fffEEEEE EooGgggg gggggggg ghhhrbbb bbbbbrre eeeeeeee eeeeeeee eeeeeeee eebbhhlK hhmhKlls ihhl..hG BBCGk... ....ilKK lKKKlls.
+ilKdhlll lllhfEEE Eooooooo ooooEfoo EooGgGgg gggggggg gisdrbbb bbbbbbrr rrrrrrrr rrrrrrrr rrrrrrrr rbbbhhlK mLhlKlls lllihhhl GBCGk... ...hhlKK lKKllsd.
+llKdhKKK KKKifEEE fEssssss sssdEEfo EooGgbbb bbbbbbbb bbbbrbbb bbbbbbbr bbbbbbbr bbbbbbbb bbbbbbbb bbbbhhlK lllKKlls KKllLllK lllls... ..mhllll lKllsd..
+llKdhiss sssifEEE EEEEEEEE EEEEEEEE Eoobrrrr rrrrrrrr rrrrbbbb bbbbbbbr bbbbbbbr bbbbbbbb bbbbbbbb rbbbbhlK KKKKllss llkkKlll lllllhhh hhllllKK Kllsd...
+lKKdllKK KlliEEEE EElKEEEE EEEEEEEE Eoobbbbb bbbbbbbb bbbbbbbb bbbbbbbr gbbbbbbr bbbbbbbb bbbbbbbr rbbbbbhl LlllisKK KKkJJJJk kkJJJJkk kJJJJkKK llsd....
+lKKslKkk kkliEEEE EEkooooo ooooEfoo Eoobbbbb bbbbbbbb bbbbbbbb bbbbbbbr bbbbbbbr bbbbbbbb bbbbrrr. ..rrrbbh hhhisKKK kJJJJkkk JJJJkkkJ JJJkkkKl lsd.....
+KKkdkkdd ddkiEEEE EEndnddd ddddEEfo Eoobbbbb bbbbbbbb bbbbbbbb bbbbbbbr bGbbbGbr bbbbbbbb brrr.... ....rrrb bbbisKky yyykkkyy yykkkyyy ykkkKKls d.......
+kKd..... ...nEEEE EEEEEEEE EEEEEEEE Eoobbbbb bbbbbbbb bbbbbbbb bbbbbbbr bbbbbbrb bbrrrrrr ........ ........ ..dislKK KkkkKKKK kkkKKKKk kkKKllsd ........
+kk...... ....oEEE EEEEEEEE EEEEEEEE ooobrrrb bbbbbbbb bbbbbbbb bbbbbbbr bbbrrrrr r....... ........ ........ ....dsil llllKKKK KKKKKKKK llllsd.. ........
+........ ....oEEE EEEEoooo oooooooo oorrbbbb bbbrrrbr bbbbbbbb bbbbbrrr r....... ........ ........ ........ ......dd ssllllll llllllll ssd..... ........
+........ .....oEE EEEEnnnn nnnnEooo oorreerr rrrrrree rrrrrrrr rrrr.... ........ ........ ........ ........ ........ ..ddssss sssssssd d....... ........
+........ .....oEE EEEEEEEE EEEEEooo ooooeeee eeeeeeee eeeeeee. ........ ........ ........ ........ ........ ........ .....ddd ddddd... ........ ........
+........ ......oE EEEEEEEE EEEEEEoo ooo..... ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........
+........ .......o EEEEEooo ooooEEoo o....... ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........
+........ ........ .ooooooo oooooooo ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........
+........ ........ ...nnnnn nnnnnn.. ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........
+48 18
+............ fFffffEfE... ......hiissd ............
+...........f EEEEEEEEo..G GGGGGGissssd GGGgb.......
+.........GGf EffEEffEobgg gggggggggggg ggggggb.....
+.......GGggf EooooooEobgg gggggggggggg ggggggggb...
+......Gggggg ooooooobgggg gGCCGGGGGGGG Ggbgggggggb.
+.....Ggggggg gggggggPRRib gGgggggggggg ggnQGggggggb
+...hhiihhiih gGGGGggggggb gGghhisggggg ggnqGggggggg
+.hisdsisdssd gggggggggggb gGgissdggGgb ggnnrbgggbbg
+hisdnisdnsdn gbbbbbbggggb gGgisddggggb ggnQGgbggggb
+iGGGGGGGGGGG GGgggggbgggb gGgissdggggb ggnqGgbggggb
+sdnddsdndsdn gbbbbbbggggb gGgissdggggb ggnnrbgggbbg
+.nddnnddnndn gggggggggggb gGgdddsggbbr ggnqGggggggb
+....bbbbbbbb gggggggggggb ggbbbbbbbbbb bbrgggggggb.
+.....bbbbbbb fffffffEbbgb bbrrrrrrrrrr rrbbbbbbbr..
+......bbbbbE EEEEEEEEobbb bbbbbbbbbbbb bbbbbbbr....
+........bbbE ooooooooobbb bbbbbbbbbbbb bbbbbr......
+..........rE EEEEEEEoorrr rrrrrrrrrrrr rr..........
+............ oooooooo.... ............ ............
+20 8
+.....isss....is.....
+...ssddds.sssssss...
+..sdddddddddsdddssd.
+.isissdddddsdddsdidd
+gsssssdddddndddsdssd
+..ddddddddddddddddd.
+....nssssdnnnnnnn...
+.....dddd...........
+{"props":[
+  {"id":"lamp","at":[57,16],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,21],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+{"props":[
+  {"id":"lamp","at":[19,5],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,7],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+{"props":[
+  {"id":"drive","at":[0,21],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc 'head -155 tools/art_src/mock_ship_views/kit.py; head -80 game/ui/ship_view.gd; cat tools/art_src/ships/cob/brief_rooms.md; git ls-files game/art/ships/courser; head -100 tools/art_src/v4/pix.py; cat tools/art_src/ships/courser/rooms_layout.json; cat tools/art_src/ships/cob/astra_final_rooms.md | head -35' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+"""Shared mockup kit: palette, 5x7 font, 3x5 digits, primitives, console, specks."""
+import os, re, sys, random
+ROOT = os.path.expanduser('~/code/spacehands')
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v3'))
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v4'))
+import pix  # noqa
+
+SRC = open(os.path.join(ROOT, 'game/core/palette.gd')).read()
+PAL = dict(re.findall(r'const (\w+) := Color\("(\w+)"\)', SRC))
+RGB = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in PAL.items()}
+
+FSRC = open(os.path.join(ROOT, 'game/core/pixel_font.gd')).read()
+GLYPHS = {}
+for ch, body in re.findall(r'^\t"(\\.|.)": \[(.*?)\],?$', FSRC, re.M):
+    ch = ch[1] if ch.startswith('\\') else ch
+    GLYPHS[ch] = re.findall(r'"([.#]+)"', body)
+
+# 3x5 digits and a few marks for tight console cells
+MICRO = {
+    '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#.', '##.', '.#.', '.#.', '###'],
+    '2': ['##.', '..#', '.#.', '#..', '###'], '3': ['##.', '..#', '.#.', '..#', '##.'],
+    '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '##.', '..#', '##.'],
+    '6': ['.##', '#..', '###', '#.#', '###'], '7': ['###', '..#', '.#.', '.#.', '.#.'],
+    '8': ['###', '#.#', '###', '#.#', '###'], '9': ['###', '#.#', '###', '..#', '##.'],
+    '%': ['#.#', '..#', '.#.', '#..', '#.#'], 'x': ['...', '#.#', '.#.', '#.#', '...'],
+    '.': ['...', '...', '...', '...', '.#.'], '-': ['...', '...', '###', '...', '...'],
+    ' ': ['.', '.', '.', '.', '.'],
+}
+
+
+class Img:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[RGB[fill] if fill else (0, 0, 0, 0)] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h and c:
+            self.a[y][x] = RGB[c] if isinstance(c, str) else c
+
+    def r(self, x, y, w, h, c):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                self.p(i, j, c)
+
+    def hl(self, x, y, w, c): self.r(x, y, w, 1, c)
+    def vl(self, x, y, h, c): self.r(x, y, 1, h, c)
+
+    def frame(self, x, y, w, h, c):
+        self.hl(x, y, w, c); self.hl(x, y + h - 1, w, c); self.vl(x, y, h, c); self.vl(x + w - 1, y, h, c)
+
+    def paste(self, src, x, y):
+        if isinstance(src, Img):
+            src = src.a
+        pix.paste(self.a, src, x, y)
+
+    def stamp(self, rows, x, y, c, flip=False):
+        for j, row in enumerate(rows):
+            if flip:
+                row = row[::-1]
+            for i, ch in enumerate(row):
+                if ch == '#':
+                    self.p(x + i, y + j, c)
+
+    def text(self, s, x, y, c, shadow=None):
+        """5x7 proportional font. y is the cap top. Returns end x."""
+        cx = x
+        for ch in s:
+            if ch == ' ':
+                cx += 3; continue
+            g = GLYPHS.get(ch) or GLYPHS.get(ch.upper())
+            if not g:
+                cx += 4; continue
+            cols = [i for i in range(len(g[0])) if any(r[i] == '#' for r in g)] or [0]
+            l, rgt = min(cols), max(cols)
+            trimmed = [r[l:rgt + 1] for r in g]
+            if shadow:
+                self.stamp(trimmed, cx, y + 1, shadow)
+            self.stamp(trimmed, cx, y, c)
+            cx += (rgt - l + 1) + 1
+        return cx
+
+    def tw(self, s):
+        n = 0
+        for ch in s:
+            if ch == ' ':
+                n += 3; continue
+            g = GLYPHS.get(ch) or GLYPHS.get(ch.upper())
+            if not g:
+                n += 4; continue
+            cols = [i for i in range(len(g[0])) if any(r[i] == '#' for r in g)] or [0]
+            n += max(cols) - min(cols) + 2
+        return n - 1
+
+    def micro(self, s, x, y, c):
+        cx = x
+        for ch in s:
+            g = MICRO[ch]
+            self.stamp(g, cx, y, c)
+            cx += len(g[0]) + 1
+        return cx
+
+    def mw(self, s):
+        return sum(len(MICRO[ch][0]) + 1 for ch in s) - 1
+
+    def crop(self, x, y, w, h):
+        o = Img(w, h, None)
+        o.a = [row[x:x + w] for row in self.a[y:y + h]]
+        return o
+
+    def save(self, path, k=1):
+        pix.write(path, pix.scale(self.a, k) if k > 1 else self.a)
+
+
+def load(path):
+    a = pix.read(path)
+    o = Img(len(a[0]), len(a), None)
+    o.a = [list(r) for r in a]
+    return o
+
+
+# ---------------------------------------------------------------- panels
+def panel(im, x, y, w, h, face='NIGHT', edge='SLATE', lit='STEEL'):
+    """PixelPanel-ish: 2px clipped corners, lit top, VOID underside."""
+    im.r(x + 1, y, w - 2, h, face); im.r(x, y + 1, w, h - 2, face)
+    im.hl(x + 2, y, w - 4, lit)
+    im.vl(x, y + 2, h - 4, edge); im.vl(x + w - 1, y + 2, h - 4, edge)
+    im.p(x + 1, y + 1, lit); im.p(x + w - 2, y + 1, lit)
+    im.hl(x + 2, y + h - 1, w - 4, edge)
+    im.p(x + 1, y + h - 2, edge); im.p(x + w - 2, y + h - 2, edge)
+    im.hl(x + 2, y + h, w - 4, 'VOID')
+
+
+def button(im, x, y, w, h, label, pressed=False, dark=False):
+    face = 'ORANGE' if pressed else ('NIGHT' if dark else 'DUSK')
+    edge = 'RUST' if pressed else 'SLATE'
+    lit = 'CREAM' if pressed else 'STEEL'
+    im.r(x + 1, y, w - 2, h - 2, face); im.r(x, y + 1, w, h - 4, face)
+    im.hl(x + 1, y, w - 2, lit)
+    im.hl(x + 1, y + h - 2, w - 2, edge); im.hl(x + 1, y + h - 1, w - 2, 'VOID')
+    col = 'VOID' if pressed else ('SLATE' if dark else 'HAZE')
+    tx = x + (w - im.tw(label)) // 2
+    im.text(label, tx, y + (h - 2 - 7) // 2, col)
+
+
+def band(im, y, labels, pressed, h=16):
+    """The view band: same skin as the venue band, but on a ship."""
+    im.r(0, y, im.w, h, 'VOID')
+    im.hl(0, y, im.w, 'NIGHT')
+    n = len(labels)
+    gap = 2
+    w = (im.w - 4 - gap * (n - 1)) // n
+    for i, l in enumerate(labels):
+        button(im, 2 + i * (w + gap), y + 2, w, h - 3, l, pressed=(i == pressed))
+
+
+class_name ShipView
+extends Control
+## The picture aboard, from outside (docs: ship views, NAV and SHIP). Ships
+## point right and stars stream left. NAV is the closed hull, small, with
+## the sky landmarks behind (Landmarks: placed by bearing from her map position) and dust
+## streaking past in front to show her speed (Tim, 14 Dec). The ports come
+## into view: the one she left falls behind over her first minute, the one
+## she's bound for closes in over her last, and she flies into its bay in
+## the last 10 seconds (out of the other's in the first 10). SHIP is the
+## same hull, big. Tapping SHIP's picture lifts one deck at a time (Tim:
+## seeing two decks at once is distracting): outside, then the bridge deck
+## with its roof off, then the main deck. Who is where shows as 5x5 overhead
+## figures (you gold, other hands cream, robots pewter) on their own deck. All hull art is Astra's, hand-drawn
+## (tools/art_src/ships/<hull>/), exported 1x to res://art/ships/<hull>/.
+
+const ART := "res://art/ships/%s/%s.png"
+
+## Where crew stand on the plan, the bridge cabin's inset and the helm seat
+## on it, and where you show as you walk through each room: her model's
+## (ShipInfo.MODELS plan), set with the hull.
+var plan: Dictionary = ShipInfo.MODELS.dray.plan
+## SHIP's layers, top down, and what the corner label calls them.
+const LAYERS := ["top", "bridge", "main"]
+const LAYER_NAMES := {"top": "OUTSIDE  tap to look in", "bridge": "BRIDGE DECK", "main": "MAIN DECK"}
+
+const HAND := [".hhh.", ".hsh.", "aOOOa", "aOoOa", "s...s"]
+const ROBOT := ["#####", "#ccc#", "#####", "x###x", "x...x"]
+
+var mode := "nav":
+	set(v):
+		mode = v
+		queue_redraw()
+var hull := "dray"
+## Set the hull art and plan from a ship's model.
+func set_ship_model(id: String) -> void:
+	hull = World.hull_art(id)
+	plan = ShipInfo.model(id).plan
+	queue_redraw()
+var progress := 0.0
+var docked := false
+var crew: Array = []          # from Game.crew_for
+## The room your character is in right now (they walk to their station).
+var you_room := ""
+## Which layer SHIP shows; kept while the game runs.
+static var layer := 0
+## NAV's voyage clock: galaxy seconds she casts off and arrives, the ports,
+## and her speed (x1 = robots).
+var depart := 0
+var arrive := 1
+var from_port := ""
+var to_port := ""
+var speed := 1.0
+## Which ship this is, for the other ships she passes (World.sightings_aboard).
+var ship_id := ""
+var _seen: Array = []
+var _seen_at := -100.0
+var _tex := {}
+var _t := 0.0
+var _clock := 0.0
+var _stars: Array = []
+var _dust: Array = []
+## Dev: "left:<s>" or "since:<s>" to watch that moment of the voyage.
+var dev_at := ""
+
+const APPROACH := 60.0       # seconds a port is in view at either end
+const DOCKING := 10.0        # seconds of flying into (out of) the bay
+const SHIP_X := 62           # her centre in flight
+const MOORED_X := 84         # her centre half out of the bay, at the dock
+const SPACE := "res://art/space/%s.png"
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 70:
+		_stars.append([rng.randf() * 400.0, rng.randf(), rng.randi_range(0, 3)])
+	for i in 26:
+		_dust.append([rng.randf() * 400.0, rng.randf(), rng.randf_range(0.6, 1.4)])
+
+func _space(n: String) -> Texture2D:
+# Brief for Astra: the Foundry Cob, stage 4 (plan, bridge inset, NAV, distant sprite, motion)
+
+Your four views of the Cob (`tools/art_src/ships/cob/`, preview/four_views.png) passed Claude's review:
+the diagonal grip with the bite of sky between the jaws reads at every size, the hopper with its
+scraps of all six Hew ores tells the story, the twin bells and spread feet make her squat and heavy,
+and she is plainly a Foundry boat and not a Dray with a claw. Keep the name Cob, as you advised.
+
+Claude's room check is `rooms_layout.json` here, taken from your clearances, and accepts them:
+engine x17-34; ore hold to port (x36-58, y5-26) under the hopper, where the **Mining** station is
+worked; workshop (Electrical) to starboard (x36-58, y28-48); galley nook x60-72; gangway hall x74-90
+with the ladder (x77-83, y30-36) up to the bridge cabin, which holds the helm. Adjust a boundary if the
+art needs it and update the json to match.
+
+The game reuses the Foundry family's DECK room paintings, so there are no room paintings in this run.
+Draw, in `tools/art_src/ships/cob/`, as you did for the Dray and the Courser (look at
+`tools/art_src/ships/courser/plan.txt`, `plan_bridge.txt`, `nav.txt`, `far.txt`, their previews,
+`astra_out_rooms.md`, and `game/ui/ship_view.gd` to see how SHIP and NAV use them):
+
+1. `plan.txt` (136 x 56): the roof-off MAIN deck over the top view's hull. Every room readable from
+   above with its furniture: both drives in the engine room; in the ore hold, ore bins or a heap under
+   the hopper chute and a Mining console against its forward wall; the electrical cabinet and bench;
+   the galley nook; the hall with the door, gangway and ladder. The grapple stays as drawn outside the
+   hull. Keep floors calm: 5x5 crew figures are drawn on them by code, so leave a clear patch of floor
+   (at least 7x7) in the engine room, the workshop, the ore hold (by the Mining console), the galley
+   and the hall, and list each patch's centre.
+2. `plan_bridge.txt`: the bridge cabin with its roof off, an inset drawn over the top view at the
+   cabin, with the helm seat and controls (perhaps the grapple levers too: the helm looks over the
+   jaws), and a clear 7x7 spot at the helm seat. Give its top-left on the top view and the helm seat
+   centre inside it.
+3. `nav.txt`: the small NAV sprite, redrawn by hand at about 46 x 19 (your silhouette study). The
+   grapple, the hopper and the twin bells must read.
+4. `far.txt`: the distant sprite, about 18 x 8.
+5. Motion, as for the Dray and Courser (`tools/art_src/motion/courser/top`, `nav`, `plan`: running lamp
+   and drive glow underway, same props and clocks). Make `tools/art_src/motion/cob/top`, `nav` and
+   `plan` using `tools/art_src/motion/motion.py crop` then drawing frames, and
+   `python3 tools/art_src/motion/motion.py build cob/top` (and nav, plan). The jaw floodlights are a
+   natural running light.
+
+Check every grid with `python3 tools/art_src/ships/grid.py tools/art_src/ships/cob plan plan_bridge nav far`
+until it reports no problems, and look at the previews (put the bridge inset over top.png to check).
+
+Then write `tools/art_src/ships/cob/astra_out_rooms.md`: what you drew, and as a list the numbers the
+game needs: each room's clear-floor centre on plan.txt (engine, workshop, cargo, galley, hall), the
+bridge inset's top-left on the top view, and the helm seat centre inside the inset.
+Do not touch the Dray's or Courser's files or any game code, and do not commit.
+game/art/ships/courser/far.png
+game/art/ships/courser/far.png.import
+game/art/ships/courser/nav.png
+game/art/ships/courser/nav.png.import
+game/art/ships/courser/plan.png
+game/art/ships/courser/plan.png.import
+game/art/ships/courser/plan_bridge.png
+game/art/ships/courser/plan_bridge.png.import
+game/art/ships/courser/top.png
+game/art/ships/courser/top.png.import
+head: tools/art_src/v4/pix.py: No such file or directory
+{
+  "note": "Claude's room-fit check (protocol stage 2), from Astra's clearances in astra_out.md. Review overlay only, not art. Top coords: x along the hull, y port(0) to starboard. Rooms reuse the Foundry family's DECK paintings (tools/art_src/ships/dray/deck_*.txt), so each is the same room type as the Dray's.",
+  "rooms": [
+    {"id": "engine", "name": "Engine room", "deck": "main", "top": [19, 8, 38, 31]},
+    {"id": "cargo", "name": "Hold (behind the post hatch)", "deck": "main", "top": [40, 5, 53, 16]},
+    {"id": "workshop", "name": "Workshop (Electrical)", "deck": "main", "top": [40, 18, 53, 34]},
+    {"id": "galley", "name": "Galley nook", "deck": "main", "top": [55, 8, 64, 31]},
+    {"id": "hall", "name": "Gangway hall + ladder", "deck": "main", "top": [66, 8, 88, 31]},
+    {"id": "helm", "name": "Helm (bridge cabin)", "deck": "bridge", "top": [56, 10, 90, 29]}
+  ]
+}
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+for y,r in enumerate(open('tools/art_src/ships/cob/top.txt').read().splitlines()[1:]):
+ s=r.replace(' ','')
+ if y%10==0: print('   14  17                 36                      60            74                91')
+ print(f'{y:2}',s[14:17],s[17:36],s[36:60],s[60:74],s[74:91],s[91:100])
+PY
+cat game/core/palette.gd | head -116; cat tools/art_src/ships/courser/brief_rooms.md | tail -25; ls -l tools/art_src/ships/cob/preview; pwd" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+   14  17                 36                      60            74                91
+ 0 ... ................... ........................ .............m hhhiiiiiiissd.... .........
+ 1 ... .fFFFFFffffffff.... ........................ ............hi sssssssssssidd... .........
+ 2 .fF FfffffffffEEEfEEo.. ........................ ............hi dnnnnnnnnnnsdd... .........
+ 3 fFf EEEEEEEEEEEEEEEEfob GGGGGGGGGGGGGGGGGGGGGGGG GGGggggggggghi iiiiiiiiiiissd... .........
+ 4 FfE EfffffffffEEEEEEEoG Gggggggggggggggggggggggg gggbGggggggggg gggggggggggb..... .........
+ 5 EfE ooooooooooooofEEEoG gmhhmmmmmmmmmmmhhhhhhigg Gggbgggggggggg ggggbgggggggggb.. .........
+ 6 EEf EssssssssdssEFEfEoG mhLLLLLLLLLLLLLLLLlllihb gggbgggggggggg ggggbgggggggggggg b........
+ 7 EEE EEEEEEEEEEEEEEEEooG hLKKKKKKKKKKKKkKKKKKKlhb gggbgggggggggg ggggbgggggggggggg ggb......
+ 8 EfE EffffffffffEEEEEooG hLllKKkkkkkkkkkkkkKlllhb gggbGggggggggg ggggbGggggggggggg ggggb..mh
+ 9 EEE ooooooooooooofEEooG hLlKlkknnnnnnnnnnkllKlhb gggbgggggggggg ggggbgggggggggggg gggggmhil
+   14  17                 36                      60            74                91
+10 EEf EdddddddddsdEEEEooG hLlKKlkkvvvvvvvvkkllKlhb gggbgggggggggg ggggbgggGgggggggg gbgGhhhhh
+11 EEE EEEEEEEEEEElKEEEooG hLlKkKlknvvvvvnkklKkKlhb gggbgggggggggg ggggbgggggggggggg gbgGLllll
+12 EEE EEEEEEEEEEEkEEEEooG hLlKkkKllkkkkkkllKkkKlhb gggbgggggggggg ggggbgggggggggggg gbmhKKKKK
+13 EEE EEEoooooooooooooobG hLlKkkkKlllllllKKkkkKlhb gggbgggggggggg ggggbgggggggggggg gbmhKhhmh
+14 ooE EEEEEEEEEEEEoooorbG hLlKkkkknnnnnnnnkkknKlhb gggGGGGGGGGGGG GGGGGGGGGGggbgggg gghlKmLhl
+15 noo oooooooooooooonnrbG hLlKkkknvvvvvvvvknnkKlhb gGGCCCGGGGGGGG GGGGGGGGGGGGggbgg gghlKlllK
+16 nnn nnnnnnnnnnnnnnnrrbG hLlKkknvvvvvvvvvvnkkKlhb GGgggggggggggg gggggbggggggggbrg ggbhlKKKK
+17 sss sdggggbggggggggggbG hLlKknnvvvvvvvvvvnkkKlhb GggggGgggggggg gggggbGggggggggrb gggbhllll
+18 lll sdggggbggggggggggbG hLlKF3nvnvvvvvn11QzkKlhb Gggggggggggggg gggggbgggggggggrn bggggbbbb
+19 kkk sdggggbggggggggggbG hLlE22EnvvnkkkknZ1ZKKlhb GggggggggggggG GGGGGbgggggggggrn qGggggggg
+   14  17                 36                      60            74                91
+20 ddd dnggggbggggggggggbG hLlKoEokgOknk44pddKKKlhb Ggggggmhhhhiig Gggggggggggggggrn qCGgggggg
+21 nnn ngggggbggggggggggbG hLlllKOgObbllpjkGCKlllhb Ggggghhiiisssg GgGgggggGggggggrn qCGgggggg
+22 .GG GGggggbggggggggggbG hLLllllbbKlllkkgGyllLlhb Ggggghisddddsg Gggggggggggggggrn qGGggghhi
+23 Ggg ggggggbggggggggggbG hmhhhLLLlLLLLLIIILLLhihb Ggggghidnnnnsg Gggggggggggggggrn dgggghhll
+24 ggg ggggggbggggggggggbG iiiiiiiiiiiLIViiiiiisshb Ggggghidsssssg Gggggggggggggggrn nnrbghlKK
+25 ggg ggggggbggggggggggbG glKKKKKKKKKlKKKKKKKKKdsb GBBBBhidnnnnsm BBBBBBBBBBBBBBbrn qGGbghlKK
+26 GGG GGGGGGGGGGGGGGGGGGG gbddddddddddddddddddddrb GBBBBhidsssssm BBBBBBBBBBBBBBbrn qCCgbhiis
+27 BCG GGggggggggggggggggg gbbrrrrrrrrrrrrrrrrrrrrb Gmmmmhidnnnnsm BGGGGGGGGmmmmmbrn qCCgbhlKK
+28 ihg ggggggggggggggggggg gggggggggggggggggggggggb Gmmmmhissssssm BGggggggbmmmmmbrn qGGgbhlKK
+29 isb bbbbbbbbbbbbbbbbbbb gggggggggggggggggggbgggb gbbbbbsddddddb BGggghhibbbbbgbrn qGGgbhiis
+   14  17                 36                      60            74                91
+30 brr rrrrrrrrrrrrrrrrrrr rbbggggggggggggggggbgggb ggggggrrrrrrrg BGgggisdbgggggbrn nnrrbhlKK
+31 bbb bbbbbbbbbbbbbbbbbbb bbbggggggggggggggggbgggb gggggggggggggg BGggggggbgggggbrn qGGbbhlKK
+32 ggg ggggggbgggggggggggg gggggggggggggggggggbgggb gggggggggggggg BGggggggbgggggbrn qCGbbihll
+33 ggg ggggggbgggggggggggg gggggggggggggggggggbgggb gggggggggggggg bbbbbbbbbgggggbrn qCGbbbisd
+34 hhh hgggggbgggggggggggg GGGGGGGGGGGGGGGGgggbgggb gggggggggggggg rrrrrrrrrgggggbrn qGbbbbbbb
+35 lll idggggbgggggggggggG gggggggggggggggbrggbgggb gggggGgggggggg gggggbggggggggbrn dbbbbbbbb
+36 lKl sdggggbgggggggggggG gGgggggggggggGgbrggbgggb gggggggggggggg gggggbggggggggbrr bbbbbbbbr
+37 sss sdbbbbffffffffffffG gbbbbbbbbbbbbbgbrbbbbbbb gGGggggggggggg gggggbggggggggbrb bbbmmhhhh
+38 FFF ffffffffEEEEEEoobbG gggggggggggggggbrbbbbbbb gggggggggggggg gggggbgggggggbrrb bbhhLLlll
+39 EEE EEEEEEEEEEEEEEEoobG gggggggggggggggbrbbbbbbb brbbbbbbbbbbbb bbbbbbbbbbbbbrreb bhhlKKKKK
+   14  17                 36                      60            74                91
+40 EEE EfffffffffEEEEEEooG ggggggggggggghhhrbbbbbbb brreeeeeeeeeee eeeeeeeeeeeeeeeeb bhhlKhhmh
+41 EEE oooooooooooEfooEooG gGgggggggggggisdrbbbbbbb bbrrrrrrrrrrrr rrrrrrrrrrrrrrrbb bhhlKmLhl
+42 EEf EsssssssssdEEfoEooG gbbbbbbbbbbbbbbbrbbbbbbb bbbrbbbbbbbrbb bbbbbbbbbbbbbbbbb bhhlKlllK
+43 EEE EEEEEEEEEEEEEEEEoob rrrrrrrrrrrrrrrrbbbbbbbb bbbrbbbbbbbrbb bbbbbbbbbbbbbbrbb bbhlKKKKK
+44 EEE ElKEEEEEEEEEEEEEoob bbbbbbbbbbbbbbbbbbbbbbbb bbbrgbbbbbbrbb bbbbbbbbbbbbbrrbb bbbhlLlll
+45 EEE EkoooooooooEfooEoob bbbbbbbbbbbbbbbbbbbbbbbb bbbrbbbbbbbrbb bbbbbbbbbbrrr...r rrbbhhhhi
+46 EEE EndndddddddEEfoEoob bbbbbbbbbbbbbbbbbbbbbbbb bbbrbGbbbGbrbb bbbbbbbrrr....... .rrrbbbbi
+47 EEE EEEEEEEEEEEEEEEEoob bbbbbbbbbbbbbbbbbbbbbbbb bbbrbbbbbbrbbb rrrrrr........... .......di
+48 EEE EEEEEEEEEEEEEEEooob rrrbbbbbbbbbbbbbbbbbbbbb bbbrbbbrrrrrr. ................. .........
+49 EEE EEEoooooooooooooorr bbbbbbbrrrbrbbbbbbbbbbbb brrrr......... ................. .........
+   14  17                 36                      60            74                91
+50 EEE EEEnnnnnnnnEooooorr eerrrrrrrreerrrrrrrrrrrr .............. ................. .........
+51 EEE EEEEEEEEEEEEooooooo eeeeeeeeeeeeeeeeeee..... .............. ................. .........
+52 oEE EEEEEEEEEEEEEooooo. ........................ .............. ................. .........
+53 .oE EEEEoooooooEEooo... ........................ .............. ................. .........
+54 ... ooooooooooooooo.... ........................ .............. ................. .........
+55 ... ..nnnnnnnnnnn...... ........................ .............. ................. .........
+class_name Pal
+extends RefCounted
+## "Spacehands 96": the one fixed palette (art direction v3, 13 Dec 2026).
+## 24 material ramps of 4 colours, darkest first: [outline, shadow, base,
+## light]. The 40 colours of Spacehands 40 keep their exact values; 56 were
+## added to give every material its own ramp. Every pixel the game draws
+## must be one of these (tools/art_lint.sh checks). Lighting moves colours
+## along ramps (darker/lighter) or across them (warmer/cooler) with the
+## step functions below, never with transparency.
+## Swatches: docs/art/v3/palette96.png. Rules: docs/art-direction-v3.md.
+
+# NAVY: hull navy: the structural backbone, most pixels on most screens
+const VOID := Color("090c21")  # deep space, recesses, darkest outlines
+const NIGHT := Color("111735")  # console wells, puzzle sockets
+const DUSK := Color("1c274b")  # main navy panels
+const SLATE := Color("30416a")  # raised navy surfaces, workwear
+
+# STEEL: painted steel and chrome; lifts out of NAVY
+const STEEL := Color("4d6086")  # painted steel, panel edges
+const HAZE := Color("7788a8")  # unpowered pipes, hull faces
+const MIST := Color("abb9cc")  # steel highlights, secondary text
+const PALE := Color("d9dfdc")  # chrome, small markings
+
+# IRON: dark iron, rubber, gunmetal fittings (cool neutral)
+const SOOT := Color("171b29")  # rubber, machine recesses, dark iron
+const GUNMETAL := Color("343945")  # worn iron, mounting plates, sockets
+const IRON := Color("555b69")  # new
+const PEWTER := Color("8a8b90")  # new
+
+# ASH: true neutral grey: soot-stained concrete, ash, worn paint
+const CHAR := Color("2a221f")  # new
+const ASH := Color("514540")  # new
+const STONE := Color("6f6963")  # new
+const CHALK := Color("a59e94")  # new
+
+# SAND: canvas, paper, cargo sacks, dust; ends in BONE (text, glints)
+const DUNE := Color("5e462c")  # new
+const SAND := Color("84694a")  # new
+const PARCHMENT := Color("c4ac80")  # new
+const BONE := Color("fff3d6")  # primary text, brightest reflections
+
+# BRASS: foundry brass, the signature material and UI frame
+const RUST := Color("773329")  # brass underside, worn fittings
+const COPPER := Color("b85627")  # bevel shadows, heated pipe edges
+const BRASS := Color("dc842d")  # main gold frame surface, credits
+const GOLD := Color("f5bd4d")  # lit brass edges, active controls
+
+# FLAME: heat and warm emissive: resistor, lamp bands, hot cores
+const EMBER := Color("6e2214")  # new
+const FLARE := Color("d4481a")  # new
+const ORANGE := Color("ffa336")  # resistor, heat
+const CREAM := Color("ffe39a")  # glints, hot pipe cores
+
+# YELLOW: battery, hazard paint, blond hair, sodium light
+const OCHRE := Color("7a5a18")  # new
+const MUSTARD := Color("bc9a2a")  # new
+const LEMON := Color("e8d04a")  # new
+const YELLOW := Color("fff188")  # battery, charge
+
+# SHELL: fair skin, pink-cream upholstery
+const CLAY := Color("9a4a4a")  # new
+const BLUSH := Color("cc8678")  # new
+const SHELL := Color("efb9a3")  # new
+const IVORY := Color("ffe0cc")  # new
+
+# PEACH: warm skin, light leather
+const CHESTNUT := Color("854333")
+const SIENNA := Color("bd6c48")
+const PEACH := Color("efa477")
+const APRICOT := Color("ffce96")  # D. Deep space & utility
+
+# COCOA: brown skin, leather, polished wood
+const ESPRESSO := Color("4b2935")
+const COCOA := Color("6c4232")  # new
+const BRONZE := Color("9a6340")  # new
+const TAWNY := Color("c69261")  # new
+
+# DEEP: deep skin, dark wood, dark hair
+const SABLE := Color("1f1016")  # new
+const UMBER := Color("402039")  # metal shadows, dark leather, hair
+const MAHOGANY := Color("633129")  # new
+const MOCHA := Color("905a50")  # new
+
+# PLUM: warm interior shadow, furniture, dusk light
+const PLUM := Color("35243f")  # warm interior shadow
+const MAUVE := Color("67405a")  # furniture, dusk light
+const ORCHID := Color("966282")  # new
+const LILAC := Color("c69ab4")  # new
+
+# VIOLET: inductor, dyed cloth
+const GRAPE := Color("260f35")  # new
+const INDIGO := Color("392064")  # new
+const VIOLET := Color("6333a2")  # inductor
+const AMETHYST := Color("9a6ad8")  # new
+
+# NEBULA: blue-violet: space haze, holograms, night signage
+const NEBULA := Color("2a1b66")  # new
+const COBALT := Color("343681")  # new
+const PERIWINKLE := Color("5a5cba")  # new
+const LAVENDER := Color("9a9ce8")  # new
+
+# BLUE: capacitor, glass, planets, blue cloth
+const ABYSS := Color("10245c")  # planet shadow, nebulae
+const ORBIT := Color("19469a")  # planet surface, glass
+const BLUE := Color("2864d9")  # capacitor
+const SKY := Color("6ea0f2")  # new
+
+# ICE: cool light: windows, frost, screen glow, coolant glass
+const DEEPSEA := Color("17395e")  # new
+const GLASS := Color("4a7a98")  # new
+const FROST := Color("80c4d8")  # new
+const ICE := Color("d2eef2")  # new
+
+# CYAN: oscillator, electricity, coolant, teal paint
+const PETROL := Color("12505f")  # coolant, cyan shadows
+const TEAL := Color("1b7d88")  # new
+1. `plan.txt` (112 x 40): the roof-off MAIN deck over the top view's hull, as the Dray's plan.txt.
+   Every room readable from above with its furniture: the barrel's drive in the engine room, sacks
+   and a few crates by the post hatch, the electrical cabinet and bench, a galley nook, the hall with
+   the door, gangway and the ladder. Keep floors calm: 5x5 crew figures are drawn on them by code,
+   so leave a clear patch of floor (at least 7x7) in the engine room, the workshop, the hold, the
+   galley and the hall, and list each patch's centre.
+2. `plan_bridge.txt`: the bridge cabin with its roof off, an inset drawn over the top view at the
+   cabin (like the Dray's 36x27 inset), with the helm seat and wheel/console, and a clear 7x7 spot
+   at the helm seat. Give its top-left position on the top view and the helm seat centre inside it.
+3. `nav.txt`: the small NAV sprite, redrawn by hand at about 36-38 x 14 (the Dray's is 48 x 18 for 144
+   long). Same facing; the barrel, fin, lamp and cream roof must still read.
+4. `far.txt`: the distant sprite, about 15 x 6 (the Dray's is 20 x 8).
+5. Motion, as you did for the Dray (`tools/art_src/motion/dray/top`, `nav`, `plan`: running lamp and
+   drive glow underway): make `tools/art_src/motion/courser/top`, `nav` and `plan` with the same
+   props and clocks, using `tools/art_src/motion/motion.py crop` then drawing frames, and
+   `python3 tools/art_src/motion/motion.py build courser/top` (and nav, plan). The night lamp on the
+   bow is a natural running light.
+
+Check every grid with `python3 tools/art_src/ships/grid.py tools/art_src/ships/courser plan plan_bridge nav far`
+until it reports no problems, and look at the previews (put the bridge inset over top.png to check).
+
+Then write `tools/art_src/ships/courser/astra_out_rooms.md`: what you drew, and as a list the numbers
+the game needs: each room's clear-floor centre on plan.txt (engine, workshop, cargo, galley, hall),
+the bridge inset's top-left on the top view, and the helm seat centre inside the inset.
+Do not touch the Dray's files or any game code, and do not commit.
+total 168
+-rw-r--r--@ 1 timg  staff  25455 Dec 14 19:35 four_views.png
+-rw-r--r--@ 1 timg  staff   5708 Dec 14 19:36 front.png
+-rw-r--r--@ 1 timg  staff   1360 Dec 14 19:36 front_1x.png
+-rw-r--r--@ 1 timg  staff   5399 Dec 14 19:36 rear.png
+-rw-r--r--@ 1 timg  staff   1246 Dec 14 19:36 rear_1x.png
+-rw-r--r--@ 1 timg  staff  10233 Dec 14 19:36 side.png
+-rw-r--r--@ 1 timg  staff   2472 Dec 14 19:36 side_1x.png
+-rw-r--r--@ 1 timg  staff   9307 Dec 14 19:36 top.png
+-rw-r--r--@ 1 timg  staff   2342 Dec 14 19:36 top_1x.png
+/Users/timg/code/spacehands
+
+exec
+/bin/zsh -lc "ls -l tools/art_src/ships/cob/astra_final_rooms.md; head -100 tools/art_src/v3/pix.py; rg -n 'export|copy|game/art/ships' tools/art_src/ships/courser/astra_final_rooms.md; ls /private/tmp | grep -i cob" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+-rw-r--r--@ 1 timg  staff  0 Dec 14 19:36 tools/art_src/ships/cob/astra_final_rooms.md
+"""Tiny standard-library PNG helpers for the v3 art scripts.
+
+Images are lists of rows of (r, g, b, a) tuples. read() handles 8-bit
+RGB/RGBA/palette PNGs (all filter types); write() saves RGBA.
+"""
+import struct
+import zlib
+
+
+def read(path):
+    b = open(path, 'rb').read()
+    assert b[:8] == b'\x89PNG\r\n\x1a\n', path
+    i = 8
+    idat = b''
+    plte = None
+    trns = None
+    while i < len(b):
+        n, = struct.unpack('>I', b[i:i + 4])
+        t = b[i + 4:i + 8]
+        d = b[i + 8:i + 8 + n]
+        if t == b'IHDR':
+            w, h, depth, ct, _, _, lace = struct.unpack('>IIBBBBB', d)
+            assert depth == 8 and lace == 0, (path, depth, lace)
+        elif t == b'PLTE':
+            plte = [tuple(d[j:j + 3]) for j in range(0, len(d), 3)]
+        elif t == b'tRNS':
+            trns = d
+        elif t == b'IDAT':
+            idat += d
+        i += 12 + n
+    k = {2: 3, 6: 4, 3: 1, 0: 1, 4: 2}[ct]
+    raw = zlib.decompress(idat)
+    stride = w * k
+    rows = []
+    prev = bytearray(stride)
+    p = 0
+    for _ in range(h):
+        f = raw[p]
+        line = bytearray(raw[p + 1:p + 1 + stride])
+        p += 1 + stride
+        for x in range(stride):
+            a = line[x - k] if x >= k else 0
+            c = prev[x - k] if x >= k else 0
+            u = prev[x]
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + u) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + u) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(u - c), abs(a - c), abs(a + u - 2 * c)
+                pr = a if pa <= pb and pa <= pc else (u if pb <= pc else c)
+                line[x] = (line[x] + pr) & 255
+        prev = line
+        row = []
+        for x in range(w):
+            px = line[x * k:x * k + k]
+            if ct == 2:
+                row.append((px[0], px[1], px[2], 255))
+            elif ct == 6:
+                row.append(tuple(px))
+            elif ct == 3:
+                al = trns[px[0]] if trns and px[0] < len(trns) else 255
+                row.append(plte[px[0]] + (al,))
+            elif ct == 0:
+                row.append((px[0], px[0], px[0], 255))
+            else:
+                row.append((px[0], px[0], px[0], px[1]))
+        rows.append(row)
+    return rows
+
+
+def write(path, img):
+    h = len(img)
+    w = len(img[0])
+
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    data = b''.join(b'\0' + bytes(v for px in row for v in px) for row in img)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n'
+                           + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(data, 9)) + chunk(b'IEND', b''))
+
+
+def blank(w, h, c=(0, 0, 0, 0)):
+    return [[c] * w for _ in range(h)]
+
+
+def scale(img, k):
+    return [[px for px in row for _ in range(k)] for row in img for _ in range(k)]
+
+
+def paste(dst, src, x, y):
+    for j, row in enumerate(src):
+        if 0 <= y + j < len(dst):
+            d = dst[y + j]
+            for i, px in enumerate(row):
+                if 0 <= x + i < len(d) and px[3] > 0:
+                    d[x + i] = px
+cob-proof.png
+cob-proof4.png
+cob-three.png
+
+codex
+The accepted room bounds fit the hull, including the ladder on both decks. I’ll keep them and use the Courser’s motion setup, with a running light on top and NAV and drive glow on all three views. The crop tool reads from `game/art/ships`, so I’ll export the Cob’s 1× PNGs there and leave game code alone.
+exec
+/bin/zsh -lc 'cat tools/art_src/ships/courser/astra_final_rooms.md; mktemp -d /private/tmp/cob4.XXXXXXXX' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+Stage 4 is complete for the **Foundry Courser**.
+
+- Main deck — 112×40
+- Bridge inset — 38×23
+- NAV sprite — 38×14
+- Distant sprite — 15×6
+- All three motion atlases built successfully.
+
+[View the preview sheet](tools/art_src/ships/courser/preview/plan_sheet.png) · [Read the coordinate handoff](tools/art_src/ships/courser/astra_out_rooms.md)
+
+All four grids passed validation. I verified all six 7×7 crew clearances, the bridge overlay, and the matching ladder positions.
+
+I adjusted only the helm bounds in `rooms_layout.json`. The handoff also flags the existing reversed cargo and Electrical coordinates in `ship_info.gd`.
+
+No Dray files or game code were changed. Nothing was committed./private/tmp/cob4.TipNks1y
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $D/assemble.py <<'"'PY'
+from pathlib import Path
+here=Path(__file__).parent
+s=Path('tools/art_src/ships/cob')
+deck=[list(l.replace(' ','')) for l in (s/'top.txt').read_text().splitlines()[1:]]
+bad=False
+for f,x,y,widths in [('engine',16,9,[10,10]),('cargo',36,5,[10,7,7]),('workshop',36,27,[10,7,7]),('galley',60,6,[7,7]),('hall',74,4,[10,7,5])]:
+ if not (here/f).exists():continue
+ for j,r in enumerate((here/f).read_text().splitlines(),y):
+  if [len(c) for c in r.split()]"'!=widths:
+   print(f,j,r,[len(c) for c in r.split()]);bad=True;continue
+  for i,c in enumerate('"''.join(r.split()),x):
+   if c"'!='"'.':
+    assert deck[j][i]"'!='"'.',(j,i,c)
+    deck[j][i]=c
+ print(f,'to y',j)
+if not bad:
+ (s/'plan.txt').write_text('136 56\\n'+''.join(' '.join(''.join(row[x:x+8]) for x in range(0,136,8))+'\\n' for row in deck))
+PY
+cat > "'$D/engine <<'"'EOF'
+.mhhhiiihh hiiiihiiih
+hidnnnnnnn nnnnnnddsi
+hidhhhiimi hhhiisdsdi
+hidfFFfhff fEEsnsdsdi
+llkfEoohoo oEoossssdi
+LllLllKlGC GbEossssdh
+lllKllKlCG gbEossssdi
+KKkEEooioo oEoossdsdi
+iidsfEEiEE Eoosssdsdi
+hidssooooo ooosssdsdi
+iidnnnnnnn ndddddssdi
+hidsilllli ssssssssih
+iidshEEEoi sssssssssl
+iidsfoooEs sssssssssd
+hidshhiihi ddddddddss
+iidsiKllKs sssssssssd
+iidshKgbls sssssssssl
+iidsiKgbls ssssssssih
+iidshlgbls ssssssssdi
+iidsilrbls ssssssssdi
+iidshKrbls ssssssssih
+iidshKllKs sssssssssl
+hidshhiihi ddddddddss
+iidsfoooEs sssssssssd
+iidsfEEEos sssssssssl
+iidsiooooi ssssssssih
+iidnnnnnnn ndddddssdi
+hidsmhhiih hhisdsdsdi
+hidfFFfhff fEEsnsdsdi
+iidfEoohoo oEoossdsdi
+LllLllKlGC GbEossdsdi
+lllKllKlCG gbEossssdi
+KKkEEooioo oEoossdsdi
+iidifEEiEE Eoosssdsdi
+iidssooooo ooosssdsdi
+iidnnnnnnn ndddddssdi
+hidddddddd dddddddssi
+hhhiihhhii iihhiiihii
+.ssssssssd ddddddddds
+EOF
+cat > "'$D/cargo <<'"'EOF'
+hhhiiiihhh iiiihhh iiihhhi
+idnnnnnnnn nnnnnnn nnnnndi
+hLLLmmmLLL LlliKKK KKKKKdi
+hlKkkkkkkk kKlKKKK ihmhhsi
+hlKlnvvvvv lKlKKKK hYTTqsi
+hlKkllllll KKlKKKK iDnQqsi
+hlkknnnnnn KKKKKKK hTn1qsi
+hlkvvnnvkk KKKKKKK iDnZqsi
+hlkkkGgk1Z KKKKKKK hYTTqsi
+hlkF3yg11Z KKKKKKK isssssi
+hlE22EkZZD KKKKKKK hghhisi
+hloEobgOkk KKKKKKK hblKisi
+hlKKOgObbK KKKKKKK iKllssi
+hmLLLlllLi lKKKKKK hRsgysi
+idkkkllkkk kKKKKKK sdddddi
+hiKKKKKgKK KKKKKKK KKKKKih
+lKKKKKKKKK KKKKKKK KKKKKKl
+dKKKKKKKKK KKKKKKK KKKKKKd
+sKKKKKKKKK KKKKKKK KKKKKKs
+dKKKKKKKKK KKKKKKK KKKKKKd
+lKKKKKKKKK KKKKKKK KKKKKKl
+iidddddddd ddddddd dddddih
+EOF
+python3 "'$D/assemble.py; python3 tools/art_src/ships/grid.py $S plan' in /Users/timg/code/spacehands
+ succeeded in 24ms:
+engine to y 47
+cargo to y 26
+plan: 136x56, ok
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $D/workshop <<'"'EOF'
+hhiiihhiii iihhhii iiihhih
+idnnnnnnnn nnnnnnn nnnnndi
+hmmhhhiiid sssssss sssssdih
+lffFFfEEod sssssss ssssssl
+dEoDTTDEod sssssss ssssssd
+sfDQYYDEod sssssss sssssss
+dfoDTTDoos sssssss ssssssd
+lEEEoooEos sssssss ssssssl
+iEihlhEfos sssssss sssssih
+hEhgblEEos sssssss sssssdi
+ioorblooon sssssss sssssdi
+idsgGglsnd ddddddd dddddi
+idssssssss sssssss sssssdi
+hdssssssss sssssss sssssdi
+idsssdnnnn nnnnnnn nnnnndi
+idssshmhhh iiiihhh hhiisdi
+idsssiggga aaaggha aagbsdi
+hdsssigKKa aggggaa Bbgbsdi
+idssshgllL LgggggR Wbgbsdi
+idsssibacc ccccccc cccrsdi
+idsssdrrrr rrrrrrr rrrrddi
+hddddddddd ddddddd ddddddi
+ihhhiiihii iihhhii iihhhhi
+EOF
+cat > "'$D/galley <<'"'EOF'
+hhhiiih hhiihi.
+idnnnnn nnnndi.
+idsshii ihssdi.
+idshPRR RRWsdi.
+hdsiRRW WRWsdi.
+idsiwww wwwsdi.
+idsdddd dddddi.
+idsgGgg gggbdi.
+idsggat aBtbdi.
+hdsgbaa aatbdi.
+idsgcaa aaabdi.
+idsrccc cccrdi.
+idsdeee eeeddi.
+idsoooo oooosi.
+ihsEEEE EEEosi.
+lsEffff EEEosi.
+dsEEEEE EEEosi.
+ssEEEEE EEEosi.
+dsEEEEE EEEosi.
+lsEEEEE EEEosi.
+ihsEEEE EEEosi.
+idsEEEE EEEosi.
+idsEEEE EEEosi.
+hdsoooo oooosi.
+ihsssss ssssih.
+lssssss sssssl.
+dssssss sssssd.
+sssssss ssssss.
+dssssss sssssd.
+lssssss sssssl.
+ihmmhhh iihiih.
+iilKlKi hmqQsi.
+hilklki hDqqsi.
+iilllli iiiiis.
+iisbbbr rbbbsdi
+idddddd dddddi.
+hhhiiih hiihhi.
+.ssssss sssssd.
+EOF
+python3 "'$D/assemble.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+engine to y 47
+cargo to y 26
+workshop 29 hmmhhhiiid sssssss sssssdih [10, 7, 8]
+workshop 38 idsgGglsnd ddddddd dddddi [10, 7, 6]
+workshop to y 49
+galley to y 43
+
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; sed -i '' -e 's/sssssdih/ssssdih/' -e 's/ dddddi"'$/ ddddddi/'"' "'$D/workshop
+cat > $D/hall <<'"'EOF'
+hhiillllii hi..... .....
+isllKKKKll sh..... .....
+ihkkkqqkkk ih..... .....
+ihkkkDDkkk ih..... .....
+hhGGgggggg Ghhiihh .....
+idsdnnnnnd dnnnndi .....
+idssiiihii sdsssdi .....
+idssiisiis sdsssdi .....
+hdssssssss sdhhhhi .....
+iddddddddd sdiffEi .....
+idsssssssd sdiEEEi .....
+idsssssssd sdioooi .....
+idsssssssd sdddddi g....
+idsssssssd sssssdi gg...
+hdsssssssd sssssdi ggg..
+idsssssssd sssssdi gggg.
+ihsssssssd sssssdi gggg.
+lsssssssss sssssdi gggg.
+dsssssssss sssssdi gggg.
+ssssssssss sssssdi gggg.
+dsssssssss sssssdi gggg.
+lsssssssss sssssdi gggg.
+ihsssssssd sssssdi gggg.
+idsssssssd sssssdi gggg.
+iddddddddd ddddddi gggg.
+idsssssssd sssssdi gggg.
+idsgGGgggg sssssdi ggbb.
+idsghvvvvi sssssdi gbbb.
+hdsghLllli sssssdi bbbb.
+idsghvvvvi sssssdi bbbb.
+idsghLllli shhiidi bbbb.
+idsghvvvvi siRWidi bbbb.
+idsgbbbbbg siwwidi bbbb.
+iddddddddd ddddddi bbb..
+iddddddddd ddddddi bbb..
+ihhhiiihhi iihiiih bbb..
+.ssssssddd dddddds bbb..
+.bbbbbbbbb bbbbbbb bbb..
+EOF
+python3 "'$D/assemble.py
+nl -ba -v 6 $D/galley; nl -ba -v 5 $D/cargo' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+engine to y 47
+cargo to y 26
+workshop to y 49
+galley to y 43
+hall to y 41
+     6	hhhiiih hhiihi.
+     7	idnnnnn nnnndi.
+     8	idsshii ihssdi.
+     9	idshPRR RRWsdi.
+    10	hdsiRRW WRWsdi.
+    11	idsiwww wwwsdi.
+    12	idsdddd dddddi.
+    13	idsgGgg gggbdi.
+    14	idsggat aBtbdi.
+    15	hdsgbaa aatbdi.
+    16	idsgcaa aaabdi.
+    17	idsrccc cccrdi.
+    18	idsdeee eeeddi.
+    19	idsoooo oooosi.
+    20	ihsEEEE EEEosi.
+    21	lsEffff EEEosi.
+    22	dsEEEEE EEEosi.
+    23	ssEEEEE EEEosi.
+    24	dsEEEEE EEEosi.
+    25	lsEEEEE EEEosi.
+    26	ihsEEEE EEEosi.
+    27	idsEEEE EEEosi.
+    28	idsEEEE EEEosi.
+    29	hdsoooo oooosi.
+    30	ihsssss ssssih.
+    31	lssssss sssssl.
+    32	dssssss sssssd.
+    33	sssssss ssssss.
+    34	dssssss sssssd.
+    35	lssssss sssssl.
+    36	ihmmhhh iihiih.
+    37	iilKlKi hmqQsi.
+    38	hilklki hDqqsi.
+    39	iilllli iiiiis.
+    40	iisbbbr rbbbsdi
+    41	idddddd dddddi.
+    42	hhhiiih hiihhi.
+    43	.ssssss sssssd.
+     5	hhhiiiihhh iiiihhh iiihhhi
+     6	idnnnnnnnn nnnnnnn nnnnndi
+     7	hLLLmmmLLL LlliKKK KKKKKdi
+     8	hlKkkkkkkk kKlKKKK ihmhhsi
+     9	hlKlnvvvvv lKlKKKK hYTTqsi
+    10	hlKkllllll KKlKKKK iDnQqsi
+    11	hlkknnnnnn KKKKKKK hTn1qsi
+    12	hlkvvnnvkk KKKKKKK iDnZqsi
+    13	hlkkkGgk1Z KKKKKKK hYTTqsi
+    14	hlkF3yg11Z KKKKKKK isssssi
+    15	hlE22EkZZD KKKKKKK hghhisi
+    16	hloEobgOkk KKKKKKK hblKisi
+    17	hlKKOgObbK KKKKKKK iKllssi
+    18	hmLLLlllLi lKKKKKK hRsgysi
+    19	idkkkllkkk kKKKKKK sdddddi
+    20	hiKKKKKgKK KKKKKKK KKKKKih
+    21	lKKKKKKKKK KKKKKKK KKKKKKl
+    22	dKKKKKKKKK KKKKKKK KKKKKKd
+    23	sKKKKKKKKK KKKKKKK KKKKKKs
+    24	dKKKKKKKKK KKKKKKK KKKKKKd
+    25	lKKKKKKKKK KKKKKKK KKKKKKl
+    26	iidddddddd ddddddd dddddih
+
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; sed -i '' 's/\\."'$/s/;s/EEEosis/EEEosis/;s/EEEosis/EEEosis/'"' "'$D/galley
+sed -i '"'' '15s/EEEosis/EEEoihh/;16s/EEEosis/EEEosll/;17s/EEEosis/EEEosdd/;18s/EEEosis/EEEosss/;19s/EEEosis/EEEosdd/;20s/EEEosis/EEEosll/;21s/EEEosis/EEEoihh/;25s/sssihs/sssihh/;26s/ssssls/ssssli/;27s/ssssds/ssssdi/;28s/ssssss/sssssi/;29s/ssssds/ssssdi/;30s/ssssls/ssssli/;31s/iihiihs/iihiihi/' "'$D/galley
+sed -i '"'' 's/ghvvvvi/ghvvvvi/g;s/ bbb\\.\\./ bb.../g' "'$D/hall
+sed -i '"'' '16,21d' "'$D/cargo
+cat >> $D/cargo <<'"'EOF'
+hiKKKKKgKK KKKKKKK KKKKKih
+lKKKKKKKKK KKKKKKK KKKKKKl
+dKKKKKKKKK KKKKKKK KKKKKKd
+sKKKKKKhii iiiiihK KKKKKKs
+dKKKKKKl44 pkzQKlK KKKKKKd
+lKKKKKKlp4 kKQqlLK KKKKKKl
+iidddddlll llllldd dddddih
+EOF
+python3 "'$D/assemble.py; python3 tools/art_src/ships/grid.py $S plan' in /Users/timg/code/spacehands
+ succeeded in 28ms:
+engine to y 47
+cargo to y 27
+workshop to y 49
+galley to y 43
+hall to y 41
+plan: 136x56, ok
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $D/check <<'"'PY'
+import sys
+sys.path.insert(0,'tools/art_src/mock_ship_views')
+from kit import Img,load
+p='tools/art_src/ships/cob/preview/'
+t=load(p+'top_1x.png')
+a=load(p+'plan_1x.png')
+out=Img(140,118,'NIGHT')
+out.paste(a,2,2)
+if len(sys.argv)>1: t.paste(load(p+'plan_bridge_1x.png'),60,14)
+out.paste(t,2,60)
+out.save(sys.path[0]+'/check.png',8)
+PY
+python3 "'$D/check; nl -ba -v 5 $D/cargo; nl -ba -v 6 $D/galley; cat $S/plan.txt | sed -n '"'15,45p' | cut -c 64-110" in /Users/timg/code/spacehands
+ succeeded in 63ms:
+     5	hhhiiiihhh iiiihhh iiihhhi
+     6	idnnnnnnnn nnnnnnn nnnnndi
+     7	hLLLmmmLLL LlliKKK KKKKKdi
+     8	hlKkkkkkkk kKlKKKK ihmhhsi
+     9	hlKlnvvvvv lKlKKKK hYTTqsi
+    10	hlKkllllll KKlKKKK iDnQqsi
+    11	hlkknnnnnn KKKKKKK hTn1qsi
+    12	hlkvvnnvkk KKKKKKK iDnZqsi
+    13	hlkkkGgk1Z KKKKKKK hYTTqsi
+    14	hlkF3yg11Z KKKKKKK isssssi
+    15	hlE22EkZZD KKKKKKK hghhisi
+    16	hloEobgOkk KKKKKKK hblKisi
+    17	hlKKOgObbK KKKKKKK iKllssi
+    18	hmLLLlllLi lKKKKKK hRsgysi
+    19	idkkkllkkk kKKKKKK sdddddi
+    20	iidddddddd ddddddd dddddih
+    21	hiKKKKKgKK KKKKKKK KKKKKih
+    22	lKKKKKKKKK KKKKKKK KKKKKKl
+    23	dKKKKKKKKK KKKKKKK KKKKKKd
+    24	sKKKKKKhii iiiiihK KKKKKKs
+    25	dKKKKKKl44 pkzQKlK KKKKKKd
+    26	lKKKKKKlp4 kKQqlLK KKKKKKl
+    27	iidddddlll llllldd dddddih
+     6	hhhiiih hhiihis
+     7	idnnnnn nnnndis
+     8	idsshii ihssdis
+     9	idshPRR RRWsdis
+    10	hdsiRRW WRWsdis
+    11	idsiwww wwwsdis
+    12	idsdddd dddddis
+    13	idsgGgg gggbdis
+    14	idsggat aBtbdis
+    15	hdsgbaa aatbdis
+    16	idsgcaa aaabdis
+    17	idsrccc cccrdis
+    18	idsdeee eeeddis
+    19	idsoooo oooosis
+    20	ihsEEEE EEEoihh
+    21	lsEffff EEEosll
+    22	dsEEEEE EEEosdd
+    23	ssEEEEE EEEosss
+    24	dsEEEEE EEEosdd
+    25	lsEEEEE EEEosll
+    26	ihsEEEE EEEoihh
+    27	idsEEEE EEEosis
+    28	idsEEEE EEEosis
+    29	hdsoooo oooosis
+    30	ihsssss ssssihh
+    31	lssssss sssssli
+    32	dssssss sssssdi
+    33	sssssis sssssss
+    34	dssssss sssssdi
+    35	lssssss sssssli
+    36	ihmmhhh iihiihi
+    37	iilKlKi hmqQsis
+    38	hilklki hDqqsis
+    39	iilllli iiiiiss
+    40	iisbbbr rbbbsdi
+    41	idddddd dddddis
+    42	hhhiiih hiihhis
+    43	.ssssss sssssds
+Tqsiidsg Ggggggbd isiddddd ddddsdif fEigbmhK hh
+sssiidsg gataBtbd isidssss sssdsdiE EEigghlK mL
+hisihdsg baaaatbd isidssss sssdsdio ooigghlK ll
+Kisiidsg caaaaabd isidssss sssdsddd ddiggbhl KK
+lssiidsr ccccccrd isidssss sssdssss sdigggbh ll
+gysiidsd eeeeeedd ishdssss sssdssss sdiggggg bb
+dddiidso ooooooos isidssss sssdssss sdiggggg gg
+ddihihsE EEEEEEoi hhihssss sssdssss sdiggggg gg
+KKihlsEf fffEEEos lllsssss ssssssss sdiggggg gg
+KKKldsEE EEEEEEos dddsssss ssssssss sdiggggg gh
+KKKdssEE EEEEEEos ssssssss ssssssss sdiggggg hh
+KKKsdsEE EEEEEEos dddsssss ssssssss sdiggggg hl
+KKKdlsEE EEEEEEos lllsssss ssssssss sdiggggg hl
+KKKlihsE EEEEEEoi hhihssss sssdssss sdiggggb hi
+hhihidsE EEEEEEos isidssss sssdssss sdiggggb hl
+nndiidsE EEEEEEos isiddddd dddddddd ddiggggb hl
+sdihhdso ooooooos isidssss sssdssss sdiggggb hi
+ssslihss sssssssi hhidsgGG ggggssss sdiggbbb hl
+sssdlsss ssssssss liidsghv vvvissss sdigbbbb hl
+ssssdsss ssssssss dihdsghL lllissss sdibbbbb ih
+sssdssss sissssss ssidsghv vvvissss sdibbbbb bi
+sssldsss ssssssss diidsghL lllishhi idibbbbb bb
+ssihlsss ssssssss liidsghv vvvisiRW idibbbbb bb
+ssdiihmm hhhiihii hiidsgbb bbbgsiww idibbbbb bb
+ssdiiilK lKihmqQs isiddddd dddddddd ddibbbmm hh
+dddihilk lkihDqqs isiddddd dddddddd ddibbhhL Ll
+ssdiiill lliiiiii ssihhhii ihhiiihi iihbbhlK KK
+ssdiiisb bbrrbbbs diesssss sddddddd ddsbbhlK hh
+nndiiddd dddddddd isrbbbbb bbbbbbbb bbbbbhlK mL
+isdihhhi iihhiihh isbbbbbb bbbbbbbb bbbbhhlK ll
+bsdibsss ssssssss dsbbbbbb bbbbbbbb rbbbbhlK KK
+
+2026-12-15T00:38:44.724503Z ERROR codex_core::tools::router: error=unable to locate image at `/private/tmp/cob4.TipNks1y/check.png`: No such file or directory (os error 2)
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; ls -l tools/art_src/mock_ship_views/check.png; mv tools/art_src/mock_ship_views/check.png $D/check.png; sed -i '"'' 's/sys.path\\[0\\]/sys.path[1]/' "'$D/check; git status --short' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+ls: tools/art_src/mock_ship_views/check.png: No such file or directory
+mv: rename tools/art_src/mock_ship_views/check.png to /private/tmp/cob4.TipNks1y/check.png: No such file or directory
+?? tools/art_src/ships/cob/
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/check.png
+
+2026-12-15T00:38:49.325352Z ERROR codex_core::tools::router: error=unable to locate image at `/private/tmp/cob4.TipNks1y/check.png`: No such file or directory (os error 2)
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; mv tools/art_src/v4/check.png $D/check.png; sed -i '"'' 's/sys.path\\[1\\]/__file__.rsplit(\"\\/\",1)[0]/' "'$D/check; sed -i '"'' '16d' "'$D/cargo; sed -i '"'' '28c\\
+sssssss sssssdi
+' "'$D/galley; python3 $D/assemble.py; python3 tools/art_src/ships/grid.py $S plan; python3 $D/check' in /Users/timg/code/spacehands
+ succeeded in 191ms:
+engine to y 47
+cargo to y 26
+workshop to y 49
+galley to y 43
+hall to y 41
+plan: 136x56, ok
+
+codex
+The main deck is drawn. The two drives line up with the bells, and the hold has a chute, a separate ore bin, and a Mining console on the forward wall. I’ll check the bridge over the hull next, including the ladder alignment and the space around the helm.
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; sed -i '' 's/ghvvvvi/ghvvvig/g;s/ghLllli/ghLllig/g' "'$D/hall
+python3 $D/assemble.py
+cat > $S/plan_bridge.txt <<'"'EOF'
+31 27
+..GGGGGGGG GGGGGGG GGGGGGG .......
+.GGCCCGGGG GGGGGGG GGGGGGG GGgg...
+GGhhiiihhh iiiiihh hiiiihh hiigg..
+Gghsdddddd ddddddd ddddddd dsihgb.
+Ggidnnnnnn nnnnnnn nnnnnnn ndisgrn
+Ggidshhhii iisdsds sssssss hiiiirn
+GgidsiVVVg iEsdsss shhhhhs hTqQirn
+GgidsiBVSg iosdshg ggagggb iYqqirn
+Ggidshbbba bbsdhba jjjjjjj hiDqirn
+Ggidsddddd dssdiba jjjjjjj isddsrn
+Ggidssssss sssdiba jjjjjjj hggbdrn
+GBidssssss sssdiba jjjjjjj gnhgg rn
+GBidssssss sssdiba jjjjjjj bgbrirn
+Gmiddddddd ddddiba jjjjjjj ssshirn
+Gmidssssss sssdsrc jjjjjjj hiQqirn
+gbidssssss sssddsr rrrrrrb iTqDirn
+ggidssssss sssdsss gGGgggg ihddsrn
+ggidsihhh iissdsss ghvvvig hRWsimn
+ggidsiRLR iissdsss ghLllig ilLsirn
+ggidsildl iissdsss ghvvvig isssirn
+ggidsisss ssssdsss ghLllig iTqqirn
+ggidddddd dddddddd ghvvvig iYqDirn
+ggidsssss ssssssss gbbbbbg issdirb
+bbiihhiii ihhhiiih hiiiihh iiihbrb
+rrsssssss sssssssd ddddddd dddrrbb
+.bbbbbbbb bbbbbbbb bbbbbbb bbrr...
+..eeeeeee eeeeeeee eeeeeee eee....
+EOF
+python3 tools/art_src/ships/grid.py "'$S plan plan_bridge; python3 $D/check b' in /Users/timg/code/spacehands
+ succeeded in 198ms:
+engine to y 47
+cargo to y 26
+workshop to y 49
+galley to y 43
+hall to y 41
+plan: 136x56, ok
+plan_bridge: 31x27, ok
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $S/nav.txt <<'"'EOF'
+46 19
+......fFfff. ........ ....hiiisd.. ........ ......
+.....fEEEEEE GGGGGGGG GGGGissssd.. ...mhhhi i.....
+mh..fEffffEo hmhhhhi i ggggggggggb. .hillKKK llhb..
+hlhhfEooooEo hlkkkkli gggggggggggg hLkJJkkJ Jkllb.
+ilihfEEEEEoo hlkvv kli GGGGGGGGGgbh LhlKKlhi illKlb
+lKslnoooooon hlkkkkli Ggggggggggbh Klld.GBC ..hKll
+kk..ndgggggb hl2k k1Kl Gghhigggggrn dd...bg. ...hil
+....Gggggggb ilbg4GLi Ggisdgggggnq Gg...... ...lls
+...Ggggggggg br rrrrrb BBigsBBBBbrn iilGB... ......
+..PRBCGGGGGG GGGggggg mmisdGGgmbrq CslGG... ......
+.Rwwgbbbbbbb bbbbbggg ggrrrgbhggrq GslGB... ......
+....gbgggggb gGGGGggg ggggggggggrn bg...... ...mhs
+mh.hllgfffff gbggghbg gbbbbbbbbbrh hhld.... ...hKl
+hlhhfEEEEEEo gbbbbibg br rrrrrrrrbh Lhl..GBC ..hlKl
+ilihfEffffEo brrrrrbb bbbbbbbbr..i lllhilll lllKls
+lKllfEooooEo bbbbbbbb bbbbbbr..... ikJJkkJJ kkKls.
+kk..oEEEEEoo bbbbbbbb bbbbr....... .slKKKKK llsd..
+.....oEEEEEo rrrrrrrr r....... .... ...dslll sd....
+......ooooo. ........ ............ ........ ......
+EOF
+cat > "'$S/far.txt <<'"'EOF'
+18 8
+..iss.....i.......
+..ssiiisisss..iss.
+isdsidnsdddsiss.ds
+dddddssdisisdg...s
+.gsssssdddsddg....
+isssdddddndsi...is
+dnssdddddnn.ssssd.
+..snnnnn.....ddd..
+EOF
+python3 tools/art_src/ships/grid.py "'$S plan plan_bridge nav far' in /Users/timg/code/spacehands
+ succeeded in 8ms:
+plan: 136x56, ok
+plan_bridge: 31x27, ok
+nav: 46x19, ok
+far: 18x8, ok
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $D/small <<'"'PY'
+import sys
+sys.path.insert(0,'tools/art_src/mock_ship_views')
+from kit import Img,load
+p='tools/art_src/ships/cob/preview/'
+out=Img(70,23,'NIGHT')
+out.paste(load(p+'nav_1x.png'),2,2)
+out.paste(load(p+'far_1x.png'),50,7)
+out.save(__file__.rsplit('/',1)[0]+'/small.png',14)
+PY
+python3 "'$D/small; cat $S/plan_bridge.txt; nl -ba -v 0 $D/engine; cat tools/art_src/motion/courser/top/key.txt; git status --short' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+31 27
+..GGGGGGGG GGGGGGG GGGGGGG .......
+.GGCCCGGGG GGGGGGG GGGGGGG GGgg...
+GGhhiiihhh iiiiihh hiiiihh hiigg..
+Gghsdddddd ddddddd ddddddd dsihgb.
+Ggidnnnnnn nnnnnnn nnnnnnn ndisgrn
+Ggidshhhii iisdsds sssssss hiiiirn
+GgidsiVVVg iEsdsss shhhhhs hTqQirn
+GgidsiBVSg iosdshg ggagggb iYqqirn
+Ggidshbbba bbsdhba jjjjjjj hiDqirn
+Ggidsddddd dssdiba jjjjjjj isddsrn
+Ggidssssss sssdiba jjjjjjj hggbdrn
+GBidssssss sssdiba jjjjjjj gnhgg rn
+GBidssssss sssdiba jjjjjjj bgbrirn
+Gmiddddddd ddddiba jjjjjjj ssshirn
+Gmidssssss sssdsrc jjjjjjj hiQqirn
+gbidssssss sssddsr rrrrrrb iTqDirn
+ggidssssss sssdsss gGGgggg ihddsrn
+ggidsihhh iissdsss ghvvvig hRWsimn
+ggidsiRLR iissdsss ghLllig ilLsirn
+ggidsildl iissdsss ghvvvig isssirn
+ggidsisss ssssdsss ghLllig iTqqirn
+ggidddddd dddddddd ghvvvig iYqDirn
+ggidsssss ssssssss gbbbbbg issdirb
+bbiihhiii ihhhiiih hiiiihh iiihbrb
+rrsssssss sssssssd ddddddd dddrrbb
+.bbbbbbbb bbbbbbbb bbbbbbb bbrr...
+..eeeeeee eeeeeeee eeeeeee eee....
+     0	.mhhhiiihh hiiiihiiih
+     1	hidnnnnnnn nnnnnnddsi
+     2	hidhhhiimi hhhiisdsdi
+     3	hidfFFfhff fEEsnsdsdi
+     4	llkfEoohoo oEoossssdi
+     5	LllLllKlGC GbEossssdh
+     6	lllKllKlCG gbEossssdi
+     7	KKkEEooioo oEoossdsdi
+     8	iidsfEEiEE Eoosssdsdi
+     9	hidssooooo ooosssdsdi
+    10	iidnnnnnnn ndddddssdi
+    11	hidsilllli ssssssssih
+    12	iidshEEEoi sssssssssl
+    13	iidsfoooEs sssssssssd
+    14	hidshhiihi ddddddddss
+    15	iidsiKllKs sssssssssd
+    16	iidshKgbls sssssssssl
+    17	iidsiKgbls ssssssssih
+    18	iidshlgbls ssssssssdi
+    19	iidsilrbls ssssssssdi
+    20	iidshKrbls ssssssssih
+    21	iidshKllKs sssssssssl
+    22	hidshhiihi ddddddddss
+    23	iidsfoooEs sssssssssd
+    24	iidsfEEEos sssssssssl
+    25	iidsiooooi ssssssssih
+    26	iidnnnnnnn ndddddssdi
+    27	hidsmhhiih hhisdsdsdi
+    28	hidfFFfhff fEEsnsdsdi
+    29	iidfEoohoo oEoossdsdi
+    30	LllLllKlGC GbEossdsdi
+    31	lllKllKlCG gbEossssdi
+    32	KKkEEooioo oEoossdsdi
+    33	iidifEEiEE Eoosssdsdi
+    34	iidssooooo ooosssdsdi
+    35	iidnnnnnnn ndddddssdi
+    36	hidddddddd dddddddssi
+    37	hhhiihhhii iihhiiihii
+    38	.ssssssssd ddddddddds
+# letter  Spacehands colour
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+j IRON
+k PEWTER
+l GUNMETAL
+x SOOT
+?? tools/art_src/ships/cob/
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $S/nav.txt <<'"'EOF'
+46 19
+......fFfff. ........ ....hiiisd.. ........ ......
+.....fEEEEEE GGGGGGGG GGGGissssd.. ...mhhhi i.....
+mh..fEffffEo hmhhhhii ggggggggggb. .hillKKK llhb..
+hlhhfEooooEo hlkkkkli gggggggggggg hLkJJkkJ Jkllb.
+ilihfEEEEEoo hlkvvkli gGGGGGGGGgbh LhlKKlhi illKlb
+lKslnoooooon hlkkkkli Ggggggggggbh Klld.GBC ..hKll
+kk..ndgggggb hl2kk1Kl Gghhigggggrn dd...bg. ...hil
+....Gggggggb ilbg4GLi Ggisdgggggnq Gg...... ...lls
+...Ggggggggg brrrrrrb BBisdBBBBbrn ilhGB... ......
+..PRBCGGGGGG GGGggggg mmisdGGmmbrq Cslgg... ......
+.Rwwgbbbbbbb bbbbbggg ggrrrgbhggrq GshGB... ......
+....gbgggggb gGGGGggg ggggggggggrn bg...... ...mhs
+mh.hllgfffff gbggghbg gbbbbbbbbbrh hhld.hh. ...hKl
+hlhhfEEEEEEo gbbbbibg brrrrrrrrrbh Lhl..GBC ..hlKl
+ilihfEffffEo brrrrrbb bbbbbbbbr..i lllhilll lllKls
+lKllfEooooEo bbbbbbbb bbbbbbr..... ikJJkkJJ kkKls.
+kk..oEEEEEoo bbbbbbbb bbbbr....... .slKKKKK llsd..
+.....oEEEEEo rrrrrrrr r........... ...dslll sd....
+......ooooo. ........ ............ ........ ......
+EOF
+cat > "'$S/far.txt <<'"'EOF'
+18 8
+..iss.....i.......
+isdsiiisisss..iss.
+sddsiddsdddsiss.ds
+..sssssdisisdg....
+.gsssssdddsddg....
+isssdddddddsis..is
+dnssdddddnn.ssssd.
+..snnnnn.....ddd..
+EOF
+sed -i '' 's/hggbdrn/hGGbrin/;s/gnhgg rn/gnigdrn/;s/bgbrirn/sggbirn/;s/hGGbrin/hGGbdrn/;s/hRWsimn/hRWsi r n/' "'$S/plan_bridge.txt
+python3 tools/art_src/ships/grid.py $S plan plan_bridge nav far
+python3 - <<'"'PY'
+for view in ['top','nav']:
+ print(view)
+ for y,r in enumerate(open('tools/art_src/ships/cob/'+view+'.txt').read().splitlines()[1:]):
+  r=r.replace(' ','')
+  if view=='nav':
+   print(y,r[:3],r[33:37],r[37:40])
+  elif 21<=y<=33:print(y,r[102:109])
+PY" in /Users/timg/code/spacehands
+ succeeded in 28ms:
+plan: 136x56, ok
+plan_bridge: 31x27, ok
+nav: 46x19, ok
+far: 18x8, ok
+top
+21 .......
+22 b......
+23 GGGGgb.
+24 GCCCGb.
+25 GCBCGb.
+26 GGGGgb.
+27 sdd....
+28 sdd....
+29 GGGGgb.
+30 GCCCGb.
+31 GCBCGb.
+32 GGGGgb.
+33 r......
+nav
+0 ... .... ...
+1 ... ..mh hhi
+2 mh. hill KKK
+3 hlh LkJJ kkJ
+4 ili hlKK lhi
+5 lKs lld. GBC
+6 kk. d... bg.
+7 ... g... ...
+8 ... lhGB ...
+9 ..P slgg ...
+10 .Rw shGB ...
+11 ... g... ...
+12 mh. hld. hh.
+13 hlh hl.. GBC
+14 ili llhi lll
+15 lKl kJJk kJJ
+16 kk. slKK KKK
+17 ... ..ds lll
+18 ... .... ...
+
+codex
+All four grids pass `grid.py`. The 46×19 NAV sprite keeps three clear rows between the jaw tips. I’ll animate the paired intake floodlights together and leave the smaller lamps inside the jaws steady, so the open grip stays visible through the blink.
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; python3 - <<'PY'
+from pathlib import Path
+s=Path('tools/art_src/ships/cob')
+p=s/'plan_bridge.txt'
+r=p.read_text().splitlines()
+p.write_text(r[0]+'\\n'+''.join(' '.join(row[i:i+8] for i in range(0,len(row),8))+'\\n' for row in (line.replace(' ','') for line in r[1:])))
+PY
+sed -i '' 's/sddsiddsdddsiss.ds/sddsiddsdddsiss.is/' "'$S/far.txt
+python3 tools/art_src/ships/grid.py $S plan plan_bridge nav far
+mkdir -p game/art/ships/cob
+for v in top plan plan_bridge nav far; do cp "$S/preview/${v}_1x.png" "game/art/ships/cob/$v.png"; done
+python3 $M/motion.py crop cob/top lamp 102 23 5 10
+python3 $M/motion.py crop cob/top drive 0 7 3 42
+python3 $M/motion.py crop cob/plan drive 0 7 3 42
+python3 $M/motion.py crop cob/nav lamp 35 8 2 3
+python3 $M/motion.py crop cob/nav drive 0 2 2 15
+cat $M/cob/{top,nav}/*.base.txt; tail -10 $M/cob/{top,plan,nav}/key.txt; cat $M/cob/top/key.txt; git status --short' in /Users/timg/code/spacehands
+ succeeded in 410ms:
+plan: 136x56, ok
+plan_bridge: 31x27, ok
+nav: 46x19, ok
+far: 18x8, ok
+/Users/timg/code/spacehands/tools/art_src/motion/cob/top/lamp.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/cob/top/drive.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/cob/plan/drive.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/cob/nav/lamp.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/cob/nav/drive.base.txt
+3 42 1
+# drive at 0,7 in cob/top
+mhh
+hjk
+hkl
+ikl
+ikl
+ikl
+ikl
+kkl
+kkl
+kll
+kll
+kll
+llx
+xld
+xx.
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+mhh
+hjk
+hkk
+hkk
+ikl
+ikl
+ikl
+ikl
+kkl
+kkl
+kll
+kll
+llx
+xld
+xx.
+5 10 1
+# lamp at 102,23 in cob/top
+GGGGg
+GCCCG
+GCBCG
+GGGGg
+sdd..
+sdd..
+GGGGg
+GCCCG
+GCBCG
+GGGGg
+2 15 1
+# drive at 0,2 in cob/nav
+mh
+hj
+ij
+jk
+ll
+..
+..
+..
+.R
+..
+mh
+hj
+ij
+jk
+ll
+2 3 1
+# lamp at 35,8 in cob/nav
+GB
+gg
+GB
+==> tools/art_src/motion/cob/top/key.txt <==
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+j PEWTER
+k IRON
+l GUNMETAL
+x SOOT
+
+==> tools/art_src/motion/cob/plan/key.txt <==
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+j PEWTER
+k IRON
+l GUNMETAL
+x SOOT
+
+==> tools/art_src/motion/cob/nav/key.txt <==
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+j IRON
+k GUNMETAL
+l SOOT
+# letter  Spacehands colour
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+j PEWTER
+k IRON
+l GUNMETAL
+x SOOT
+?? game/art/ships/cob/
+?? tools/art_src/motion/cob/
+?? tools/art_src/ships/cob/
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cd $M/cob
+cat > top/props.json <<'"'EOF'
+{\"props\":[
+  {\"id\":\"lamp\",\"at\":[102,23],\"play\":\"loop\",\"clock\":\"tug_running\",\"ms\":[3620,140,440]},
+  {\"id\":\"drive\",\"at\":[0,7],\"play\":\"loop\",\"clock\":\"tug_drive\",\"when\":{\"underway\":true},\"ms\":[610,160,220,390,190]}
+]}
+EOF
+cat > plan/props.json <<'EOF'
+{\"props\":[
+  {\"id\":\"drive\",\"at\":[0,7],\"play\":\"loop\",\"clock\":\"tug_drive\",\"when\":{\"underway\":true},\"ms\":[610,160,220,390,190]}
+]}
+EOF
+cat > nav/props.json <<'EOF'
+{\"props\":[
+  {\"id\":\"lamp\",\"at\":[35,8],\"play\":\"loop\",\"clock\":\"tug_running\",\"ms\":[3620,140,440]},
+  {\"id\":\"drive\",\"at\":[0,2],\"play\":\"loop\",\"clock\":\"tug_drive\",\"when\":{\"underway\":true},\"ms\":[610,160,220,390,190]}
+]}
+EOF
+cat > top/lamp.txt <<'EOF'
+5 10 3
+.....
+.....
+.....
+.....
+.....
+.....
+.....
+.....
+.....
+.....
+
+...g.
+..GGg
+..C.g
+..ggb
+.....
+.....
+...g.
+..GGg
+..C.g
+..ggb
+
+ggggb
+gGGgg
+gGGGg
+ggggb
+.....
+.....
+ggggb
+gGGgg
+gGGGg
+ggggb
+EOF
+cat > nav/lamp.txt <<'EOF'
+2 3 3
+..
+..
+..
+
+.C
+..
+.C
+
+gg
+..
+gg
+EOF
+cat > top/drive.txt <<'EOF'
+3 42 5
+# Low burn
+...
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+
+# Catch on the port edges
+...
+mh.
+Qh.
+mi.
+h..
+hi.
+...
+i..
+...
+...
+i..
+s..
+...
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+m..
+mh.
+Qh.
+mi.
+hi.
+h..
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+# Across the lips
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+
+# Into shadow
+...
+...
+...
+...
+h..
+hi.
+mi.
+Qh.
+mh.
+hi.
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+h..
+hi.
+mi.
+Qh.
+mh.
+hi.
+i..
+is.
+s..
+...
+
+# Fade at the starboard edges
+...
+...
+...
+h..
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+EOF
+cp top/drive.txt plan/drive.txt
+cat > nav/drive.txt <<'EOF'
+2 15 5
+..
+..
+h.
+i.
+..
+
+..
+..
+..
+..
+..
+
+..
+..
+h.
+i.
+..
+
+.m
+Qh
+hi
+..
+..
+
+..
+..
+..
+..
+..
+
+.m
+mh
+hi
+..
+..
+
+..
+mh
+Qi
+is
+..
+
+..
+..
+..
+..
+..
+
+..
+h.
+Qh
+hi
+..
+
+..
+..
+hi
+Qh
+i.
+
+..
+..
+..
+..
+..
+
+..
+..
+h.
+Qh
+hi
+
+..
+..
+..
+hi
+is
+
+..
+..
+..
+..
+..
+
+..
+..
+..
+mh
+hi
+EOF
+cd - >/dev/null
+python3 tools/art_src/motion/motion.py build cob/top
+python3 tools/art_src/motion/motion.py build cob/nav
+python3 tools/art_src/motion/motion.py build cob/plan
+cat game/art/motion/cob/top.json; cat "'$S/plan_bridge.txt; cat $D/hall' in /Users/timg/code/spacehands
+ succeeded in 35ms:
+/Users/timg/code/spacehands/game/art/motion/cob/top.png  15x52, 2 props
+/Users/timg/code/spacehands/game/art/motion/cob/nav.png  10x18, 2 props
+/Users/timg/code/spacehands/game/art/motion/cob/plan.png  15x42, 1 props
+{
+ "texture": "cob/top.png",
+ "props": [
+  {
+   "id": "lamp",
+   "at": [
+    102,
+    23
+   ],
+   "play": "loop",
+   "clock": "tug_running",
+   "ms": [
+    3620,
+    140,
+    440
+   ],
+   "size": [
+    5,
+    10
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "drive",
+   "at": [
+    0,
+    7
+   ],
+   "play": "loop",
+   "clock": "tug_drive",
+   "when": {
+    "underway": true
+   },
+   "ms": [
+    610,
+    160,
+    220,
+    390,
+    190
+   ],
+   "size": [
+    3,
+    42
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    10
+   ]
+  }
+ ]
+}
+31 27
+..GGGGGG GGGGGGGG GGGGGGGG .......
+.GGCCCGG GGGGGGGG GGGGGGGG GGgg...
+GGhhiiih hhiiiiih hhiiiihh hiigg..
+Gghsdddd dddddddd dddddddd dsihgb.
+Ggidnnnn nnnnnnnn nnnnnnnn ndisgrn
+Ggidshhh iiiisdsd ssssssss hiiiirn
+GgidsiVV VgiEsdss sshhhhhs hTqQirn
+GgidsiBV Sgiosdsh gggagggb iYqqirn
+Ggidshbb babbsdhb ajjjjjjj hiDqirn
+Ggidsddd dddssdib ajjjjjjj isddsrn
+Ggidssss sssssdib ajjjjjjj hGGbdrn
+GBidssss sssssdib ajjjjjjj gnigdrn
+GBidssss sssssdib ajjjjjjj sggbirn
+Gmiddddd ddddddib ajjjjjjj ssshirn
+Gmidssss sssssdsr cjjjjjjj hiQqirn
+gbidssss sssssdds rrrrrrrb iTqDirn
+ggidssss sssssdss sgGGgggg ihddsrn
+ggidsihh hiissdss sghvvvig hRWsirn
+ggidsiRL Riissdss sghLllig ilLsirn
+ggidsild liissdss sghvvvig isssirn
+ggidsiss sssssdss sghLllig iTqqirn
+ggiddddd dddddddd dghvvvig iYqDirn
+ggidssss ssssssss sgbbbbbg issdirb
+bbiihhii iihhhiii hhiiiihh iiihbrb
+rrssssss ssssssss dddddddd dddrrbb
+.bbbbbbb bbbbbbbb bbbbbbbb bbrr...
+..eeeeee eeeeeeee eeeeeeee eee....
+hhiillllii hi..... .....
+isllKKKKll sh..... .....
+ihkkkqqkkk ih..... .....
+ihkkkDDkkk ih..... .....
+hhGGgggggg Ghhiihh .....
+idsdnnnnnd dnnnndi .....
+idssiiihii sdsssdi .....
+idssiisiis sdsssdi .....
+hdssssssss sdhhhhi .....
+iddddddddd sdiffEi .....
+idsssssssd sdiEEEi .....
+idsssssssd sdioooi .....
+idsssssssd sdddddi g....
+idsssssssd sssssdi gg...
+hdsssssssd sssssdi ggg..
+idsssssssd sssssdi gggg.
+ihsssssssd sssssdi gggg.
+lsssssssss sssssdi gggg.
+dsssssssss sssssdi gggg.
+ssssssssss sssssdi gggg.
+dsssssssss sssssdi gggg.
+lsssssssss sssssdi gggg.
+ihsssssssd sssssdi gggg.
+idsssssssd sssssdi gggg.
+iddddddddd ddddddi gggg.
+idsssssssd sssssdi gggg.
+idsgGGgggg sssssdi ggbb.
+idsghvvvig sssssdi gbbb.
+hdsghLllig sssssdi bbbb.
+idsghvvvig sssssdi bbbb.
+idsghLllig shhiidi bbbb.
+idsghvvvig siRWidi bbbb.
+idsgbbbbbg siwwidi bbbb.
+iddddddddd ddddddi bb...
+iddddddddd ddddddi bb...
+ihhhiiihhi iihiiih bb...
+.ssssssddd dddddds bb...
+.bbbbbbbbb bbbbbbb bb...
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $D/proof.py <<'"'PY'
+import sys, json,re
+from pathlib import Path
+sys.path.insert(0,'tools/art_src/mock_ship_views')
+from kit import Img,load,RGB,pix
+sys.path.insert(0,'tools/art_src/motion')
+import motion
+s=Path('tools/art_src/ships/cob')
+p=s/'preview'
+j=Path('game/art/ships/cob')
+d=Path(__file__).parent
+grids={}
+a={}
+for v in ('top','plan_bridge','plan','nav','far'):
+ rows=[r.replace(' ','') for r in (s/(v+'.txt')).read_text().splitlines()[1:]]
+ grids[v]=rows
+ a[v]=load(str(j/(v+'.png')))
+ assert a[v].a==load(str(p/(v+'_1x.png'))).a
+key=motion.read_key(str(s))
+for v in grids:
+ assert a[v].a==[[RGB[key[c]] if c"'!='"'.' else (0,0,0,0) for c in r] for r in grids[v]]
+for y,r in enumerate(grids['plan']):
+ assert r[93:]==grids['top'][y][93:],y
+ for x,c in enumerate(r):
+  assert (c=='.')==(grids['top'][y][x]=='.')
+for y,r in enumerate(grids['plan_bridge']):
+ assert all(c=='.' or grids['top'][y+14][x+60]"'!='"'.' for x,c in enumerate(r))
+for y in range(30,37):
+ assert grids['plan_bridge'][y-14][17:24]==grids['plan'][y][77:84]
+print('Ship PNGs, mask, grapple, bridge fit and ladder OK')
+patches={'engine':(29,27,'s'),'workshop':(48,33,'s'),'cargo':(49,14,'K'),'galley':(66,25,'E'),'hall':(79,17,'s'),'helm':(80,25,'j')}
+for room in json.loads((s/'rooms_layout.json').read_text())['rooms']:
+ x,y,color=patches[room['id']]
+ x1,y1,x2,y2=room['top']
+ assert x1<=x-3<=x+3<=x2 and y1<=y-3<=y+3<=y2
+ r=grids['plan']
+ if room['deck']=='bridge':x-=60;y-=14;r=grids['plan_bridge']
+ chars={c for line in r[y-3:y+4] for c in line[x-3:x+4]}
+ print(room['id'],x,y,chars)
+ assert chars=={color}
+b=Img(136,56,None)
+b.paste(a['top'],0,0)
+b.paste(a['plan_bridge'],60,14)
+a['bridge']=b
+sheet=Img(292,125,'NIGHT')
+for v,x,y in [('top',6,5),('bridge',150,5),('plan',6,65),('plan_bridge',158,77),('nav',202,81),('far',260,86)]:
+ sheet.paste(a[v],x,y)
+final=Img(1168,580,'NIGHT')
+final.paste(pix.scale(sheet.a,4),0,0)
+for v,x in [('top',290),('bridge',440),('plan',590),('nav',749),('far',810)]:
+ final.paste(a[v],x,537-a[v].h//2)
+final.save(str(p/'plan_sheet.png'))
+crew=Img(140,118,'NIGHT')
+crew.paste(a['plan'],2,2)
+crew.paste(b,2,60)
+gd=Path('game/ui/ship_view.gd').read_text()
+for room,(x,y,_) in patches.items():
+ x+=2;y+=60 if room=='helm' else 2
+ robot=room in ('cargo','workshop','helm')
+ person='ROBOT' if robot else 'HAND'
+ shape=json.loads(re.search('const '+person+' := (.*)',gd)[1])
+ pal={'h':'CHESTNUT','s':'PEACH','O':'BONE','a':'BONE','o':'CREAM','c':'CYAN','x':'IRON'}
+ for h in (True,False):
+  for jj,row in enumerate(shape):
+   for i,c in enumerate(row):
+    if c=='.': continue
+    if h:crew.r(x+i-3,y+jj-3,3,3,'VOID')
+    else:crew.p(x+i-2,y+jj-2,('ASH' if jj==0 else 'PEWTER') if c=='#' else pal[c])
+crew.save(str(d/'crew.png'),7)
+proof=Img(250,86,'NIGHT')
+for v in ('top','nav','plan'):
+ target=Path('game/art/motion/cob')
+ k=Path('tools/art_src/motion/cob')/v
+ spec=json.loads((target/(v+'.json')).read_text())
+ atlas=load('game/art/motion/'+spec['texture'])
+ model=json.loads((k.parent.parent/'courser'/v/'props.json').read_text())
+ assert len(spec['props'])==len(model['props'])
+ for prop,ref in zip(spec['props'],model['props']):
+  assert all(prop[name]==ref[name] for name in ref if name"'!='"'at')
+  w,h=prop['size'];x,y=prop['at'];sx,sy=prop['src'];name=prop['id']
+  for f in (name+'.base',name):
+   W,H,frames,bad=motion.read_frames(str(k/(f+'.txt')),motion.read_key(str(k)))
+   assert not bad and (W,H)==(w,h)
+   if f"'!=name:assert frames[0]==a[v].crop(x,y,w,h).a
+  assert len(frames)==len(prop['"'ms'])==prop['frames']
+  for n,frame in enumerate(frames):
+   crop=atlas.crop(sx+n*w,sy,w,h)
+   assert crop.a==frame
+   for j0,line in enumerate(frame):
+    for i,c in enumerate(line):
+     if c[3]:assert a[v].a[y+j0][x+i][3]
+   test=Img(a[v].w,a[v].h,None)
+   test.paste(a[v],0,0)
+   test.paste(crop,x,y)
+   if v=='top' and name=='drive':proof.paste(test.crop(0,0,16,56),3+n*19,3)
+   if v=='top' and name=='lamp':proof.paste(test.crop(92,0,44,56),101+n*49,3)
+   if v=='nav':
+    if name=='drive':proof.paste(test.crop(0,0,15,19),3+n*19,63)
+    else:proof.paste(test,100+n*49,63)
+ print(v,'motion OK')
+proof.save(str(d/'motion.png'),5)
+PY
+python3 "'$D/proof.py' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+Traceback (most recent call last):
+  File "/private/tmp/cob4.TipNks1y/proof.py", line 22, in <module>
+    assert r[93:]==grids['top'][y][93:],y
+AssertionError: 20
+
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; python3 - <<'PY'
+t,p=[[l.replace(' ','') for l in open('tools/art_src/ships/cob/'+v+'.txt').read().splitlines()[1:]] for v in ('top','plan')]
+for y in range(12,42):print(y,t[y][89:99],p[y][89:99],[i for i in range(93,136) if t[y][i]"'!=p[y][i]])
+PY
+sed -i '"'' 's/\\[93:\\]/[95:]/g' "'$D/proof.py; python3 $D/proof.py' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+12 gggbmhKKKK higbmhKKKK []
+13 gggbmhKhhm EigbmhKhhm []
+14 gggghlKmLh EigghlKmLh []
+15 gggghlKlll oigghlKlll []
+16 rgggbhlKKK diggbhlKKK []
+17 rbgggbhlll digggbhlll []
+18 rnbggggbbb digggggbbb []
+19 rnqGgggggg digggggggg []
+20 rnqCGggggg digggggggg [93]
+21 rnqCGggggg digggggggg [93]
+22 rnqGGggghh digggggghh [93]
+23 rndgggghhl diggggghhl []
+24 rnnnrbghlK diggggghlK [93, 94]
+25 rnqGGbghlK diggggghlK [93, 94]
+26 rnqCCgbhii diggggbhii [93]
+27 rnqCCgbhlK diggggbhlK [93]
+28 rnqGGgbhlK diggggbhlK [93]
+29 rnqGGgbhii diggggbhii [93]
+30 rnnnrrbhlK diggbbbhlK [93, 94]
+31 rnqGGbbhlK digbbbbhlK [93]
+32 rnqCGbbihl dibbbbbihl [93]
+33 rnqCGbbbis dibbbbbbis [93]
+34 rnqGbbbbbb dibbbbbbbb []
+35 rndbbbbbbb dibbbbbbbb []
+36 rrbbbbbbbb dibbbbbbbb []
+37 rbbbbmmhhh dibbbmmhhh []
+38 rbbbhhLLll dibbhhLLll []
+39 ebbhhlKKKK ihbbhlKKKK []
+40 ebbhhlKhhm dsbbhlKhhm []
+41 bbbhhlKmLh bbbbhlKmLh []
+Traceback (most recent call last):
+  File "/private/tmp/cob4.TipNks1y/proof.py", line 39, in <module>
+Ship PNGs, mask, grapple, bridge fit and ladder OK
+engine 29 27 {'s'}
+cargo 49 14 {'K'}
+workshop 48 33 {'s', 'd'}
+    assert chars=={color}
+AssertionError
+
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; sed -i '' 's/(48,33,/(49,33,/' "'$D/proof.py; python3 $D/proof.py' in /Users/timg/code/spacehands
+ succeeded in 261ms:
+Ship PNGs, mask, grapple, bridge fit and ladder OK
+engine 29 27 {'s'}
+cargo 49 14 {'K'}
+workshop 49 33 {'s'}
+galley 66 25 {'E'}
+hall 79 17 {'s'}
+helm 20 11 {'j'}
+top motion OK
+nav motion OK
+plan motion OK
+
+codex
+The clearance check caught a floor seam at the edge of the workshop spot. Moving the centre one pixel forward gives all six figures a solid 7×7 patch. The ladder pixels match on both decks, and the three motion atlases passed checks against their source frames and the Courser’s clocks.
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; git status --short --untracked-files=all | grep -v -e 'ships/cob/\\(astra\\.log\\|astra_rooms.log\\|brief\\|hull\\|key\\|landmarks\\|astra_final\\|astra_out.md\\|side\\|front\\|rear\\|top\\|rooms_layout\\|preview/\\(side\\|front\\|rear\\|top\\|four\\)\\)' ; cat "'$S/far.txt; cat $S/plan.txt | sed -n '"'31,47p'; rg -n 'mining|courser' game/core/ship_info.gd" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+?? game/art/motion/cob/nav.json
+?? game/art/motion/cob/nav.png
+?? game/art/motion/cob/plan.json
+?? game/art/motion/cob/plan.png
+?? game/art/motion/cob/top.json
+?? game/art/motion/cob/top.png
+?? game/art/ships/cob/far.png
+?? game/art/ships/cob/nav.png
+?? game/art/ships/cob/plan.png
+?? game/art/ships/cob/plan_bridge.png
+?? tools/art_src/motion/cob/nav/drive.base.txt
+?? tools/art_src/motion/cob/nav/drive.txt
+?? tools/art_src/motion/cob/nav/key.txt
+?? tools/art_src/motion/cob/nav/lamp.base.txt
+?? tools/art_src/motion/cob/nav/lamp.txt
+?? tools/art_src/motion/cob/nav/props.json
+?? tools/art_src/motion/cob/plan/drive.base.txt
+?? tools/art_src/motion/cob/plan/drive.txt
+?? tools/art_src/motion/cob/plan/key.txt
+?? tools/art_src/motion/cob/plan/props.json
+?? tools/art_src/motion/cob/top/drive.base.txt
+?? tools/art_src/motion/cob/top/drive.txt
+?? tools/art_src/motion/cob/top/key.txt
+?? tools/art_src/motion/cob/top/lamp.base.txt
+?? tools/art_src/motion/cob/top/lamp.txt
+?? tools/art_src/motion/cob/top/props.json
+?? tools/art_src/ships/cob/far.txt
+?? tools/art_src/ships/cob/nav.txt
+?? tools/art_src/ships/cob/plan.txt
+?? tools/art_src/ships/cob/plan_bridge.txt
+?? tools/art_src/ships/cob/preview/far.png
+?? tools/art_src/ships/cob/preview/far_1x.png
+?? tools/art_src/ships/cob/preview/nav.png
+?? tools/art_src/ships/cob/preview/nav_1x.png
+?? tools/art_src/ships/cob/preview/plan.png
+?? tools/art_src/ships/cob/preview/plan_1x.png
+?? tools/art_src/ships/cob/preview/plan_bridge.png
+?? tools/art_src/ships/cob/preview/plan_bridge_1x.png
+?? tools/art_src/ships/cob/preview/plan_sheet.png
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+18 8
+..iss.....i.......
+isdsiiisisss..iss.
+sddsiddsdddsiss.is
+..sssssdisisdg....
+.gsssssdddsddg....
+isssdddddddsis..is
+dnssdddddnn.ssssd.
+..snnnnn.....ddd..
+...RWww. ..bbbbis iidshKrb lsssssss ssihhmmh hhiiidss ssssssss sdihhdso ooooooos isidssss sssdssss sdiggggb hiisssGG GGgb.... ........ ........ ........
+........ ...gbbbr iidshKll Ksssssss sssllffF FfEEodss ssssssss ssslihss sssssssi hhidsgGG ggggssss sdiggbbb hlKKKhGC CCGb.... ........ ........ ........
+........ ....gbbb hidshhii hidddddd ddssdEoD TTDEodss ssssssss sssdlsss ssssssss liidsghv vvigssss sdigbbbb hlKKKhGC BCGb.... ........ ........ ........
+........ .....ggg iidsfooo Esssssss sssdsfDQ YYDEodss ssssssss ssssdsss ssssssss dihdsghL lligssss sdibbbbb ihlllsGG GGgb.... ........ ........ ........
+........ ......gg iidsfEEE osssssss sssldfoD TTDoosss ssssssss sssdssss ssssssss diidsghv vvigssss sdibbbbb bisdddr. ........ ........ ........ mhhlsd..
+mhh..... ....mhhh iidsiooo oissssss ssihlEEE oooEosss ssssssss sssldsss ssssssss diidsghL lligshhi idibbbbb bbbber.. ........ ........ .......m hllKlsd.
+hLlih... ...mhill iidnnnnn nnnddddd ssdiiEih lhEfosss ssssssss ssihlsss ssssssss liidsghv vvigsiRW idibbbbb bbbbe... ........ ........ ......hL lKKKllsd
+hlldmhhh hhmihllK hidsmhhi ihhhisds dsdihEhg blEEosss ssssssss ssdiihmm hhhiihii hiidsgbb bbbgsiww idibbbbb bbbre... ........ ........ ......hh mhKKllsd
+hlldhlLl lhhshiss hidfFFfh fffEEsns dsdiioor blooonss ssssssss ssdiiilK lKihmqQs isiddddd dddddddd ddibbbmm hhhhid.. ........ ........ .....mll lKKKllsd
+ilKdhllK KlshifFF iidfEooh oooEooss dsdiidsg Gglsnddd dddddddd dddihilk lkihDqqs isiddddd dddddddd ddibbhhL Llllishh ......hm hhi..... .....mhl KKKKllsd
+ilKdhiss ssihffEE LllLllKl GCGbEoss dsdiidss ssssssss ssssssss ssdiiill lliiiiii ssihhhii ihhiiihi iihbbhlK KKKKllih hb....hG CCGl.... ....hlmm mKKKllsd
+ilKdhllK KllhfFEE lllKllKl CGgbEoss ssdihdss ssssssss ssssssss ssdiiisb bbrrbbbs diesssss sddddddd ddsbbhlK hhmhKlls ihhl..hG BBCGk... ....ilKK lKKKlls.
+ilKdhlll lllhfEEE KKkEEooi oooEooss dsdiidss sdnnnnnn nnnnnnnn nndiiddd dddddddd isrbbbbb bbbbbbbb bbbbbhlK mLhlKlls lllihhhl GBCGk... ...hhlKK lKKllsd.
+llKdhKKK KKKifEEE iidifEEi EEEoosss dsdiidss shmhhhii iihhhhhi isdihhhi iihhiihh isbbbbbb bbbbbbbb bbbbhhlK lllKKlls KKllLllK lllls... ..mhllll lKllsd..
+llKdhiss sssifEEE iidssooo ooooosss dsdiidss sigggaaa agghaaag bsdibsss ssssssss dsbbbbbb bbbbbbbb rbbbbhlK KKKKllss llkkKlll lllllhhh hhllllKK Kllsd...
+lKKdllKK KlliEEEE iidnnnnn nnnddddd ssdihdss sigKKaag gggaaBbg bsdibbbr gbbbbbbr bbbbbbbb bbbbbbbr rbbbbbhl LlllisKK KKkJJJJk kkJJJJkk kJJJJkKK llsd....
+lKKslKkk kkliEEEE hidddddd dddddddd dssiidss shgllLLg ggggRWbg bsdibbbr bbbbbbbr bbbbbbbb bbbbrrr. ..rrrbbh hhhisKKK kJJJJkkk JJJJkkkJ JJJkkkKl lsd.....
+41:	"courser": {"name": "Courser", "family": "Foundry", "role": "fast packet", "size": "small",
+42:		"art": "courser", "decks": "dray", "manifest": 30, "unload": 0.5,
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; head -21 $S/plan.txt; cat $D/galley; cat $D/workshop; sed -n '"'18,65p' game/core/ship_info.gd" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+136 56
+........ ........ ........ ........ ........ ........ ........ ........ ........ .mhhhiii iiiissd. ........ ........ ........ ........ ........ ........
+........ ........ ..fFFFFF ffffffff ........ ........ ........ ........ ........ hissssss sssssidd ........ ........ ........ ........ ........ ........
+........ .......f FFffffff fffEEEfE Eo...... ........ ........ ........ ........ hidnnnnn nnnnnsdd ........ ........ ........ ........ ........ ........
+........ ......fF fEEEEEEE EEEEEEEE EfobGGGG GGGGGGGG GGGGGGGG GGGGGGGg gggggggg hiiiiiii iiiiissd ........ ........ ....mhhh hhhii... ........ ........
+........ .....fFf EEffffff fffEEEEE EEoGGggg gggggggg gggggggg gggggggb Gggggggg gghhiill lliihi.. ........ ........ .mhhilll llllihhL l....... ........
+........ .....fEf Eooooooo oooooofE EEoGhhhi iiihhhii iihhhiii hhhiGggb gggggggg ggisllKK KKllshgg b....... ........ mhhilllK KKKKKllL Llliib.. ........
+........ .....fEE fEssssss ssdssEFE fEoGidnn nnnnnnnn nnnnnnnn nndihhhi iihhhiih isihkkkq qkkkihgg gggb.... ......mh hilKKkJJ JJJkkkJJ JJJlkhlb b.......
+mhh..... .....fEE EEEEEEEE EEEEEEEE EooGhLLL mmmLLLLl liKKKKKK KKdiidnn nnnnnnnd isihkkkD Dkkkihgg gggggb.. ....hhil lKKkJJJJ JkkkJJJJ Jkkkklhl lb......
+hLlih... ....mfEf EEffffff ffffEEEE EooGhlKk kkkkkkkK lKKKKihm hhsiidss hiiihssd ishhGGgg ggggGhhi ihhggggb ..mhillK KkJJJJJk kkJJJJJk kkJJJkKl Llhb....
+hlKsmhhh hhmihfEE Emhhhiii hhhiiiih iiihhlKl nvvvvvlK lKKKKhYT Tqsiidsh PRRRRWsd isidsdnn nnnddnnn ndiggggg mhilKKkk JJJJkkky yJJJkkky yJJJJkKl llLhb...
+ilKdhLLl lhhihfEE hidnnnnn nnnnnnnn ddsihlKk llllllKK lKKKKiDn Qqsihdsi RRWWRWsd isidssii ihiisdss sdigbgGh hhhhhlKl lyyyykkK KyykkKKK KyyyXkKK KKllh...
+ilKdhllK KllshfEE hidhhhii mihhhiis dsdihlkk nnnnnnKK KKKKKhTn 1qsiidsi wwwwwwsd isidssii siissdss sdigbgGL llllishl KKKKklll lllKKkkk kKKKKkkk kkKilh..
+ilKdhiss sshsifEE hidfFFfh fffEEsns dsdihlkv vnnvkkKK KKKKKiDn Zqsiidsd dddddddd ishdssss sssssdhh hhigbmhK KKKKKlsl llkkksdm mhhhdd.. ..ksshhh hllKlhb.
+ilKdhllK KllsioEE llkfEooh oooEooss ssdihlkk kGgk1ZKK KKKKKhYT Tqsiidsg Ggggggbd isiddddd ddddsdif fEigbmhK hhmhKlsl KkkisdhG CCCGk... ...hlKKK lllKllh.
+llKdhlll lllsiooo LllLllKl GCGbEoss ssdhhlkF 3yg11ZKK KKKKKiss sssiidsg gataBtbd isidssss sssdsdiE EEigghlK mLhlKlsl kksd..iG BBCGk... ....iKkm mhlKKlh.
+llKdhKKK KKKsdnno lllKllKl CGgbEoss ssdihlE2 2EkZZDKK KKKKKhgh hisihdsg baaaatbd isidssss sssdsdio ooigghlK lllKKlsd dd....sG CGgb.... ....kLlm mhlKKlhb
+lKKdliss ssisdnnn KKkEEooi oooEooss dsdihloE obgOkkKK KKKKKhbl Kisiidsg caaaaabd isidssss sssdsddd ddiggbhl KKKKlsdd ......dr rrd..... .....hll lllKKlli
+lKKdllKK Kllsdlss iidsfEEi EEEoosss dsdihlKK OgObbKKK KKKKKiKl lssiidsr ccccccrd isidssss sssdssss sdigggbh llllsd.. ........ ........ .....hKk klKKKlli
+lKKslKkk kklsdKll hidssooo ooooosss dsdihmLL LlllLilK KKKKKhRs gysiidsd eeeeeedd ishdssss sssdssss sdiggggg bbbbr... ........ ........ ......il lKKKllls
+KKkdkkdd ddkkdkkk iidnnnnn nnnddddd ssdiidkk kllkkkkK KKKKKsdd dddiidso ooooooos isidssss sssdssss sdiggggg ggggbb.. ........ ........ ......iK khmlllsd
+hhhiiih hhiihis
+idnnnnn nnnndis
+idsshii ihssdis
+idshPRR RRWsdis
+hdsiRRW WRWsdis
+idsiwww wwwsdis
+idsdddd dddddis
+idsgGgg gggbdis
+idsggat aBtbdis
+hdsgbaa aatbdis
+idsgcaa aaabdis
+idsrccc cccrdis
+idsdeee eeeddis
+idsoooo oooosis
+ihsEEEE EEEoihh
+lsEffff EEEosll
+dsEEEEE EEEosdd
+ssEEEEE EEEosss
+dsEEEEE EEEosdd
+lsEEEEE EEEosll
+ihsEEEE EEEoihh
+idsEEEE EEEosis
+idsEEEE EEEosis
+hdsoooo oooosis
+ihsssss ssssihh
+lssssss sssssli
+dssssss sssssdi
+sssssss sssssdi
+dssssss sssssdi
+lssssss sssssli
+ihmmhhh iihiihi
+iilKlKi hmqQsis
+hilklki hDqqsis
+iilllli iiiiiss
+iisbbbr rbbbsdi
+idddddd dddddis
+hhhiiih hiihhis
+.ssssss sssssds
+hhiiihhiii iihhhii iiihhih
+idnnnnnnnn nnnnnnn nnnnndi
+hmmhhhiiid sssssss ssssdih
+lffFFfEEod sssssss ssssssl
+dEoDTTDEod sssssss ssssssd
+sfDQYYDEod sssssss sssssss
+dfoDTTDoos sssssss ssssssd
+lEEEoooEos sssssss ssssssl
+iEihlhEfos sssssss sssssih
+hEhgblEEos sssssss sssssdi
+ioorblooon sssssss sssssdi
+idsgGglsnd ddddddd ddddddi
+idssssssss sssssss sssssdi
+hdssssssss sssssss sssssdi
+idsssdnnnn nnnnnnn nnnnndi
+idssshmhhh iiiihhh hhiisdi
+idsssiggga aaaggha aagbsdi
+hdsssigKKa aggggaa Bbgbsdi
+idssshgllL LgggggR Wbgbsdi
+idsssibacc ccccccc cccrsdi
+idsssdrrrr rrrrrrr rrrrddi
+hddddddddd ddddddd ddddddi
+ihhhiiihii iihhhii iihhhhi
+	"npc:bo": {"name": "Bo Tanaka"},
+	"npc:sev": {"name": "Sev Marrow"},
+}
+
+## Ship models (Tim, 14 Dec 2026: each base ship type has its own art). A
+## family shares a design sensibility and its DECK room paintings ("decks");
+## each model has its own hull art ("art", res://art/ships/<art>/), a size
+## (economy: fuel per call), a manifest (crates in one turnaround, unload
+## then load) and one bonus: a station whose shifts pay more aboard.
+## "plan" places the crew on the SHIP view's roof-off plan (top view
+## coordinates): spots per station, where you stand in each room as you
+## walk, and the bridge cabin's inset and helm seat on it.
+const MODELS := {
+	"dray": {"name": "Dray", "family": "Foundry", "role": "light freighter", "size": "medium",
+		"art": "dray", "decks": "dray", "manifest": 60, "unload": 0.5,
+		"perk": {"station": "cargo", "pay": 1.2, "text": "Deep hold: Cargo shifts pay x1.20"},
+		"corridor": ["engine", "workshop", "cargo", "bunks", "galley", "hall", "forepeak"],
+		"plan": {
+			"spots": {"engine": [Vector2i(44, 20), Vector2i(44, 32)], "electrical": [Vector2i(62, 14)],
+				"cargo": [Vector2i(60, 38), Vector2i(66, 36)]},
+			"rooms": {"engine": Vector2i(44, 26), "workshop": Vector2i(62, 14), "cargo": Vector2i(62, 38),
+				"bunks": Vector2i(84, 15), "galley": Vector2i(84, 36), "hall": Vector2i(100, 26), "forepeak": Vector2i(118, 26)},
+			"bridge_at": Vector2i(79, 12), "helm_seat": Vector2i(22, 14)}},
+	"courser": {"name": "Courser", "family": "Foundry", "role": "fast packet", "size": "small",
+		"art": "courser", "decks": "dray", "manifest": 30, "unload": 0.5,
+		"perk": {"station": "helm", "pay": 1.2, "text": "Quick runs: Helm shifts pay x1.20"},
+		"corridor": ["engine", "workshop", "cargo", "galley", "hall"],
+		"plan": {
+			"spots": {"engine": [Vector2i(34, 20)], "electrical": [Vector2i(49, 24)], "cargo": [Vector2i(49, 13)]},
+			"rooms": {"engine": Vector2i(34, 20), "workshop": Vector2i(49, 24), "cargo": Vector2i(49, 13),
+				"galley": Vector2i(60, 20), "hall": Vector2i(73, 16)},
+			"bridge_at": Vector2i(54, 8), "helm_seat": Vector2i(24, 10)}},
+}
+
+static func model(id: String) -> Dictionary:
+	return MODELS.get(World.SHIPS[id].hull, MODELS.dray)
+
+## "Foundry Dray": family and model.
+static func model_name(id: String) -> String:
+	var m := model(id)
+	return "%s %s" % [m.family, m.name]
+
+## What a shift at a station pays aboard, as a multiple: her owner's rate
+## times her model's bonus if it's that station.
+static func pay_rate(id: String, station: String) -> float:
+	var r := float(World.SHIPS[id].get("rate", 1.0))
+	var pk: Dictionary = model(id).perk
+	if String(pk.station) == station:
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; nl -ba -v 9 $D/engine; nl -ba -v 27 $D/workshop; nl -ba -v 6 $D/galley' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+     9	.mhhhiiihh hiiiihiiih
+    10	hidnnnnnnn nnnnnnddsi
+    11	hidhhhiimi hhhiisdsdi
+    12	hidfFFfhff fEEsnsdsdi
+    13	llkfEoohoo oEoossssdi
+    14	LllLllKlGC GbEossssdh
+    15	lllKllKlCG gbEossssdi
+    16	KKkEEooioo oEoossdsdi
+    17	iidsfEEiEE Eoosssdsdi
+    18	hidssooooo ooosssdsdi
+    19	iidnnnnnnn ndddddssdi
+    20	hidsilllli ssssssssih
+    21	iidshEEEoi sssssssssl
+    22	iidsfoooEs sssssssssd
+    23	hidshhiihi ddddddddss
+    24	iidsiKllKs sssssssssd
+    25	iidshKgbls sssssssssl
+    26	iidsiKgbls ssssssssih
+    27	iidshlgbls ssssssssdi
+    28	iidsilrbls ssssssssdi
+    29	iidshKrbls ssssssssih
+    30	iidshKllKs sssssssssl
+    31	hidshhiihi ddddddddss
+    32	iidsfoooEs sssssssssd
+    33	iidsfEEEos sssssssssl
+    34	iidsiooooi ssssssssih
+    35	iidnnnnnnn ndddddssdi
+    36	hidsmhhiih hhisdsdsdi
+    37	hidfFFfhff fEEsnsdsdi
+    38	iidfEoohoo oEoossdsdi
+    39	LllLllKlGC GbEossdsdi
+    40	lllKllKlCG gbEossssdi
+    41	KKkEEooioo oEoossdsdi
+    42	iidifEEiEE Eoosssdsdi
+    43	iidssooooo ooosssdsdi
+    44	iidnnnnnnn ndddddssdi
+    45	hidddddddd dddddddssi
+    46	hhhiihhhii iihhiiihii
+    47	.ssssssssd ddddddddds
+    27	hhiiihhiii iihhhii iiihhih
+    28	idnnnnnnnn nnnnnnn nnnnndi
+    29	hmmhhhiiid sssssss ssssdih
+    30	lffFFfEEod sssssss ssssssl
+    31	dEoDTTDEod sssssss ssssssd
+    32	sfDQYYDEod sssssss sssssss
+    33	dfoDTTDoos sssssss ssssssd
+    34	lEEEoooEos sssssss ssssssl
+    35	iEihlhEfos sssssss sssssih
+    36	hEhgblEEos sssssss sssssdi
+    37	ioorblooon sssssss sssssdi
+    38	idsgGglsnd ddddddd ddddddi
+    39	idssssssss sssssss sssssdi
+    40	hdssssssss sssssss sssssdi
+    41	idsssdnnnn nnnnnnn nnnnndi
+    42	idssshmhhh iiiihhh hhiisdi
+    43	idsssiggga aaaggha aagbsdi
+    44	hdsssigKKa aggggaa Bbgbsdi
+    45	idssshgllL LgggggR Wbgbsdi
+    46	idsssibacc ccccccc cccrsdi
+    47	idsssdrrrr rrrrrrr rrrrddi
+    48	hddddddddd ddddddd ddddddi
+    49	ihhhiiihii iihhhii iihhhhi
+     6	hhhiiih hhiihis
+     7	idnnnnn nnnndis
+     8	idsshii ihssdis
+     9	idshPRR RRWsdis
+    10	hdsiRRW WRWsdis
+    11	idsiwww wwwsdis
+    12	idsdddd dddddis
+    13	idsgGgg gggbdis
+    14	idsggat aBtbdis
+    15	hdsgbaa aatbdis
+    16	idsgcaa aaabdis
+    17	idsrccc cccrdis
+    18	idsdeee eeeddis
+    19	idsoooo oooosis
+    20	ihsEEEE EEEoihh
+    21	lsEffff EEEosll
+    22	dsEEEEE EEEosdd
+    23	ssEEEEE EEEosss
+    24	dsEEEEE EEEosdd
+    25	lsEEEEE EEEosll
+    26	ihsEEEE EEEoihh
+    27	idsEEEE EEEosis
+    28	idsEEEE EEEosis
+    29	hdsoooo oooosis
+    30	ihsssss ssssihh
+    31	lssssss sssssli
+    32	dssssss sssssdi
+    33	sssssss sssssdi
+    34	dssssss sssssdi
+    35	lssssss sssssli
+    36	ihmmhhh iihiihi
+    37	iilKlKi hmqQsis
+    38	hilklki hDqqsis
+    39	iilllli iiiiiss
+    40	iisbbbr rbbbsdi
+    41	idddddd dddddis
+    42	hhhiiih hiihhis
+    43	.ssssss sssssds
+
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $D/workshop <<'"'EOF'
+hhiiihhiii iihhhii iiihhih
+idnnnnnnnn nnnnnnn nnnnndi
+ihsssssssd sssssss ssssddh
+lssssssssd sssssss sssssih
+dssssssssd sssssss ssssssl
+ssssssssss sssssss ssssssd
+dsssssssss sssssss sssssss
+lsssssssss sssssss ssssssd
+hmmhhhiis s sssssss ssssssl
+ifFFfEEos s sssssss sssssih
+iEoDTTDos s sssssss sssssdi
+hfDQYYDos s sssssss sssssdi
+ifoDTTDos s sssssss sssssdi
+iEEEoooos s sssssss sssssdi
+iEihlhEos s sssssss sssssdi
+iEhgblEod d ddddddd ddddddi
+ioorbloodh mhhhiii hhiisdi
+idsgGglsdi gggaaaa hagbsdi
+hdsssrssdi gKKaggg aBgbsdi
+idssssssdh gllLLgg RWgbsdi
+idssssssdi baccccc cccrsdi
+idsssssssd rrrrrrr rrrrddi
+hddddddddd ddddddd ddddddi
+ihhhiiihii iihhhii iihhhhi
+EOF
+sed -i '' -e '9,15s/os s/oss/' -e '9s/is s/iss/' -e '16s/od d/odd/' "'$D/workshop
+sed -i '"'' -e '25s/ssssihh/ssssdih/' -e '26,30s/sssss[ld]i/ssssdih/' -e '31s/iihiihi/iihiihs/' "'$D/galley
+cat > $D/shaft1 <<'"'EOF'
+iLLh
+llll
+KllK
+dKKk
+EOF
+cat > "'$D/shaft2 <<'"'EOF'
+ihLL
+llll
+KllK
+sKKk
+EOF
+sed -i '' \"s/('engine',16/('shaft1',12,13,[4]),('shaft2',12,38,[4]),('engine',16/\" "'$D/assemble.py
+sed -i '"'' 's/49,33/48,37/' "'$D/proof.py
+python3 $D/assemble.py; nl -ba -v 27 $D/workshop' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+shaft1 to y 16
+shaft2 to y 41
+engine to y 47
+cargo to y 26
+workshop to y 50
+galley to y 43
+hall to y 41
+    27	hhiiihhiii iihhhii iiihhih
+    28	idnnnnnnnn nnnnnnn nnnnndi
+    29	ihsssssssd sssssss ssssddh
+    30	lssssssssd sssssss sssssih
+    31	dssssssssd sssssss ssssssl
+    32	ssssssssss sssssss ssssssd
+    33	dsssssssss sssssss sssssss
+    34	lsssssssss sssssss ssssssd
+    35	hmmhhhiiss sssssss ssssssl
+    36	ifFFfEEoss sssssss sssssih
+    37	iEoDTTDoss sssssss sssssdi
+    38	hfDQYYDoss sssssss sssssdi
+    39	ifoDTTDoss sssssss sssssdi
+    40	iEEEooooss sssssss sssssdi
+    41	iEihlhEoss sssssss sssssdi
+    42	iEhgblEodd ddddddd ddddddi
+    43	ioorbloodh mhhhiii hhiisdi
+    44	idsgGglsdi gggaaaa hagbsdi
+    45	hdsssrssdi gKKaggg aBgbsdi
+    46	idssssssdh gllLLgg RWgbsdi
+    47	idssssssdi baccccc cccrsdi
+    48	idsssssssd rrrrrrr rrrrddi
+    49	hddddddddd ddddddd ddddddi
+    50	ihhhiiihii iihhhii iihhhhi
+
+exec
+/bin/zsh -lc "D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; sed -i '' '15d' "'$D/workshop
+python3 $D/assemble.py
+python3 tools/art_src/ships/grid.py tools/art_src/ships/cob plan plan_bridge nav far
+cp $S/preview/plan_1x.png game/art/ships/cob/plan.png
+python3 $D/proof.py' in /Users/timg/code/spacehands
+ succeeded in 414ms:
+shaft1 to y 16
+shaft2 to y 41
+engine to y 47
+cargo to y 26
+workshop to y 49
+galley to y 43
+hall to y 41
+plan: 136x56, ok
+plan_bridge: 31x27, ok
+nav: 46x19, ok
+far: 18x8, ok
+Ship PNGs, mask, grapple, bridge fit and ladder OK
+engine 29 27 {'s'}
+cargo 49 14 {'K'}
+workshop 48 37 {'s'}
+galley 66 25 {'E'}
+hall 79 17 {'s'}
+helm 20 11 {'j'}
+top motion OK
+nav motion OK
+plan motion OK
+
+codex
+The crew preview showed the electrical cabinet crowding the engine-room doorway. I moved it beside the bench and rechecked the workshop spot at `(48, 37)`. The passage is clear, and the accepted room boundaries still fit.
+exec
+/bin/zsh -lc 'D=/private/tmp/cob4.TipNks1y; S=tools/art_src/ships/cob; M=tools/art_src/motion; cat > $S/astra_out_rooms.md <<'"'EOF'
+# Foundry Cob · Stage 4
+
+[Outside, bridge, main deck and small sprites at 4× and 1×](preview/plan_sheet.png)
+
+## SHIP placement
+
+Coordinates are zero-based pixels from the upper left. The bow points right and port is up. Each centre has a solid 7×7 patch for a crew figure and its outline.
+
+- "'`engine` on the main deck — **(29, 27)**
+- `workshop` on the main deck, station `electrical` — **(48, 37)**
+- `cargo` on the main deck, station `mining` — **(49, 14)**
+- `galley` on the main deck — **(66, 25)**
+- `hall` on the main deck — **(79, 17)**
+- `bridge_at`, top-left of the 31×27 inset on `top.txt` — **(60, 14)**
+- `helm_seat`, local to the inset — **(20, 11)**, giving **(80, 25)** on the ship
+
+Use the hold centre for both `rooms.cargo` and `spots.mining`. The ladder occupies x 77–83, y 30–36 on both decks. The room bounds in `rooms_layout.json` are unchanged.
+
+## Cutaways
+
+On the [136×56 main deck](preview/plan.png), two iron shafts run into green drives with hot brass hubs. Under the port hopper, copper, gold, malachite and cobalt spill down the chute. A separate bin holds amethyst and quartz. The Mining console faces the forward bulkhead, with a view of the grip on its screen.
+
+Across the bulkhead, the Electrical cabinet sits beside the workbench, clear of the passage from the engines. A cup sits on the galley table opposite the stove and sink. The port gangway leads through a glazed door into the hall, with the ladder on the starboard side.
+
+The [bridge](preview/plan_bridge.png) keeps the white blaze and looks through the original three panes over the jaws. The helm has a padded seat, brass wheel and instrument banks. A chart and a pair of red-handled grapple levers sit aft.
+
+## Small sprites and motion
+
+I redrew [NAV](preview/nav.png) at 46×19 and the [distant ship](preview/far.png) at 18×8. NAV keeps the open hopper, both bells and three rows of sky between the tips.
+
+On top and NAV, the paired intake floods dip to amber together every 4.2 seconds on `tug_running`. The small lights inside the jaws stay steady. Underway, a cool glint crosses both drive lips in five frames over 1.57 seconds on `tug_drive`. Main shares the top drive frames and keeps its lights steady.
+
+All four grids passed `grid.py`. I checked the bridge over the hull, matching ladder pixels, all six crew patches, the unchanged outline and grapple, and all three packed motion atlases. The Cob uses the Foundry family'"'s existing DECK paintings.
+EOF
+python3 tools/art_src/ships/grid.py tools/art_src/ships/cob plan plan_bridge nav far
+python3 tools/art_src/motion/motion.py build cob/top
+python3 tools/art_src/motion/motion.py build cob/nav
+python3 tools/art_src/motion/motion.py build cob/plan
+python3 "'$D/proof.py
+git status --short; git diff --stat' in /Users/timg/code/spacehands
+ succeeded in 538ms:
+plan: 136x56, ok
+plan_bridge: 31x27, ok
+nav: 46x19, ok
+far: 18x8, ok
+/Users/timg/code/spacehands/game/art/motion/cob/top.png  15x52, 2 props
+/Users/timg/code/spacehands/game/art/motion/cob/nav.png  10x18, 2 props
+/Users/timg/code/spacehands/game/art/motion/cob/plan.png  15x42, 1 props
+Ship PNGs, mask, grapple, bridge fit and ladder OK
+engine 29 27 {'s'}
+cargo 49 14 {'K'}
+workshop 48 37 {'s'}
+galley 66 25 {'E'}
+hall 79 17 {'s'}
+helm 20 11 {'j'}
+top motion OK
+nav motion OK
+plan motion OK
+?? game/art/motion/cob/
+?? game/art/ships/cob/
+?? tools/art_src/motion/cob/
+?? tools/art_src/ships/cob/
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+
+codex
+Stage 4 is complete for the **Foundry Cob**.
+
+- Main deck — 136×56
+- Bridge inset — 31×27
+- NAV sprite — 46×19
+- Distant sprite — 18×8
+- All three motion atlases built successfully.
+
+[View the preview sheet](tools/art_src/ships/cob/preview/plan_sheet.png) · [Read the coordinate handoff](tools/art_src/ships/cob/astra_out_rooms.md)
+
+All four grids passed validation. I verified all six 7×7 crew clearances, the bridge overlay, matching ladder positions and packed motion frames.
+
+The accepted room boundaries remain unchanged. I exported the Cob’s 1× PNGs for the motion tooling.
+
+No Dray or Courser files or game code were changed. Nothing was committed.
+tokens used
+84,540
+Stage 4 is complete for the **Foundry Cob**.
+
+- Main deck — 136×56
+- Bridge inset — 31×27
+- NAV sprite — 46×19
+- Distant sprite — 18×8
+- All three motion atlases built successfully.
+
+[View the preview sheet](tools/art_src/ships/cob/preview/plan_sheet.png) · [Read the coordinate handoff](tools/art_src/ships/cob/astra_out_rooms.md)
+
+All four grids passed validation. I verified all six 7×7 crew clearances, the bridge overlay, matching ladder positions and packed motion frames.
+
+The accepted room boundaries remain unchanged. I exported the Cob’s 1× PNGs for the motion tooling.
+
+No Dray or Courser files or game code were changed. Nothing was committed.

@@ -1,0 +1,33 @@
+{
+ "texture": "cob/plan.png",
+ "props": [
+  {
+   "id": "drive",
+   "at": [
+    0,
+    7
+   ],
+   "play": "loop",
+   "clock": "tug_drive",
+   "when": {
+    "underway": true
+   },
+   "ms": [
+    610,
+    160,
+    220,
+    390,
+    190
+   ],
+   "size": [
+    3,
+    42
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  }
+ ]
+}

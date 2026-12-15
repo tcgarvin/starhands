@@ -1,0 +1,11 @@
+{
+  "note": "Claude's room-fit check (protocol stage 2), from Astra's clearances in astra_out.md. Review overlay only, not art. Top coords: x along the hull, y port(0) to starboard. Rooms reuse the Foundry family's DECK paintings (tools/art_src/ships/dray/deck_*.txt). The Mining station is worked from the ore hold (the cargo room).",
+  "rooms": [
+    {"id": "engine", "name": "Engine room", "deck": "main", "top": [17, 10, 34, 45]},
+    {"id": "cargo", "name": "Ore hold (Mining) under the hopper", "deck": "main", "top": [36, 5, 58, 26]},
+    {"id": "workshop", "name": "Workshop (Electrical)", "deck": "main", "top": [36, 28, 58, 48]},
+    {"id": "galley", "name": "Galley nook", "deck": "main", "top": [60, 6, 72, 42]},
+    {"id": "hall", "name": "Gangway hall + ladder", "deck": "main", "top": [74, 8, 90, 39]},
+    {"id": "helm", "name": "Helm (bridge cabin)", "deck": "bridge", "top": [63, 16, 87, 37]}
+  ]
+}
