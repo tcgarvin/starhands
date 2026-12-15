@@ -1,6 +1,7 @@
+"""What each shift in a session saves and is worth, from ShipStats' formula. Pay shown is today's (39 to 65); the design halves it and keeps half=300."""
 import math
 TAU=600/math.log(2);R=9;W=dict(helm=.35,engine=.35,electrical=.30)
-def leg(ev,d,half=600):
+def leg(ev,d,half=300):
     tau=half/math.log(2);lv={};t=0.;left=d;i=0;ev=sorted(ev)
     dt=5.;f=math.exp(-dt/tau)
     while left>0:
@@ -10,7 +11,7 @@ def leg(ev,d,half=600):
         for k in lv:lv[k]*=f
     return t-max(0,-left/s)
 def rested(m):return max(0,min(1,1-(m-10)/30))
-def sess(stations,n,d=9720,start=0,hands=1,half=600,clear=1.):
+def sess(stations,n,d=9720,start=0,hands=1,half=300,clear=1.):
     ev=[];out=[];base=leg([],d)
     for j in range(n):
         m=j*2/hands; r=rested(m); t=start+120*(j//hands+1)

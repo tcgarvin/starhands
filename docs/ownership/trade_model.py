@@ -13,7 +13,7 @@ for m in re.finditer(r'"(\w+)": \{"name": "[^"]+", "hull": "(dray|courser)".*?"r
     NPC.append(dict(id=m[1],hold=30 if m[2]=='dray' else 15,a=m[3],b=m[4],d=sum(D(path[i],path[i+1]) for i in range(len(path)-1)),leg=int(m[6]),dwell=int(m[7])))
 GOODS=J['order']
 P=dict(clock=12.0,pace=1080,dwell=1200,hold=30,swing=.35,spread=.01,days_stock=5.0,fore=True,eta=.1,k=5.0,es=1.0,ed=1.0,down=.4,
-       thin=.0,load=.6,npc_mark=.95,fuel_u=.06,parts_u=.004,elastic=True,standby=True,grow=True,start=2.5,floor=.4,smooth=1.0,cmin=9.5,cmax=30.,mstar=.0,kc=.0,share=.1,gate=.8,look=1.,cship=11.5,lock=True,edge=.0,mix=(.8,1.,.6),lot=5,shift=440,raw=dict(ore=110,crops=70,fuel=130),conv=dict(rations=50,parts=150))
+       thin=.0,load=.6,npc_mark=.95,fuel_u=.06,parts_u=.004,elastic=True,standby=True,grow=True,start=2.5,floor=.4,smooth=1.0,cmin=9.5,cmax=30.,mstar=.0,kc=.0,share=.05,gate=.8,look=1.,cship=11.5,lock=False,edge=.0,fish=240,mix=(.8,1.,.6),lot=5,shift=220,raw=dict(ore=110,crops=70,fuel=130),conv=dict(rations=50,parts=150))
 def dijkstra(src):
     d={src:0}; q=[(0,src)]
     while q:
@@ -53,11 +53,12 @@ class Sim:
         s.push(3600,'hour',None)
     def add(s):
         i=len(s.ships); l=LANES[i%len(LANES)]
-        x=dict(id=i,a=l[0],b=l[1],at=l[0],to=l[1],cargo=[],net=0.,gross=0.,cost=0.,legs=0,wait=0,born=s.t,shifts=0,log=[],lastc=0,lastk=0,sold=0,trip=0.,saved=0.,settled=0.,surplus=0.,robot=0.,half=0,tk=0,fee=0.,booked=None)
+        x=dict(id=i,a=l[0],b=l[1],at=l[0],to=l[1],cargo=[],net=0.,gross=0.,cost=0.,legs=0,wait=0,born=s.t,shifts=0,log=[],lastc=0,lastk=0,sold=0,trip=0.,saved=0.,tc=0.,surp=0.,settled=0.,surplus=0.,robot=0.,half=0,tk=0,fee=0.,booked=None)
         s.ships.append(x); s.push(s.t+s.r.random()*9000,'own',x)
     def fee(s,profit,flown):
-        "What the robots keep of a round trip, judged at robot speed: time saved by hands is always the owner's. Robots charge (1-share) of the surplus on the part they flew; `flown` is the part of the trip's time hands saved. A losing trip costs the owner nothing."
-        return profit if profit<0 else profit*(1-s.p['share'])*(1-flown)
+        "What the robots keep of a round trip, judged at robot speed: time saved by hands is always the owner's. Robots charge (1-share) of the surplus on the part they flew; `flown` is the part of the trip's time hands saved. With sales booked, a losing trip costs the owner nothing; in the open market (lock=False) the robots carry the same part of a loss as of a profit."
+        if profit<0 and s.p['lock']:return profit
+        return profit*(1-s.p['share'])*(1-flown)
     def push(s,t,k,x): s.seq+=1; heapq.heappush(s.ev,(t,s.seq,k,x))
     def norms(s):
         "Cost-plus norms: what each good should cost where, if a robot-run Dray carries it for its running cost plus a thin margin."
@@ -71,7 +72,7 @@ class Sim:
             landing(g)
         for g in('rations','parts'):
             for w in s.works:
-                if w['out']==g: mk[(w['port'],g)]=sum(land[(w['port'],i)]*n for i,n in w['inp'].items())+p['conv'][g] if w['inp'] else 240
+                if w['out']==g: mk[(w['port'],g)]=sum(land[(w['port'],i)]*n for i,n in w['inp'].items())+p['conv'][g] if w['inp'] else p['fish']
             landing(g)
         for q in s.ports: s.norm[q]={g:(mk[(q,g)] if (q,g) in mk else land[(q,g)]) for g in GOODS}
         for w in s.works:
@@ -135,23 +136,24 @@ class Sim:
                     r=s.unload(x)
                     if s.p['lock']:r=x['sold']
                     x['net']+=r;x['gross']+=r;pr=r-x['lastc']
-                    x['trip']+=pr;x['tk']+=x['lastk'];x['half']+=1;x['lastc']=0
+                    x['trip']+=pr;x['tc']+=x['lastc'];x['tk']+=x['lastk'];x['half']+=1;x['lastc']=0
                     if x['half']==2:
-                        fee=s.fee(x['trip']-x['saved'],x['saved']/x['robot']);x['net']-=fee;x['fee']+=fee;x['settled']+=x['trip']-fee;x['surplus']+=x['trip']-x['saved'];x['saved']=x['robot']=0
-                        x['log'].append(x['trip']);x['trip']=0;x['half']=0;x['tk']=0
+                        fee=s.fee(x['trip']-x['saved'],x['saved']/x['robot']);x['net']-=fee;x['fee']+=fee;x['settled']+=x['trip']-fee;x['surp']=x['trip']-x['saved'];x['surplus']+=x['trip']-x['saved'];x['saved']=x['robot']=0
+                        x['log'].append((x['surp'],x['tc']));x['surp']=x['tc']=0;x['trip']=0;x['half']=0;x['tk']=0
                 a,b=x['at'],x['to'];bk=x['booked'];x['booked']=None
                 if bk:ld,out=bk;back=1e9
                 else:ld,out=s.best(a,b,s.p['hold']);bl,back=s.best(b,a,s.p['hold'])
                 ck=s.clk[(a,b)];c=s.leg_cost(d)*ck/s.p['clock']
-                if s.p['standby'] and out+back<2*c*1.0+s.p['edge']*c:
+                if s.p['standby'] and out+back<2*c*(1+s.p['edge']):
                     x['wait']+=3600
                     if s.r.random()<s.p['look']/12 if x['wait']<1 else s.p['look']/6:s.switch(x)
                     s.push(t+3600,'own',x);continue
                 if bk:    # reserved when she left home: goods already off the shelf, sale already counted as inbound
                     for g,q in ld.items():x['cargo'].append((g,q,0))
                 else:
-                    s.loadup(x,a,b,ld);x['booked']=(bl,back)
-                    for g,q in bl.items():s.S[b][g]-=q;s.inb[a][g]+=q
+                    s.loadup(x,a,b,ld)
+                    if s.p['lock']:x['booked']=(bl,back)
+                    for g,q in bl.items() if s.p['lock'] else ():s.S[b][g]-=q;s.inb[a][g]+=q
                 save=min(.75*s.p['pace']*d,s.crew(x['id'])*s.p.get('shift',440))
                 T=s.p['pace']*d+s.p['dwell']-save
                 cc=ck*T/60+s.fuel(a,d);x['net']-=cc;x['cost']+=cc;x['saved']+=ck*save/60;x['robot']+=s.leg_cost(d)*ck/s.p['clock'];x['legs']+=1;x['lastc']=cc;x['lastk']=s.crew(x['id']);x['sold']=out;x['shifts']+=s.crew(x['id'])

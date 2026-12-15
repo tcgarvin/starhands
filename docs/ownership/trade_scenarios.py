@@ -32,7 +32,7 @@ def worth(a):
     c=[x for x in s.ships if x['id']%4==0];o=[x for x in s.ships if x['id']%4] or run(n,days=60,seed=seed)[0].ships
     m=lambda L,f:sum(x[f] for x in L)/len(L)/60
     v=(m(c,'settled')-m(o,'settled'))/m(c,'shifts')
-    return dict(ships=n,perleg=k,seed=seed,robots=m(o,'settled'),crewed=m(c,'settled'),shifts=m(c,'shifts'),worth=v,after=m(c,'settled')-65*m(c,'shifts'))
+    return dict(ships=n,perleg=k,seed=seed,robots=m(o,'settled'),crewed=m(c,'settled'),shifts=m(c,'shifts'),worth=v,after=m(c,'settled')-32.5*m(c,'shifts'))
 def lane(i):
     out=[]
     for sw in(True,False):
@@ -48,7 +48,7 @@ if __name__=='__main__':
         A=p.imap(worth,[(n,k,sd) for n in(1,8,24,100) for k in(1,3,6) for sd in(1,2)])
         B=p.imap(series,[(f'{pl} seed {sd}',dict(seed=sd),pl,100) for pl in PL if pl!='k' for sd in(1,2)]+[('rush, growth off',dict(grow=False),'rush',100)])
         C=p.map_async(lane,range(len(LANES)),chunksize=1);K=p.map_async(thousand,[0])
-        print('WORTH OF A SHIFT TO THE OWNER (60 days, every fourth ship crewed). A rested shift costs 65 CR.')
+        print('WORTH OF A SHIFT TO THE OWNER (60 days, every fourth ship crewed). A rested shift costs 32 CR.')
         for x in A:print('  ships {ships:3} shifts a crossing {perleg} seed {seed}: worth {worth:4.0f} | shifts/day {shifts:4.1f} | owner a day: robots only {robots:5.0f}, crewed, after pay {after:5.0f}'.format(**x))
         out={}
         for k,r in B:

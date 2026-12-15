@@ -1,189 +1,189 @@
-WORTH OF A SHIFT TO THE OWNER (60 days, every fourth ship crewed). A rested shift costs 65 CR.
-  ships   1 shifts a crossing 1 seed 1: worth  105 | shifts/day  9.3 | owner a day: robots only   445, crewed, after pay   812
-  ships   1 shifts a crossing 1 seed 2: worth  107 | shifts/day  9.2 | owner a day: robots only   428, crewed, after pay   812
-  ships   1 shifts a crossing 3 seed 1: worth  106 | shifts/day 30.6 | owner a day: robots only   445, crewed, after pay  1683
-  ships   1 shifts a crossing 3 seed 2: worth  106 | shifts/day 30.4 | owner a day: robots only   428, crewed, after pay  1687
-  ships   1 shifts a crossing 6 seed 1: worth  104 | shifts/day 71.8 | owner a day: robots only   445, crewed, after pay  3255
-  ships   1 shifts a crossing 6 seed 2: worth  105 | shifts/day 71.5 | owner a day: robots only   428, crewed, after pay  3277
-  ships   8 shifts a crossing 1 seed 1: worth  113 | shifts/day  9.2 | owner a day: robots only   280, crewed, after pay   724
-  ships   8 shifts a crossing 1 seed 2: worth  113 | shifts/day  9.2 | owner a day: robots only   277, crewed, after pay   724
-  ships   8 shifts a crossing 3 seed 1: worth  106 | shifts/day 30.4 | owner a day: robots only   274, crewed, after pay  1509
-  ships   8 shifts a crossing 3 seed 2: worth  105 | shifts/day 30.3 | owner a day: robots only   279, crewed, after pay  1502
-  ships   8 shifts a crossing 6 seed 1: worth  103 | shifts/day 69.0 | owner a day: robots only   298, crewed, after pay  2933
-  ships   8 shifts a crossing 6 seed 2: worth  106 | shifts/day 69.0 | owner a day: robots only   283, crewed, after pay  3134
-  ships  24 shifts a crossing 1 seed 1: worth   82 | shifts/day  4.5 | owner a day: robots only   134, crewed, after pay   213
-  ships  24 shifts a crossing 1 seed 2: worth   85 | shifts/day  4.6 | owner a day: robots only   136, crewed, after pay   230
-  ships  24 shifts a crossing 3 seed 1: worth   91 | shifts/day 15.0 | owner a day: robots only   134, crewed, after pay   518
-  ships  24 shifts a crossing 3 seed 2: worth   89 | shifts/day 14.8 | owner a day: robots only   134, crewed, after pay   497
-  ships  24 shifts a crossing 6 seed 1: worth   93 | shifts/day 32.0 | owner a day: robots only   128, crewed, after pay  1016
-  ships  24 shifts a crossing 6 seed 2: worth   92 | shifts/day 34.0 | owner a day: robots only   140, crewed, after pay  1048
-  ships 100 shifts a crossing 1 seed 1: worth   85 | shifts/day  2.3 | owner a day: robots only    15, crewed, after pay    61
-  ships 100 shifts a crossing 1 seed 2: worth   86 | shifts/day  2.4 | owner a day: robots only    14, crewed, after pay    64
-  ships 100 shifts a crossing 3 seed 1: worth   86 | shifts/day  8.0 | owner a day: robots only    14, crewed, after pay   182
-  ships 100 shifts a crossing 3 seed 2: worth   86 | shifts/day  7.6 | owner a day: robots only    15, crewed, after pay   179
-  ships 100 shifts a crossing 6 seed 1: worth   86 | shifts/day 16.7 | owner a day: robots only    15, crewed, after pay   365
-  ships 100 shifts a crossing 6 seed 2: worth   86 | shifts/day 17.6 | owner a day: robots only    15, crewed, after pay   389
+WORTH OF A SHIFT TO THE OWNER (60 days, every fourth ship crewed). A rested shift costs 32 CR.
+  ships   1 shifts a crossing 1 seed 1: worth   57 | shifts/day  9.1 | owner a day: robots only   288, crewed, after pay   505
+  ships   1 shifts a crossing 1 seed 2: worth   56 | shifts/day  9.0 | owner a day: robots only   301, crewed, after pay   516
+  ships   1 shifts a crossing 3 seed 1: worth   56 | shifts/day 28.4 | owner a day: robots only   288, crewed, after pay   947
+  ships   1 shifts a crossing 3 seed 2: worth   54 | shifts/day 28.6 | owner a day: robots only   301, crewed, after pay   926
+  ships   1 shifts a crossing 6 seed 1: worth   54 | shifts/day 61.5 | owner a day: robots only   288, crewed, after pay  1620
+  ships   1 shifts a crossing 6 seed 2: worth   54 | shifts/day 60.0 | owner a day: robots only   301, crewed, after pay  1618
+  ships   8 shifts a crossing 1 seed 1: worth   55 | shifts/day  8.2 | owner a day: robots only   188, crewed, after pay   372
+  ships   8 shifts a crossing 1 seed 2: worth   56 | shifts/day  9.0 | owner a day: robots only   180, crewed, after pay   392
+  ships   8 shifts a crossing 3 seed 1: worth   55 | shifts/day 23.1 | owner a day: robots only   171, crewed, after pay   702
+  ships   8 shifts a crossing 3 seed 2: worth   57 | shifts/day 28.7 | owner a day: robots only   173, crewed, after pay   886
+  ships   8 shifts a crossing 6 seed 1: worth   50 | shifts/day 29.8 | owner a day: robots only   221, crewed, after pay   746
+  ships   8 shifts a crossing 6 seed 2: worth   55 | shifts/day 59.5 | owner a day: robots only   170, crewed, after pay  1495
+  ships  24 shifts a crossing 1 seed 1: worth   51 | shifts/day  5.6 | owner a day: robots only    99, crewed, after pay   204
+  ships  24 shifts a crossing 1 seed 2: worth   56 | shifts/day  7.2 | owner a day: robots only   102, crewed, after pay   269
+  ships  24 shifts a crossing 3 seed 1: worth   46 | shifts/day 17.2 | owner a day: robots only   112, crewed, after pay   344
+  ships  24 shifts a crossing 3 seed 2: worth   48 | shifts/day 23.0 | owner a day: robots only   100, crewed, after pay   464
+  ships  24 shifts a crossing 6 seed 1: worth   50 | shifts/day 39.9 | owner a day: robots only   100, crewed, after pay   786
+  ships  24 shifts a crossing 6 seed 2: worth   50 | shifts/day 48.5 | owner a day: robots only    89, crewed, after pay   930
+  ships 100 shifts a crossing 1 seed 1: worth   47 | shifts/day  3.4 | owner a day: robots only    36, crewed, after pay    86
+  ships 100 shifts a crossing 1 seed 2: worth   47 | shifts/day  3.3 | owner a day: robots only    35, crewed, after pay    84
+  ships 100 shifts a crossing 3 seed 1: worth   47 | shifts/day 10.1 | owner a day: robots only    34, crewed, after pay   179
+  ships 100 shifts a crossing 3 seed 2: worth   47 | shifts/day  9.8 | owner a day: robots only    34, crewed, after pay   176
+  ships 100 shifts a crossing 6 seed 1: worth   47 | shifts/day 21.9 | owner a day: robots only    33, crewed, after pay   358
+  ships 100 shifts a crossing 6 seed 2: worth   47 | shifts/day 22.3 | owner a day: robots only    32, crewed, after pay   350
 one seed 1
-  days   1- 10 ships    1 owner a day   560 standby   0% towns   1050 works   3120 price at buyers 1.04 at makers 0.96
-  days  11- 20 ships    1 owner a day   775 standby   0% towns   1131 works   3125 price at buyers 1.04 at makers 0.95
-  days  21- 30 ships    1 owner a day   360 standby   0% towns   1154 works   2857 price at buyers 1.05 at makers 0.96
-  days  31- 40 ships    1 owner a day   321 standby   2% towns   1108 works   3314 price at buyers 1.04 at makers 0.98
-  days  41- 50 ships    1 owner a day   165 standby   0% towns   1073 works   4740 price at buyers 1.04 at makers 0.97
-  days  51- 60 ships    1 owner a day   490 standby   0% towns   1087 works   5687 price at buyers 1.05 at makers 0.95
-  days  61- 70 ships    1 owner a day   623 standby   0% towns   1185 works   5182 price at buyers 1.05 at makers 0.93
-  days  71- 80 ships    1 owner a day   618 standby   0% towns   1327 works   4611 price at buyers 1.05 at makers 0.94
-  days  81- 90 ships    1 owner a day   502 standby   0% towns   1410 works   4363 price at buyers 1.05 at makers 0.94
-  days  91-100 ships    1 owner a day   374 standby   0% towns   1405 works   4119 price at buyers 1.05 at makers 0.93
+  days   1- 10 ships    1 owner a day   225 standby   0% towns   1051 works   3101 price at buyers 1.03 at makers 0.96
+  days  11- 20 ships    1 owner a day   385 standby   0% towns   1109 works   3233 price at buyers 1.03 at makers 0.95
+  days  21- 30 ships    1 owner a day   428 standby   0% towns   1148 works   2846 price at buyers 1.03 at makers 0.96
+  days  31- 40 ships    1 owner a day   259 standby   0% towns   1149 works   2885 price at buyers 1.03 at makers 0.98
+  days  41- 50 ships    1 owner a day   232 standby   4% towns   1117 works   3810 price at buyers 1.03 at makers 0.98
+  days  51- 60 ships    1 owner a day   196 standby   3% towns   1072 works   4901 price at buyers 1.03 at makers 0.97
+  days  61- 70 ships    1 owner a day   319 standby   0% towns   1123 works   4684 price at buyers 1.03 at makers 0.95
+  days  71- 80 ships    1 owner a day   506 standby   0% towns   1199 works   4090 price at buyers 1.03 at makers 0.94
+  days  81- 90 ships    1 owner a day   459 standby   0% towns   1227 works   3695 price at buyers 1.03 at makers 0.94
+  days  91-100 ships    1 owner a day   482 standby   0% towns   1212 works   3580 price at buyers 1.03 at makers 0.94
 one seed 2
-  days   1- 10 ships    1 owner a day   547 standby   0% towns   1048 works   3125 price at buyers 1.03 at makers 0.95
-  days  11- 20 ships    1 owner a day   783 standby   0% towns   1133 works   3119 price at buyers 1.04 at makers 0.95
-  days  21- 30 ships    1 owner a day   352 standby   0% towns   1155 works   2845 price at buyers 1.05 at makers 0.97
-  days  31- 40 ships    1 owner a day   213 standby   1% towns   1106 works   3315 price at buyers 1.04 at makers 0.98
-  days  41- 50 ships    1 owner a day   161 standby   0% towns   1083 works   4757 price at buyers 1.05 at makers 0.97
-  days  51- 60 ships    1 owner a day   510 standby   0% towns   1081 works   5737 price at buyers 1.04 at makers 0.95
-  days  61- 70 ships    1 owner a day   624 standby   0% towns   1188 works   5197 price at buyers 1.05 at makers 0.93
-  days  71- 80 ships    1 owner a day   630 standby   0% towns   1324 works   4701 price at buyers 1.05 at makers 0.94
-  days  81- 90 ships    1 owner a day   541 standby   0% towns   1419 works   4376 price at buyers 1.05 at makers 0.94
-  days  91-100 ships    1 owner a day   375 standby   0% towns   1420 works   4074 price at buyers 1.04 at makers 0.93
+  days   1- 10 ships    1 owner a day   226 standby   0% towns   1050 works   3110 price at buyers 1.03 at makers 0.95
+  days  11- 20 ships    1 owner a day   384 standby   0% towns   1110 works   3234 price at buyers 1.03 at makers 0.95
+  days  21- 30 ships    1 owner a day   433 standby   0% towns   1145 works   2840 price at buyers 1.03 at makers 0.96
+  days  31- 40 ships    1 owner a day   260 standby   0% towns   1146 works   2877 price at buyers 1.03 at makers 0.98
+  days  41- 50 ships    1 owner a day   229 standby   4% towns   1113 works   3802 price at buyers 1.03 at makers 0.98
+  days  51- 60 ships    1 owner a day   275 standby   2% towns   1079 works   4913 price at buyers 1.04 at makers 0.97
+  days  61- 70 ships    1 owner a day   359 standby   0% towns   1134 works   4861 price at buyers 1.04 at makers 0.95
+  days  71- 80 ships    1 owner a day   362 standby   0% towns   1279 works   4355 price at buyers 1.05 at makers 0.94
+  days  81- 90 ships    1 owner a day   267 standby   0% towns   1284 works   4334 price at buyers 1.05 at makers 0.94
+  days  91-100 ships    1 owner a day   252 standby   0% towns   1330 works   4125 price at buyers 1.04 at makers 0.93
 fixed20 seed 1
-  days   1- 10 ships   20 owner a day    37 standby  55% towns   1187 works   3653 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships   20 owner a day    33 standby  39% towns   1492 works   6096 price at buyers 0.99 at makers 1.03
-  days  21- 30 ships   20 owner a day   144 standby  20% towns   1927 works   8571 price at buyers 0.98 at makers 1.01
-  days  31- 40 ships   20 owner a day   226 standby  13% towns   2576 works  10177 price at buyers 0.98 at makers 1.01
-  days  41- 50 ships   20 owner a day   203 standby  10% towns   3186 works  10962 price at buyers 0.99 at makers 1.01
-  days  51- 60 ships   20 owner a day   298 standby  11% towns   3559 works  12519 price at buyers 0.99 at makers 0.98
-  days  61- 70 ships   20 owner a day   583 standby   9% towns   3942 works  11064 price at buyers 1.00 at makers 0.94
-  days  71- 80 ships   20 owner a day   546 standby  10% towns   4001 works   9050 price at buyers 1.00 at makers 0.97
-  days  81- 90 ships   20 owner a day   368 standby  11% towns   3835 works   8791 price at buyers 1.00 at makers 1.01
-  days  91-100 ships   20 owner a day   335 standby  10% towns   3905 works   9442 price at buyers 0.99 at makers 0.99
+  days   1- 10 ships   20 owner a day    38 standby  55% towns   1193 works   3648 price at buyers 0.98 at makers 1.01
+  days  11- 20 ships   20 owner a day    42 standby  41% towns   1480 works   6110 price at buyers 0.99 at makers 1.03
+  days  21- 30 ships   20 owner a day   101 standby  25% towns   1881 works   8853 price at buyers 0.99 at makers 1.00
+  days  31- 40 ships   20 owner a day   162 standby  19% towns   2325 works   9998 price at buyers 1.00 at makers 0.98
+  days  41- 50 ships   20 owner a day   164 standby  14% towns   2800 works  10288 price at buyers 1.00 at makers 1.00
+  days  51- 60 ships   20 owner a day   211 standby  10% towns   3365 works  11286 price at buyers 1.01 at makers 0.99
+  days  61- 70 ships   20 owner a day   286 standby   0% towns   4097 works  10436 price at buyers 1.01 at makers 0.95
+  days  71- 80 ships   20 owner a day   286 standby   0% towns   4396 works   8927 price at buyers 1.01 at makers 0.98
+  days  81- 90 ships   20 owner a day   199 standby   0% towns   4265 works   9485 price at buyers 1.01 at makers 1.00
+  days  91-100 ships   20 owner a day   253 standby   0% towns   4232 works  10901 price at buyers 1.01 at makers 0.98
 fixed20 seed 2
-  days   1- 10 ships   20 owner a day    37 standby  54% towns   1188 works   3661 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships   20 owner a day    31 standby  40% towns   1500 works   6096 price at buyers 0.98 at makers 1.03
-  days  21- 30 ships   20 owner a day   143 standby  21% towns   1929 works   8566 price at buyers 0.98 at makers 1.01
-  days  31- 40 ships   20 owner a day   235 standby  13% towns   2574 works  10196 price at buyers 0.98 at makers 1.00
-  days  41- 50 ships   20 owner a day   190 standby  10% towns   3183 works  10995 price at buyers 0.99 at makers 1.02
-  days  51- 60 ships   20 owner a day   316 standby  11% towns   3589 works  12621 price at buyers 0.99 at makers 0.98
-  days  61- 70 ships   20 owner a day   594 standby   9% towns   3965 works  11017 price at buyers 0.99 at makers 0.94
-  days  71- 80 ships   20 owner a day   554 standby  10% towns   4023 works   8971 price at buyers 0.99 at makers 0.97
-  days  81- 90 ships   20 owner a day   380 standby  12% towns   3864 works   8522 price at buyers 0.99 at makers 1.01
-  days  91-100 ships   20 owner a day   343 standby  10% towns   3793 works   9659 price at buyers 0.99 at makers 0.99
+  days   1- 10 ships   20 owner a day    37 standby  53% towns   1197 works   3664 price at buyers 0.98 at makers 1.02
+  days  11- 20 ships   20 owner a day    40 standby  38% towns   1495 works   6231 price at buyers 0.99 at makers 1.03
+  days  21- 30 ships   20 owner a day   102 standby  11% towns   1911 works   9283 price at buyers 0.98 at makers 1.01
+  days  31- 40 ships   20 owner a day   178 standby   5% towns   2466 works  11121 price at buyers 1.00 at makers 0.99
+  days  41- 50 ships   20 owner a day   201 standby   1% towns   3047 works  11350 price at buyers 1.01 at makers 1.00
+  days  51- 60 ships   20 owner a day   210 standby   0% towns   3588 works  12562 price at buyers 1.01 at makers 0.98
+  days  61- 70 ships   20 owner a day   350 standby   0% towns   4283 works  11469 price at buyers 1.01 at makers 0.94
+  days  71- 80 ships   20 owner a day   318 standby   0% towns   4554 works   9516 price at buyers 1.02 at makers 0.97
+  days  81- 90 ships   20 owner a day   206 standby   2% towns   4281 works   9626 price at buyers 1.01 at makers 1.01
+  days  91-100 ships   20 owner a day   190 standby   1% towns   4117 works  11370 price at buyers 1.00 at makers 1.00
 steady seed 1
-  days   1- 10 ships   13 owner a day    95 standby  32% towns   1154 works   3562 price at buyers 0.98 at makers 1.01
-  days  11- 20 ships   18 owner a day    60 standby  30% towns   1436 works   5543 price at buyers 0.99 at makers 1.03
-  days  21- 30 ships   24 owner a day   110 standby  26% towns   1824 works   7555 price at buyers 0.98 at makers 1.01
-  days  31- 40 ships   32 owner a day   108 standby  32% towns   2433 works   9816 price at buyers 0.98 at makers 1.02
-  days  41- 50 ships   43 owner a day    46 standby  37% towns   3126 works  12808 price at buyers 0.99 at makers 1.03
-  days  51- 60 ships   57 owner a day   102 standby  28% towns   4137 works  16427 price at buyers 0.99 at makers 0.99
-  days  61- 70 ships   77 owner a day   139 standby  26% towns   5987 works  16649 price at buyers 0.98 at makers 0.99
-  days  71- 80 ships  103 owner a day    41 standby  35% towns   7481 works  20006 price at buyers 0.99 at makers 1.04
-  days  81- 90 ships  139 owner a day    32 standby  33% towns   8592 works  30357 price at buyers 0.99 at makers 1.02
-  days  91-100 ships  187 owner a day    67 standby  26% towns  11660 works  36827 price at buyers 0.99 at makers 1.01
+  days   1- 10 ships   13 owner a day    82 standby  37% towns   1161 works   3568 price at buyers 0.99 at makers 1.01
+  days  11- 20 ships   18 owner a day    66 standby  37% towns   1409 works   5335 price at buyers 0.99 at makers 1.02
+  days  21- 30 ships   24 owner a day    68 standby  22% towns   1786 works   7464 price at buyers 0.99 at makers 1.02
+  days  31- 40 ships   32 owner a day    82 standby  25% towns   2437 works  11311 price at buyers 0.98 at makers 1.03
+  days  41- 50 ships   43 owner a day    86 standby  19% towns   3213 works  15426 price at buyers 0.99 at makers 1.03
+  days  51- 60 ships   57 owner a day   116 standby   7% towns   4615 works  17963 price at buyers 0.99 at makers 1.00
+  days  61- 70 ships   77 owner a day    85 standby   6% towns   6873 works  20198 price at buyers 1.00 at makers 1.02
+  days  71- 80 ships  103 owner a day    62 standby   7% towns   8767 works  28990 price at buyers 1.00 at makers 1.04
+  days  81- 90 ships  139 owner a day    93 standby   2% towns  11115 works  38273 price at buyers 0.99 at makers 1.03
+  days  91-100 ships  187 owner a day    70 standby   5% towns  14777 works  48102 price at buyers 0.99 at makers 1.03
 steady seed 2
-  days   1- 10 ships   13 owner a day    94 standby  33% towns   1157 works   3574 price at buyers 0.98 at makers 1.01
-  days  11- 20 ships   18 owner a day    61 standby  31% towns   1443 works   5561 price at buyers 0.99 at makers 1.03
-  days  21- 30 ships   24 owner a day   115 standby  26% towns   1838 works   7573 price at buyers 0.98 at makers 1.01
-  days  31- 40 ships   32 owner a day   107 standby  31% towns   2459 works   9895 price at buyers 0.98 at makers 1.02
-  days  41- 50 ships   43 owner a day    42 standby  36% towns   3159 works  13008 price at buyers 0.99 at makers 1.04
-  days  51- 60 ships   57 owner a day   111 standby  27% towns   4172 works  16638 price at buyers 0.99 at makers 1.00
-  days  61- 70 ships   77 owner a day   138 standby  25% towns   6005 works  16781 price at buyers 0.98 at makers 0.99
-  days  71- 80 ships  103 owner a day    40 standby  34% towns   7580 works  20011 price at buyers 0.99 at makers 1.04
-  days  81- 90 ships  139 owner a day    33 standby  33% towns   8688 works  30345 price at buyers 0.99 at makers 1.03
-  days  91-100 ships  187 owner a day    69 standby  26% towns  11698 works  36780 price at buyers 0.98 at makers 1.01
+  days   1- 10 ships   13 owner a day    75 standby  33% towns   1163 works   3579 price at buyers 0.99 at makers 1.01
+  days  11- 20 ships   18 owner a day    63 standby  31% towns   1432 works   5609 price at buyers 0.99 at makers 1.03
+  days  21- 30 ships   24 owner a day    84 standby  21% towns   1801 works   7964 price at buyers 0.99 at makers 1.01
+  days  31- 40 ships   32 owner a day    93 standby  25% towns   2423 works  10941 price at buyers 0.98 at makers 1.02
+  days  41- 50 ships   43 owner a day    81 standby  24% towns   3235 works  14302 price at buyers 0.99 at makers 1.03
+  days  51- 60 ships   57 owner a day   107 standby  18% towns   4330 works  17540 price at buyers 0.99 at makers 1.00
+  days  61- 70 ships   77 owner a day   104 standby   8% towns   6453 works  18248 price at buyers 1.00 at makers 1.01
+  days  71- 80 ships  103 owner a day    53 standby  18% towns   8348 works  25807 price at buyers 0.99 at makers 1.05
+  days  81- 90 ships  139 owner a day    68 standby   4% towns   9946 works  39587 price at buyers 1.00 at makers 1.04
+  days  91-100 ships  187 owner a day    91 standby   2% towns  14167 works  47642 price at buyers 0.99 at makers 1.02
 double seed 1
-  days   1- 10 ships   20 owner a day    37 standby  55% towns   1187 works   3653 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships   20 owner a day    33 standby  39% towns   1492 works   6096 price at buyers 0.99 at makers 1.03
-  days  21- 30 ships   20 owner a day   144 standby  20% towns   1927 works   8571 price at buyers 0.98 at makers 1.01
-  days  31- 40 ships   20 owner a day   226 standby  13% towns   2576 works  10177 price at buyers 0.98 at makers 1.01
-  days  41- 50 ships   40 owner a day    54 standby  39% towns   3305 works  11803 price at buyers 0.99 at makers 1.03
-  days  51- 60 ships   40 owner a day   111 standby  26% towns   4107 works  16255 price at buyers 0.99 at makers 1.00
-  days  61- 70 ships   40 owner a day   340 standby  17% towns   5117 works  15359 price at buyers 0.98 at makers 0.95
-  days  71- 80 ships   40 owner a day   341 standby  17% towns   5593 works  12822 price at buyers 0.99 at makers 0.99
-  days  81- 90 ships   40 owner a day   213 standby  17% towns   5581 works  13213 price at buyers 1.00 at makers 1.01
-  days  91-100 ships   40 owner a day   271 standby  18% towns   5935 works  14623 price at buyers 0.99 at makers 0.99
+  days   1- 10 ships   20 owner a day    38 standby  55% towns   1193 works   3648 price at buyers 0.98 at makers 1.01
+  days  11- 20 ships   20 owner a day    42 standby  41% towns   1480 works   6110 price at buyers 0.99 at makers 1.03
+  days  21- 30 ships   20 owner a day   101 standby  25% towns   1881 works   8853 price at buyers 0.99 at makers 1.00
+  days  31- 40 ships   20 owner a day   162 standby  19% towns   2325 works   9998 price at buyers 1.00 at makers 0.98
+  days  41- 50 ships   40 owner a day    71 standby  41% towns   2957 works  11153 price at buyers 0.99 at makers 1.03
+  days  51- 60 ships   40 owner a day   100 standby  35% towns   3912 works  14600 price at buyers 1.01 at makers 1.00
+  days  61- 70 ships   40 owner a day   174 standby  27% towns   5058 works  14005 price at buyers 1.01 at makers 0.95
+  days  71- 80 ships   40 owner a day   182 standby  24% towns   5647 works  12510 price at buyers 1.01 at makers 0.98
+  days  81- 90 ships   40 owner a day   112 standby  10% towns   5804 works  14354 price at buyers 1.01 at makers 1.02
+  days  91-100 ships   40 owner a day   137 standby   1% towns   6591 works  18023 price at buyers 0.99 at makers 1.01
 double seed 2
-  days   1- 10 ships   20 owner a day    37 standby  54% towns   1188 works   3661 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships   20 owner a day    31 standby  40% towns   1500 works   6096 price at buyers 0.98 at makers 1.03
-  days  21- 30 ships   20 owner a day   143 standby  21% towns   1929 works   8566 price at buyers 0.98 at makers 1.01
-  days  31- 40 ships   20 owner a day   235 standby  13% towns   2574 works  10196 price at buyers 0.98 at makers 1.00
-  days  41- 50 ships   40 owner a day    52 standby  39% towns   3294 works  11832 price at buyers 0.99 at makers 1.04
-  days  51- 60 ships   40 owner a day   116 standby  26% towns   4121 works  16270 price at buyers 0.99 at makers 1.00
-  days  61- 70 ships   40 owner a day   361 standby  17% towns   5266 works  15273 price at buyers 0.98 at makers 0.96
-  days  71- 80 ships   40 owner a day   378 standby  17% towns   5781 works  12967 price at buyers 0.99 at makers 0.99
-  days  81- 90 ships   40 owner a day   260 standby  18% towns   5742 works  13291 price at buyers 0.99 at makers 1.00
-  days  91-100 ships   40 owner a day   262 standby  18% towns   5967 works  14461 price at buyers 0.99 at makers 1.00
+  days   1- 10 ships   20 owner a day    37 standby  53% towns   1197 works   3664 price at buyers 0.98 at makers 1.02
+  days  11- 20 ships   20 owner a day    40 standby  38% towns   1495 works   6231 price at buyers 0.99 at makers 1.03
+  days  21- 30 ships   20 owner a day   102 standby  11% towns   1911 works   9283 price at buyers 0.98 at makers 1.01
+  days  31- 40 ships   20 owner a day   178 standby   5% towns   2466 works  11121 price at buyers 1.00 at makers 0.99
+  days  41- 50 ships   40 owner a day    84 standby  32% towns   3253 works  12365 price at buyers 0.99 at makers 1.03
+  days  51- 60 ships   40 owner a day   114 standby  33% towns   4100 works  16093 price at buyers 1.01 at makers 1.00
+  days  61- 70 ships   40 owner a day   221 standby  22% towns   5121 works  14665 price at buyers 1.01 at makers 0.95
+  days  71- 80 ships   40 owner a day   189 standby   9% towns   6076 works  12988 price at buyers 1.01 at makers 1.00
+  days  81- 90 ships   40 owner a day   112 standby   3% towns   6310 works  16502 price at buyers 1.00 at makers 1.02
+  days  91-100 ships   40 owner a day   203 standby   1% towns   6851 works  21158 price at buyers 1.00 at makers 1.00
 leave seed 1
-  days   1- 10 ships   40 owner a day    18 standby  77% towns   1192 works   3666 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships   40 owner a day    12 standby  68% towns   1497 works   6141 price at buyers 0.99 at makers 1.03
-  days  21- 30 ships   40 owner a day    35 standby  42% towns   1981 works   9273 price at buyers 0.98 at makers 1.02
-  days  31- 40 ships   40 owner a day    70 standby  37% towns   2872 works  12333 price at buyers 0.98 at makers 1.03
-  days  41- 50 ships   40 owner a day    85 standby  28% towns   3873 works  14636 price at buyers 0.99 at makers 1.02
-  days  51- 60 ships   40 owner a day   203 standby  23% towns   4889 works  16358 price at buyers 0.99 at makers 0.99
-  days  61- 70 ships   20 owner a day   649 standby   7% towns   5432 works  14356 price at buyers 1.00 at makers 0.93
-  days  71- 80 ships   20 owner a day   641 standby   8% towns   5220 works  11226 price at buyers 1.01 at makers 0.95
-  days  81- 90 ships   20 owner a day   508 standby   8% towns   4618 works   9549 price at buyers 1.02 at makers 0.98
-  days  91-100 ships   20 owner a day   335 standby  10% towns   4261 works  10019 price at buyers 1.00 at makers 1.01
+  days   1- 10 ships   40 owner a day    16 standby  75% towns   1214 works   3700 price at buyers 0.98 at makers 1.02
+  days  11- 20 ships   40 owner a day    17 standby  65% towns   1529 works   6494 price at buyers 0.99 at makers 1.04
+  days  21- 30 ships   40 owner a day    42 standby  31% towns   2104 works  10946 price at buyers 0.98 at makers 1.02
+  days  31- 40 ships   40 owner a day    91 standby  15% towns   3122 works  16315 price at buyers 0.98 at makers 1.03
+  days  41- 50 ships   40 owner a day   134 standby   7% towns   4166 works  19008 price at buyers 0.99 at makers 1.01
+  days  51- 60 ships   40 owner a day   214 standby   4% towns   5371 works  19008 price at buyers 1.00 at makers 0.98
+  days  61- 70 ships   20 owner a day   422 standby   0% towns   6121 works  16098 price at buyers 1.01 at makers 0.93
+  days  71- 80 ships   20 owner a day   425 standby   0% towns   5735 works  12370 price at buyers 1.02 at makers 0.94
+  days  81- 90 ships   20 owner a day   344 standby   0% towns   5236 works  10225 price at buyers 1.02 at makers 0.97
+  days  91-100 ships   20 owner a day   240 standby   0% towns   4717 works  10446 price at buyers 1.01 at makers 1.00
 leave seed 2
-  days   1- 10 ships   40 owner a day    18 standby  76% towns   1193 works   3672 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships   40 owner a day    12 standby  68% towns   1503 works   6172 price at buyers 0.99 at makers 1.03
-  days  21- 30 ships   40 owner a day    37 standby  42% towns   1980 works   9318 price at buyers 0.98 at makers 1.02
-  days  31- 40 ships   40 owner a day    72 standby  35% towns   2885 works  12287 price at buyers 0.98 at makers 1.03
-  days  41- 50 ships   40 owner a day    90 standby  27% towns   3900 works  14645 price at buyers 0.99 at makers 1.02
-  days  51- 60 ships   40 owner a day   218 standby  25% towns   4947 works  16487 price at buyers 0.99 at makers 0.98
-  days  61- 70 ships   20 owner a day   575 standby   8% towns   5239 works  14238 price at buyers 1.00 at makers 0.94
-  days  71- 80 ships   20 owner a day   540 standby   8% towns   4888 works  10994 price at buyers 1.00 at makers 0.96
-  days  81- 90 ships   20 owner a day   499 standby   9% towns   4513 works   9464 price at buyers 1.00 at makers 0.98
-  days  91-100 ships   20 owner a day   407 standby   9% towns   4205 works   9972 price at buyers 1.00 at makers 0.98
+  days   1- 10 ships   40 owner a day    15 standby  75% towns   1211 works   3705 price at buyers 0.98 at makers 1.02
+  days  11- 20 ships   40 owner a day    16 standby  65% towns   1518 works   6442 price at buyers 0.99 at makers 1.04
+  days  21- 30 ships   40 owner a day    40 standby  32% towns   2110 works  10901 price at buyers 0.98 at makers 1.03
+  days  31- 40 ships   40 owner a day    89 standby  15% towns   3138 works  16595 price at buyers 0.99 at makers 1.03
+  days  41- 50 ships   40 owner a day   132 standby  10% towns   4122 works  19398 price at buyers 0.99 at makers 1.01
+  days  51- 60 ships   40 owner a day   203 standby   6% towns   5313 works  18804 price at buyers 1.00 at makers 0.98
+  days  61- 70 ships   20 owner a day   399 standby   0% towns   6027 works  15997 price at buyers 1.02 at makers 0.93
+  days  71- 80 ships   20 owner a day   395 standby   0% towns   5710 works  12235 price at buyers 1.02 at makers 0.93
+  days  81- 90 ships   20 owner a day   299 standby   0% towns   5174 works  10135 price at buyers 1.02 at makers 0.98
+  days  91-100 ships   20 owner a day   256 standby   0% towns   4916 works  10411 price at buyers 1.01 at makers 0.99
 rush seed 1
-  days   1- 10 ships  100 owner a day     7 standby  90% towns   1197 works   3676 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships  100 owner a day     5 standby  87% towns   1502 works   6180 price at buyers 0.98 at makers 1.03
-  days  21- 30 ships  100 owner a day    10 standby  75% towns   2026 works   9498 price at buyers 0.98 at makers 1.02
-  days  31- 40 ships  100 owner a day    17 standby  70% towns   2980 works  13565 price at buyers 0.98 at makers 1.03
-  days  41- 50 ships  100 owner a day    18 standby  62% towns   4114 works  17251 price at buyers 0.99 at makers 1.03
-  days  51- 60 ships  100 owner a day    26 standby  41% towns   5866 works  21649 price at buyers 0.99 at makers 1.01
-  days  61- 70 ships  100 owner a day    83 standby  27% towns   8464 works  25865 price at buyers 0.99 at makers 1.00
-  days  71- 80 ships  100 owner a day   169 standby  22% towns  10186 works  28494 price at buyers 0.99 at makers 1.01
-  days  81- 90 ships  100 owner a day   214 standby  21% towns  11158 works  31107 price at buyers 0.99 at makers 1.00
-  days  91-100 ships  100 owner a day   236 standby  21% towns  12285 works  31081 price at buyers 0.99 at makers 1.00
+  days   1- 10 ships  100 owner a day     5 standby  89% towns   1223 works   3740 price at buyers 0.98 at makers 1.03
+  days  11- 20 ships  100 owner a day     6 standby  85% towns   1542 works   6577 price at buyers 0.99 at makers 1.04
+  days  21- 30 ships  100 owner a day    14 standby  71% towns   2178 works  11324 price at buyers 0.98 at makers 1.02
+  days  31- 40 ships  100 owner a day    34 standby  59% towns   3328 works  18497 price at buyers 0.99 at makers 1.04
+  days  41- 50 ships  100 owner a day    64 standby  45% towns   4700 works  24959 price at buyers 0.98 at makers 1.02
+  days  51- 60 ships  100 owner a day    82 standby  19% towns   7026 works  28994 price at buyers 0.98 at makers 1.00
+  days  61- 70 ships  100 owner a day   109 standby   3% towns  10050 works  34040 price at buyers 1.00 at makers 1.00
+  days  71- 80 ships  100 owner a day   191 standby   0% towns  12418 works  37448 price at buyers 1.02 at makers 1.00
+  days  81- 90 ships  100 owner a day   246 standby   0% towns  13892 works  35756 price at buyers 1.02 at makers 0.98
+  days  91-100 ships  100 owner a day   178 standby   0% towns  14825 works  36633 price at buyers 1.02 at makers 1.01
 rush seed 2
-  days   1- 10 ships  100 owner a day     7 standby  90% towns   1199 works   3675 price at buyers 0.98 at makers 1.02
-  days  11- 20 ships  100 owner a day     4 standby  87% towns   1502 works   6191 price at buyers 0.98 at makers 1.03
-  days  21- 30 ships  100 owner a day    11 standby  75% towns   2011 works   9556 price at buyers 0.98 at makers 1.02
-  days  31- 40 ships  100 owner a day    16 standby  70% towns   2975 works  13552 price at buyers 0.98 at makers 1.03
-  days  41- 50 ships  100 owner a day    20 standby  63% towns   4093 works  17065 price at buyers 0.99 at makers 1.03
-  days  51- 60 ships  100 owner a day    29 standby  42% towns   5767 works  21412 price at buyers 0.98 at makers 1.01
-  days  61- 70 ships  100 owner a day    80 standby  28% towns   8387 works  25299 price at buyers 0.99 at makers 1.00
-  days  71- 80 ships  100 owner a day   158 standby  25% towns   9989 works  28208 price at buyers 0.99 at makers 1.01
-  days  81- 90 ships  100 owner a day   210 standby  22% towns  11127 works  31135 price at buyers 0.98 at makers 1.00
-  days  91-100 ships  100 owner a day   207 standby  20% towns  12376 works  31990 price at buyers 0.99 at makers 1.00
+  days   1- 10 ships  100 owner a day     5 standby  89% towns   1224 works   3751 price at buyers 0.99 at makers 1.03
+  days  11- 20 ships  100 owner a day     8 standby  85% towns   1537 works   6511 price at buyers 0.98 at makers 1.03
+  days  21- 30 ships  100 owner a day    13 standby  71% towns   2153 works  11225 price at buyers 0.98 at makers 1.03
+  days  31- 40 ships  100 owner a day    33 standby  59% towns   3286 works  18252 price at buyers 0.99 at makers 1.04
+  days  41- 50 ships  100 owner a day    62 standby  44% towns   4748 works  24920 price at buyers 0.98 at makers 1.03
+  days  51- 60 ships  100 owner a day    81 standby  22% towns   7152 works  29984 price at buyers 0.98 at makers 1.00
+  days  61- 70 ships  100 owner a day   119 standby   4% towns  10186 works  33335 price at buyers 1.00 at makers 1.00
+  days  71- 80 ships  100 owner a day   166 standby   0% towns  12163 works  35357 price at buyers 1.02 at makers 1.00
+  days  81- 90 ships  100 owner a day   211 standby   0% towns  13821 works  35414 price at buyers 1.02 at makers 0.99
+  days  91-100 ships  100 owner a day   172 standby   0% towns  14622 works  35253 price at buyers 1.01 at makers 1.00
 rush, growth off
-  days   1- 10 ships  100 owner a day     3 standby  97% towns    744 works   1850 price at buyers 1.00 at makers 1.03
-  days  11- 20 ships  100 owner a day     2 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
+  days   1- 10 ships  100 owner a day     1 standby  97% towns    744 works   1850 price at buyers 1.00 at makers 1.03
+  days  11- 20 ships  100 owner a day     1 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
   days  21- 30 ships  100 owner a day     2 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
   days  31- 40 ships  100 owner a day     2 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
-  days  41- 50 ships  100 owner a day     2 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
+  days  41- 50 ships  100 owner a day     1 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
   days  51- 60 ships  100 owner a day     1 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
   days  61- 70 ships  100 owner a day     2 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
   days  71- 80 ships  100 owner a day     1 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
   days  81- 90 ships  100 owner a day     2 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
-  days  91-100 ships  100 owner a day     1 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
+  days  91-100 ships  100 owner a day     2 standby  98% towns    744 works   1850 price at buyers 1.01 at makers 1.03
 ONE SHIP, 60 DAYS, BY STARTING LANE: owner a day and standby, changing course when idle / never changing course
-     brassmoor - kettle         445   0% /   183   1%
-     brassmoor - sunstead       455   0% /   395   1%
-     brassmoor - cinder         425   0% /   352   5%
-        kettle - sunstead       438   1% /   344   5%
-        kettle - cinder         438   1% /    38  44%
-     brassmoor - milkglass      454   0% /   193   8%
-     milkglass - lastpost        85  17% /     0  99%
-      lastpost - bramblewick     15  67% /    12  67%
-   bramblewick - brassmoor       70  32% /    17  55%
-        kettle - bellweather    449   1% /     0 100%
-   bellweather - undertow        48  45% /    48  45%
-      undertow - stitch          78  38% /     3  90%
-        stitch - kettle           4  90% /     0 100%
+     brassmoor - kettle         288   1% /   127   9%
+     brassmoor - sunstead       265   3% /   238   2%
+     brassmoor - cinder         295   1% /   176   9%
+        kettle - sunstead       285   1% /   239   5%
+        kettle - cinder         303   1% /    30  50%
+     brassmoor - milkglass      259   5% /   100  16%
+     milkglass - lastpost       236  10% /     0  99%
+      lastpost - bramblewick    252   7% /    18  73%
+   bramblewick - brassmoor       95  21% /    28  54%
+        kettle - bellweather    304   1% /     0 100%
+   bellweather - undertow        36  78% /    39  78%
+      undertow - stitch          38  77% /     2  93%
+        stitch - kettle          37  78% /     0 100%
 1,000 ships on one day
-  days   1- 10 owner a day     1 standby  99% towns   1202 works   3684
-  days  11- 20 owner a day     0 standby  99% towns   1504 works   6244
-  days  21- 30 owner a day     1 standby  98% towns   2029 works   9660
-  days  31- 40 owner a day     2 standby  97% towns   2986 works  13777
-  days  41- 50 owner a day     2 standby  96% towns   4124 works  17389
-  days  51- 60 owner a day     3 standby  94% towns   5923 works  21734
+  days   1- 10 owner a day    -0 standby  98% towns   1291 works   3942
+  days  11- 20 owner a day     0 standby  98% towns   1693 works   7353
+  days  21- 30 owner a day     0 standby  96% towns   2438 works  13734
+  days  31- 40 owner a day     2 standby  94% towns   3884 works  24523
+  days  41- 50 owner a day     6 standby  91% towns   6029 works  35544
+  days  51- 60 owner a day    14 standby  86% towns   9704 works  46695
