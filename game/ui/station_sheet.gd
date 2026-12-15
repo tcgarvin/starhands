@@ -16,8 +16,11 @@ var _shade: ImageTexture
 ## and start the puzzle at once (Tim, 14 Dec: no option to jump ship).
 static func open_on(parent: Control, st: String) -> StationSheet:
 	var loc := Game.location()
-	if loc.kind == "ship" and (World.STATIONS[st].get("docked_only", false) or World.STATIONS[st].get("field_only", false)) and st in World.SHIPS[loc.ship].slots:
-		# Cargo: worked from your berth; her manifest in port, else restowing
+	var cargo_idle: bool = loc.kind == "ship" and World.STATIONS[st].get("docked_only", false) \
+		and Game.cargo_left(loc.ship, int(loc.voyage)) <= 0
+	if loc.kind == "ship" and (World.STATIONS[st].get("docked_only", false) or World.STATIONS[st].get("field_only", false)) and st in World.SHIPS[loc.ship].slots and not cargo_idle:
+		# Cargo: worked from your berth while her manifest has crates; else
+		# the sheet says why (no restowing aboard, Tim 15 Dec)
 		Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
 		return null
 	elif loc.kind == "ship" and World.STATIONS[st].open and st in World.SHIPS[loc.ship].slots:
@@ -77,6 +80,12 @@ func _fill(vp: Vector2) -> void:
 	var t := Game.now()
 	if World.STATIONS[station].get("field_only", false):
 		_fill_field(offers, room)
+		return
+	if loc.kind == "ship" and World.STATIONS[station].get("docked_only", false):
+		# her Cargo seat waits for crates to move (Tim, 15 Dec: no restowing aboard)
+		board.note = Game.cargo_idle_why(loc.ship, int(loc.voyage)) if station in World.SHIPS[loc.ship].slots \
+			else "The %s has no %s seat." % [World.SHIPS[loc.ship].name, sname]
+		_close_button()
 		return
 	if loc.kind == "ship":
 		var w := World.ship_at(loc.ship, t)

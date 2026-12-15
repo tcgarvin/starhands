@@ -121,7 +121,7 @@ func _draw() -> void:
 			var ta := World.turnaround(ship, voyage, Game.now())
 			var tot := maxi(1, int(ta.total))
 			_bar(12, y + 11, 8, 1.0 - float(ta.left) / tot, on)
-			var word := "%d crates to go" % int(ta.left) if String(ta.phase) in ["unload", "load"] else "restowing"
+			var word := "%d crates to go" % int(ta.left) if String(ta.phase) in ["unload", "load"] else "next port"
 			_text(word, 46, y + 9, Pal.CREAM if String(ta.phase) in ["unload", "load"] else Pal.SLATE)
 		else:
 			_bar(12, y + 11, 8, float(s.level), on)

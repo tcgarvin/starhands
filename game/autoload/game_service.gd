@@ -20,8 +20,10 @@ signal state_changed
 const SAVE_VERSION := 4
 const START_CREDITS := 120
 const DOCKSIDE_RATE := 1.3   # dockside shifts pay better right now (Codex)
-## Restowing: Cargo work when no manifest needs a hand (Tim, 14 Dec 2026:
-## every puzzle is always playable). A nominal wage, and nothing for the ship.
+## Restowing: Cargo work in a port's sheds when no ship needs loading (Tim,
+## 14 Dec 2026: every puzzle is always playable). A nominal wage, and nothing
+## for any ship. Not aboard (Tim, 15 Dec: a ship with nothing to move won't
+## pay for it), so her Cargo seat waits for port.
 const RESTOW_RATE := 0.5
 const MIN_JOIN_LEFT := 300   # a ship this close to port takes no one on
 const TELEPORT_FARE := 10    # ashore, port to port (Tim, 15 Dec): a moment's thought
@@ -548,11 +550,11 @@ func begin_shift(context: Dictionary) -> Dictionary:
 	var cap := 0
 	var restow := false
 	if World.STATIONS[station].get("docked_only", false):
-		# her manifest while she's in port; otherwise restowing her hold
-		var w2 := World.ship_at(ship, now())
-		if w2.state == "docked" and int(w2.voyage) == voyage:
-			cap = int(World.turnaround(ship, voyage, now()).left)
-		restow = cap <= 0
+		# her manifest while she's in port, and nothing else: no restowing
+		# aboard (Tim, 15 Dec); the port's sheds are the work ashore
+		cap = cargo_left(ship, voyage)
+		if cap <= 0:
+			return {"ok": false, "why": cargo_idle_why(ship, voyage)}
 	elif World.STATIONS[station].get("field_only", false):
 		# her hopper while she's out on a field; otherwise the face
 		var w3 := World.ship_at(ship, now())
@@ -563,6 +565,21 @@ func begin_shift(context: Dictionary) -> Dictionary:
 		if restow:
 			return _open_shift({"kind": "face", "station": "mining"}, station, -1, -1, 0, true)
 	return _open_shift(context, station, voyage, seat, cap, restow)
+
+## Crates still on her manifest for a hand on this voyage: 0 unless she's
+## docked on it with crates to move.
+func cargo_left(ship: String, voyage: int) -> int:
+	var w := World.ship_at(ship, now())
+	if w.state != "docked" or int(w.voyage) != voyage:
+		return 0
+	return int(World.turnaround(ship, voyage, now()).left)
+
+## Why her Cargo seat has nothing to do right now.
+func cargo_idle_why(ship: String, voyage: int) -> String:
+	var w := World.ship_at(ship, now())
+	if w.state == "docked" and int(w.voyage) == voyage:
+		return "Her manifest is done. Try the sheds."
+	return "Nothing to move till she makes port."
 
 func _open_shift(context: Dictionary, station: String, voyage: int, seat: int, cap: int, restow: bool) -> Dictionary:
 	_state.shift_seq = int(_state.get("shift_seq", 0)) + 1

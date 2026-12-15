@@ -50,6 +50,9 @@ func build() -> void:
 func _still_possible(ctx: Dictionary) -> bool:
 	var loc := Game.location()
 	if ctx.get("kind") == "aboard":
+		if World.STATIONS.get(str(ctx.get("station", "")), {}).get("docked_only", false) \
+				and (loc.kind != "ship" or Game.cargo_left(loc.ship, int(loc.voyage)) <= 0):
+			return false   # her manifest is done: no restowing aboard
 		return loc.kind == "ship" and loc.ship == ctx.ship
 	if ctx.get("kind") == "warehouse":
 		return loc.kind == "port" and loc.port == ctx.get("port", "")

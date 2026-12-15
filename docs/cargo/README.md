@@ -70,14 +70,17 @@ them findable), committing clears against the manifest live while two hands work
 
 ## Restowing (Tim, 14 Dec 2026: every puzzle is always playable)
 
-When no manifest needs a hand, Cargo is still there: the same Hoist shift,
-uncapped, settled as **restowing**. It pays a nominal wage
+When no manifest needs a hand, Cargo is still there in any port's sheds: the
+same Hoist shift, uncapped, settled as **restowing**. It pays a nominal wage
 (`GameService.RESTOW_RATE` = 0.5, against 1.3 dockside), trains your grade,
 and does nothing for any ship.
 
-- Aboard any ship, Cargo always drops you straight into the puzzle: her
-  manifest while she's docked with crates left, otherwise restowing her hold
-  (underway, or after her turnaround is done).
+- Aboard, Cargo drops you straight into the puzzle only while she's docked
+  with crates left on her manifest. Underway or after her turnaround, there
+  is no restowing aboard (Tim, 15 Dec 2026: a ship with nothing to move
+  won't pay for it; "packs tighter" was judged too subtle). The Cargo sheet
+  says why (`GameService.cargo_idle_why`) and the crew board reads
+  "next port".
 - At any port, the Cargo sheet lists ships that need loading first, then
   always a **<Port> sheds** card (context `{kind: "warehouse", port}`) to
   restow the stacks with no ship involved.

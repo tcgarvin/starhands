@@ -6,9 +6,9 @@ extends Screen
 ## have that much less to do and she casts off sooner. Time moves in the
 ## engine's fixed steps; every step, slide and pass goes into the action log,
 ## which the game service replays to settle pay, skill and the crates.
-## With no manifest to work (she's underway, her turnaround is done, or
-## you're in a port's sheds) the shift is restowing: the same puzzle for a
-## nominal wage and the practice (Tim, 14 Dec: every puzzle always playable).
+## In a port's sheds the shift is restowing: the same puzzle for a nominal
+## wage and the practice (Tim, 14 Dec: every puzzle always playable). Not
+## aboard: a ship with nothing to move has no Cargo work (Tim, 15 Dec).
 
 var ctx := {}
 var shift := {}
@@ -128,12 +128,7 @@ func _show_ready() -> void:
 ## Nothing on a manifest to move: say why, and what the work is.
 func _restow_lines() -> Array:
 	var lines := []
-	if ship == "":
-		lines.append(["No ship here needs loading. The port's sheds always want stacks restowed.", Pal.PALE])
-	elif World.ship_at(ship, Game.now()).state == "docked":
-		lines.append(["Her manifest is done. Restow the hold so it rides well.", Pal.PALE])
-	else:
-		lines.append(["Underway: restow the hold so nothing shifts in flight.", Pal.PALE])
+	lines.append(["No ship here needs loading. The port's sheds always want stacks restowed.", Pal.PALE])
 	lines.append(["Nominal pay, and the practice counts toward your grade.", Pal.GOLD])
 	return lines
 

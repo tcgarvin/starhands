@@ -143,11 +143,11 @@ func test_cargo_not_in_flight_and_not_a_berth() -> void:
 		if w.state == "transit" and "cargo" in World.SHIPS[id].slots:
 			var r := g.begin_shift({"kind": "dockside", "ship": id, "station": "cargo"})
 			assert_true(not r.ok, "no dockside shift on a ship in flight")
-			# aboard her, though, the hold can always be restowed
+			# nor aboard her: no restowing a ship's hold (Tim, 15 Dec)
 			g._state.location = {"kind": "ship", "ship": id, "voyage": int(w.voyage)}
 			var a := g.begin_shift({"kind": "aboard", "ship": id, "station": "cargo"})
-			assert_true(a.ok, "restowing in flight")
-			assert_true(a.restow and int(a.cap) == 0, "no manifest, a full shift")
+			assert_true(not a.ok, "no restowing in flight")
+			assert_true(g.cargo_left(id, int(w.voyage)) == 0, "nothing to move in flight")
 			break
 
 func test_port_sheds_always_have_restowing() -> void:
