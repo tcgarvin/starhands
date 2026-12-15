@@ -14,3 +14,11 @@ All 16 grids passed grid.py. I reviewed the 4× previews and the native lineup. 
 ## Round 2
 
 The Steam now has open gaps between dark blue billows and a tiny ICE glint behind the right fold. The Ember Veil hangs heaviest on the left, with torn holes and three hot spots along its broken upper rim. Both chart marks follow the new silhouettes. All six grids passed grid.py at their original dimensions.
+
+## The Wishbone
+
+Past Last Post at (−21, −6), the Orchard’s broken comet opens to the right. In the [near view](preview/wishbone_near.png) (96 × 52), a pixel of sky separates the two pieces of the head. The upper tail climbs from a CHARTREUSE root. The longer LIME tail sweeps low and curls up at the tip. ICE and FROST chips trail between them.
+
+The [far drawing](preview/wishbone_far.png) (44 × 24) brings the pieces together and keeps a few distinct chips. The [chart mark](preview/chart_wishbone.png) (13 × 7) uses a single FROST pixel at the point of the fork.
+
+I checked all three previews at 1× and 4×. The grids passed grid.py, and the exported PNGs matched the grids pixel for pixel and passed art_lint.sh.

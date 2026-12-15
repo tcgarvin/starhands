@@ -1,0 +1,1 @@
+The Wishbone is complete. All three grids and PNGs passed validation and art lint. Reviewed at 1× and 4×, and appended the notes to `astra_out.md`.

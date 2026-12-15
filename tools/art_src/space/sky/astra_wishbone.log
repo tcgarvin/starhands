@@ -1,0 +1,1412 @@
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a2782b-e15a-7c52-8cfb-ef048efd8c35
+--------
+user
+# Brief for Astra: the Wishbone (sky landmark, 15 Dec 2026)
+
+You drew the sky landmarks (`tools/art_src/space/sky/`: read your `brief.md` and `astra_out.md`
+there, and look at `preview/` and `docs/art/sky/landmarks_sheet.png`). The map has doubled
+(`docs/map10/README.md`); the Orchard, a new region beyond Brassmoor, gets its own landmark.
+Another artist is drawing the Chimes (the Sound's landmark) at the same time: touch only the files
+named here, never key.txt (it already has every Spacehands 96 colour: do not edit it), never git.
+
+**The Wishbone**, at map (-21, -6), past Last Post: a broken comet. Regional (seen only within 12
+map units, so it means "you are in the Orchard"). Look (docs/art/locations.md, Sky landmarks):
+**two long diverging tails, LIME and CHARTREUSE, with ICE fragments between them; a tiny bright
+head.** The comet broke in two: the head is a small hard ICE/PALE core (2-3 px hot), and from it
+two thin tails fan out like a wishbone, each slightly curved, long and tapering into the dark,
+one more LIME (FERN/ACID/LIME), the other more CHARTREUSE (ACID/LIME/CHARTREUSE at its brightest),
+and between them a scatter of tiny ICE/FROST fragments trailing the break. Thin and linear with a
+fork: unlike the Steam's round billows, the Veil's jagged black, Tallow's ball, the Wheel's
+spiral, the Needle's single straight streak (the Needle is one line; the Wishbone is a V from a
+point, curved, green). Mostly the dark and mid steps; light only at the head and the tails' roots.
+Faint ends can be '.' so stars show through; no opaque dark pixels.
+
+| file | size (exact) | what |
+|---|---|---|
+| `wishbone_near.txt` | 96 x 52 | near: tails long and detailed, fragments visible, the head's two pieces just apart |
+| `wishbone_far.txt` | 44 x 24 | the same comet redrawn small (not a scaled copy) |
+| `chart_wishbone.txt` | 13 x 7 | the chart mark: same silhouette and hue, dim (only the darkest two steps plus at most one mid pixel) |
+
+Same sizes as steam_near / steam_far / chart_steam. Check each with
+`python3 tools/art_src/ships/grid.py tools/art_src/space/sky <name>` and look at the preview.
+Then write `game/art/space/sky_wishbone_near.png`, `sky_wishbone_far.png` and
+`sky_chart_wishbone.png` from the grids (transparent '.', alpha fully on or off; a short script in
+`tools/art_src/space/sky/` is fine, or reuse however you wrote the others), and run
+`tools/art_lint.sh game/art/space/sky_*wishbone*.png`. Append a "The Wishbone" section to
+`tools/art_src/space/sky/astra_out.md`. Keep your final message short.
+
+codex
+I’ll read the sky art notes and inspect the existing landmarks, then draw the three Wishbone grids and check their previews before exporting.
+exec
+/bin/zsh -lc 'ls -la tools/art_src/space/sky/; ls tools/art_src/space/sky/preview; cat tools/art_src/space/sky/{brief.md,astra_out.md}; ls -l docs/art/sky/landmarks_sheet.png; for f in AGENTS.md tools/AGENTS.md tools/art_src/AGENTS.md tools/art_src/space/AGENTS.md tools/art_src/space/sky/AGENTS.md game/AGENTS.md game/art/AGENTS.md game/art/space/AGENTS.md; do if test -f "$f"; then cat "$f"; fi; done' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+total 392
+drwxr-xr-x@ 29 timg  staff    928 Dec 15 00:27 .
+drwxr-xr-x@ 54 timg  staff   1728 Dec 15 00:26 ..
+-rw-r--r--@  1 timg  staff  60353 Dec 14 17:41 astra.log
+-rw-r--r--@  1 timg  staff   1454 Dec 14 17:44 astra_out.md
+-rw-r--r--@  1 timg  staff  25463 Dec 14 17:44 astra_r2.log
+-rw-r--r--@  1 timg  staff   2978 Dec 15 00:27 astra_wishbone.log
+-rw-r--r--@  1 timg  staff      0 Dec 15 00:27 astra_wishbone_final.md
+-rw-r--r--@  1 timg  staff   5736 Dec 14 17:38 brief.md
+-rw-r--r--@  1 timg  staff   2062 Dec 14 17:42 brief_r2.md
+-rw-r--r--@  1 timg  staff   2543 Dec 15 00:27 brief_wishbone.md
+-rw-r--r--@  1 timg  staff     94 Dec 14 17:40 chart_lamp.txt
+-rw-r--r--@  1 timg  staff     75 Dec 14 17:40 chart_needle.txt
+-rw-r--r--@  1 timg  staff    103 Dec 14 17:44 chart_steam.txt
+-rw-r--r--@  1 timg  staff    103 Dec 14 17:40 chart_tallow.txt
+-rw-r--r--@  1 timg  staff    103 Dec 14 17:44 chart_veil.txt
+-rw-r--r--@  1 timg  staff     94 Dec 14 17:40 chart_wheel.txt
+-rw-r--r--@  1 timg  staff   1133 Dec 15 00:26 key.txt
+-rw-r--r--@  1 timg  staff   1728 Dec 14 17:40 lamp.txt
+-rw-r--r--@  1 timg  staff    518 Dec 14 17:40 needle.txt
+drwxr-xr-x@ 35 timg  staff   1120 Dec 14 17:41 preview
+-rw-r--r--@  1 timg  staff   1658 Dec 14 17:44 sheet.py
+-rw-r--r--@  1 timg  staff   1086 Dec 14 17:44 steam_far.txt
+-rw-r--r--@  1 timg  staff   5050 Dec 14 17:44 steam_near.txt
+-rw-r--r--@  1 timg  staff    384 Dec 14 17:40 tallow_1.txt
+-rw-r--r--@  1 timg  staff   1434 Dec 14 17:40 tallow_2.txt
+-rw-r--r--@  1 timg  staff   4946 Dec 14 17:40 tallow_3.txt
+-rw-r--r--@  1 timg  staff   1176 Dec 14 17:44 veil_far.txt
+-rw-r--r--@  1 timg  staff   5438 Dec 14 17:44 veil_near.txt
+-rw-r--r--@  1 timg  staff   1116 Dec 14 17:40 wheel.txt
+chart_lamp.png
+chart_lamp_1x.png
+chart_needle.png
+chart_needle_1x.png
+chart_steam.png
+chart_steam_1x.png
+chart_tallow.png
+chart_tallow_1x.png
+chart_veil.png
+chart_veil_1x.png
+chart_wheel.png
+chart_wheel_1x.png
+lamp.png
+lamp_1x.png
+lineup_1x.png
+needle.png
+needle_1x.png
+steam_far.png
+steam_far_1x.png
+steam_near.png
+steam_near_1x.png
+tallow_1.png
+tallow_1_1x.png
+tallow_2.png
+tallow_2_1x.png
+tallow_3.png
+tallow_3_1x.png
+veil_far.png
+veil_far_1x.png
+veil_near.png
+veil_near_1x.png
+wheel.png
+wheel_1x.png
+# Brief for Astra: the sky landmarks (map markers)
+
+You are the pixel artist for Spacehands. You drew the NAV backdrops (tools/art_src/space/back_*.txt),
+the ports seen in NAV and the tug. Claude reviews and wires the code.
+
+## Why
+
+Tim (14 Dec 2026): "the things in the background of the star field, I think those should be
+indicators of the map. So as you're moving around on the map, you may be able to look at the
+background past the stars and see, oh, I know that galaxy, we must be near so-and-so, or oh, I know
+that nebula, we must be near such and such."
+
+So the three meaningless looping backdrops go. In their place, six landmarks, each sitting at a fixed
+place on the map. Code places them in NAV by their bearing from the ship: ahead at the right edge,
+abeam in the middle, behind at the left. Near things sweep past and grow; far things barely move.
+A player should learn them by shape and colour the way you know Orion.
+
+Read first: docs/art/locations.md (the "Sky landmarks" table and the register), the "The map and the
+sky" section of docs/economy/README.md, docs/art/v4-quality-bar.md (pixel rules), and look at your
+own back_nebula.txt / back_galaxy.txt and docs/art/ship-views/tug/nav_voyage.png for how NAV looks.
+
+## The picture they live in
+
+NAV is about 180 x 112 px on a phone (wider phones up to ~220), VOID with a 1 px starfield in SLATE /
+STEEL / HAZE / MIST. The tug (48x18, hot orange and brass) flies at the centre-left; ports and passing
+ships go over the landmarks. The landmarks are BEHIND everything. They must read instantly by
+silhouette and colour, but stay quieter than the tug and the ports (except the Lamp, which is the
+brightest thing in the sky on purpose). Mostly dark and mid steps of their ramps, light steps only in
+cores and rims. No black outlines (they are light in space, not objects).
+
+## What to draw (grid files in tools/art_src/space/sky/, key.txt there; add letters as needed)
+
+| file | landmark | size (about) | look |
+|---|---|---|---|
+| lamp.txt | the Lamp: the system's star, sunward above Sunstead. Far. | 40 x 40 | A hard white-gold disc (CREAM/BONE core, YELLOW/LEMON edge) with long thin YELLOW rays, a few long, more short, a faint OCHRE/MUSTARD halo. Nothing else in the sky is that bright. |
+| steam_near.txt, steam_far.txt | the Steam: a reflection nebula beyond Kettle Reach. Regional (grows as you close on Kettle). | near ~96 x 52, far ~44 x 24 | Soft ICE and CYAN billows, like breath on glass: rounded puffs layered, dither-free soft steps DEEPSEA→GLASS→FROST, TEAL/AQUA in the folds, an ICE glow where a hidden star lights it. Cool, airy, rounded. The far one is the same cloud, redrawn small (not a scaled copy). |
+| veil_near.txt, veil_far.txt | the Ember Veil: a dark dust cloud lit from behind, beyond Cinder Cut. Regional. | near ~96 x 56, far ~44 x 26 | A black ragged shape (VOID/SABLE body that blots out stars, so use real VOID-ish pixels, opaque) with a jagged RED and FLAME rim (CRIMSON/RED, EMBER/FLARE, one or two ORANGE hot spots), a few torn tendrils. Jagged and angular where the Steam is round. |
+| tallow_1.txt, tallow_2.txt, tallow_3.txt | Tallow: a ringed gas giant over the trunk between Brassmoor and Kettle. Near: it really grows and passes. | 14, 28, 52 px across the planet (ring wider) | Banded SAND and COCOA (DUNE/SAND/PARCHMENT bands, ESPRESSO/COCOA/BRONZE belts, a storm spot), lit from the upper left (the Lamp is sunward/up), a dark night side; a thin tilted ring (PARCHMENT/BONE thin, a gap, the ring's shadow on the planet, the planet hiding the ring behind). Three sizes drawn separately so detail grows with size. |
+| wheel.txt | the Wheel: a face-on spiral galaxy, far, behind Brassmoor. A compass: seen from everywhere. | 36 x 30 | Two or three NEBULA/COBALT/PERIWINKLE arms with LAVENDER knots, a small bright core (LAVENDER, one PALE pixel). Must not look like your old back_galaxy (that was an angled swirl in NEBULA/INDIGO): this one is face-on, round, calm. |
+| needle.txt | the Needle: an edge-on galaxy, far, opposite the Wheel. Compass. | 56 x 9 | A thin VIOLET streak (GRAPE ends, INDIGO body, VIOLET/AMETHYST lit band) with a dark dust lane splitting it lengthwise and a small bulge in the middle. Long and thin: the opposite silhouette to the Wheel. |
+| chart_lamp.txt, chart_steam.txt, chart_veil.txt, chart_tallow.txt, chart_wheel.txt, chart_needle.txt | the same six as tiny chart marks | 7-13 px each | The chart (a dark map of ports and lanes) draws each landmark faintly at its map spot so the sky and the chart teach each other. Same silhouette and hue, but dim: only the darkest two steps of each ramp plus at most one mid pixel. They must not compete with ports (brass/seafoam rings) and ship dots. |
+
+Rules:
+- Spacehands 96 only (key letters must map to names in game/core/palette.gd), no alpha, '.' is
+  transparent so stars show through. One grid, no mixels.
+- Each silhouette unlike every other: star with rays / round billows / jagged black with a burning
+  rim / banded ball with a ring / round spiral / thin line. Each owns its hue: YELLOW, ICE+CYAN,
+  black+RED/FLAME, SAND+COCOA, NEBULA+LAVENDER, VIOLET. Do not let the Steam use NEBULA or the Wheel
+  use CYAN, etc.
+- The Ember Veil is the one landmark with opaque dark pixels (it hides the stars behind it). Every
+  other landmark's dark fringe can just be '.' so it fades into the starfield.
+
+Check every file: `python3 tools/art_src/ships/grid.py tools/art_src/space/sky <name>` and look at the
+4x preview it writes in tools/art_src/space/sky/preview/. Fix every problem it prints.
+
+When done, write tools/art_src/space/sky/astra_out.md: what you drew, choices you made, anything you
+want Tim to look at. Keep your final message short.
+# Sky landmarks
+
+[Native-size lineup on VOID with stars](preview/lineup_1x.png) · [Individual grids at 1× and 4×](preview/)
+
+- The Lamp uses a 41 × 41 grid so the four long rays meet at one central pixel. The white-gold disc is the sky’s brightest feature.
+- The Steam keeps its hidden light just right of centre, tucked behind a smaller blue fold. The far drawing merges the trailing puffs.
+- The Ember Veil keeps the fork at lower right at both distances. Its VOID and SABLE interior must cover stars. Only dots are transparent.
+- Tallow’s 14, 28 and 52 px globes sit in 26, 50 and 94 px wide grids. The storm sits above the near arc. The largest view resolves the gap between ring bands.
+- The Wheel has three curling arms and one PALE pixel. The Needle has a narrow dust lane running through the violet bulge.
+- Six chart marks repeat those shapes with one midtone pixel apiece.
+
+All 16 grids passed grid.py. I reviewed the 4× previews and the native lineup. Tim, watch the Kettle approach once wired, especially where the Steam’s bright fold passes behind the tug. That overlap is the main remaining contrast check.
+
+## Round 2
+
+The Steam now has open gaps between dark blue billows and a tiny ICE glint behind the right fold. The Ember Veil hangs heaviest on the left, with torn holes and three hot spots along its broken upper rim. Both chart marks follow the new silhouettes. All six grids passed grid.py at their original dimensions.
+-rw-r--r--@ 1 timg  staff  76505 Dec 14 17:45 docs/art/sky/landmarks_sheet.png
+
+exec
+/bin/zsh -lc "cat tools/art_src/space/sky/{key.txt,chart_steam.txt,needle.txt} tools/art_src/ships/grid.py tools/art_lint.sh; rg -i -C 3 'wishbone|orchard|sky landmarks' docs/{map10/README.md,art/locations.md}; cat docs/art/v4-quality-bar.md | head -80; rg 'LIME|ACID|CHARTREUSE|FERN|ICE|PALE|FROST|GLASS|OLIVE' game/core/palette.gd" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+
+N NEBULA
+I INDIGO
+V VIOLET
+H GRAPE
+U ABYSS
+# sky landmarks: add more letters as you need them (any Spacehands 96 name)
+S SAND
+X DUNE
+Z PARCHMENT
+1 COCOA
+2 ESPRESSO
+3 BRONZE
+4 TAWNY
+5 OCHRE
+6 LEMON
+7 YELLOW
+8 FLARE
+9 COBALT
+0 PERIWINKLE
+J LAVENDER
+@ AMETHYST
+$ SABLE
+% MAHOGANY
+& CRIMSON
+* ORBIT
+
++ AQUA
+! PALE
+= PETROL
+# 15 Dec 2026, the Wishbone (append only)
+( FERN
+) ACID
+[ LIME
+] CHARTREUSE
+# 15 Dec 2026: the rest of Spacehands 96, so every landmark shares one key (append only)
+{ STONE
+} CHALK
+< CLAY
+> BLUSH
+: SHELL
+; IVORY
+/ APRICOT
+| MOCHA
+- ORCHID
+_ LILAC
+` BLUE
+' SKY
+, PINE
+" LEAF
+\ GREEN
+^ MINT
+? BOG
+~ MOSS
+α OLIVE
+β LICHEN
+γ BERRY
+δ MAGENTA
+ε PINK
+ζ BUBBLEGUM
+13 7
+........DDD..
+......DD..DD.
+....DD..Dq.D.
+...D..DDQqD..
+.DD.Dq.DD....
+D..DDD..D....
+..D..DDD.....
+56 9
+........................HHIIIIHH........................
+.....................HHIIVVVVVVIIHH.....................
+............HHHHHHHHIIVVVV@@@@VVVVIIHHHHHHHH............
+HHHHIIIIIIIIIIIIIIVVVVV@@@@@@@@@@VVVVVIIIIIIIIIIIIIIHHHH
+.......nnnnnnnnnnnnHHHHHHHHHHHHHHHHHHnnnnnnnnnnnn.......
+HHHHIIIIIIIIIIIIIIVVVVV@@@@@@@@@@VVVVVIIIIIIIIIIIIIIHHHH
+............HHHHHHHHIIVVVV@@@@VVVVIIHHHHHHHH............
+.....................HHIIVVVVVVIIHH.....................
+........................HHIIIIHH........................
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+        print('%s: %dx%d, %s' % (v, w, h, 'ok' if not bad else '%d problems' % bad))
+#!/usr/bin/env bash
+# Check PNGs against the palette: every opaque pixel must be a palette colour,
+# and alpha must be fully on or fully off.
+# Usage: tools/art_lint.sh [png or dir ...]   (default: game/art and build/snapshots)
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+ARGS=("$@")
+[ ${#ARGS[@]} -eq 0 ] && ARGS=("$GAME/art" "$BUILD/snapshots")
+FILES=()
+for a in "${ARGS[@]}"; do
+  if [ -d "$a" ]; then a="$(cd "$a" && pwd)"; while IFS= read -r f; do FILES+=("$f"); done < <(find "$a" -name '*.png'); 
+  elif [ -f "$a" ]; then FILES+=("$(cd "$(dirname "$a")" && pwd)/$(basename "$a")"); fi
+done
+[ ${#FILES[@]} -eq 0 ] && { echo "art_lint: no PNGs"; exit 0; }
+exec "$GODOT" --headless --path "$GAME" --script res://tools/art_lint.gd -- "${FILES[@]}"
+docs/map10/README.md-and 14 wide (the old map was 10 by 12). On a phone the trunk runs down the page, so a long map is
+docs/map10/README.md-the right shape: the chart scrolls.
+docs/map10/README.md-
+docs/map10/README.md:- **The Orchard**, beyond Brassmoor: old, settled space. Milkglass, Bramblewick, Last Post.
+docs/map10/README.md-- **The Middle** (the old four): Brassmoor, Kettle Reach, Sunstead, Cinder Cut.
+docs/map10/README.md-- **The Sound**, beyond Kettle Reach: a scattered industrial frontier. Bellweather, Stitch, Undertow.
+docs/map10/README.md-
+--
+docs/map10/README.md-
+docs/map10/README.md-| Port | id | Kind | At | Makes | Region |
+docs/map10/README.md-|---|---|---|---|---|---|
+docs/map10/README.md:| Milkglass | milkglass | A settlement on the frozen salt sea of a small moon | (-7, -7) | fuel (ice under the salt) | Orchard |
+docs/map10/README.md:| Bramblewick | bramblewick | A living tree grown in vacuum, people live between its roots | (-9, 5) | crops (fruiting chambers) | Orchard |
+docs/map10/README.md:| Last Post | lastpost | A retired colony liner, moored for good | (-17, -1) | rations (the old passenger kitchens, from crops) | Orchard |
+docs/map10/README.md-| Bellweather | bellweather | A floating town in a gas giant's upper air | (17, -7) | fuel (condensate from the clouds) | Sound |
+docs/map10/README.md-| Stitch | stitch | A shipyard woven from tensioned cables | (19, 5) | parts (from ore and fuel) | Sound |
+docs/map10/README.md-| Undertow | undertow | A town on the sea floor of an ocean world | (27, 1) | rations (kelp and fish) | Sound |
+--
+docs/map10/README.md-## Goods: still five
+docs/map10/README.md-Ten ports take the warehouse from 20 rows to 50. No new goods in this step; every new port makes one
+docs/map10/README.md-of the five. Two regions, each fed mostly from home, each missing one thing:
+docs/map10/README.md:- The Orchard makes its own fuel, crops and rations, and needs **parts** from Brassmoor.
+docs/map10/README.md-- The Sound makes its own fuel, parts and rations, and needs **ore** from Cinder Cut (Stitch's works).
+docs/map10/README.md-So "fuel comes from Kettle" becomes "fuel comes from Kettle, Milkglass and Bellweather", and ore
+docs/map10/README.md-stays Cinder Cut's alone, which keeps the middle important. The goods sheet lists every producer.
+--
+docs/map10/README.md-  says "via ...". No arrival bell.
+docs/map10/README.md-- **The chart**: an express's dot follows the lanes; tapping her lights her whole path.
+docs/map10/README.md-- **Getting across the map**: Last Post to Undertow is Night Mail to Kettle, then a Sound local; or
+docs/map10/README.md:  the Orchard locals to Brassmoor and Blue Ribbon all the way out. Teleport (10 CR) stays.
+docs/map10/README.md-- **Sightings** compare ships on the lane they are on now, so an express sees the locals she passes.
+docs/map10/README.md-
+docs/map10/README.md:## Sky landmarks for the new regions
+docs/map10/README.md:- **The Wishbone** (-21, -6), the Orchard: a broken comet, two long diverging tails with bright
+docs/map10/README.md-  fragments between them. Regional.
+docs/map10/README.md-- **The Chimes** (30, -3), the Sound: a chain of five eclipsing moons, each smaller than the last, each
+docs/map10/README.md-  a different thin crescent. Regional.
+--
+docs/art/locations.md-| | Milkglass | Bramblewick | Last Post | Bellweather | Stitch | Undertow |
+docs/art/locations.md-|---|---|---|---|---|---|---|
+docs/art/locations.md-| id | milkglass | bramblewick | lastpost | bellweather | stitch | undertow |
+docs/art/locations.md:| Region, at | The Orchard (-7, -7) | The Orchard (-9, 5) | The Orchard (-17, -1) | The Sound (17, -7) | The Sound (19, 5) | The Sound (27, 1) |
+docs/art/locations.md-| Kind | A settlement on the frozen salt sea of a small moon | A living tree grown in vacuum; people live between its roots | A retired colony liner, moored for good | A floating town in a gas giant's upper air | A shipyard woven from tensioned cables | A town on the sea floor of an ocean world |
+docs/art/locations.md-| Primary, secondary | SHELL, STEEL | MOSS, COCOA | PEACH, COCOA | VIOLET, STEEL | NEON, IRON | BLUE, NEBULA |
+docs/art/locations.md-| Accent | ICE | PLUM | RED | SAND | CYAN | LIME |
+docs/art/locations.md-| Shape family | Thin horizontal strata, stepped shelves | Forks, knuckles, branching fingers | Ranks of tall rectangular doors and deep lintels | Tapered kite sails, trailing pennants | Square mesh, basket weave, interlocking combs | Droplets, scallops, hanging lobes |
+docs/art/locations.md-| Key light | Near-white daylight thrown up from the salt; the brightest floors | Broken light through leaves, deep shade | Soft peach light from one long wall of windows | Lavender sunset at floor level, bright silhouettes | Hard white strip light from the left, stark shadows | Dim blue light rippling down through water; the dimmest after Cinder |
+docs/art/locations.md-| Crowd | Salt cutters in goggles, bathers | Pickers, climbers, children in the roots | Old stewards in livery, visitors in their best | Riggers, weather traders | Riggers and weavers at the looms, sparks | Divers, listeners, quiet families |
+docs/art/locations.md:| Outside | Pink salt flats, crawler tracks, a black horizon; the Wishbone | Roots running off into space, drifting seed pods | Endless empty passenger balconies; the Wishbone | Thunderheads far below, weather balloons | Unfinished hulls hanging in the web; the Steam | Kelp forests, enormous passing shadows; the Chimes through the surface |
+docs/art/locations.md-| Social | The Baths (steaming salt pools) | The Swing (hammocks strung between roots) | The Ballroom (a little mechanical orchestra) | The Bandstand (a wind-powered organ) | The Quilt (a communal mending loft) | The Listening Room (hydrophones) |
+docs/art/locations.md-| Ships | The Trench (cut below the ice) | The Tendrils (grappling tendrils close round each hull) | The Lifeboat Doors (the old launch bay) | The Mast (a windward mast with tether collars) | The Loom (it opens round the ship) | The Lock (a flooded lock draining round the hull) |
+docs/art/locations.md-| Trade | Salt Steps (an auction on numbered steps) | Hanging Baskets (pick-your-own) | Baggage Claim (a carousel and claim tickets) | Weather Market (snapping awnings) | The Drawers (a wall of dispensing drawers) | The Tubes (pneumatic goods tubes from the seabed) |
+--
+docs/art/locations.md-every edge, never seen whole. The planet ports (Bellweather, Undertow) are no exception: you see the
+docs/art/locations.md-town's berths, not a planet.
+docs/art/locations.md-
+docs/art/locations.md:## Sky landmarks
+docs/art/locations.md-
+docs/art/locations.md-Tim, 14 Dec: the things in the star field are map markers, so you can look past the stars and
+docs/art/locations.md-think "I know that nebula, we must be near Kettle". Each region has one landmark, unlike any
+--
+docs/art/locations.md-| Tallow | Over the trunk, between Brassmoor and Kettle | Ringed gas giant, near enough to grow and shrink | Banded SAND and COCOA, a thin tilted ring |
+docs/art/locations.md-| The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
+docs/art/locations.md-| The Needle | Far, opposite the Wheel | Edge-on galaxy (compass) | A thin VIOLET streak with a dust lane |
+docs/art/locations.md:| The Wishbone | The Orchard, past Last Post (-21, -6) | A broken comet (15 Dec) | Two long diverging tails, LIME and CHARTREUSE, with ICE fragments between them; a tiny bright head |
+docs/art/locations.md-| The Chimes | The Sound, past Undertow (30, -3) | Five eclipsing moons in a chain (15 Dec) | Five discs, each smaller than the last, each a different thin PEACH or APRICOT crescent on black |
+docs/art/locations.md-
+docs/art/locations.md-Painted by Astra, 14 Dec: grids in `tools/art_src/space/sky/` (each regional and near one in
+# Spacehands v4: the quality bar
+
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+
+References were studied, not copied, and are **not in the repo** (copyright). They live on Tim's Mac in `~/code/spacehands-refs/starbound/` with `sources.txt`: the Steam store screenshots (app 211820), and starbounder.org images of the player ships, the Outpost, the Ark and a station corridor.
+
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+
+| Picture | size | edge% | largest flat | flat>64 |
+|---|---|---|---|---|
+| Starbound Outpost office | 216×216 | 56 | 2584 px (5.5%) | 31 |
+| Starbound Outpost bay | 216×216 | 59 | 968 px (2.1%) | 42 |
+| Starbound Outpost corridor | 216×104 | 65 | 148 px (0.7%) | 8 |
+| v3 workshop | 216×104 | 49 | 1765 px (7.9%) | 75 |
+| v3 Noodle Bar | 216×264 | 29 | 4254 px (7.5%) | 143 |
+| v3 Docks | 216×264 | 27 | 7999 px (14.0%) | 103 |
+| v3 Freight Exchange | 216×264 | 34 | 4095 px (7.2%) | 123 |
+
+**Numeric targets for v4 paintings** (excluding sky/space and glass): edge% **≥ 45** for interiors, largest flat region **≤ 3%** of the picture, flat>64 **≤ 50** per 216×264 painting. These catch "big flat areas", not care itself; the checklist below is the real test.
+
+## 1. What makes Starbound read as high-care
+
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+
+**Edges and depth.** Character contours follow local material colours and sometimes disappear into lit edges. Machines use dark 1 px recesses paired with bright bevels. Architecture uses thicker, nested borders at structural joints. Background panels have much quieter seams. In the tech crop, a sampled bare wall spans roughly 24–36 on a 0–255 greyscale, while the console spans 9–230. Saturated cyan and red belong to functioning equipment.
+
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+
+**Density and material.** A roughly 180 px-wide Outpost office contains about ten recognisable furnishings and fixtures, including paired workstations, seating, plant, drawers and lamps. The ship cutaway adds personal belongings, greenery and mismatched furniture. Doors have tracks, seals, recessed plates and hazard markings. Pipes have collars. Grime accumulates at joints. The hidden bedroom tells a complete story with very few objects.
+
+**Implied life.** Fan blades, illuminated indicators, steam, sleeping marks and a technician holding a tablet suggest movement and ongoing work even in stills.
+
+## 2. Where v3 falls short
+
+| Area | Spacehands v3 |
+|---|---|
+| Crew | Scale is already right. The ten sample figures measure 32–37 px including outlines and headwear. Their shared straight-legged stance, cylindrical sleeves and nearly identical boots make them feel assembled from the same mannequin. |
+| Construction | The 26×46 breaker cabinet approaches the reference's complexity. The 12×8 toolbox, 11×7 vice and 5×7 noodle jars remain diagrammatic. The vice lacks a readable jaw or screw. |
+| Edges | Crew receive an almost continuous generated outline. Props often switch directly from a bright face to the wall. The cabinet, bench and floor occupy insufficiently distinct depths. |
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+| Density | Sixteen evenly spaced jars express less individuality than three different containers beside a stained recipe card. Freight stacks and dock supports repeat similarly. |
+| Texture | The noodle bar contains a 25×25 uninterrupted mauve patch. Counter panels, tug plating and dock walls lack evidence of fastening, repairs or handling. |
+| Life | Walking, blinking, reaching and the fan are good foundations. Most possessions and machinery reveal little about their owners or current activity. |
+
+## 3. Spacehands v4 acceptance checklist
+
+Review at native 1× and nearest-neighbour 4×. Count within the visible 180 px width, excluding UI.
+
+### Rooms and stations
+
+- [ ] **10–16 distinct props** per full workshop, 14–22 per venue. Count identical repeated sets once. Include 2–3 major fixtures (24–56 px), 4–7 medium objects (10–23 px) and 4–8 small belongings (4–9 px), measured along their longest dimension.
+- [ ] Every major machine has ≥5 readable components, a mounting method, a control and a visible connection to the ship.
+- [ ] Four shades per principal material, three on medium props, two on tiny details. Give metal a narrow glint, cloth a broad fold and enamel a chipped edge.
+- [ ] No uninterrupted 16×16 solid patch on working surfaces or machinery. Allow 24×24 on quiet walls. Exempt space, glass and deliberate negative space. Place wear at handles, feet, seams and leaks.
+- [ ] At least three meaningful overlaps, including one furnishing projecting onto the walking plane. Retain 14–16 px deck depth, converging seams and contact shadows.
+- [ ] Keep distant structures within two adjacent value steps, shell predominantly NIGHT–SLATE, raised structure STEEL–HAZE, working props full ramps. Foreground predominantly VOID–DUSK, ≤10% coverage. Check separation in greyscale.
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+
+### Crew
+
+- [ ] Keep **32×40 cells**, anchor (16,39), soles on row 38. Preserve the 30 px body and 12×11 head.
+- [ ] Near eye 2×2, far eye 1×2, 2 px mouth, distinct ear and jaw shadow. Hair has 3–5 directional clusters and ≥3 shades where visible.
+- [ ] Hands occupy 3×3 to 4×4 px with thumb, cuff and shadow. Boots have a separate 1 px sole, projecting toe and heel break.
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+- [ ] Ship ≥10 outfit cuts, 12 hairstyles, 8 skin ramps and 4 distinct body silhouettes. A five-person lineup remains distinguishable as solid silhouettes.
+- [ ] Inspect idle, breathe, four walk poses, reach, press and blink on the PNG sheet. Verify hand contact and planted soles.
+
+**Hard constraints.** Spacehands 96 only, 24 four-step ramps, no alpha blending, no mixels, integer scaling. Aim for 25–35 colours per room and roughly 20 per person. Verify both phone extremes, including the 64 px workshop crop.
+
+## 4. What NOT to take from Starbound
+
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+
+Keep the Puzzle Pirates sociability. A player should recognise their shipmate across the room, see what they were fixing, and suspect who left the noodles on the bench.
+
+const PALE := Color("d9dfdc")  # chrome, small markings
+# ICE: cool light: windows, frost, screen glow, coolant glass
+const GLASS := Color("4a7a98")  # new
+const FROST := Color("80c4d8")  # new
+const ICE := Color("d2eef2")  # new
+const OLIVE := Color("788436")  # new
+# LIME: acid, chemical hazard, alien growth
+const FERN := Color("2c4612")  # new
+const ACID := Color("5a8616")  # new
+const LIME := Color("94c824")  # new
+const CHARTREUSE := Color("d2f05e")  # new
+	VOID, NIGHT, DUSK, SLATE, STEEL, HAZE, MIST, PALE,
+	LAVENDER, SKY, DEEPSEA, GLASS, FROST, ICE, TEAL, AQUA,
+	LEAF, MINT, BOG, MOSS, OLIVE, LICHEN, FERN, ACID,
+	LIME, CHARTREUSE, CRIMSON, ROSE, BERRY, MAGENTA, PINK, BUBBLEGUM,
+	"VOID", "NIGHT", "DUSK", "SLATE", "STEEL", "HAZE", "MIST", "PALE",
+	"LAVENDER", "SKY", "DEEPSEA", "GLASS", "FROST", "ICE", "TEAL", "AQUA",
+	"LEAF", "MINT", "BOG", "MOSS", "OLIVE", "LICHEN", "FERN", "ACID",
+	"LIME", "CHARTREUSE", "CRIMSON", "ROSE", "BERRY", "MAGENTA", "PINK", "BUBBLEGUM",
+	"STEEL": [["STEEL", "HAZE", "MIST", "PALE"], "SLATE", "BONE", "SAND", "ICE"],
+	"ASH": [["CHAR", "ASH", "STONE", "CHALK"], "VOID", "PALE", "SAND", "IRON"],
+	"YELLOW": [["OCHRE", "MUSTARD", "LEMON", "YELLOW"], "DUNE", "BONE", "BRASS", "LIME"],
+	"PLUM": [["PLUM", "MAUVE", "ORCHID", "LILAC"], "VOID", "PALE", "DEEP", "VIOLET"],
+	"NEBULA": [["NEBULA", "COBALT", "PERIWINKLE", "LAVENDER"], "VOID", "PALE", "VIOLET", "BLUE"],
+	"BLUE": [["ABYSS", "ORBIT", "BLUE", "SKY"], "VOID", "FROST", "NEBULA", "ICE"],
+	"ICE": [["DEEPSEA", "GLASS", "FROST", "ICE"], "NIGHT", "BONE", "STEEL", "CYAN"],
+	"CYAN": [["PETROL", "TEAL", "AQUA", "CYAN"], "NIGHT", "ICE", "ENAMEL", "ICE"],
+	"ENAMEL": [["OXIDE", "ENAMEL", "SEAFOAM", "CELADON"], "SOOT", "PALE", "MOSS", "CYAN"],
+	"GREEN": [["PINE", "LEAF", "GREEN", "MINT"], "PETROL", "BONE", "LIME", "ENAMEL"],
+	"MOSS": [["BOG", "MOSS", "OLIVE", "LICHEN"], "VOID", "CELADON", "SAND", "ENAMEL"],
+	"LIME": [["FERN", "ACID", "LIME", "CHARTREUSE"], "BOG", "YELLOW", "YELLOW", "GREEN"],
+
+exec
+/bin/zsh -lc 'cat tools/env.sh; head -110 tools/art_src/mock_ship_views/kit.py; ls game/art/space/sky* | head -50; cat tools/art_src/space/sky/{steam_far,chart_veil}.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Shared settings for the dev-loop scripts.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
+GAME="$ROOT/game"
+BUILD="$ROOT/build"
+BUNDLE_ID="com.tcgarvin.spacehands"
+IPHONE_UDID="${IPHONE_UDID:-00008110-001174912EDA201E}"
+MAC_DEST_ID="${MAC_DEST_ID:-00008132-001C69220221801C}"  # "My Mac (Designed for iPhone)" from xcodebuild -showdestinations
+"""Shared mockup kit: palette, 5x7 font, 3x5 digits, primitives, console, specks."""
+import os, re, sys, random
+ROOT = os.path.expanduser('~/code/spacehands')
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v3'))
+sys.path.insert(0, os.path.join(ROOT, 'tools/art_src/v4'))
+import pix  # noqa
+
+SRC = open(os.path.join(ROOT, 'game/core/palette.gd')).read()
+PAL = dict(re.findall(r'const (\w+) := Color\("(\w+)"\)', SRC))
+RGB = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in PAL.items()}
+
+FSRC = open(os.path.join(ROOT, 'game/core/pixel_font.gd')).read()
+GLYPHS = {}
+for ch, body in re.findall(r'^\t"(\\.|.)": \[(.*?)\],?$', FSRC, re.M):
+    ch = ch[1] if ch.startswith('\\') else ch
+    GLYPHS[ch] = re.findall(r'"([.#]+)"', body)
+
+# 3x5 digits and a few marks for tight console cells
+MICRO = {
+    '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#.', '##.', '.#.', '.#.', '###'],
+    '2': ['##.', '..#', '.#.', '#..', '###'], '3': ['##.', '..#', '.#.', '..#', '##.'],
+    '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '##.', '..#', '##.'],
+    '6': ['.##', '#..', '###', '#.#', '###'], '7': ['###', '..#', '.#.', '.#.', '.#.'],
+    '8': ['###', '#.#', '###', '#.#', '###'], '9': ['###', '#.#', '###', '..#', '##.'],
+    '%': ['#.#', '..#', '.#.', '#..', '#.#'], 'x': ['...', '#.#', '.#.', '#.#', '...'],
+    '.': ['...', '...', '...', '...', '.#.'], '-': ['...', '...', '###', '...', '...'],
+    ' ': ['.', '.', '.', '.', '.'],
+}
+
+
+class Img:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[RGB[fill] if fill else (0, 0, 0, 0)] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h and c:
+            self.a[y][x] = RGB[c] if isinstance(c, str) else c
+
+    def r(self, x, y, w, h, c):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                self.p(i, j, c)
+
+    def hl(self, x, y, w, c): self.r(x, y, w, 1, c)
+    def vl(self, x, y, h, c): self.r(x, y, 1, h, c)
+
+    def frame(self, x, y, w, h, c):
+        self.hl(x, y, w, c); self.hl(x, y + h - 1, w, c); self.vl(x, y, h, c); self.vl(x + w - 1, y, h, c)
+
+    def paste(self, src, x, y):
+        if isinstance(src, Img):
+            src = src.a
+        pix.paste(self.a, src, x, y)
+
+    def stamp(self, rows, x, y, c, flip=False):
+        for j, row in enumerate(rows):
+            if flip:
+                row = row[::-1]
+            for i, ch in enumerate(row):
+                if ch == '#':
+                    self.p(x + i, y + j, c)
+
+    def text(self, s, x, y, c, shadow=None):
+        """5x7 proportional font. y is the cap top. Returns end x."""
+        cx = x
+        for ch in s:
+            if ch == ' ':
+                cx += 3; continue
+            g = GLYPHS.get(ch) or GLYPHS.get(ch.upper())
+            if not g:
+                cx += 4; continue
+            cols = [i for i in range(len(g[0])) if any(r[i] == '#' for r in g)] or [0]
+            l, rgt = min(cols), max(cols)
+            trimmed = [r[l:rgt + 1] for r in g]
+            if shadow:
+                self.stamp(trimmed, cx, y + 1, shadow)
+            self.stamp(trimmed, cx, y, c)
+            cx += (rgt - l + 1) + 1
+        return cx
+
+    def tw(self, s):
+        n = 0
+        for ch in s:
+            if ch == ' ':
+                n += 3; continue
+            g = GLYPHS.get(ch) or GLYPHS.get(ch.upper())
+            if not g:
+                n += 4; continue
+            cols = [i for i in range(len(g[0])) if any(r[i] == '#' for r in g)] or [0]
+            n += max(cols) - min(cols) + 2
+        return n - 1
+
+    def micro(self, s, x, y, c):
+        cx = x
+        for ch in s:
+            g = MICRO[ch]
+            self.stamp(g, cx, y, c)
+            cx += len(g[0]) + 1
+        return cx
+
+    def mw(self, s):
+        return sum(len(MICRO[ch][0]) + 1 for ch in s) - 1
+
+    def crop(self, x, y, w, h):
+        o = Img(w, h, None)
+        o.a = [row[x:x + w] for row in self.a[y:y + h]]
+        return o
+
+    def save(self, path, k=1):
+game/art/space/sky_chart_lamp.png
+game/art/space/sky_chart_lamp.png.import
+game/art/space/sky_chart_needle.png
+game/art/space/sky_chart_needle.png.import
+game/art/space/sky_chart_steam.png
+game/art/space/sky_chart_steam.png.import
+game/art/space/sky_chart_tallow.png
+game/art/space/sky_chart_tallow.png.import
+game/art/space/sky_chart_veil.png
+game/art/space/sky_chart_veil.png.import
+game/art/space/sky_chart_wheel.png
+game/art/space/sky_chart_wheel.png.import
+game/art/space/sky_lamp.png
+game/art/space/sky_lamp.png.import
+game/art/space/sky_needle.png
+game/art/space/sky_needle.png.import
+game/art/space/sky_steam_far.png
+game/art/space/sky_steam_far.png.import
+game/art/space/sky_steam_near.png
+game/art/space/sky_steam_near.png.import
+game/art/space/sky_tallow_1.png
+game/art/space/sky_tallow_1.png.import
+game/art/space/sky_tallow_2.png
+game/art/space/sky_tallow_2.png.import
+game/art/space/sky_tallow_3.png
+game/art/space/sky_tallow_3.png.import
+game/art/space/sky_veil_far.png
+game/art/space/sky_veil_far.png.import
+game/art/space/sky_veil_near.png
+game/art/space/sky_veil_near.png.import
+game/art/space/sky_wheel.png
+game/art/space/sky_wheel.png.import
+44 24
+...............................D............
+...........................DD.....DD........
+.........................DDDDD..DDDDD..D....
+.......................DDD...DDDD==DDD......
+......................DD..D...DDDD..DDD.....
+..................D..DDD....DDDqqqD...D.D...
+...............DDDDDD.DD...DDqqDDqqD...DD...
+.............DDD..DDD....DD=qD....qDD.D.....
+............DD..D...DD..DDTDD.DD...D..DDD...
+.........D.DD....DDDDD..D=D.DDqqqD...DD.....
+..........DDD..DDDqqDD...DDDqQzqDD..DD......
+......DD..DD..DDqD..DD..DD=q+qDD.DD.........
+....DDDDD....DDq.....D.DDDDTDD...D..D.......
+...DD...DDD..DqD...DDD...DD...DDD...........
+.D.D..DD.DDD.DDD..DDqDD....DDDD.............
+.....DDD..DD...DDDqQqDDDD.DDD..D............
+..DDDD...DDDD....DDqDD...DD.................
+.DD....DDDD..DD...DDD...D..DD...............
+....D.DDD...DDDD....DDDDDD..................
+.........DDDD..DDD.DDD..D...................
+......DD...D....DDDDD.......................
+..............DDDD..D.......................
+..........D.DD..............................
+............................................
+13 7
+..wWw........
+.w$$$wWRw..wW
+w$$.$$$$$ww$.
+.$$$$$$.$$...
+.$$.$.$$.$...
+..$..$.$.....
+..$..........
+
+codex
+I’m giving the Wishbone a steep chartreuse tail and a longer lime tail with a shallow curve. The gap between them leaves room for ice chips and lets the starfield show through.
+exec
+/bin/zsh -lc "cat > tools/art_src/space/sky/wishbone_near.txt <<'GRID'
+96 52
+................................................................................................
+..............................................................................(((..(............
+........................................................................(((((...................
+..................................................................((((..........................
+............................................................((((((..............................
+.......................................................(((((....................................
+..................................................((((((........................................
+..............................................((((((............................................
+..........................................((()((((..............................................
+.......................................(()((((..................................................
+....................................()))((......................................................
+.................................()))((...(((...................................................
+..............................()))((..((........................................................
+...........................(()))((.((...........................................................
+.........................(()))((................................................................
+.......................(()))((..................................................................
+.....................(()))((....................................................................
+...................(()))((..((..................................................................
+............((...(()))((.((......................q..............................................
+...........(....(())(((.(.......................................................................
+..............(())(((...........................................................................
+.........(...()))((.............................................................................
+............()))((....................Q.........................................................
+...........()[)((...............................................................................
+..........()[)((....Qq.....................q.................q..................................
+.........()[)((....zQ...........................................................................
+........()[)((.(................................................................................
+.......()[)((.(.q.........q.....................................................................
+......()[[(.(...................................................................................
+.....()][)((.....................Qq.............................................................
+....()][)((.Q...................................................................................
+...()]])(.......Qq..............................q...............................................
+..(Qz])(.......Q................................................................................
+..Qz"'!(...................q......................................................................
+..qQ....................................Q.......................................................
+.....zQ[[[))))(.................................................................................
+.....qQ))[[[[[))))((...................................q........................................
+.......((()))[[[[))))(((........................................................................
+...........((())))[[)))))(((....................................................................
+..............(((()))))))))(((..((((............................................................
+..................(((()))))))))(((...(((((......................................................
+......................((()))))))))((((..........................................................
+..........................(((())))))))((((......................................................
+...............................((())))))))(((((.................................................
+....................................(((()))))))((((((...........................................
+.........................................((((()))))((((((((................................((.(.
+................................................((((())))((((((((....................((((.......
+.......................................................(((((())(((((((((((....((((((............
+...............................................................((((((((((((((...................
+................................................................................................
+................................................................................................
+................................................................................................
+GRID
+cat > tools/art_src/space/sky/wishbone_far.txt <<'"'GRID'
+44 24
+....................................((......
+..............................((((..........
+..........................((((..............
+......................(((((.................
+...................((()((...................
+................())((.......................
+..............())((.........................
+............())((...........................
+..........())((.............................
+........())((...............................
+.......())((.............q..................
+......([)(........q.........................
+.....([)(...................................
+....(][(..Q.................................
+...(][(........zq...........................
+..z](..q....................................
+.Q"'!..................Q......................
+...Q[[))(...................................
+.....())[)))(((.............................
+........((()))))(((.........................
+.............((()))))((((................((.
+...................((()))((((((.....(((.....
+..........................((((((((((........
+............................................
+GRID
+cat > tools/art_src/space/sky/chart_wishbone.txt <<'"'GRID'
+13 7
+........(((..
+.....)((.....
+...))........
+..)..q.......
+Q)......D....
+..))((.....((
+......(((((..
+GRID
+export PYTHONDONTWRITEBYTECODE=1
+for name in wishbone_near wishbone_far chart_wishbone; do python3 tools/art_src/ships/grid.py tools/art_src/space/sky \""'$name"; done' in /Users/timg/code/spacehands
+ succeeded in 58ms:
+wishbone_near: 96x52, ok
+wishbone_far: 44x24, ok
+chart_wishbone: 13x7, ok
+
+exec
+/bin/zsh -lc 'cat tools/art_src/space/sky/wishbone_near.txt; cat tools/art_src/space/sky/chart_wishbone.txt; cat tools/art_src/space/sky/sheet.py; head -100 tools/art_src/v3/pix.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+96 52
+................................................................................................
+..............................................................................(((..(............
+........................................................................(((((...................
+..................................................................((((..........................
+............................................................((((((..............................
+.......................................................(((((....................................
+..................................................((((((........................................
+..............................................((((((............................................
+..........................................((()((((..............................................
+.......................................(()((((..................................................
+....................................()))((......................................................
+.................................()))((...(((...................................................
+..............................()))((..((........................................................
+...........................(()))((.((...........................................................
+.........................(()))((................................................................
+.......................(()))((..................................................................
+.....................(()))((....................................................................
+...................(()))((..((..................................................................
+............((...(()))((.((......................q..............................................
+...........(....(())(((.(.......................................................................
+..............(())(((...........................................................................
+.........(...()))((.............................................................................
+............()))((....................Q.........................................................
+...........()[)((...............................................................................
+..........()[)((....Qq.....................q.................q..................................
+.........()[)((....zQ...........................................................................
+........()[)((.(................................................................................
+.......()[)((.(.q.........q.....................................................................
+......()[[(.(...................................................................................
+.....()][)((.....................Qq.............................................................
+....()][)((.Q...................................................................................
+...()]])(.......Qq..............................q...............................................
+..(Qz])(.......Q................................................................................
+..Qz!(...................q......................................................................
+..qQ....................................Q.......................................................
+.....zQ[[[))))(.................................................................................
+.....qQ))[[[[[))))((...................................q........................................
+.......((()))[[[[))))(((........................................................................
+...........((())))[[)))))(((....................................................................
+..............(((()))))))))(((..((((............................................................
+..................(((()))))))))(((...(((((......................................................
+......................((()))))))))((((..........................................................
+..........................(((())))))))((((......................................................
+...............................((())))))))(((((.................................................
+....................................(((()))))))((((((...........................................
+.........................................((((()))))((((((((................................((.(.
+................................................((((())))((((((((....................((((.......
+.......................................................(((((())(((((((((((....((((((............
+...............................................................((((((((((((((...................
+................................................................................................
+................................................................................................
+................................................................................................
+13 7
+........(((..
+.....)((.....
+...))........
+..)..q.......
+Q)......D....
+..))((.....((
+......(((((..
+"""Comparison sheet for the sky landmarks (docs/art/locations.md review).
+
+python3 tools/art_src/space/sky/sheet.py <nav frames...> --chart <chart frame> <out.png>
+Rows: the six at 2x in colour, greyscale, solid silhouettes; distance sizes
+and chart marks; NAV along a voyage (frames given); the chart.
+"""
+import os
+import sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'v3'))
+import pix  # noqa: E402
+
+BG = (10, 12, 30, 255)
+P = os.path.join(HERE, 'preview')
+MAIN = ['lamp', 'steam_near', 'veil_near', 'tallow_3', 'wheel', 'needle']
+MORE = ['steam_far', 'veil_far', 'tallow_2', 'tallow_1'] + ['chart_' + n for n in ['lamp', 'steam', 'veil', 'tallow', 'wheel', 'needle']]
+
+
+def one(n):
+    return pix.read(os.path.join(P, n + '_1x.png'))
+
+
+def grey(img):
+    return [[(int(.299 * r + .587 * g + .114 * b),) * 3 + (a,) for r, g, b, a in row] for row in img]
+
+
+def sil(img):
+    return [[(10, 12, 30, 255) if a else (220, 214, 196, 255) for r, g, b, a in row] for row in img]
+
+
+args = sys.argv[1:]
+out = args.pop()
+ci = args.index('--chart')
+chart = args[ci + 1]
+navs = args[:ci]
+main = [one(n) for n in MAIN]
+rows = [
+    pix.scale(pix.hstack(main, 6, BG), 2),
+    pix.scale(pix.hstack([grey(m) for m in main], 6, (24, 24, 24, 255)), 2),
+    pix.scale(pix.hstack([sil(m) for m in main], 6, (220, 214, 196, 255)), 2),
+    pix.scale(pix.hstack([one(n) for n in MORE], 6, BG), 2),
+    pix.scale(pix.hstack([pix.crop(pix.read(f), 0, 0, 184, 112) for f in navs], 4), 2),
+]
+c = pix.read(chart)
+img = pix.vstack(rows, 8)
+pix.write(out, pix.hstack([img, pix.scale(c, 2) if len(c) * 2 <= len(img) else c], 8))
+"""Tiny standard-library PNG helpers for the v3 art scripts.
+
+Images are lists of rows of (r, g, b, a) tuples. read() handles 8-bit
+RGB/RGBA/palette PNGs (all filter types); write() saves RGBA.
+"""
+import struct
+import zlib
+
+
+def read(path):
+    b = open(path, 'rb').read()
+    assert b[:8] == b'\x89PNG\r\n\x1a\n', path
+    i = 8
+    idat = b''
+    plte = None
+    trns = None
+    while i < len(b):
+        n, = struct.unpack('>I', b[i:i + 4])
+        t = b[i + 4:i + 8]
+        d = b[i + 8:i + 8 + n]
+        if t == b'IHDR':
+            w, h, depth, ct, _, _, lace = struct.unpack('>IIBBBBB', d)
+            assert depth == 8 and lace == 0, (path, depth, lace)
+        elif t == b'PLTE':
+            plte = [tuple(d[j:j + 3]) for j in range(0, len(d), 3)]
+        elif t == b'tRNS':
+            trns = d
+        elif t == b'IDAT':
+            idat += d
+        i += 12 + n
+    k = {2: 3, 6: 4, 3: 1, 0: 1, 4: 2}[ct]
+    raw = zlib.decompress(idat)
+    stride = w * k
+    rows = []
+    prev = bytearray(stride)
+    p = 0
+    for _ in range(h):
+        f = raw[p]
+        line = bytearray(raw[p + 1:p + 1 + stride])
+        p += 1 + stride
+        for x in range(stride):
+            a = line[x - k] if x >= k else 0
+            c = prev[x - k] if x >= k else 0
+            u = prev[x]
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + u) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + u) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(u - c), abs(a - c), abs(a + u - 2 * c)
+                pr = a if pa <= pb and pa <= pc else (u if pb <= pc else c)
+                line[x] = (line[x] + pr) & 255
+        prev = line
+        row = []
+        for x in range(w):
+            px = line[x * k:x * k + k]
+            if ct == 2:
+                row.append((px[0], px[1], px[2], 255))
+            elif ct == 6:
+                row.append(tuple(px))
+            elif ct == 3:
+                al = trns[px[0]] if trns and px[0] < len(trns) else 255
+                row.append(plte[px[0]] + (al,))
+            elif ct == 0:
+                row.append((px[0], px[0], px[0], 255))
+            else:
+                row.append((px[0], px[0], px[0], px[1]))
+        rows.append(row)
+    return rows
+
+
+def write(path, img):
+    h = len(img)
+    w = len(img[0])
+
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    data = b''.join(b'\0' + bytes(v for px in row for v in px) for row in img)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n'
+                           + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(data, 9)) + chunk(b'IEND', b''))
+
+
+def blank(w, h, c=(0, 0, 0, 0)):
+    return [[c] * w for _ in range(h)]
+
+
+def scale(img, k):
+    return [[px for px in row for _ in range(k)] for row in img for _ in range(k)]
+
+
+def paste(dst, src, x, y):
+    for j, row in enumerate(src):
+        if 0 <= y + j < len(dst):
+            d = dst[y + j]
+            for i, px in enumerate(row):
+                if 0 <= x + i < len(d) and px[3] > 0:
+                    d[x + i] = px
+
+exec
+/bin/zsh -lc "cat > tools/art_src/space/sky/wishbone_near.txt <<'GRID'
+96 52
+................................................................................................
+..............................................................................(((..(............
+........................................................................(((((...................
+..................................................................((((..........................
+............................................................((((((..............................
+.......................................................(((((....................................
+..................................................((((((........................................
+..............................................((((((............................................
+..........................................(()))(((..............................................
+.......................................()))(((..................................................
+....................................()))((......................................................
+.................................()))((...(((...................................................
+..............................()))((..((........................................................
+...........................(()))((.((...........................................................
+.........................(()))(((...............................................................
+.......................(()))((..................................................................
+.....................(()))((............q.......................................................
+...................(()))((..((..................................................................
+............((...(()))((.((......................q..............................................
+...........(....(()))(.(........................................................................
+..............(()))(...........Qq...............................................................
+.........(...()))(............q.................................................................
+............()))(.....................Q.........................................................
+...........()[)((...............................................................................
+..........()[)((....Qq.....................q.................q..................................
+.........()[)((....zQ...........................................................................
+........()[)((.(................................................................................
+.......()[)((.(.q.........q..........................Q..........................................
+......()[[(.(...................................................................................
+.....()][)((.....................zQq............................................................
+....()][)((.Q...................................................................................
+...()]])(.......Qq..............................q...............................................
+..(Qz])(.......Q................................................................................
+..Qz"'!(...................q......................................................................
+..qQ....................................Q.......................................................
+....zQ[[[))))(..................................................................................
+....qQ))[[[[[)))(((....................................q........................................
+.......((()))[[[[[)))(((..((....................................................................
+...........(((())))[[))))(((....((((............................................................
+..............(((.((()))))))(((.................................................................
+...................((..((()))))))(((............................................................
+.......................(((..(()))))))(((........................................................
+..........................(((((.((())))))((((...................................................
+...............................(((((((()))))))((((..............................................
+.....................................((((((())))))((((..........................................
+...........................................((((((())))))(((((....((((......................((.(.
+..................................................(((((((())))))((((((...............((((.......
+........................................................(((((()))))((((((((...((((((............
+.................................................................((((((((((((...................
+................................................................................................
+................................................................................................
+................................................................................................
+GRID
+cat > tools/art_src/space/sky/wishbone_far.txt <<'"'GRID'
+44 24
+....................................((......
+..............................((((..........
+..........................((((..............
+......................(((((.................
+...................((()((...................
+................())((.......................
+..............())((.........................
+............())((...........................
+..........())((.............................
+........())((...............................
+.......([)((.............q..................
+......([)(........q.........................
+.....([)(...................................
+....(][(..Qq................................
+...(][(........zq...........................
+..z](..q....................................
+.Q"'!..................Q......................
+...Q[[))(...................................
+.....())[[)))(((............................
+........((()))))(((.........................
+.............((()))))((((................((.
+...................((()))((((((.....(((.....
+..........................((((((((((........
+............................................
+GRID
+cat > tools/art_src/space/sky/chart_wishbone.txt <<'"'GRID'
+13 7
+........(((..
+.....)((.....
+...))........
+..)..q.......
+Q)......D....
+..))((.....((
+......(((((..
+GRID
+export PYTHONDONTWRITEBYTECODE=1
+for name in wishbone_near wishbone_far chart_wishbone; do python3 tools/art_src/ships/grid.py tools/art_src/space/sky \""'$name"; done' in /Users/timg/code/spacehands
+ succeeded in 67ms:
+wishbone_near: 96x52, ok
+wishbone_far: 44x24, ok
+chart_wishbone: 13x7, ok
+
+exec
+/bin/zsh -lc "python3 -B - <<'PY'
+import sys,base64,random,io
+from unittest.mock import patch
+sys.path.insert(0,'tools/art_src/mock_ship_views')
+from kit import Img,pix
+r=random.Random(6)
+im=Img(260,120)
+for i in range(165):
+ im.p(r.randrange(260),r.randrange(120),r.choice(['SLATE','SLATE','HAZE','STEEL','MIST']))
+for n,x,y in [('wishbone_near',7,5),('steam_near',144,1),('wishbone_far',15,79),('chart_wishbone',83,88),('chart_steam',108,88),('needle',160,88)]:
+ im.paste(pix.read('tools/art_src/space/sky/preview/'+n+'_1x.png'),x,y)
+for k in [1,3]:
+ buf=io.BytesIO()
+ with patch('builtins.open',return_value=buf): im.save('',k)
+ print(base64.b64encode(buf.getvalue()).decode())
+PY" in /Users/timg/code/spacehands
+ succeeded in 105ms:
+iVBORw0KGgoAAAANSUhEUgAAAQQAAAB4CAYAAAAUn4wEAAAIFklEQVR42u2dO4tWRxiATysERItsYRNBUqUIiIEt06QQhNQpNoGk8g8IQsBK/AEWkjJVIF06OwsLC6utVhD8ByL+gQ3zwXzMjufMmXful6d48LK7Z/XsN895bzPfcu2r25cp+P7Hh5eprgUAaXjw21PR5y/cNAAQCeHfl2+5WQAIAQB8ODk9O4AQADokR81raCFIixE1IaWBUhGANBII/bpuIwS6C1/y3U83j5h/x73pPx2IkUFNIfiu04Wnc5qFbwsAxooItkj9dbUftNQQAhY+9wQZrC3stY+t/boVKbSQUiCEnSc+AphbAqHSuPnzr1eQXr/WkFISIfSYNrDwwWdxh35ti0IgQuDJX030ObpUj579U7x7EBspxEYiCAEBNLt4Zu0euHJ+qRBab0cuIwngl6dfHyESANcTPnWKcP/xiyPmn33F0MrE41Ir1IytO8QIoPXZCQat0qcDKWoGru6BLQBfIax1IGoJQa2LpbdIYE0Co47CQp5W4doTWRri2xGB6+OSSGHICCHlAvORAOkBMggVgs8MgGvBu1II+/N6mGhceowEWPwUIHNX9bfaiJJUYC2VaK1m0KwQXIVBJMDuw5gagLp2SK1gTwi+/95WhFBsMIkOAbSy6zA2V7c/fuvPZwdS1SBan0tYWo0IAPaq/NI9AZJagv7VJYSQLsXe/2c6IaQUgQrF6CbMMT+Qal7AN0KwR459ug09dhWqCcFHBEQI1Ar2+vOx8wI+19kSgk83wa4XtN5VyCoEV0uwVrGwRhRBVNFON2FvXiBkIlH9+uT1xeH35x8/H3/vKh72coLSEvsi1pXLtUW9JYPQE4TW2mNM9c01bSg9lGRvXkASYdjXVSJQKCn4CqHFVmP2lMElAl+0dVkUdA0kH9/L4aXXs9uNP/z3yhl19BIJZBPCWooQI4JWwnxoa7eh754Enxx+6ym9N3+gr6+lsHd6UuvRQJEaQqwMfKMHFtTYY8bS6+gndqouhnQeQTp3UHLYqIoQtAyev7nT7EzByMW9HmopMXsN9uYFXEKwf+4hZyJKhODz8aEjBF8Z5KwLpLou6UoeocZW97c+T5oipD7ApJej0YrWEHxkoNszLCxShbUFoyIcyeReiq5B6HkKo8ogWgguGTBgVC7v62nS0FcU0nMMQrsQqSYfR/m5LaE5qY8MfMPvkmG6GaUww1BeEpKJvZC9B6HnGIRMPk4lBF8ZKFJEBUzz0W2ImezbG0wypwldg0qxkch0QtAyOP90VqSjYI6GUtlnHFl6XXN+QL+OfJ/40hShRSFIX6NLShlQNJxDRJITllIdU55qTqH3Y9KbiRBMGSh8Bo9qP9lbbiHOkCKF5t4p5hTs64TsNUAIDhnoTRwSGfA0Jy3IVcXPNSdgftyU9iyC8BKClsG7D++T1woYBJpnp6JEHtLugVQ2sXMHJdKtGm3sxXfRtvjEJwrpL70JreLnqi3MMl/gKxFRUVFX/HW7URcWS2xogjqLvcQQVcgTvIQMZqodBAlBRwp68ZtiWBNEy6cnk6r0vRFKWiuYbZ6g+OiyudhNCYRIgrMUwXdXY0h3gAggUgghYaL91ut2KuFKMbaEMMLbufO27Gl3QZY6b2HWlnPWI9Tsg1TXRMEbtCCa0Pc1kOxqJDKoKASXJPZSDiQBJWoN3LtMQgh9UrlqCQiCzkeqE5h6O7FomghBUn+QpBoj1Blm2l8hrU+NcpoxQsggiZA0oydJzHBwSupzFLg/kwghRBREEQCJhdDrHv8UoqjZ+uT4OSBCaDz92Pr8lP8WXoSAEBoXhUQOrje47WnxU7+A6YXgkyLtiYAnPkwjBM4MBEAIADDI+QZTCoEj3LmHQIQAwJM+8UY5hAAACAEAEAIAMxoIAaDdompLwulCCBxDxqLhfiMEgKJnNSAEhAAACAEAqgkhNGRjBx5Q4yBC4AUMtBcRAiAfQAgAgBAAiLQQArBgoOEhPIQAwIDUsaiKEABgjAiBMx8BEAIAIASKY8CwE0IAgD6EMEoOTzQAMGCEUPPdkzjEhVbiCA+tpeeFz9unAUwoBAQA0IgQYkLh0Aorb6IKMHmEYL8dOyIA9idMJgS9+BEAk6DQxszDgggAoIoQcouA1h9AB0KoHREgCmAgrgEhkBpsF05zfY+T07MjLLrbl99ev3fg9Js/rqD/njpJodFl9aJ//uZOtAzuP37R9Q2W/v9DoxlbAjNLwZbA73f/XsWWAxFDpgjBlsHoi35LBIrc32dNBPp+jigEvXi32JLAXw8vrrAnhy2IEDLLoEWzxl7PFEFO2a1FBE9eXxy+Zy8y2FrQUtYiAFsCW7iiBym1BRKbAi2pZXD+6ewgBFMG+kU6eh9c/T9dUUGqRWpGBXZEMFJUcOPknoi9p7sv0u87Ulqx5JbBFucfPw+RKqgfkP1D8imkhtZV1qIC++96TgGIEOpKJIkQ1OJWMjBf4CPWBVJtzkqRSu2JYfSCITWERiMEFSa/+/A+adiNRGDGLkPJEeXsKYNayCpd0AXFkkXF0YZDoNwcAveoQJdBC8EWhJlXs3+BzUjQ3hTuUip3NqUwihx4+3CiNSKEgpJIIQqiESIfCBBC7Zu+JYq1Cv1eK29WARCxQNcHpMS07ThmDWBSIQAAQqA4BVNW+hFCp1LJXXfp/fqAEICnDiCEci980gEAIgRgBgEQAv12AIQAAAiBaAMAIQDQ6UEIAIAQAAAh0IoCQAgAgBAAGKJCCOxKBDoF3d0Dcx0OHSHMLBxkiwBIGQAg6uHwPzI5hp4PNoxqAAAAAElFTkSuQmCC
+iVBORw0KGgoAAAANSUhEUgAAAwwAAAFoCAYAAAD6hXweAAATXElEQVR42u3dv2okRx7AcacHB+Y28AZO7mC5yMHA4YMNJ3FgGHDsYD1wF80LDBgMjoZ5gA2Mw4sGlF2m7AIHGyhStAaD32Ax+wJ3wUHRrNVS13RX179P8EmEViuVeqT6iv5Vf/SHP/7lvy3abA9Bq18jAADt2e1PQQmfz0eCAQAABINgAAAAwSAYAAAAwQAAAAgGAACgm2C4ub0LLD4AAAgGwQAAAIJBMAAAgGAAAKBYz1++epC1QTAAACAYEAwAAAgGBAMAwCI220PQczy4FhAMAACCQTAgGAAABINgoNJg2O1PgYXtk2NzAeC6GYPSZg9q+TwRDAgGABAMPk8EA4IBAASDYMAMg3sToSifffHsSVP+rbUEuG7zXdq8QWwkCIZ+9r2CAQSDYAAQDILBvlcwAIIBQDAIBvveDoPBffPY6E9n/QDK2WSvuUGv/fP0h2MzDIIBBAOAYBAMgkEwCAYQDACCQTAIBsEALLLRt2YAImHORnzOx5zz9qVmG8xICAYQDIIBQDAIBsEgGADBACAYBINgEAxgoy8AAMTA4hvc1OHx7KtvopS2Pj3b7U+BYADBAIBgEAwIBhAMAAgGwYBgSMoRq6TY9Fs/AJFQ2oZYMGCGQTAgGAAQDIIBwSAYEAwACAbBgGAAswTQiRr/cLPmfcClOZ4vgUjI+8Ti0mYbap/9QDAgGAQDCAbBIBgEg2BAMIBgAMEgGASDYBAMCAYEgACgcz1v2qCESBh7nxT/b8mRUELYuE4FAwgGEAwgGASDYBAMIBhAMIBgEAyCQTDAxAD4+vTJk4QBAClmAHo7JvXLb3940pT3zxUSuWZCEAwIBgAEg2AQDAgGBAMAgkEwCAYEw4LWPP6v9qdQ1xgAm+0h8GL3+gXqjYTYDWItT26eM1Mx9vbYAMgVDLFfo2BY33AfJRgEg2DA6xcQDIJBMCAYBINgwOsXEAyCQTAgGMgYA9ayzBe59QBK2/SXcDxoLceMxs4kpPj4Jcw2CAYzDAgGBAMgGASDYBAMggHBgGAABINgEAyCQTBQ1AZxzRhwNCqASKglGGLvp8+1PikiYezjx/6/JayP159gQDAAIBgEg2AQDIIBwQCAYBAMgkEwCAaqmz2w6Yd+HM+XwHqQIgZq+X9Tf57PvvrmQSUcbzq0VKjErpvXnGBAMACCAcEgGASDYBAMCAZAMCAYBINgEAyCgdViIEUYiAGAumbSap9JWGpNSn5Cc+pgyHU9CIYy7fanQDAIBsEAIBgEg2AQDAgGBAMAgkEwCAYEAyuEgQAAIPUmeKmPX/vnP+bT784PavVJ1a3OqCAYBAMACAbBIBgQDIIBAASDYBAMCIbOZxIAIMXmL8VGLcXHyfUE6LG3pwiG0jbWsR8/xdfodSwYBINgAEAwCAbBIBgEg2AQDAAIBsEgGASDYBAGzYTB8Hg13/NllXCcItDepr/kDVmKI1zXnGEYOyY19fdl7BjWWLXPliAYBINgEAwAgkEwCAYEg2AQDAgGQDAIBsEgGASDMLg6DMwwAAj+pe6zL/lJyXNmBtb8upYKhjnfl7FN/5xIqHG2BMEgGAQDgGAQDIJBMCAYBINgABAMgkEwCAbBIBgK3NyXEAZiwLyEzRBQ8mxArv93qY1vaffoxwbA9z+9DYbvc//ufTD2PnPWyqwCgkEwCAYEAwgGwSAYBAOCQTAIBgQDCAbBIBgEA4UEQ67NxG5/CsY24rnmE5b6fFI7ni9B7L+9ub0LvKAA6gqGKbMBa26apwRDrhBKMYMRuw7DMBgaxkOuYIhdHwSDYBAMAAgGwSAYBINgEAyCQTAACAbBIBgEg2DocLZhThjkMnb/ooscoI0Zg9o/fuonDZf29Y4dtzq2Dn//93+CFPMbZg8QDIJBMAAIBsEgGAQDgkEwCAYAwSAYBINgQDBcvemPff8aw2BIGAC0EQlLzRIsNc+QYlZhzScNL3U//Zyvd0owjK3PWDyk2NzHzlp4HQsGwSAYABAMgkEwCAYEg2AAQDAIBsEgGDDD0GQk5JqL8GIBSLe5LOGJxalnFUqOtDW/j59+d35QaU+qzvVxajF2rL9gEAyCAQDBIBgEg2AQDIJBMAgGAMEgGASDYBAMzQfDWCS8fvMiGIsEwVCXXE8ZhzGegC4SWg2GKW9PEQyxP+dzzWxMWZ8SgmHNj+/nhGAQDAgGEAyCQTAIBsEgGASDYEAwgGBAMAgGwSAYBINIuDoSPGX591pdB99fEPyl3Wue6wnHpR2TWsv3pdV1QDAIBsFgYy0YQDAIBsHgekAwCAbBYGMtGEAw2CAKBtcDNBYMuSLh/t37wPGjAOYWltqQDWdgYu+VXzMYSrjnfs6sRa5rQyQgGASDiwpAMAgGwSAYEAyCQTAACAbBIBgEA4Khq0hwlCosq7enYNJeACz1/qnDI/UmsrTZidgnTNf+5GwxgGAQDCAYQDAIBsEgGBAMggEEAwgGwSAYBAOdB0PqJ5uuGQm5js50ZOd8U+ZJPIUXSLH5S71ZLOHjp54ZmPP5lxwMS81gCAYEg2AQDIIBEAyCQTAIBgSDYBAMggEQDIJBMAgGzDCsFglDLc0n1Pj0UwDqnQEo7esdC4DhH4bG3mdOMLQ6++G1iGAQDAAIBsEgGAQDgkEwACAYBINgEAx0HgxjkXD/26sg9VOcWzL2RGrzEvUygwEioYQZhjVnEsbePvZ7LdfMQGnHpAoGv+sFg2AQDH6IWA8QDIJBMAgGv+sFg2AQDAgGEAyCQTAIBr/rOw+G1JEw5ahNAGFWjuP5EtS+6a9lZqCWJx+XdnyqY08xwyAYAMFgPQSDYBAMggHBIBgABINgEAyCQTBAUcEwJRKGxiIhxefmXv+8rHl7HBNM7bMHqe99Ly0Scm1wawmGWtYTBINgEAwIBhAMgkEwgGAQDIIBwQCCQTAIBugkGIYb/eGmfHj0ZwmR4MIAEAm13NPvidF5P5/YP44IDASDYABAMAgGwSAYEAyCAQDBIBgEg2BAMCTdlA8j4edffwl6e0Kz+/UB6oqH0qIl9u013qNfwpOSa/z4ayrhKORcdvtTIBgEg2AAEAyCQTAIBsEgGASDYAAQDIJBMAgGwSAYsgTDcHNsZqBevndArB6O1o3d8HlidF2zH2YP6DlmBAOCARAMgkEwCAYEg2BAMACCQTAIBsGAYCg8GMYM5xmGm9HXb148aXj06hS9zUgA5NrE93Bfbw/36IsEwQCCAUAwCAbBIBgEAwgGwQAgGASDYBAMUGkwjM02jG36p4TEnMAYRsUYF09dHF8LiI0ynwxdy+yHMEAwCAbBIBgABINgEAwgGASDYBAMgGAQDIIBqguGKaZs4qfEQMmxIU4ASBESsW8vYUYidRS5RkAwCAYABINgEAwgGAQDAAgGwQDFBkPJR+ZN2bjHxsaU8JhzzOtSwRD7tXshMOZ4vgTWA/LOHqT+f2uftRAG5ejhye6CQTAIBhAMIBgEA4IBwSAYBAOCAQSDYEAw0MwMQ66oSDFHUUJUAMKJuuJhzTmHNeNkqVkLwQCCQTAIBhAMCAbBIBhAMAgGwQCCAcEgGAQDCIaGY2NOnIgNAFqdwfAkZhAMgkEwACAYBAMIBgQDAAgGEAzuLc4+LzHl3woMgD7lOrayluNQBQMIBsEgGAAEg2AQDCAYBINgAEAwCAYQDERFRWnHv3qqNFCam9u7YM3/d7c/BSXPGCwVA641EAwIBsEACAbBIBgAwSAYBAMgGASDYAAEg9iYKde8hNigtE0Y1Ch2oy8YAMEgGAQDggEEg2AABINgEAwIBkAwAIKBwsNDYAAACAYEg2AAABAMCAbBAAAgGB6R67g6hEeu8JgTISJn2etn7H2sGQAIBgSDYHD9CAYAEAwIBsGAYAAAMwxQSISUFiS1b4IFEgAIBhAMgkEwAIBgAMEgGAQDACAYEB5ZAiN1/Ky5Dq6p9ni6NgCCAcEgGAQDggEAwQCCQTAgGAAQDHC11McEpw4Dm3sAQDCAYBAMAIBgAMEgGACAToLB06ABAEAwCAYAABAMggEAAAQDAABwtVaPpRYMAAAgGAQDAAAIBsFARpvtIbAe4LUMgGAAmwzwWgZAMIBNBngtAyAYAADAbEBXjudLIBgAABAMCAYAAAQDggEAADDDAAAACAYAAEAwAAAAggEAABAMAACAYAAA4GqOBEUwAAAgGBAMAAAIBgQDAEC3NttDYD0EFYIBAEAwCAYEAwCAYBAMCAaedDxfAusB2JwBfp4gGBAMgF/wgJ8nCAYEA+AXPODniZ8nggEA6NDN7V1gPRAMggEAQDAgGAQDAIBgQDAIBgAAQDAAAACCAQAAEAwAAACCAQAAEAwAAIBgWEEtx7rt9qfA9w2AXBxzCYJBMAgGABAMIBgQDAAgGEAwANhAAPgDHAgGQDAACAYQDIBgABAMIBgARBcACAYABAMAggEAwQCAYAAAAAQDAAAgGAAAAMEAAIDZJAQDAACCAQQDAIBgAMEAADZkULXj+RJYD8EAAIIBEAyCAQAEAyAYBAMAAE26ub0LrEd7dvtTIBgAABAMCAYAAAQDggEAADDDAAAACAYAAEAw4J5FAAAEA4IBAADBgGAAAEAwAAAAggEAABAMAAAAggFS2GwPgfUAoHbDp/xaDwQDCAYAEAwIBhAMACAYEAwAAIBgAAAABAMAACAYYnnSMOYQAAAEg2BAMAAACAbBgGAAABAMdOuzL549yNqkczxfAusB0B5/PPXHQcGAYEAwACAYBINgQDAgGAAQDIJBMNDYRl8AAAAIBhAMAAAIBgQDAACCAQEAAIBgQDAAACAYEAwAALQRDDUe77jbn4KWAkAMAAAgGASDYAAAQDAIBsEAAIAZBvMGj/j69EkgDAAAf/xFMAgGwQAACAYEA4IBABAMCAYx8MGmXwAAtbu5vQusB9CzWmZiBYNgABAMAIJBMAgGAMEAIBgEgzAAAADBIBgEAwAAgkEwCAYAAASDMBAGjmMDABAMgkEwCAYAAMGAYBAMAACCAWEgPACABW22h8B6CAbBIBgEAwAgGASDYBAMggEAEAyCQRgIA5j4evG6eNzzl6+eZJ3g//768ecPevnnf0YZ+zieSg6CQTCAYBAMIBgEAwgGwQCCQTCAYBAMIBg+kOJFPtzcvH7zIqg9Er789ofABU+s0q7/WuZYYmNAPCAGHo+Bf/ztX4uIjQrfKzMPCAbBAIJBMIBgEAyCAcEgGAQDgkEwgGAQDIIBMwwrRILNPT2EwZC1SRcGY693wUBpm/ilLBUDPx7eRkkdFUtxDSIYBINgQDAIBsGAYBAMggHBIBgEA4JBMAgGBINgEAwIBpGAew0b+HqnhIGIfXzTHxsS3//0NhiurUiwQZ+z4S7NnBmD2BhYSoq5iNIImPbmbwWDYLCB9vUKBsGAYBAMgkEwCAbBIBhsoH29gkEwCAbBIBgEg2AQDIKhqEi4/+1VMAyGKZEw9sveRUnJhtdtivmEVje7U+YTYmcShAGp/en550VJfd9/LqWts2vfHwEFg2AQDAgGwQCCQTAIBsEgGASDYEAwCAYQDIJBMAgGwVBdJCzl/t37wH3hpPgBF/vDbuwo1RRPdK7lKelz5hNi/63rFzMMZhjMMFBLzAgGwYBgEAyCAcEgGASDYBAMgkEwIBgEg2BAMAgGwSAYBEPnwTDclA8jYcoGxSYertv0T9HzUaoigVYDxpOePekZMwyCARAMggHBIBgEAwgGwQCCQTCAYBAM0HAwDI+M/PnXX4Iejsh0AQPQUpykmIuYEwO+V33a7U+B9RAMggEABINgQDAIBsEAAIJBMCAYzDA8srEeHqU6NOVYSRdJ2zzZEaCNqBADIBgEA4IBQDAIBhAMggHBAIBgAMGQ0TAGxoIhNjCmPCVXhECfbm7vAusB0Ibj+RIIBsEgGADBAIBgEAyCARAMAAgGwXBFVIyZEg+ighQc9wbmrAAEg2DwfUAwAIIBEAyCQTAgGADBAAgGsbFybLQUHoIKwCwNIBgEg2AQDACCARAMgkEwCAYAwQA0Ewx+uLQRHrGBkWKDbmYDMydmTgAQDAgGwQCCAQDBgGAQDCAYABAMdBshKVh7AADBgGAQDAAAggHBIBgAAAQDAACAYAAAAAQDAAAgGKjLZnsIrAcAXOd4vgTWA8GAYAAABAOCAcEAAAgGBAOInyt4Crv1sT4ACAYQDDZ81sf6ACAYQDDY8Fkf6wOAYABw/y4ACAYAwQAAggFAMACAYKDPjY6jTgEAEAyCQTAAACAYBINgAABAMAAAH3CELiAYAADBAAgGAEAwAIKBAu32p8B6AAAIBhAMAAAIBgQDAACCAQAAEAwAAIBgAAAABAOY0wAAEAwgGAAABAMIBgAAwQAA0Lnj+RJYDwQDAACCAcEAAIBgQDBYCAAAQDAAAACCAQAAEAwAAIBgAAAABAMAACAYqMjN7V1gPQAABAMIBgAABAOCAQAAwQAAAAgGAABAMAAAAIIBAACziAgGAAAEA4IBAADBgGAgymZ7CKwHAPze8XwJrAdeC+leC1P2pYJBMACAYADBIBgEAwDYJIHXgmBAUIFrHgAxbIYBmydwzQMgGAQDNk/WA9c8AIJBMAAAAGX+UUkwAACAYBAMAAAgGOL9D3Pnu8K9X34XAAAAAElFTkSuQmCC
+
+codex
+The three grids pass `grid.py`. At native size against stars, the two pieces of the near head almost touch. I’ll open a one-pixel gap and smooth the lower tail’s taper before exporting.
+exec
+/bin/zsh -lc "cat > tools/art_src/space/sky/wishbone_near.txt <<'GRID'
+96 52
+................................................................................................
+..............................................................................(((..(............
+........................................................................(((((...................
+..................................................................((((..........................
+............................................................((((((..............................
+.......................................................(((((....................................
+..................................................((((((........................................
+..............................................((((((............................................
+..........................................(()))(((..............................................
+.......................................()))(((..................................................
+....................................()))((......................................................
+.................................()))((...(((...................................................
+..............................()))((..((........................................................
+...........................(()))((.((...........................................................
+.........................(()))(((...............................................................
+.......................(()))((..................................................................
+.....................(()))((............q.......................................................
+...................(()))((..((..................................................................
+............((...(()))((.((......................q..............................................
+...........(....(()))(.(........................................................................
+..............(()))(...........Qq...............................................................
+.........(...()))(............q.................................................................
+............()))(.....................Q.........................................................
+...........()[)((...............................................................................
+..........()[)((....Qq.....................q.................q..................................
+.........()[)((....zQ...........................................................................
+........()[)((.(................................................................................
+.......()[)((.(.q.........q..........................Q..........................................
+......()[[(.(...................................................................................
+.....()][)((.....................zQq............................................................
+....()][)((.Q...................................................................................
+...()]])(.......Qq..............................q...............................................
+..(Qz])(.......Q................................................................................
+..Qz"'!(...................q......................................................................
+..Q.....................................Q.......................................................
+....zQ[[[))))(..................................................................................
+....qQ))[[[[[)))(((....................................q........................................
+.......((()))[[[[[)))(((..((....................................................................
+...........(((())))[[))))(((....((((............................................................
+..............(((.((()))))))(((.................................................................
+...................((..((()))))))(((............................................................
+.......................(((..(()))))))(((........................................................
+..........................(((((.((())))))((((...................................................
+...............................(((((((()))))))((((..............................................
+.....................................(((((())))))((((...........................................
+...........................................(((((())))))(((((...............................((.(.
+.................................................(((((())))))((((....................((((.......
+........................................................((((((((((((((((((....((((((............
+....................................................................(((((((((...................
+................................................................................................
+................................................................................................
+................................................................................................
+GRID
+cat > tools/art_src/space/sky/wishbone_far.txt <<'"'GRID'
+44 24
+....................................((......
+..............................((((..........
+..........................((((..............
+......................(((((.................
+...................((()((...................
+................())((.......................
+..............())((.........................
+............())((...........................
+..........())((.............................
+........())((...............................
+.......([)((.............q..................
+......([)(........q.........................
+.....([)(...................................
+....(][(..Qq................................
+...(][(........zq...........................
+..z](..q....................................
+.Q"'!..................Q......................
+...Q[[))(...................................
+.....())[[)))(((............................
+........((()))))(((.........................
+.............((()))))((((................((.
+...................((()))((((((.....(((.....
+..........................((((((((((........
+............................................
+GRID
+cat > tools/art_src/space/sky/chart_wishbone.txt <<'"'GRID'
+13 7
+........(((..
+.....)((.....
+...))........
+..)..q.......
+Q)......D....
+..))((.....((
+......(((((..
+GRID
+export PYTHONDONTWRITEBYTECODE=1
+for name in wishbone_near wishbone_far chart_wishbone; do python3 tools/art_src/ships/grid.py tools/art_src/space/sky \""'$name"; done' in /Users/timg/code/spacehands
+ succeeded in 61ms:
+wishbone_near: 96x52, ok
+wishbone_far: 44x24, ok
+chart_wishbone: 13x7, ok
+
+exec
+/bin/zsh -lc "python3 -B - <<'PY'
+import sys,base64,random,io
+from unittest.mock import patch
+sys.path.insert(0,'tools/art_src/mock_ship_views')
+from kit import Img,pix
+r=random.Random(6)
+im=Img(260,120)
+for i in range(165):
+ im.p(r.randrange(260),r.randrange(120),r.choice(['SLATE','SLATE','HAZE','STEEL','MIST']))
+for n,x,y in [('wishbone_near',7,5),('steam_near',144,1),('wishbone_far',15,79),('chart_wishbone',83,88),('chart_steam',108,88),('needle',160,88)]:
+ im.paste(pix.read('tools/art_src/space/sky/preview/'+n+'_1x.png'),x,y)
+for k in [1,3]:
+ buf=io.BytesIO()
+ with patch('builtins.open',return_value=buf): im.save('',k)
+ print(base64.b64encode(buf.getvalue()).decode())
+PY" in /Users/timg/code/spacehands
+ succeeded in 49ms:
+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
+
+exec
+/bin/zsh -lc "set -e
+python3 -B - <<'PY'
+from pathlib import Path
+from collections import Counter
+import sys
+sys.path.insert(0,'tools/art_src/v3')
+import pix
+sys.path.insert(0,'tools/art_src/ships')
+import grid
+src=Path(\"tools/art_src/space/sky\")
+key=grid.read_key(src)
+for name,size in [('wishbone_near',(96,52)),('wishbone_far',(44,24)),('chart_wishbone',(13,7))]:
+    w,h,rows,bad=grid.read_grid(src/(name+'.txt'),key)
+    assert not bad and (w,h)==size and len(rows)==h
+    output=Path('game/art/space')/('sky_'+name+'.png')
+    expected=[[grid.RGB[key[ch]] if ch"'!='"'.' else (0,0,0,0) for ch in row] for row in rows]
+    output.write_bytes((src/'preview'/(name+'_1x.png')).read_bytes())
+    assert pix.read(output)==expected
+    print(output, size, Counter(key.get(c,'.') for c in ''.join(rows)))
+PY
+tools/art_lint.sh game/art/space/sky_*wishbone*.png" in /Users/timg/code/spacehands
+ succeeded in 223ms:
+game/art/space/sky_wishbone_near.png (96, 52) Counter({'.': 4510, 'FERN': 279, 'ACID': 138, 'LIME': 24, 'GLASS': 15, 'FROST': 15, 'ICE': 5, 'CHARTREUSE': 5, 'PALE': 1})
+game/art/space/sky_wishbone_far.png (44, 24) Counter({'.': 909, 'FERN': 89, 'ACID': 34, 'LIME': 9, 'GLASS': 5, 'FROST': 4, 'CHARTREUSE': 3, 'ICE': 2, 'PALE': 1})
+game/art/space/sky_chart_wishbone.png (13, 7) Counter({'.': 67, 'FERN': 14, 'ACID': 7, 'GLASS': 1, 'FROST': 1, 'DEEPSEA': 1})
+ERROR: Failed to open 'user://logs/godot2026-12-15T00.29.47.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OK   sky_chart_wishbone.png
+OK   sky_wishbone_far.png
+OK   sky_wishbone_near.png
+art_lint: 0 file(s) failed
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+
+exec
+/bin/zsh -lc "cat >> tools/art_src/space/sky/astra_out.md <<'EOF'
+
+## The Wishbone
+
+Past Last Post at (−21, −6), the Orchard’s broken comet opens to the right. In the [near view](preview/wishbone_near.png) (96 × 52), a pixel of sky separates the two pieces of the head. The upper tail climbs from a CHARTREUSE root. The longer LIME tail sweeps low and curls up at the tip. ICE and FROST chips trail between them.
+
+The [far drawing](preview/wishbone_far.png) (44 × 24) brings the pieces together and keeps a few distinct chips. The [chart mark](preview/chart_wishbone.png) (13 × 7) uses a single FROST pixel at the point of the fork.
+
+I checked all three previews at 1× and 4×. The grids passed grid.py, and the exported PNGs matched the grids pixel for pixel and passed art_lint.sh.
+EOF
+tail -10 tools/art_src/space/sky/astra_out.md" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+
+The Steam now has open gaps between dark blue billows and a tiny ICE glint behind the right fold. The Ember Veil hangs heaviest on the left, with torn holes and three hot spots along its broken upper rim. Both chart marks follow the new silhouettes. All six grids passed grid.py at their original dimensions.
+
+## The Wishbone
+
+Past Last Post at (−21, −6), the Orchard’s broken comet opens to the right. In the [near view](preview/wishbone_near.png) (96 × 52), a pixel of sky separates the two pieces of the head. The upper tail climbs from a CHARTREUSE root. The longer LIME tail sweeps low and curls up at the tip. ICE and FROST chips trail between them.
+
+The [far drawing](preview/wishbone_far.png) (44 × 24) brings the pieces together and keeps a few distinct chips. The [chart mark](preview/chart_wishbone.png) (13 × 7) uses a single FROST pixel at the point of the fork.
+
+I checked all three previews at 1× and 4×. The grids passed grid.py, and the exported PNGs matched the grids pixel for pixel and passed art_lint.sh.
+
+codex
+The Wishbone is complete. All three grids and PNGs passed validation and art lint. Reviewed at 1× and 4×, and appended the notes to `astra_out.md`.
+tokens used
+33,062
+The Wishbone is complete. All three grids and PNGs passed validation and art lint. Reviewed at 1× and 4×, and appended the notes to `astra_out.md`.
