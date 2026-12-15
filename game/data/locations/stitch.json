@@ -1,0 +1,67 @@
+{
+	"name": "Stitch",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"SOOT",
+			"BERRY"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "MAGENTA",
+			"light": "PINK",
+			"shade": "BERRY",
+			"text": "BUBBLEGUM"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "IRON",
+			"light": "PEWTER",
+			"shade": "GUNMETAL",
+			"text": "SOOT"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "SOOT",
+			"light": "GUNMETAL",
+			"shade": "VOID",
+			"text": "GUNMETAL"
+		}
+	},
+	"venues": {
+		"social": {
+			"name": "The Quilt",
+			"art": "stitch_quilt",
+			"size": "full",
+			"placeholder": {
+				"src": "kettle_cantina",
+				"notes": "kettle_cantina",
+				"band": true,
+				"map": "cool"
+			}
+		},
+		"ships": {
+			"name": "The Loom",
+			"art": "stitch_loom",
+			"size": "mixed",
+			"placeholder": {
+				"src": "kettle_dock",
+				"notes": "kettle_dock",
+				"band": true,
+				"map": "cool"
+			}
+		},
+		"trade": {
+			"name": "The Drawers",
+			"art": "stitch_drawers",
+			"size": "mixed",
+			"placeholder": {
+				"src": "kettle_coop",
+				"notes": "kettle_coop",
+				"band": true,
+				"map": "cool"
+			}
+		}
+	}
+}

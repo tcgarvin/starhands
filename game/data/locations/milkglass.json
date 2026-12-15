@@ -1,0 +1,67 @@
+{
+	"name": "Milkglass",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"CLAY",
+			"BLUSH"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "BLUSH",
+			"light": "SHELL",
+			"shade": "CLAY",
+			"text": "IVORY"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "PALE",
+			"light": "BONE",
+			"shade": "MIST",
+			"text": "CLAY"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "STEEL",
+			"light": "HAZE",
+			"shade": "SLATE",
+			"text": "HAZE"
+		}
+	},
+	"venues": {
+		"social": {
+			"name": "The Baths",
+			"art": "milkglass_baths",
+			"size": "full",
+			"placeholder": {
+				"src": "cinder_lamproom",
+				"notes": "cinder_lamproom",
+				"band": true,
+				"map": "cool"
+			}
+		},
+		"ships": {
+			"name": "The Trench",
+			"art": "milkglass_trench",
+			"size": "mixed",
+			"placeholder": {
+				"src": "cinder_mouth",
+				"notes": "cinder_mouth",
+				"band": true,
+				"map": "cool"
+			}
+		},
+		"trade": {
+			"name": "Salt Steps",
+			"art": "milkglass_steps",
+			"size": "mixed",
+			"placeholder": {
+				"src": "cinder_assay",
+				"notes": "cinder_assay",
+				"band": true,
+				"map": "cool"
+			}
+		}
+	}
+}

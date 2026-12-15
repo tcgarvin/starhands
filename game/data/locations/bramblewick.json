@@ -1,0 +1,67 @@
+{
+	"name": "Bramblewick",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"BOG",
+			"MOSS"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "MOSS",
+			"light": "OLIVE",
+			"shade": "BOG",
+			"text": "LICHEN"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "BRONZE",
+			"light": "TAWNY",
+			"shade": "COCOA",
+			"text": "ESPRESSO"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "ESPRESSO",
+			"light": "COCOA",
+			"shade": "VOID",
+			"text": "COCOA"
+		}
+	},
+	"venues": {
+		"social": {
+			"name": "The Swing",
+			"art": "bramblewick_swing",
+			"size": "full",
+			"placeholder": {
+				"src": "kettle_cantina",
+				"notes": "kettle_cantina",
+				"band": true,
+				"map": "warm"
+			}
+		},
+		"ships": {
+			"name": "The Tendrils",
+			"art": "bramblewick_tendrils",
+			"size": "mixed",
+			"placeholder": {
+				"src": "kettle_dock",
+				"notes": "kettle_dock",
+				"band": true,
+				"map": "warm"
+			}
+		},
+		"trade": {
+			"name": "Hanging Baskets",
+			"art": "bramblewick_baskets",
+			"size": "mixed",
+			"placeholder": {
+				"src": "kettle_coop",
+				"notes": "kettle_coop",
+				"band": true,
+				"map": "warm"
+			}
+		}
+	}
+}

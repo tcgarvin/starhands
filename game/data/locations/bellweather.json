@@ -1,0 +1,67 @@
+{
+	"name": "Bellweather",
+	"skin": {
+		"font": "pixel",
+		"backing": [
+			"VOID",
+			"GRAPE",
+			"INDIGO"
+		],
+		"normal": {
+			"edge": "VOID",
+			"face": "INDIGO",
+			"light": "VIOLET",
+			"shade": "GRAPE",
+			"text": "AMETHYST"
+		},
+		"pressed": {
+			"edge": "VOID",
+			"face": "MIST",
+			"light": "PALE",
+			"shade": "HAZE",
+			"text": "GRAPE"
+		},
+		"dark": {
+			"edge": "VOID",
+			"face": "GRAPE",
+			"light": "INDIGO",
+			"shade": "VOID",
+			"text": "INDIGO"
+		}
+	},
+	"venues": {
+		"social": {
+			"name": "The Bandstand",
+			"art": "bellweather_bandstand",
+			"size": "full",
+			"placeholder": {
+				"src": "cinder_lamproom",
+				"notes": "cinder_lamproom",
+				"band": true,
+				"map": "warm"
+			}
+		},
+		"ships": {
+			"name": "The Mast",
+			"art": "bellweather_mast",
+			"size": "mixed",
+			"placeholder": {
+				"src": "cinder_mouth",
+				"notes": "cinder_mouth",
+				"band": true,
+				"map": "warm"
+			}
+		},
+		"trade": {
+			"name": "Weather Market",
+			"art": "bellweather_market",
+			"size": "mixed",
+			"placeholder": {
+				"src": "cinder_assay",
+				"notes": "cinder_assay",
+				"band": true,
+				"map": "warm"
+			}
+		}
+	}
+}

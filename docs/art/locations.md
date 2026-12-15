@@ -58,6 +58,37 @@ Record the comparison sheet in `docs/art/<port>/` with the painting.
 
 Names of the new venues are suggestions for Tim to change.
 
+### The six of 15 Dec 2026 (ten ports)
+
+Tim asked for ten. Spacehands 96 has 24 ramps, so ten ports can't each own two: **the rule bends**
+(Claude and Codex, `docs/map10/`). Each new port owns one **primary** ramp that no other location uses
+as a dominant, ever. Its **secondary** may recur at one other port, as long as no two ports share a
+pair and the secondary is nobody's primary. Accents may recur; an accent is never anyone's dominant.
+The old four keep both their dominants exclusive. With colour carrying less, shape, light and value
+carry more: the quarter-size and greyscale review is the real test.
+
+| | Milkglass | Bramblewick | Last Post | Bellweather | Stitch | Undertow |
+|---|---|---|---|---|---|---|
+| id | milkglass | bramblewick | lastpost | bellweather | stitch | undertow |
+| Region, at | The Orchard (-7, -7) | The Orchard (-9, 5) | The Orchard (-17, -1) | The Sound (17, -7) | The Sound (19, 5) | The Sound (27, 1) |
+| Kind | A settlement on the frozen salt sea of a small moon | A living tree grown in vacuum; people live between its roots | A retired colony liner, moored for good | A floating town in a gas giant's upper air | A shipyard woven from tensioned cables | A town on the sea floor of an ocean world |
+| Primary, secondary | SHELL, STEEL | MOSS, COCOA | PEACH, COCOA | VIOLET, STEEL | NEON, IRON | BLUE, NEBULA |
+| Accent | ICE | PLUM | RED | SAND | CYAN | LIME |
+| Shape family | Thin horizontal strata, stepped shelves | Forks, knuckles, branching fingers | Ranks of tall rectangular doors and deep lintels | Tapered kite sails, trailing pennants | Square mesh, basket weave, interlocking combs | Droplets, scallops, hanging lobes |
+| Key light | Near-white daylight thrown up from the salt; the brightest floors | Broken light through leaves, deep shade | Soft peach light from one long wall of windows | Lavender sunset at floor level, bright silhouettes | Hard white strip light from the left, stark shadows | Dim blue light rippling down through water; the dimmest after Cinder |
+| Crowd | Salt cutters in goggles, bathers | Pickers, climbers, children in the roots | Old stewards in livery, visitors in their best | Riggers, weather traders | Riggers and weavers at the looms, sparks | Divers, listeners, quiet families |
+| Outside | Pink salt flats, crawler tracks, a black horizon; the Wishbone | Roots running off into space, drifting seed pods | Endless empty passenger balconies; the Wishbone | Thunderheads far below, weather balloons | Unfinished hulls hanging in the web; the Steam | Kelp forests, enormous passing shadows; the Chimes through the surface |
+| Social | The Baths (steaming salt pools) | The Swing (hammocks strung between roots) | The Ballroom (a little mechanical orchestra) | The Bandstand (a wind-powered organ) | The Quilt (a communal mending loft) | The Listening Room (hydrophones) |
+| Ships | The Trench (cut below the ice) | The Tendrils (grappling tendrils close round each hull) | The Lifeboat Doors (the old launch bay) | The Mast (a windward mast with tether collars) | The Loom (it opens round the ship) | The Lock (a flooded lock draining round the hull) |
+| Trade | Salt Steps (an auction on numbered steps) | Hanging Baskets (pick-your-own) | Baggage Claim (a carousel and claim tickets) | Weather Market (snapping awnings) | The Drawers (a wall of dispensing drawers) | The Tubes (pneumatic goods tubes from the seabed) |
+| Band skin | BLUSH, PALE | MOSS, BRONZE | SIENNA, TAWNY | INDIGO, MIST | MAGENTA, IRON | ORBIT, COBALT |
+| Makes | fuel | crops | rations | fuel | parts | rations |
+
+Their exteriors follow "The ports from space": 256x224, the berth face at the left with five
+**numbered** berths (ours the `# bay`, the rest `# berth x y`), guide lights, the structure running off
+every edge, never seen whole. The planet ports (Bellweather, Undertow) are no exception: you see the
+town's berths, not a planet.
+
 ## Sky landmarks
 
 Tim, 14 Dec: the things in the star field are map markers, so you can look past the stars and
@@ -73,6 +104,8 @@ compass. How they move is in `docs/economy/README.md` ("The map and the sky").
 | Tallow | Over the trunk, between Brassmoor and Kettle | Ringed gas giant, near enough to grow and shrink | Banded SAND and COCOA, a thin tilted ring |
 | The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
 | The Needle | Far, opposite the Wheel | Edge-on galaxy (compass) | A thin VIOLET streak with a dust lane |
+| The Wishbone | The Orchard, past Last Post (-21, -6) | A broken comet (15 Dec) | Two long diverging tails, LIME and CHARTREUSE, with ICE fragments between them; a tiny bright head |
+| The Chimes | The Sound, past Undertow (30, -3) | Five eclipsing moons in a chain (15 Dec) | Five discs, each smaller than the last, each a different thin PEACH or APRICOT crescent on black |
 
 Painted by Astra, 14 Dec: grids in `tools/art_src/space/sky/` (each regional and near one in
 two or three sizes drawn separately, plus a tiny dim chart mark), exported to
