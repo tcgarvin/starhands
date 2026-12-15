@@ -81,6 +81,8 @@ func _ready() -> void:
 	var params := {}
 	if start in ["electrical", "engine", "helm", "cargo"]:
 		params = {"context": _dev_dockside(start)}
+	if start == "mining":
+		params = {"context": {"kind": "face", "station": "mining"}}   # Work the Face
 	if start in ["electrical", "engine", "helm"] and OS.get_cmdline_user_args().has("--join"):
 		for o in Game.station_offers(start).underway:
 			if o.ok and Game.join_underway(o.ship, int(o.voyage), start).ok:

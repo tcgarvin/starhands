@@ -326,6 +326,9 @@ separate goods), three new ports and a wider price swing; the swing is left for 
   walk the curve) is in the model but has no screen yet.
 - **Hands**: berth rows show the hold ("18 fuel, 6 rations") and "flat" pay; `Game.pay_terms` says
   who pays (NPC owners, flat). Hoist chits name the goods ("9 FUEL CELLS LOADED").
+- **Mining** (14 Dec, later; `docs/mining/README.md`): Cinder Cut's ore comes from two robot miners,
+  Little Ember and Moth, on six-hour rounds to The Scree (20% loading, 20% transit, 60% mining). A
+  miner home lands her ten crates of ore, tapering above target. "The cut" dropped from 90 to 10 a day.
 - **Saves**: version 4. A version 3 save keeps the hand, money, skills and logs; timetables start
   over and a hand who was aboard steps ashore at Brassmoor.
 - Not yet: emergency fuel (no player ships), supplied-freight contracts for owners, faucet and sink

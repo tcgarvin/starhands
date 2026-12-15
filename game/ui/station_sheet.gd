@@ -16,7 +16,7 @@ var _shade: ImageTexture
 ## and start the puzzle at once (Tim, 14 Dec: no option to jump ship).
 static func open_on(parent: Control, st: String) -> StationSheet:
 	var loc := Game.location()
-	if loc.kind == "ship" and World.STATIONS[st].get("docked_only", false) and st in World.SHIPS[loc.ship].slots:
+	if loc.kind == "ship" and (World.STATIONS[st].get("docked_only", false) or World.STATIONS[st].get("field_only", false)) and st in World.SHIPS[loc.ship].slots:
 		# Cargo: worked from your berth; her manifest in port, else restowing
 		Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
 		return null
@@ -75,6 +75,9 @@ func _fill(vp: Vector2) -> void:
 	var room := 5 if vp.y >= 360 else 4
 	var loc := Game.location()
 	var t := Game.now()
+	if World.STATIONS[station].get("field_only", false):
+		_fill_field(offers, room)
+		return
 	if loc.kind == "ship":
 		var w := World.ship_at(loc.ship, t)
 		var sh: Dictionary = World.SHIPS[loc.ship]
@@ -141,6 +144,30 @@ func _fill(vp: Vector2) -> void:
 		board.add_child(c)
 	if board.note == "":
 		board.note = "Shift pay shown. Berth wage on top."
+	_close_button()
+
+## Mining: miners out on a field with ore to cut (you teleport aboard and
+## ride home with her), then always the Face (Tim, 14 Dec: every puzzle is
+## always playable).
+func _fill_field(offers: Dictionary, room: int) -> void:
+	var sname: String = World.STATIONS[station].name
+	_section("OUT ON THE FIELD", Pal.GOLD)
+	var up: Array = offers.underway
+	var ok := up.filter(func(o): return o.ok)
+	var later := up.filter(func(o): return not o.ok)
+	var shown := ok.slice(0, room - 2) + later.slice(0, maxi(0, mini(1, room - 2 - ok.size())))
+	for o in shown:
+		var sh: Dictionary = World.SHIPS[o.ship]
+		var c := Card.new(sh.name, ["%s at %s" % [sname, World.port_name(o.field)],
+			"%d scoops to cut · home in %s" % [int(o.scoops), Fmt.dur(o.left)]], "%d CR" % o.pay, Pal.BONE)
+		c.dim = not o.ok
+		c.pressed.connect(_join.bind(o))
+		board.add_child(c)
+	var f := Card.new("The Face, Cinder Cut", ["Cut sample rock, any time, from anywhere",
+		"No miner to fill · nominal pay"], "%d CR" % _here_pay(offers.grade, Game.RESTOW_RATE), Pal.BONE)
+	f.pressed.connect(func(): Router.go_station(station, {"kind": "face"}))
+	board.add_child(f)
+	board.note = "Ore cut for a miner brings her home sooner." if not shown.is_empty() else "No miner is out on the field right now."
 	_close_button()
 
 func _here_pay(g: int, rate: float) -> int:

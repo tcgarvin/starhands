@@ -42,7 +42,7 @@ static var corridor: Array = CORRIDOR
 static var decks := "dray"
 const ROOM_NAMES := {"engine": "ENGINE ROOM", "workshop": "WORKSHOP", "cargo": "CARGO HOLD",
 	"bunks": "BUNKS", "galley": "GALLEY", "hall": "GANGWAY HALL", "helm": "HELM", "forepeak": "FOREPEAK"}
-const STATION_ROOM := {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm"}
+const STATION_ROOM := {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm", "mining": "cargo"}
 ## Where you stand to work in each room (feet x in the 180 frame).
 const WORK_X := {"workshop": 131, "engine": 100, "cargo": 100, "helm": 122}
 ## The hall's ladder up to the helm, and where it comes out on the bridge.

@@ -1,0 +1,79 @@
+# Asteroid mining
+
+Built 14 Dec 2026. Tim: "let's add asteroid mining as a game and get some bots running mining.
+Mining should probably take a while. Thinking 20% loading, 20% transit, and 60% mining by time."
+
+Designed with Codex (`brief.md`, `claude-take.md`, `codex-take.md`). Both picked the same puzzle; the
+differences are listed at the end.
+
+## In one paragraph
+Cinder Cut's ore now comes from two robot miners, **Little Ember** and **Moth**, that run six-hour round
+trips to **The Scree**, a rubble field off Cinder Cut. Each trip is 72 minutes loading at Cinder Cut,
+36 minutes out, 216 minutes mining, 36 minutes home: 20% loading, 20% transit, 60% mining. A hand can
+join a miner on the field and work the new **Mining** station, whose puzzle is **Hew**: every scoop cut
+is one the robots needn't, so she heads home sooner and the ore reaches the warehouse sooner. Hew is
+also always playable from anywhere as **Work the Face** (sample rock from Cinder Cut's face, nominal pay).
+
+## The miners (World.SHIPS, World.FIELDS)
+| | Little Ember | Moth |
+|---|---|---|
+| Owner | npc:sev (rate x1.1) | npc:rasp |
+| Hull | Dray (stand-in; a mining model of her own is next) | Dray (likewise) |
+| Route | Cinder Cut to The Scree | same, three hours behind |
+| Times | dwell 4320 s, leg 2160 s, mine 12960 s | same |
+| Hold | 10 crates = 500 scoops | same |
+| Seats | electrical, mining, helm, engine, cargo, mining | same |
+
+- A **field** is a place on the chart (`World.FIELDS`, The Scree at (5, 8.5)) that ships dwell at but
+  hands never land on. Its dwell is the ship's `mine`, not `dwell`; `World.half(sh, v)` and `_span`
+  handle the two unequal halves of a miner's round.
+- Mining work is folded into the field dwell exactly like Hoist crates into a port turnaround
+  (`World._fold`): 50 scoops shorten her time on the field by 50/500 of 216 minutes.
+  `World.mining(id, voyage, t)` gives `{total, left, phase}`.
+- **Economy**: a miner home from the field lands her hold as ore at Cinder Cut, all of it up to the
+  warehouse's target, tapering to nothing at capacity (`Economy._deliver`). Cinder Cut's own production
+  ("the cut") dropped from 90 to 10 a day; the miners bring about 40 each. Sim (30 days): Cinder Cut
+  ore between 1.24 and 1.72 of target, never at capacity, all other rows in their old ranges.
+
+## Hew (game/puzzles/hew)
+SameGame family, from Claude's Tumble prototype (`knowledge/claude/tumble-*` in project files).
+- An 8 x 8 rock in the grapple. Tap a **seam** (two or more of one ore touching) to cut it; the rest
+  slides to the low side. A seam is worth its size squared.
+- **Turn** the rock (swipe, or the four TURN levers) to make another side the low side: three turns a
+  rock, plus one for every cut of ten or more (five at most).
+- The **hopper** is dealt per rock as a share of what the dealer's beam search cut on that same rock
+  (so every hopper can be filled), marked in 10 scoops. Every full mark is a scoop, filled or not.
+- The **grapple clock**: each rock is held for `think` seconds (75 s at grade 1, down to 45 s), shown as
+  12 red work lamps. Fill the hopper and the next rock comes straight in. Three rocks a shift; a shift
+  is capped by what's left of her hold.
+- Unlocks (HewCurve): bolts from 3, geodes from 5, a fifth ore at 8, slag from 11, a sixth ore at 20.
+  The hopper share is 30% of the dealer's line at grade 1, +1 point a grade, to 75%.
+- Seeded and replayable: the log is `[["s", n], ["c", cell], ["t", dir]]`, settled by
+  `ShiftRules.replay_hew`.
+
+Sim (`tools/hew_sim.gd`, 16 shifts, 5 s a move): grade 2, a first-timer bot fills 25% of rocks, a steady
+one 100%, a keen one 94%; grade 8, 6% / 31% / 81%; grade 20, 0% / 12% / 31%. Every bot still cuts
+20 to 30 scoops a shift, so an unfilled hopper still moves her home.
+
+A keen shift of about 30 scoops brings a miner home about 13 minutes sooner.
+
+## What a hand sees
+- Station sheet (Mining): miners out on the field you can join (from Cinder Cut or aboard), and the
+  "The Face, Cinder Cut" card, always there.
+- Aboard a miner on the field: Mining seats go straight into Hew; the crew board shows scoops to go.
+  Arriving at the field keeps you aboard (you're paid the leg) and she brings you back to Cinder Cut.
+- Report chit: "N SCOOPS CUT · Xm SOONER", her hold in crates, and when she heads home.
+- Help book: four basics pages and five unlock pages, each with a live demo on the real rules.
+
+## Where Claude and Codex differed
+- **Automatic spin**: Claude wanted the rock to turn on its own on a timer; Codex said a timed slide
+  can undo a planned join under your thumb. Adopted Codex: a grapple clock per rock, turns only by hand.
+- **Supply**: Claude's ship sizes would have brought 1,408 crates of ore a day against a target near
+  90. Codex's numbers (10-crate holds, 50 scoops a crate, two ships, the cut down to 10 a day) adopted.
+- **Hopper share**: Codex proposed 45% of the dealer's line, +1 a grade. The sim showed first-timers
+  filling almost nothing at 45%, so it starts at 30%.
+
+## Not yet
+- A mining hull of her own (Tim: every base ship type has its own art). Miners are Drays until then.
+- A painted room for Work the Face (`res://art/rooms/cinder_face.png` is used if present) and NAV art
+  for The Scree.

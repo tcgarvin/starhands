@@ -104,7 +104,7 @@ func _gui_input(e: InputEvent) -> void:
 		queue_redraw()
 
 static func _station_room(st: String) -> String:
-	return {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm"}.get(st, "workshop")
+	return {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm", "mining": "cargo"}.get(st, "workshop")
 
 func _origin_for(base: Texture2D) -> Vector2i:
 	return Vector2i(int((size.x - base.get_width()) / 2.0), int((size.y - base.get_height()) / 2.0))

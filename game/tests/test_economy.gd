@@ -10,6 +10,8 @@ func test_every_route_is_a_lane_with_two_ships_and_a_hold() -> void:
 	var per := {}
 	for id in World.SHIPS:
 		var r: Array = World.SHIPS[id].route
+		if World.is_miner(id):
+			continue    # miners run from a port to a field (test_mining)
 		assert_true(World.has_lane(r[0], r[1]), "%s runs a real lane" % id)
 		var k := "-".join([r[0], r[1]] if r[0] < r[1] else [r[1], r[0]])
 		if not per.has(k):

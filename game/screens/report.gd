@@ -53,6 +53,8 @@ func _still_possible(ctx: Dictionary) -> bool:
 		return loc.kind == "ship" and loc.ship == ctx.ship
 	if ctx.get("kind") == "warehouse":
 		return loc.kind == "port" and loc.port == ctx.get("port", "")
+	if ctx.get("kind") == "face":
+		return true
 	var w := World.ship_at(ctx.get("ship", ""), Game.now())
 	return loc.kind == "port" and w.state == "docked" and w.at == loc.port
 
@@ -93,6 +95,11 @@ class Chit extends Control:
 			head = ("All %d stowed!" % n) if r.cleared else "%s %d of %d gold crates." % [verb, n, int(r.get("keys", 0))]
 			if r.chain >= 2:
 				head += " Chain of %d." % r.chain
+		elif station == "mining":
+			var n := int(r.get("scoops", 0))
+			head = ("All %d rocks filled! %d scoops." % [int(r.get("rocks", 0)), n]) if r.cleared else "Cut %d scoop%s of ore." % [n, "" if n == 1 else "s"]
+			if r.chain >= 10:
+				head += " Seam of %d." % r.chain
 		elif station == "helm":
 			head = "Course plotted! %d of %d found." % [int(r.get("found", 0)), int(r.get("contacts", 0))] if r.cleared else "Found %d of %d. She'll weave." % [int(r.get("found", 0)), int(r.get("contacts", 0))]
 		elif station == "engine":
@@ -122,7 +129,7 @@ class Chit extends Control:
 			g += ", easing from %d" % r.grade_before
 		_text(f, g, 7, y, faint)
 		# rubber stamp, slightly off-square in spirit (drawn square: no rotation)
-		var stamp: String = ({"engine": "LIT", "helm": "PLOTTED", "cargo": "STOWED"}.get(station, "RESTORED")) if r.cleared else "LOGGED"
+		var stamp: String = ({"engine": "LIT", "helm": "PLOTTED", "cargo": "STOWED", "mining": "HEWN"}.get(station, "RESTORED")) if r.cleared else "LOGGED"
 		var col := Pal.RED if r.cleared else Pal.STEEL
 		var sw := int(f.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 8
 		var sx := w - sw - 8
@@ -139,6 +146,8 @@ class Chit extends Control:
 	func _ship_block(f: Font, m: Dictionary, y: int, w: int) -> int:
 		if m.get("cargo", false):
 			return _cargo_block(f, m, y, w)
+		if m.get("mining", false):
+			return _mining_block(f, m, y, w)
 		if not m.get("applied", false):
 			_text(f, m.get("why", "Nothing for the ship this time."), 7, y, Pal.STEEL)
 			return y + 33
@@ -196,6 +205,30 @@ class Chit extends Control:
 		y = _row(f, "Still to move", "%d of %d" % [int(m.left), int(m.total)], y, w, Pal.SOOT)
 		var dep := "now!" if int(m.depart_in) <= 5 else "in %s" % Fmt.dur(int(m.depart_in))
 		y = _row(f, "She casts off", dep, y, w, Pal.SOOT)
+		return y
+
+	## Mining: scoops into her hopper and how much sooner she heads home
+	## (Codex: "25 SCOOPS CUT · 10M 48S SOONER", then her hold in crates).
+	func _mining_block(f: Font, m: Dictionary, y: int, w: int) -> int:
+		if m.get("face", false):
+			_text(f, "SAMPLE ROCK CUT AT THE FACE", 7, y, Pal.RUST)
+			y += 11
+			_text(f, "No miner to fill: nominal pay.", 7, y, Pal.STEEL)
+			return y + 22
+		if not m.get("applied", false):
+			_text(f, m.get("why", "The robots had her hopper full."), 7, y, Pal.STEEL)
+			return y + 33
+		var saved := int(m.saved)
+		var head := "%d SCOOP%s CUT" % [int(m.scoops), "" if int(m.scoops) == 1 else "S"]
+		if saved >= 30:
+			head += " · %s SOONER" % Fmt.dur(saved).to_upper()
+		_text(f, head, 7, y, Pal.RUST)
+		y += 11
+		var per := World.SCOOPS_PER_CRATE
+		var have := float(int(m.total) - int(m.left)) / per
+		y = _row(f, "Her hold", "%s of %d crates" % [str(snappedf(have, 0.5)).trim_suffix(".0"), int(m.total) / per], y, w, Pal.SOOT)
+		var dep := "now!" if int(m.depart_in) <= 5 else "in %s" % Fmt.dur(int(m.depart_in))
+		y = _row(f, "She heads home", dep, y, w, Pal.SOOT)
 		return y
 
 	## FUEL CELLS, ORE, RATIONS...

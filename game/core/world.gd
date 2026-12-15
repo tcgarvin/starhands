@@ -33,7 +33,20 @@ const PORTS := {
 const LANES := [["brassmoor", "kettle"], ["brassmoor", "sunstead"], ["brassmoor", "cinder"],
 	["kettle", "sunstead"], ["kettle", "cinder"]]
 
+## Fields: mining grounds, not ports (docs/mining/README.md). No warehouse,
+## no venues, nobody goes ashore: a mining ship works one end of her route
+## here, and her hands stay aboard through the mining and the run home.
+const FIELDS := {
+	"scree": {"name": "The Scree", "kind": "FIELD", "at": Vector2(5, 8.5), "port": "cinder",
+		"blurb": "A drift of broken rock in the Ember Veil's shadow, a short run out from Cinder Cut. Ore comes from here."},
+}
+
+static func is_field(id: String) -> bool:
+	return FIELDS.has(id)
+
 static func port_at(port: String) -> Vector2:
+	if FIELDS.has(port):
+		return FIELDS[port].at
 	return PORTS[port].at if PORTS.has(port) else Vector2.ZERO
 
 ## A lane's length in map units (crossing times scale with it).
@@ -58,6 +71,7 @@ const STATIONS := {
 	"cargo": {"name": "Cargo", "puzzle": "hoist", "open": true, "screen": "cargo", "docked_only": true},
 	"helm": {"name": "Helm", "puzzle": "sweep", "open": true, "screen": "helm"},
 	"engine": {"name": "Engine", "puzzle": "burn", "open": true, "screen": "engine"},
+	"mining": {"name": "Mining", "puzzle": "hew", "open": true, "screen": "mining", "field_only": true},
 }
 
 ## Ships run a two-port route: dwell at A, fly to B, dwell, fly back.
@@ -111,6 +125,15 @@ const SHIPS := {
 	"bucket": {"name": "Bucket of Bolts", "hull": "dray", "owner": "npc:rasp", "pace": 720,
 		"route": ["cinder", "kettle"], "leg": 5640, "dwell": 1200, "phase": 1300,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
+	# Miners: Cinder Cut - the Scree (2.5 units). docs/mining/README.md (Tim, 14 Dec 2026: a
+	# trip is 20% loading, 20% transit, 60% mining). dwell is loading at Cinder Cut, mine the
+	# time on the field; hold is crates of ore she brings home. Three hours apart.
+	"ember": {"name": "Little Ember", "hull": "dray", "owner": "npc:sev", "pace": 864,
+		"route": ["cinder", "scree"], "leg": 2160, "dwell": 4320, "mine": 12960, "hold": 10, "phase": 0,
+		"slots": ["electrical", "mining", "helm", "engine", "cargo", "mining"], "fare": 12, "rate": 1.1, "grade": 1},
+	"moth": {"name": "Moth", "hull": "dray", "owner": "npc:rasp", "pace": 864,
+		"route": ["cinder", "scree"], "leg": 2160, "dwell": 4320, "mine": 12960, "hold": 10, "phase": 10800,
+		"slots": ["electrical", "mining", "helm", "engine", "cargo", "mining"], "fare": 12, "rate": 1.0, "grade": 1},
 }
 
 ## Stations a hand can work. Electrical (Shunt), Engine (Burn) and Helm (Sweep) have puzzles.
@@ -119,6 +142,7 @@ const STATION_INFO := {
 	"cargo": {"blurb": "Work the hold in port: unload what she brought, load what she takes. Every gold crate you move is one less for the robots, so she casts off sooner."},
 	"helm": {"blurb": "Plot a course through the drift: read the scanner's sweeps, mark the contacts, lock them in before the next sweep."},
 	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn, fill the gauge, then run it out the exhaust port."},
+	"mining": {"blurb": "Cut ore from the rock in her grapple: tap a seam of two or more to cut it, the bigger the better. Every scoop you cut is one the robots needn't, so she heads home sooner."},
 }
 
 const NPC_HANDS := ["Oda", "Pip", "Marlow", "Jun", "Tess", "Bram", "Nell", "Kit", "Sola", "Dex",
@@ -133,11 +157,40 @@ const TUG_PRICE := 7500
 ## worked voyages already folded into the anchor}.
 static var fleet := {}
 
-static func half(sh: Dictionary) -> int:
-	return int(sh.leg) + int(sh.dwell)
+## The robot-pace dwell before voyage v: at a port, her turnaround (dwell);
+## at a field, her mining time (mine). Voyage v starts at route[v % 2].
+static func dwell_of(sh: Dictionary, v: int) -> int:
+	return int(sh.mine) if is_field(sh.route[posmod(v, 2)]) else int(sh.dwell)
+
+## Seconds of voyage v at robot pace: its dwell, then its leg.
+static func half(sh: Dictionary, v := 0) -> int:
+	return int(sh.leg) + dwell_of(sh, v)
 
 static func cycle(ship: Dictionary) -> int:
-	return half(ship) * 2
+	return half(ship, 0) + half(ship, 1)
+
+## Robot-pace seconds from the start of voyage u to the start of voyage v
+## (negative if v is before u).
+static func _span(sh: Dictionary, u: int, v: int) -> int:
+	if v < u:
+		return -_span(sh, v, u)
+	var n := v - u
+	var out := (n / 2) * cycle(sh)
+	if n % 2 == 1:
+		out += half(sh, u)
+	return out
+
+## Walk robot voyages from voyage u starting at s to the one under way at t:
+## [voyage, its start].
+static func _robot_at(sh: Dictionary, u: int, s: int, t: int) -> Array:
+	var cy := cycle(sh)
+	var c := floori(float(t - s) / cy)
+	var v := u + 2 * c
+	var st := s + c * cy
+	if t >= st + half(sh, v):
+		st += half(sh, v)
+		v += 1
+	return [v, st]
 
 static func events_for(id: String, voyage: int) -> Array:
 	return fleet.get(id, {}).get("ev", {}).get(str(voyage), [])
@@ -173,15 +226,15 @@ static func _dwell_start(id: String, v: int) -> int:
 	var u: int = an[0]
 	var s: int = an[1]
 	if v <= u:
-		return s - (u - v) * half(sh)
+		return s + _span(sh, u, v)
 	for k in _ev_keys(id, u):
 		if k >= v:
 			break
-		s += (k - u) * half(sh)
+		s += _span(sh, u, k)
 		var dep: int = s + dwell_secs(id, k, s)
 		s = dep + leg_secs(id, k, dep)
 		u = k + 1
-	return s + (v - u) * half(sh)
+	return s + _span(sh, u, v)
 
 ## Crates to move in one turnaround (unload, then load): her hull's
 ## manifest, if she has a Cargo seat; 0 for ships that just refuel.
@@ -195,30 +248,38 @@ static func manifest_size(id: String) -> int:
 ## robots work the manifest at a steady pace that takes exactly the
 ## timetabled dwell; every crate a hand moves comes off it, so she casts off
 ## sooner (as the last crate goes, at the earliest). A pure fold over the
-## voyage's cargo events {t, station: "cargo", crates}.
+## voyage's cargo events {t, station: "cargo", crates}. At a field the dwell
+## is her mining, folded the same way over mining events {t, station:
+## "mining", scoops}: robots fill her hopper across the timetabled mining
+## time, and every scoop a hand cuts brings her home sooner.
 static func dwell_secs(id: String, voyage: int, ds: int) -> int:
 	var sh: Dictionary = SHIPS[id]
-	var m := manifest_size(id)
-	if m <= 0:
-		return int(sh.dwell)
-	var per := float(sh.dwell) / m
-	var dep := float(ds + int(sh.dwell))
-	var ev: Array = events_for(id, voyage).filter(func(e): return String(e.station) == "cargo")
+	if is_field(sh.route[posmod(voyage, 2)]):
+		return _fold(id, voyage, ds, int(sh.mine), hold_scoops(id), "mining", "scoops")
+	return _fold(id, voyage, ds, int(sh.dwell), manifest_size(id), "cargo", "crates")
+
+static func _fold(id: String, voyage: int, ds: int, base: int, total: int, station: String, key: String) -> int:
+	if total <= 0:
+		return base
+	var per := float(base) / total
+	var dep := float(ds + base)
+	var ev: Array = events_for(id, voyage).filter(func(e): return String(e.station) == station)
 	ev.sort_custom(func(a, b): return int(a.t) < int(b.t))
 	for e in ev:
 		var t := float(e.t)
 		if t >= ds and t < dep:
-			dep = maxf(t, dep - float(e.get("crates", 0)) * per)
+			dep = maxf(t, dep - float(e.get(key, 0)) * per)
 	return int(ceil(dep)) - ds
 
 ## The turnaround at time t: {total, left (crates still to move), unload
 ## (crates in the unloading half), phase: "unload"|"load"|"done"|"away"}.
 ## Robots' share is worked out from the clock, hands' from their events.
+## Nothing to work at a field (her hold is lashed while she mines).
 static func turnaround(id: String, voyage: int, t: int) -> Dictionary:
 	var m := manifest_size(id)
 	var vt := voyage_times(id, voyage)
 	var unload := roundi(m * float(ShipInfo.model(id).unload))
-	if m <= 0:
+	if m <= 0 or is_field(vt.from):
 		return {"total": 0, "left": 0, "unload": 0, "phase": "done"}
 	if t >= int(vt.depart):
 		return {"total": m, "left": 0, "unload": unload, "phase": "away"}
@@ -226,6 +287,32 @@ static func turnaround(id: String, voyage: int, t: int) -> Dictionary:
 	var left := clampi(int(ceil(float(int(vt.depart) - maxi(t, int(vt.dwell_start))) / per)), 0, m)
 	var done := m - left
 	return {"total": m, "left": left, "unload": unload, "phase": "unload" if done < unload else "load"}
+
+# --- mining -------------------------------------------------------------------
+## docs/mining/README.md. A mining ship's hopper counts scoops (Hew's marks);
+## SCOOPS_PER_CRATE make a crate of ore, and her hold is `hold` crates. She
+## comes home with a full hold every trip; hands bring her home sooner.
+const SCOOPS_PER_CRATE := 50
+
+static func is_miner(id: String) -> bool:
+	return SHIPS.has(id) and SHIPS[id].has("mine")
+
+## Scoops to fill her hold (0 for ships that don't mine).
+static func hold_scoops(id: String) -> int:
+	return int(SHIPS[id].get("hold", 0)) * SCOOPS_PER_CRATE if is_miner(id) else 0
+
+## Her mining at time t on a voyage that starts at a field: {total, left
+## (scoops still to cut), phase: "mining"|"away"|"none"}.
+static func mining(id: String, voyage: int, t: int) -> Dictionary:
+	var m := hold_scoops(id)
+	var vt := voyage_times(id, voyage)
+	if m <= 0 or not is_field(vt.from):
+		return {"total": 0, "left": 0, "phase": "none"}
+	if t >= int(vt.depart):
+		return {"total": m, "left": 0, "phase": "away"}
+	var per := float(SHIPS[id].mine) / m
+	var left := clampi(int(ceil(float(int(vt.depart) - maxi(t, int(vt.dwell_start))) / per)), 0, m)
+	return {"total": m, "left": left, "phase": "mining"}
 
 ## The departure/arrival times of a given voyage index (arrive is the
 ## estimate with no more work done).
@@ -246,17 +333,16 @@ static func voyage_times(id: String, voyage: int) -> Dictionary:
 ## Which voyage a ship is on (docked for, or flying) at galaxy time t.
 static func voyage_at(id: String, t: int) -> int:
 	var sh: Dictionary = SHIPS[id]
-	var hf := half(sh)
 	var an := _anchor(id)
 	var u: int = an[0]
 	var s: int = an[1]
 	if t < s:
-		return u + floori(float(t - s) / hf)
+		return _robot_at(sh, u, s, t)[0]
 	for k in _ev_keys(id, u):
-		var n := floori(float(t - s) / hf)
-		if u + n < k:
-			return u + n
-		s += (k - u) * hf
+		var ra := _robot_at(sh, u, s, t)
+		if int(ra[0]) < k:
+			return ra[0]
+		s += _span(sh, u, k)
 		u = k
 		var dep: int = s + dwell_secs(id, k, s)
 		var end: int = dep + leg_secs(id, k, dep)
@@ -264,7 +350,7 @@ static func voyage_at(id: String, t: int) -> int:
 			return k
 		s = end
 		u = k + 1
-	return u + floori(float(t - s) / hf)
+	return _robot_at(sh, u, s, t)[0]
 
 ## Where a ship is at galaxy time t:
 ## {state: "docked"|"transit", at, from, to, voyage, depart, arrive, progress,
@@ -302,6 +388,8 @@ static func ships_at_port(port: String, t: int) -> Array:
 	return out
 
 static func port_name(id: String) -> String:
+	if FIELDS.has(id):
+		return FIELDS[id].name
 	return PORTS[id].name if PORTS.has(id) else id.to_upper()
 
 ## Who's about a port at galaxy time t, by venue (no players yet: NPC hands).

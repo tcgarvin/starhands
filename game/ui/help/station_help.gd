@@ -49,9 +49,20 @@ const PAGES := {
 		{"g": 10, "head": "FIVE A BATCH", "demo": "five", "line": "Five gold crates a batch, and four tiers stay when the lift clears down."},
 		{"g": 20, "head": "SIX A BATCH", "demo": "six", "line": "Six gold crates a batch."},
 	],
+	"mining": [
+		{"g": 1, "head": "CUT A SEAM", "demo": "cut", "line": "Tap two or more blocks of one ore touching. The seam is cut into the hopper; the rest slides to the low side."},
+		{"g": 1, "head": "BIG SEAMS PAY", "demo": "big", "line": "A seam is worth its size squared. Join ore up before you cut it. Every full hopper mark is a scoop for her hold."},
+		{"g": 1, "head": "TURN THE ROCK", "demo": "turn", "line": "Swipe, or pull a TURN lever, to make another side the low side. Three turns a rock."},
+		{"g": 1, "head": "EARN A TURN", "demo": "earn", "line": "Cut ten or more in one seam and you earn another turn, up to five. The grapple lets go when its lamps run out."},
+		{"g": 3, "head": "BOLTS", "demo": "bolt", "line": "Bolts never move, and nothing slides past one."},
+		{"g": 5, "head": "GEODES", "demo": "geode", "line": "A geode counts as any ore."},
+		{"g": 8, "head": "FIFTH ORE", "demo": "five", "line": "A fifth ore runs through the rock."},
+		{"g": 11, "head": "SLAG", "demo": "slag", "line": "Slag slides but never cuts. A cut beside it breaks it."},
+		{"g": 20, "head": "SIXTH ORE", "demo": "six", "line": "A sixth ore runs through the rock."},
+	],
 }
 
-const NAMES := {"electrical": "ELECTRICAL", "engine": "ENGINE", "helm": "HELM", "cargo": "CARGO"}
+const NAMES := {"electrical": "ELECTRICAL", "engine": "ENGINE", "helm": "HELM", "cargo": "CARGO", "mining": "MINING"}
 
 ## Pages up to this grade, in order.
 static func pages(station: String, grade: int) -> Array:
@@ -70,4 +81,5 @@ static func demo(station: String, id: String) -> HelpDemo:
 		"engine": return BurnDemos.make(id)
 		"helm": return SweepDemos.make(id)
 		"cargo": return HoistDemos.make(id)
+		"mining": return HewDemos.make(id)
 	return null

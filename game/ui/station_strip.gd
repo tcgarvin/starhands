@@ -7,7 +7,7 @@ extends Control
 signal picked(station: String)
 
 const PLAQUE := 28
-const ORDER := ["electrical", "cargo", "helm", "engine"]
+const ORDER := ["electrical", "cargo", "helm", "engine", "mining"]
 
 var subs := {}          # station -> second line
 var sub_colours := {}   # station -> colour of the second line

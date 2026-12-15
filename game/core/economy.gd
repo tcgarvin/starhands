@@ -81,6 +81,14 @@ static func _reset_cursors(st: Dictionary, t: int) -> void:
 		var v := World.voyage_at(id, t)
 		st.cursor[id] = {"assign": v, "load": v, "deliver": v}
 
+## A ship the state hasn't met (commissioned since it was saved) starts
+## from where she is now.
+static func _cursor(st: Dictionary, id: String) -> Dictionary:
+	if not st.cursor.has(id):
+		var v := World.voyage_at(id, int(st.t))
+		st.cursor[id] = {"assign": v, "load": v, "deliver": v}
+	return st.cursor[id]
+
 static func stock(st: Dictionary, port: String, good: String) -> int:
 	return int(st.rows[port][good].stock)
 
@@ -102,7 +110,7 @@ static func inbound(st: Dictionary, port: String, good: String) -> int:
 static func next_due(st: Dictionary) -> int:
 	var best: int = World.EPOCH + (int(st.k) + 2) * TICK
 	for id in World.SHIPS:
-		var c: Dictionary = st.cursor[id]
+		var c := _cursor(st, id)
 		best = mini(best, int(World.voyage_times(id, int(c.assign) + 1).dwell_start))
 		best = mini(best, int(World.voyage_times(id, int(c.load) + 1).depart))
 		best = mini(best, int(World.voyage_times(id, int(c.deliver) + 1).arrive))
@@ -118,7 +126,7 @@ static func advance(st: Dictionary, t: int) -> void:
 		_skip(st, t - MAX_CATCHUP)
 	var ev := []
 	for id in World.SHIPS:
-		var c: Dictionary = st.cursor[id]
+		var c := _cursor(st, id)
 		for kind in [["deliver", "arrive", 0], ["load", "depart", 2], ["assign", "dwell_start", 3]]:
 			var v := int(c[kind[0]]) + 1
 			while true:
@@ -255,6 +263,8 @@ static func makes(port: String, good: String) -> bool:
 ## only run downhill: never so much that the origin ends up emptier (against
 ## its target) than the destination.
 static func _assign(st: Dictionary, id: String, v: int, at: int) -> void:
+	if World.is_miner(id):
+		return    # miners carry their own ore home, not freight
 	var cap := hold(id)
 	if cap <= 0:
 		return
@@ -303,6 +313,8 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 		r.stock = int(r.stock) - int(c.qty)
 		c.state = "loaded"
 	var a: String = World.SHIPS[id].route[posmod(v, 2)]
+	if World.is_field(a):
+		return    # she fuelled at her port for the round trip
 	var size := str(ShipInfo.model(id).size)
 	var tank := int(st.acc.get("%s:tank" % a, 0)) + int(cfg().ship_fuel_tenths.get(size, 4))
 	st.acc["%s:tank" % a] = tank % 10
@@ -316,8 +328,26 @@ static func _burn(st: Dictionary, port: String, good: String, n: int) -> void:
 		st.rows[port][good].stock = stock(st, port, good) - n
 		st.tally[good].burned = int(st.tally[good].burned) + n
 
-## She docks: her freight goes into the destination's stock.
+## She docks: her freight goes into the destination's stock. A miner home
+## from a field lands her hold of ore: all of it up to the warehouse's
+## target, then less in a straight line to none at capacity (a full shed
+## stops the miners, as it stops a port's works).
 static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
+	if World.is_miner(id):
+		var vt := World.voyage_times(id, v)
+		if World.is_field(vt.from) and cfg().ports.has(vt.to):
+			# the shed's buyers take less as it fills: full above target, none at capacity
+			var rc := row_cfg(vt.to, "ore")
+			var s := stock(st, vt.to, "ore")
+			var n := int(World.SHIPS[id].hold)
+			if s > int(rc.target):
+				n = n * maxi(0, int(rc.capacity) - s) / maxi(1, int(rc.capacity) - int(rc.target))
+			n = mini(n, int(rc.capacity) - s)
+			if n > 0:
+				st.rows[vt.to].ore.stock = stock(st, vt.to, "ore") + n
+				st.tally.ore.made = int(st.tally.ore.made) + n
+				st.tally.ore["mined"] = int(st.tally.ore.get("mined", 0)) + n
+		return
 	for cid in _ids_for(st, id, v):
 		var c: Dictionary = st.contracts[cid]
 		if c.state == "delivered":
@@ -463,6 +493,9 @@ static func sequence(st: Dictionary, id: String, v: int) -> Array:
 	var un := unload_size(id)
 	var out := []
 	var n := 0
+	if World.is_miner(id):
+		n = mini(int(World.SHIPS[id].hold), un)
+		out.append(["ore", n])
 	for c in cargo(st, id, v - 1):
 		var q := mini(int(c.qty), un - n)
 		if q > 0:

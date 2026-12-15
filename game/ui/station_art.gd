@@ -46,6 +46,48 @@ const ICONS := {
 			"z": "SOOT"
 		}
 	},
+	"mining": {
+		"name": "MINING",
+		"map": [
+			"........................",
+			"...........hhhh.........",
+			".........hhwwwwh........",
+			"........hwwmmmmww.......",
+			".......hwmm....mw.......",
+			"......hwm.......m.......",
+			".....hw..ss.............",
+			"....hw....ss............",
+			"....w......ss...........",
+			"............ss..........",
+			".............ss.........",
+			"......zzzzzz..ss........",
+			"....zzaaaaaazz.ss.......",
+			"...zaaccaaaaaaz.........",
+			"..zaaacfcaaaaaaz........",
+			"..zaaaaccaaagaaaz.......",
+			".zaaaaaaaaaggyaaaz......",
+			".zaacaaaaaaaggaaaaz.....",
+			".zaacfaaaaaaaaaaccaz....",
+			".zaaaaaaaaddaaaacfaz....",
+			"..zaaaaaaddddaaaaaz.....",
+			"...zzzaaaaaaaaazzz......",
+			"......zzzzzzzzz.........",
+			"........................"
+		],
+		"key": {
+			"a": "ASH",
+			"c": "COPPER",
+			"d": "CHAR",
+			"f": "PEACH",
+			"g": "GOLD",
+			"h": "STEEL",
+			"m": "GUNMETAL",
+			"s": "COCOA",
+			"w": "MIST",
+			"y": "LEMON",
+			"z": "SOOT"
+		}
+	},
 	"cargo": {
 		"name": "CARGO",
 		"map": [

@@ -109,7 +109,14 @@ func _draw() -> void:
 		_stamp(StatusStrip.MARK["robot" if who == "robot" else "hand"], int(lx) - 5, int(y) + 2, wc)
 		_text(label, lx, y + 1, wc)
 		# line two: its output, the speed it adds, the room it's worked from
-		if World.STATIONS[s.station].get("docked_only", false):
+		if World.STATIONS[s.station].get("field_only", false):
+			# Mining fills her hold out on the field: scoops, not speed
+			var mn := World.mining(ship, voyage, Game.now())
+			var tot := maxi(1, int(mn.total))
+			_bar(12, y + 11, 8, 1.0 - float(mn.left) / tot, on)
+			var word := "%d scoops to go" % int(mn.left) if String(mn.phase) == "mining" else "works the field"
+			_text(word, 46, y + 9, Pal.CREAM if String(mn.phase) == "mining" else Pal.SLATE)
+		elif World.STATIONS[s.station].get("docked_only", false):
 			# Cargo works the turnaround's manifest, not her speed
 			var ta := World.turnaround(ship, voyage, Game.now())
 			var tot := maxi(1, int(ta.total))

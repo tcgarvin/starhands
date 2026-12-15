@@ -58,7 +58,7 @@
 		},
 		"cinder": {
 			"works": [
-				{"name": "the cut", "in": {}, "out": "ore", "per_day": 90}
+				{"name": "the cut", "in": {}, "out": "ore", "per_day": 10}
 			],
 			"use": {"fuel": 16, "rations": 24, "parts": 6},
 			"rows": {

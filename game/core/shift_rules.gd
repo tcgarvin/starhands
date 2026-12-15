@@ -130,3 +130,31 @@ static func replay_hoist(seed: int, grade: int, log: Array, cap := 0) -> Hoist:
 			_:
 				return null
 	return s
+
+## Replay a Hew (Mining) shift from its log. Entries: ["s", n] run n fixed
+## steps (the grapple clock), ["c", cell] cut the seam there, ["t", dir]
+## turn the rock. A refused cut is illegal (the screen logs only cuts the
+## engine took); a refused turn is harmless. cap is the most scoops (what was
+## left of her hopper). Returns the engine, or null if the log is malformed
+## or runs past the end.
+const HEW_MAX_STEPS := 60 * 60 * 12
+static func replay_hew(seed: int, grade: int, log: Array, cap := 0) -> Hew:
+	var s := Hew.create(seed, grade, cap)
+	for a in log:
+		if not (a is Array) or a.is_empty() or not s.live():
+			return null
+		match String(a[0]):
+			"s":
+				var n := int(a[1])
+				if n < 0 or s.steps + n > HEW_MAX_STEPS:
+					return null
+				s.advance(n)
+			"c":
+				if a.size() < 2 or s.cut(int(a[1])) == null:
+					return null
+			"t":
+				if a.size() >= 2:
+					s.turn(int(a[1]))
+			_:
+				return null
+	return s

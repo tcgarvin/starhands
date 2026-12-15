@@ -32,7 +32,11 @@ func test_timetable_runs_forward() -> void:
 
 func test_every_ship_has_every_duty_station() -> void:
 	# Tim, 14 Dec: every station on every ship by default; hulls that lack one
-	# are rare exceptions, to be listed here when they come
+	# are rare exceptions, to be listed here when they come. Mining is the
+	# specialised one: only miners have its seats (docs/mining/README.md).
 	for id in World.SHIPS:
 		for st in World.STATIONS:
+			if World.STATIONS[st].get("field_only", false):
+				assert_eq(st in World.SHIPS[id].slots, World.is_miner(id), "%s: mining seats only on miners" % id)
+				continue
 			assert_true(st in World.SHIPS[id].slots, "%s has a %s seat" % [id, st])
