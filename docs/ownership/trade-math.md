@@ -29,6 +29,8 @@ robots. This version does that. Older versions are in git history.
 - Idle owner income a day (five seeds): 510 to 680 alone, 380 to 450 with 20 ships, about 130 in a world growing 3% a day to 187.
 - Margin on voyage cost 36%, 29%, 11%. Losing round trips 1%, 2%, 15%, by 105, 190 and 120 CR on a trip that costs about 780.
 - Holding out for a 10% margin (`edge`=.1) in the growing world: 7% lose, same income, but 55% of the time at berth instead of 32%.
+- Worked nonstop by tired hands (`full_time.py`, growing world, margin on upkeep plus wages): idle 11%, owner alone about 340%, owner plus one hired
+  hand 80%, owner plus three 45%, hired hands only 16 to 17%. The owner is left about 5, 320, 265, 250 and 85 to 115 CR an hour.
 - If voyages could fail and lose the cargo, each 1-in-100 chance per crossing needs about 6 points of margin.
 - 100 ships at once: waiting falls from 83% to 2% by day 100. With growth off it stays near 88%.
 

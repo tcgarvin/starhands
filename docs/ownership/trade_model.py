@@ -2,6 +2,7 @@
 Ports/lanes/works/ships come from the game. Player ships are Drays on two-port runs, trading their own cargo."""
 import json,re,math,heapq,random,sys
 import os;REPO=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../game/')
+from steady import steady
 J=json.load(open(REPO+'data/economy.json')); W=open(REPO+'core/world.gd').read()
 AT={m[0]:(float(m[1]),float(m[2])) for m in re.findall(r'"(\w+)": \{"name": "[^"]+", "kind": "\w+", "at": Vector2\(([-\d.]+), ([-\d.]+)\)',W) if m[0]!='scree'}
 LANES=[tuple(x) for x in re.findall(r'\["(\w+)", "(\w+)"\]',W[W.index('const LANES'):W.index('const FIELDS')])]
@@ -12,7 +13,7 @@ for m in re.finditer(r'"(\w+)": \{"name": "[^"]+", "hull": "(dray|courser)".*?"r
     path=[m[3]]+via+[m[4]]
     NPC.append(dict(id=m[1],hold=30 if m[2]=='dray' else 15,a=m[3],b=m[4],d=sum(D(path[i],path[i+1]) for i in range(len(path)-1)),leg=int(m[6]),dwell=int(m[7])))
 GOODS=J['order']
-P=dict(clock=12.0,npcwear=1.,slack=1.05,slow=2.,mult=80.,wear=.2,npcx=1,money=.5,pace=1080,dwell=1200,hold=30,swing=.15,spread=.01,days_stock=10.0,fore=True,eta=.1,k=5.0,es=1.0,ed=1.0,down=.4,
+P=dict(clock=12.0,npcwear=1.,slack=1.05,slow=2.,mult=80.,wear=.2,npcx=1,money=.5,tired=True,wage=0.,pace=1080,dwell=1200,hold=30,swing=.15,spread=.01,days_stock=10.0,fore=True,eta=.1,k=5.0,es=1.0,ed=1.0,down=.4,
        thin=.0,load=.6,npc_mark=.95,fuel_u=.06,elastic=True,standby=True,grow=True,start=2.,floor=.4,smooth=1.0,cmin=9.5,cmax=30.,mstar=.0,kc=.0,share=1.,gate=.8,look=1.,cship=11.5,lock=False,edge=.0,fish=240,mix=(.8,1.,.6),lot=5,shift=None,raw=dict(ore=110,crops=70,fuel=130),conv=dict(rations=50,parts=150))
 def dijkstra(src):
     d={src:0}; q=[(0,src)]
@@ -56,7 +57,7 @@ class Sim:
         s.ema={};s.util={};s.served={}
         for q in s.ports:
             for g in GOODS:s.S[q][g]=s.T[q][g]*1.0;s.ema[(q,g)]=s.norm[q][g]
-        s.took={};s.t=0;s.ev=[];s.seq=0;s.ships=[];s.hist=[];s.hauled=0;s.npc_hauled=0;s.burn=0
+        s.took={};s.legs=[];s.hands=lambda x,t:0;s.t=0;s.ev=[];s.seq=0;s.ships=[];s.hist=[];s.hauled=0;s.npc_hauled=0;s.burn=0
         for i,x in enumerate(NPC*p['npcx']): x=dict(x,leg=x['leg']*p['slow']);s.push(s.r.random()*(x['leg']+x['dwell']),'npc',dict(x,at=x['a'],to=x['b'],cargo=[]))
         s.crew=crew or (lambda i:0)
         for i in range(n): s.add()
@@ -149,7 +150,7 @@ class Sim:
                 if x['lastc']:
                     r=s.unload(x)
                     if s.p['lock']:r=x['sold']
-                    x['net']+=r;x['gross']+=r;pr=r-x['lastc']
+                    x['net']+=r;x['gross']+=r;pr=r-x['lastc'];s.legs.append((s.t,x['id'])+x['pend']+(r,x['lastc'],d))
                     x['trip']+=pr;x['tc']+=x['lastc'];x['tk']+=x['lastk'];x['half']+=1;x['lastc']=0
                     if x['half']==2:
                         fee=s.fee(x['trip']-x['saved'],x['saved']/x['robot']);x['net']-=fee;x['fee']+=fee;x['settled']+=x['trip']-fee;x['surp']=x['trip']-x['saved'];x['surplus']+=x['trip']-x['saved'];x['saved']=x['robot']=0
@@ -157,18 +158,21 @@ class Sim:
                 a,b=x['at'],x['to'];bk=x['booked'];x['booked']=None
                 if bk:ld,out=bk;back=1e9
                 else:ld,out=s.best(a,b,s.p['hold']);bl,back=s.best(b,a,s.p['hold'])
-                ck=1;c=(s.cost(a,d)+s.cost(b,d))/2
+                ck=1;c=(s.cost(a,d)+s.cost(b,d))/2;hn=s.hands(x,t);sv=0;sh=0
+                if hn:
+                    mn,sh=steady(hn,round(d,1),s.p['tired']);sv=s.p['pace']*d-mn*60
+                    c=(s.cost(a,d,sv)+s.cost(b,d,sv))/2+sh*s.p['wage']
                 if s.p['standby'] and out+back<2*c*(1+s.p['edge']):
                     x['wait']+=3600
                     if s.r.random()<s.p['look']/12 if x['wait']<1 else s.p['look']/6:s.switch(x)
-                    s.push(t+3600,'own',x);continue
+                    s.push(t+(600 if hn else 3600),'own',x);continue
                 if bk:    # reserved when she left home: goods already off the shelf, sale already counted as inbound
                     for g,q in ld.items():x['cargo'].append((g,q,0))
                 else:
                     s.loadup(x,a,b,ld)
                     if s.p['lock']:x['booked']=(bl,back)
                     for g,q in bl.items() if s.p['lock'] else ():s.S[b][g]-=q;s.inb[a][g]+=q
-                save=min((1-1.5/s.p['mult'])*s.p['pace']*d,s.crew(x['id'])*s.p['shift'])
+                save=sv if hn else min((1-1.5/s.p['mult'])*s.p['pace']*d,s.crew(x['id'])*s.p['shift']);x['pend']=(hn,sh)
                 T=s.p['pace']*d+s.p['dwell']-save
                 c0=s.cost(a,d);cc=s.fuel(a,d,save);x['net']-=cc;x['cost']+=cc;x['saved']+=c0-cc;x['robot']+=c0;x['legs']+=1;x['lastc']=cc;x['lastk']=s.crew(x['id']);x['sold']=out;x['shifts']+=s.crew(x['id'])
                 s.hauled+=sum(ld.values())*d;x['at'],x['to']=b,a
