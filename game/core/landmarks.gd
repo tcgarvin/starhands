@@ -34,9 +34,10 @@ const ORDER := ["wheel", "needle", "lamp", "veil", "steam", "tallow"]
 static func port_at(port: String) -> Vector2:
 	return World.port_at(port)
 
-## Where a ship is on the map between two ports, 0..1 of the way.
-static func ship_at(from_port: String, to_port: String, progress: float) -> Vector2:
-	return port_at(from_port).lerp(port_at(to_port), clampf(progress, 0.0, 1.0))
+## Where a ship is on the map between two ports, 0..1 of the way (an
+## express run's path: World.path_point).
+static func ship_at(from_port: String, to_port: String, progress: float, via := []) -> Vector2:
+	return World.path_point([from_port] + via + [to_port], progress).at
 
 ## Which sprite a landmark shows at this distance.
 static func sprite_for(id: String, dist: float) -> String:

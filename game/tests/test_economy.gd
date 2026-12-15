@@ -6,27 +6,64 @@ const T0 := World.EPOCH + 86400 * 3
 func _robots() -> void:
 	World.fleet = {}
 
-func test_every_route_is_a_lane_with_two_ships_and_a_hold() -> void:
+func test_every_route_runs_real_lanes_and_every_lane_has_a_ship() -> void:
 	var per := {}
 	for id in World.SHIPS:
-		var r: Array = World.SHIPS[id].route
 		if World.is_miner(id):
 			continue    # miners run from a port to a field (test_mining)
-		assert_true(World.has_lane(r[0], r[1]), "%s runs a real lane" % id)
+		var path := World.route_path(id)
+		for i in path.size() - 1:
+			assert_true(World.has_lane(path[i], path[i + 1]), "%s runs real lanes (%s-%s)" % [id, path[i], path[i + 1]])
+		if path.size() > 2:
+			continue    # an express doesn't serve the lanes she passes along
+		var r: Array = World.SHIPS[id].route
 		var k := "-".join([r[0], r[1]] if r[0] < r[1] else [r[1], r[0]])
 		if not per.has(k):
 			per[k] = []
 		per[k].append(id)
-	assert_eq(per.size(), World.LANES.size(), "every lane has ships")
+	assert_eq(per.size(), World.LANES.size(), "every lane has a local ship")
 	for k in per:
-		assert_eq(per[k].size(), 2, "two ships on %s" % k)
+		assert_true(per[k].size() in [1, 2], "one or two locals on %s" % k)
 		assert_true(per[k].any(func(id): return Economy.hold(id) > 0), "%s carries freight" % k)
 	assert_true(not World.has_lane("sunstead", "cinder"), "no Sunstead to Cinder Cut lane")
+	assert_eq(World.PORTS.size(), 10, "ten ports (15 Dec 2026)")
+	for p in World.PORTS:
+		assert_true(Economy.cfg().ports.has(p), "%s has a warehouse" % p)
+		assert_true(not World.shortest_path("lastpost", p).is_empty(), "%s is on the map's lanes" % p)
+
+## Express runs (15 Dec 2026): dock at the ends, pass the ports between.
+func test_an_express_passes_ports_without_docking() -> void:
+	_robots()
+	var id := "nightmail"
+	assert_eq(World.route_path(id), ["lastpost", "milkglass", "brassmoor", "kettle"])
+	var v := World.voyage_at(id, T0)
+	var vt := World.voyage_times(id, v)
+	assert_eq(vt.via, World.voyage_path(id, v).slice(1, -1), "the voyage names the ports she passes")
+	for k in range(v, v + 6):
+		var t := World.voyage_times(id, k)
+		assert_true(t.from in World.SHIPS[id].route and t.to in World.SHIPS[id].route, "docks only at the ends")
+	# halfway through a crossing she's on the map along her lanes, not the straight line
+	var nx := World.voyage_times(id, v + 1)
+	var mid := int((int(nx.depart) + int(nx.arrive)) / 2)
+	var w := World.ship_at(id, mid)
+	assert_eq(w.state, "transit")
+	var path := World.voyage_path(id, v + 1)
+	var pp := World.path_point(path, float(w.progress))
+	assert_true(World.has_lane(path[pp.lane], pp.next), "she's on a real lane")
+	assert_true(World.map_pos(id, mid).distance_to(pp.at) < 0.01)
+	assert_eq(World.voyage_path(id, 1), ["kettle", "brassmoor", "milkglass", "lastpost"], "the return passes them the other way")
+	assert_true(World.route_length(id) > World.lane_length("lastpost", "kettle"), "paid by the whole run")
+
+func test_shortest_way_across_the_map() -> void:
+	var p := World.shortest_path("lastpost", "undertow")
+	assert_eq(p[0], "lastpost")
+	assert_eq(p[-1], "undertow")
+	assert_true("brassmoor" in p and "kettle" in p, "the trunk joins the two ends")
 
 func test_crossings_scale_with_lane_length() -> void:
 	for id in World.SHIPS:
 		var sh: Dictionary = World.SHIPS[id]
-		var want := float(sh.pace) * World.lane_length(sh.route[0], sh.route[1])
+		var want := float(sh.pace) * World.route_length(id)
 		assert_true(absf(float(sh.leg) - want) / want < 0.02, "%s: leg %d, pace says %d" % [id, sh.leg, want])
 
 func _total(st: Dictionary) -> int:

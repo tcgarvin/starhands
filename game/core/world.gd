@@ -26,12 +26,36 @@ const PORTS := {
 		"blurb": "Long glasshouses turning slowly under an artificial summer. Crops and rations come from here."},
 	"cinder": {"name": "Cinder Cut", "kind": "MINE", "at": Vector2(5, 6),
 		"blurb": "A mining settlement in the hollow end of an asteroid. Ore comes from here."},
+	# The Orchard, beyond Brassmoor, and the Sound, beyond Kettle Reach (15 Dec
+	# 2026, ten ports: docs/map10/README.md)
+	"milkglass": {"name": "Milkglass", "kind": "MOON", "at": Vector2(-7, -7), "region": "orchard",
+		"blurb": "A salt-cutters' town on the frozen sea of a small moon. Fuel comes from the ice under the salt."},
+	"bramblewick": {"name": "Bramblewick", "kind": "GROVE", "at": Vector2(-9, 5), "region": "orchard",
+		"blurb": "A living tree grown in the vacuum, with people living between its roots. Crops come from here."},
+	"lastpost": {"name": "Last Post", "kind": "LINER", "at": Vector2(-17, -1), "region": "orchard",
+		"blurb": "A colony liner, retired and moored for good, her ballroom still polished. Rations come from her kitchens."},
+	"bellweather": {"name": "Bellweather", "kind": "SKY", "at": Vector2(17, -7), "region": "sound",
+		"blurb": "A town that floats in a gas giant's upper air, above the thunderheads. Fuel comes from the clouds."},
+	"stitch": {"name": "Stitch", "kind": "YARD", "at": Vector2(19, 5), "region": "sound",
+		"blurb": "A shipyard woven from tensioned cables, unfinished hulls hanging in the web. Parts are made here."},
+	"undertow": {"name": "Undertow", "kind": "DEEP", "at": Vector2(27, 1), "region": "sound",
+		"blurb": "A town on the sea floor of an ocean world, reached through a flooded lock. Rations come from its kelp and fish."},
 }
 
-## The five lanes. No Sunstead to Cinder Cut lane: rations for the miners go
-## through a crossroads.
+## The map's regions, for the chart (faint names in the space between ports).
+const REGIONS := {
+	"orchard": {"name": "THE ORCHARD", "at": Vector2(-12, -1)},
+	"middle": {"name": "THE MIDDLE", "at": Vector2(5, 0)},
+	"sound": {"name": "THE SOUND", "at": Vector2(22, -1)},
+}
+
+## The lanes. The middle five: no Sunstead to Cinder Cut lane, so rations for
+## the miners go through a crossroads. Then a four-sided circuit at each end
+## of the trunk (15 Dec 2026).
 const LANES := [["brassmoor", "kettle"], ["brassmoor", "sunstead"], ["brassmoor", "cinder"],
-	["kettle", "sunstead"], ["kettle", "cinder"]]
+	["kettle", "sunstead"], ["kettle", "cinder"],
+	["brassmoor", "milkglass"], ["milkglass", "lastpost"], ["lastpost", "bramblewick"], ["bramblewick", "brassmoor"],
+	["kettle", "bellweather"], ["bellweather", "undertow"], ["undertow", "stitch"], ["stitch", "kettle"]]
 
 ## Fields: mining grounds, not ports (docs/mining/README.md). No warehouse,
 ## no venues, nobody goes ashore: a mining ship works one end of her route
@@ -55,6 +79,102 @@ static func lane_length(a: String, b: String) -> float:
 
 static func has_lane(a: String, b: String) -> bool:
 	return [a, b] in LANES or [b, a] in LANES
+
+## Express runs (Tim, 15 Dec 2026: "ships can do multi-hop traversal without
+## docking at every thing along the way"). A ship's route has two ends, where
+## she docks, and an optional "via": the ports she passes on the way, in order
+## from route[0] to route[1], without docking or trading. Every step of the
+## path is a real lane. Her leg is the whole path; her freight goes end to end.
+
+## The ports a ship's path visits, from route[0] to route[1], vias included.
+static func route_path(id: String) -> Array:
+	var sh: Dictionary = SHIPS[id]
+	return [sh.route[0]] + Array(sh.get("via", [])) + [sh.route[1]]
+
+## The path of voyage v, in the direction she flies it.
+static func voyage_path(id: String, v: int) -> Array:
+	var p := route_path(id)
+	if posmod(v, 2) == 1:
+		p.reverse()
+	return p
+
+## A path's length in map units: the sum of its lanes.
+static func path_length(path: Array) -> float:
+	var n := 0.0
+	for i in path.size() - 1:
+		n += lane_length(path[i], path[i + 1])
+	return n
+
+## A ship's whole run, end to end, in map units (crossing time scales with it).
+static func route_length(id: String) -> float:
+	return path_length(route_path(id))
+
+## Where on a path she is, 0..1 of its length: {at (map position), heading
+## (unit vector along the lane she's on), lane (index of that lane), next
+## (the port at the end of it)}.
+static func path_point(path: Array, progress: float) -> Dictionary:
+	var total := path_length(path)
+	var want := clampf(progress, 0.0, 1.0) * total
+	for i in path.size() - 1:
+		var a := port_at(path[i])
+		var b := port_at(path[i + 1])
+		var l := a.distance_to(b)
+		if want <= l or i == path.size() - 2:
+			var f := clampf(want / maxf(l, 0.0001), 0.0, 1.0)
+			return {"at": a.lerp(b, f), "heading": (b - a).normalized(), "lane": i, "next": path[i + 1]}
+		want -= l
+	var p0 := port_at(path[0])
+	return {"at": p0, "heading": Vector2.RIGHT, "lane": 0, "next": path[-1]}
+
+## The share of a path's length at which it passes each port: [[port, f]],
+## ends included (0 and 1).
+static func path_marks(path: Array) -> Array:
+	var total := maxf(path_length(path), 0.0001)
+	var out := [[path[0], 0.0]]
+	var run := 0.0
+	for i in path.size() - 1:
+		run += lane_length(path[i], path[i + 1])
+		out.append([path[i + 1], run / total])
+	return out
+
+## Where a ship is on the map at galaxy time t (at her dock, or along her path).
+static func map_pos(id: String, t: int) -> Vector2:
+	var w := ship_at(id, t)
+	if w.state == "docked":
+		return port_at(w.at)
+	return path_point(voyage_path(id, int(w.voyage)), float(w.progress)).at
+
+## The shortest way between two ports over the lanes (Dijkstra; ten ports),
+## as a list of ports, both ends included; [] if none.
+static func shortest_path(a: String, b: String) -> Array:
+	var dist := {a: 0.0}
+	var prev := {}
+	var todo := [a]
+	var done := {}
+	while not todo.is_empty():
+		var best := 0
+		for i in todo.size():
+			if float(dist[todo[i]]) < float(dist[todo[best]]):
+				best = i
+		var u: String = todo[best]
+		todo.remove_at(best)
+		if done.has(u):
+			continue
+		done[u] = true
+		if u == b:
+			break
+		for n in neighbours(u):
+			var d := float(dist[u]) + lane_length(u, n)
+			if not dist.has(n) or d < float(dist[n]):
+				dist[n] = d
+				prev[n] = u
+				todo.append(n)
+	if not dist.has(b):
+		return []
+	var out := [b]
+	while out[0] != a:
+		out.push_front(prev[out[0]])
+	return out
 
 ## Ports one lane away.
 static func neighbours(port: String) -> Array:
@@ -125,6 +245,52 @@ const SHIPS := {
 	"bucket": {"name": "Bucket of Bolts", "hull": "dray", "owner": "npc:rasp", "pace": 720,
 		"route": ["cinder", "kettle"], "leg": 5640, "dwell": 1200, "phase": 1300,
 		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
+	# The Orchard (15 Dec 2026): one local per lane, quick and slow in turn
+	# Brassmoor - Milkglass (9.9 units)
+	"saltlick": {"name": "Saltlick", "hull": "dray", "owner": "npc:greaves", "pace": 960,
+		"route": ["brassmoor", "milkglass"], "leg": 9500, "dwell": 1200, "phase": 700,
+		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 63, "rate": 1.1, "grade": 2},
+	# Milkglass - Last Post (11.7 units)
+	"whistle": {"name": "Pennywhistle", "hull": "courser", "owner": "npc:tamsin", "pace": 420,
+		"route": ["milkglass", "lastpost"], "leg": 4900, "dwell": 600, "phase": 1900,
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 33, "rate": 1.1, "grade": 2},
+	# Last Post - Bramblewick (10 units)
+	"dowager": {"name": "Dowager", "hull": "dray", "owner": "npc:pell", "pace": 1200,
+		"route": ["lastpost", "bramblewick"], "leg": 12000, "dwell": 1500, "phase": 2600,
+		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 80, "rate": 1.0, "grade": 1},
+	# Bramblewick - Brassmoor (10.3 units)
+	"acorn": {"name": "Acorn", "hull": "courser", "owner": "npc:juniper", "pace": 300,
+		"route": ["bramblewick", "brassmoor"], "leg": 3090, "dwell": 600, "phase": 1100,
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 21, "rate": 1.1, "grade": 3},
+	# The Sound: Kettle Reach - Bellweather (9.9 units)
+	"skylark": {"name": "Skylark", "hull": "courser", "owner": "npc:marisol", "pace": 360,
+		"route": ["kettle", "bellweather"], "leg": 3560, "dwell": 600, "phase": 300,
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 24, "rate": 1.1, "grade": 2},
+	# Bellweather - Undertow (12.8 units)
+	"plumb": {"name": "Plumb Bob", "hull": "dray", "owner": "npc:dunmore", "pace": 1080,
+		"route": ["bellweather", "undertow"], "leg": 13830, "dwell": 1200, "phase": 3600,
+		"slots": ["electrical", "cargo", "helm", "engine", "engine"], "fare": 92, "rate": 1.2, "grade": 4},
+	# Undertow - Stitch (8.9 units)
+	"barnacle": {"name": "Barnacle", "hull": "dray", "owner": "npc:greaves", "pace": 840,
+		"route": ["undertow", "stitch"], "leg": 7510, "dwell": 1200, "phase": 2200,
+		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 50, "rate": 1.0, "grade": 1},
+	# Stitch - Kettle Reach (10.3 units)
+	"bobbin": {"name": "Bobbin", "hull": "courser", "owner": "npc:yara", "pace": 480,
+		"route": ["stitch", "kettle"], "leg": 4940, "dwell": 900, "phase": 1500,
+		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 33, "rate": 1.1, "grade": 3},
+	# Expresses: dock at the ends, pass the rest (World "via")
+	# Last Post - Kettle Reach via Milkglass and Brassmoor (31.6 units)
+	"nightmail": {"name": "Night Mail", "hull": "courser", "owner": "npc:pell", "pace": 360,
+		"route": ["lastpost", "kettle"], "via": ["milkglass", "brassmoor"], "leg": 11360, "dwell": 900, "phase": 4000,
+		"slots": ["electrical", "helm", "helm", "cargo", "engine"], "fare": 76, "rate": 1.2, "grade": 4},
+	# Brassmoor - Undertow via Kettle Reach and Bellweather (32.7 units)
+	"ribbon": {"name": "Blue Ribbon", "hull": "courser", "owner": "npc:marisol", "pace": 330,
+		"route": ["brassmoor", "undertow"], "via": ["kettle", "bellweather"], "leg": 10790, "dwell": 900, "phase": 2400,
+		"slots": ["electrical", "helm", "helm", "cargo", "engine"], "fare": 72, "rate": 1.3, "grade": 5},
+	# the ore run: Cinder Cut - Stitch via Kettle Reach (18.1 units)
+	"buttonhook": {"name": "Buttonhook", "hull": "dray", "owner": "npc:yara", "pace": 720,
+		"route": ["cinder", "stitch"], "via": ["kettle"], "leg": 13040, "dwell": 1500, "phase": 600,
+		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 87, "rate": 1.1, "grade": 2},
 	# Miners: Cinder Cut - the Scree (2.5 units). docs/mining/README.md (Tim, 14 Dec 2026: a
 	# trip is 20% loading, 20% transit, 60% mining). dwell is loading at Cinder Cut, mine the
 	# time on the field; hold is crates of ore she brings home. Three hours apart.
@@ -388,6 +554,7 @@ static func voyage_times(id: String, voyage: int) -> Dictionary:
 		out = {"dwell_start": ds, "depart": depart, "arrive": depart + leg_secs(id, voyage, depart)}
 	out.from = sh.route[posmod(voyage, 2)]
 	out.to = sh.route[posmod(voyage + 1, 2)]
+	out.via = voyage_path(id, voyage).slice(1, -1)
 	return out
 
 ## Which voyage a ship is on (docked for, or flying) at galaxy time t.
@@ -422,11 +589,11 @@ static func ship_at(id: String, t: int) -> Dictionary:
 	var ev := events_for(id, v)
 	var spd := ShipStats.speed(sh, ev, int(vt.depart), t) if not ev.is_empty() else 1.0
 	if t < vt.depart:
-		return {"state": "docked", "at": vt.from, "from": vt.from, "to": vt.to, "voyage": v,
+		return {"state": "docked", "at": vt.from, "from": vt.from, "to": vt.to, "via": vt.via, "voyage": v,
 			"depart": vt.depart, "arrive": vt.arrive, "progress": 0.0, "speed": spd}
 	var prog := ShipStats.covered_by(sh, ev, int(vt.depart), t) / float(sh.leg) if not ev.is_empty() \
 		else float(t - vt.depart) / float(sh.leg)
-	return {"state": "transit", "at": "", "from": vt.from, "to": vt.to, "voyage": v,
+	return {"state": "transit", "at": "", "from": vt.from, "to": vt.to, "via": vt.via, "voyage": v,
 		"depart": vt.depart, "arrive": vt.arrive, "progress": clampf(prog, 0.0, 1.0), "speed": spd}
 
 ## Share of a voyage's distance covered by time t (0 before departure).

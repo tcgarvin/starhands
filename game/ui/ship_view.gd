@@ -52,6 +52,8 @@ var depart := 0
 var arrive := 1
 var from_port := ""
 var to_port := ""
+## Ports she passes on the way without docking (an express run, World "via").
+var via: Array = []
 var speed := 1.0
 ## Which ship this is, for the other ships she passes (World.sightings_aboard).
 var ship_id := ""
@@ -121,6 +123,7 @@ func follow(id: String, v: int, crew_: Array) -> void:
 	arrive = int(vt.arrive)
 	from_port = vt.from
 	to_port = vt.to
+	via = vt.get("via", [])
 	speed = 1.0 if docked else float(w.speed)
 	crew = crew_
 
@@ -237,6 +240,7 @@ func _draw_nav(w: int, h: int) -> void:
 		px = lerpf(w + 10.0, dock_px, _ease((APPROACH - left) / (APPROACH - DOCKING)))
 		if left < DOCKING:
 			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+	_draw_via(w, cy)
 	var bob := int(round(sin(_t * 1.3))) * int(_way() > 0.5)
 	var ship_pos := Vector2(int(sx - sw / 2.0), cy - sh / 2 + bob)
 	var pt := _space("port_" + port) if port != "" else null
@@ -261,13 +265,19 @@ func _draw_nav(w: int, h: int) -> void:
 ## Where she is on the map and which way she's heading: at the dock, the
 ## port she's leaving, facing the one she's bound for.
 func map_pos() -> Vector2:
+	return _path_point().at
+
+## Her path's point now: {at, heading, ...} (World.path_point).
+func _path_point() -> Dictionary:
 	var span := maxf(1.0, float(arrive - depart))
 	var p := 0.0 if docked else clampf(_since() / span, 0.0, 1.0)
-	return Landmarks.ship_at(from_port, to_port, p)
+	return World.path_point(_path(), p)
+
+func _path() -> Array:
+	return [from_port] + via + [to_port]
 
 func _draw_sky(w: int, h: int) -> void:
-	var hd := Landmarks.port_at(to_port) - Landmarks.port_at(from_port)
-	for v in Landmarks.view(map_pos(), hd):
+	for v in Landmarks.view(map_pos(), _path_point().heading):
 		var t := _space("sky_" + v.sprite)
 		if t == null:
 			continue
@@ -307,6 +317,30 @@ func _draw_passing(w: int, cy: int, lane: int) -> void:
 			draw_set_transform(Vector2.ZERO)
 		else:
 			draw_texture(t, Vector2(int(x), y))
+
+## An express run passes ports without docking: around the moment she's
+## abeam one, its berth face slides past above her lane, a little nearer than
+## the stars, for PASS seconds either side (its own ships still in their berths).
+const PASS := 45.0
+func _draw_via(w: int, cy: int) -> void:
+	if via.is_empty() or docked:
+		return
+	var span := maxf(1.0, float(arrive - depart))
+	for m in World.path_marks(_path()):
+		if not m[0] in via:
+			continue
+		var at := float(depart) + float(m[1]) * span
+		var u := (_clock - (at - PASS)) / (2.0 * PASS)
+		if u < 0.0 or u > 1.0:
+			continue
+		var pt := _space("port_" + String(m[0]))
+		if pt == null:
+			continue
+		var pw := pt.get_width()
+		var x := int(lerpf(w + 10.0, -float(pw) - 10.0, u))
+		var y := cy - int(_bay(m[0]).y) - 40
+		_draw_port(pt, x, y, false)
+		_draw_berthed(m[0], x, y, pw, false)
 
 ## A port at (x, y), mirrored for the one she's leaving (its bay faces right).
 func _draw_port(t: Texture2D, x: int, y: int, mirror: bool) -> void:

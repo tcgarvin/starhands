@@ -5,7 +5,7 @@
 	"spread": 0.05,
 	"fee": 0.2,
 	"ship_fuel_tenths": {"small": 2, "medium": 4, "large": 6},
-	"maintenance_every": 12,
+	"maintenance_every": 18,
 	"goods": {
 		"ore": {"name": "Ore", "unit": "crate", "units": "crates of ore", "value": 12, "from": "cinder"},
 		"crops": {"name": "Crops", "unit": "crate", "units": "crates of crops", "value": 4, "from": "sunstead"},
@@ -17,7 +17,7 @@
 	"ports": {
 		"brassmoor": {
 			"works": [
-				{"name": "parts works", "in": {"ore": 2, "fuel": 1}, "out": "parts", "per_day": 36},
+				{"name": "parts works", "in": {"ore": 2, "fuel": 1}, "out": "parts", "per_day": 40},
 				{"name": "galleys", "in": {"crops": 2}, "out": "rations", "per_day": 30}
 			],
 			"use": {"fuel": 8, "rations": 36, "parts": 5},
@@ -58,7 +58,7 @@
 		},
 		"cinder": {
 			"works": [
-				{"name": "the cut", "in": {}, "out": "ore", "per_day": 10}
+				{"name": "the cut", "in": {}, "out": "ore", "per_day": 36}
 			],
 			"use": {"fuel": 16, "rations": 24, "parts": 6},
 			"rows": {
@@ -67,6 +67,84 @@
 				"fuel": {"target": 50, "capacity": 200, "base": 17},
 				"rations": {"target": 40, "capacity": 160, "base": 12},
 				"parts": {"target": 24, "capacity": 120, "base": 58}
+			}
+		},
+		"milkglass": {
+			"works": [
+				{"name": "salt-ice works", "in": {}, "out": "fuel", "per_day": 40}
+			],
+			"use": {"fuel": 4, "rations": 6, "parts": 1},
+			"rows": {
+				"ore": {"target": 20, "capacity": 120, "base": 13},
+				"crops": {"target": 20, "capacity": 120, "base": 6},
+				"fuel": {"target": 80, "capacity": 320, "base": 12},
+				"rations": {"target": 30, "capacity": 120, "base": 12},
+				"parts": {"target": 16, "capacity": 80, "base": 58}
+			}
+		},
+		"bramblewick": {
+			"works": [
+				{"name": "fruiting chambers", "in": {}, "out": "crops", "per_day": 64}
+			],
+			"use": {"fuel": 4, "rations": 6, "parts": 1},
+			"rows": {
+				"ore": {"target": 20, "capacity": 120, "base": 13},
+				"crops": {"target": 100, "capacity": 400, "base": 3},
+				"fuel": {"target": 30, "capacity": 120, "base": 17},
+				"rations": {"target": 30, "capacity": 120, "base": 11},
+				"parts": {"target": 16, "capacity": 80, "base": 58}
+			}
+		},
+		"lastpost": {
+			"works": [
+				{"name": "the old kitchens", "in": {"crops": 2}, "out": "rations", "per_day": 24}
+			],
+			"use": {"fuel": 4, "rations": 6, "parts": 1},
+			"rows": {
+				"ore": {"target": 20, "capacity": 120, "base": 13},
+				"crops": {"target": 60, "capacity": 240, "base": 5},
+				"fuel": {"target": 30, "capacity": 120, "base": 17},
+				"rations": {"target": 60, "capacity": 240, "base": 8},
+				"parts": {"target": 16, "capacity": 80, "base": 60}
+			}
+		},
+		"bellweather": {
+			"works": [
+				{"name": "condensers", "in": {}, "out": "fuel", "per_day": 24}
+			],
+			"use": {"fuel": 4, "rations": 6, "parts": 1},
+			"rows": {
+				"ore": {"target": 20, "capacity": 120, "base": 13},
+				"crops": {"target": 20, "capacity": 120, "base": 6},
+				"fuel": {"target": 80, "capacity": 320, "base": 11},
+				"rations": {"target": 30, "capacity": 120, "base": 12},
+				"parts": {"target": 16, "capacity": 80, "base": 56}
+			}
+		},
+		"stitch": {
+			"works": [
+				{"name": "the looms", "in": {"ore": 2, "fuel": 1}, "out": "parts", "per_day": 8}
+			],
+			"use": {"fuel": 4, "rations": 6, "parts": 1},
+			"rows": {
+				"ore": {"target": 30, "capacity": 120, "base": 15},
+				"crops": {"target": 20, "capacity": 120, "base": 6},
+				"fuel": {"target": 30, "capacity": 120, "base": 15},
+				"rations": {"target": 30, "capacity": 120, "base": 12},
+				"parts": {"target": 24, "capacity": 96, "base": 46}
+			}
+		},
+		"undertow": {
+			"works": [
+				{"name": "kelp beds and nets", "in": {}, "out": "rations", "per_day": 20}
+			],
+			"use": {"fuel": 4, "rations": 6, "parts": 1},
+			"rows": {
+				"ore": {"target": 20, "capacity": 120, "base": 13},
+				"crops": {"target": 20, "capacity": 120, "base": 6},
+				"fuel": {"target": 30, "capacity": 120, "base": 18},
+				"rations": {"target": 60, "capacity": 240, "base": 8},
+				"parts": {"target": 16, "capacity": 80, "base": 60}
 			}
 		}
 	}

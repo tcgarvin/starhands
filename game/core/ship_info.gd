@@ -17,6 +17,13 @@ const OWNERS := {
 	"npc:adaeze": {"name": "Adaeze Obi"},
 	"npc:bo": {"name": "Bo Tanaka"},
 	"npc:sev": {"name": "Sev Marrow"},
+	"npc:greaves": {"name": "Greaves Salt Co."},
+	"npc:tamsin": {"name": "Tamsin Hale"},
+	"npc:pell": {"name": "The Pell Line"},
+	"npc:juniper": {"name": "Juniper Root"},
+	"npc:marisol": {"name": "Marisol Ferro"},
+	"npc:dunmore": {"name": "Dunmore & Wake"},
+	"npc:yara": {"name": "Yara Stitchwell"},
 }
 
 ## Ship models (Tim, 14 Dec 2026: each base ship type has its own art). A

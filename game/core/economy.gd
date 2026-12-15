@@ -293,13 +293,15 @@ static func _assign(st: Dictionary, id: String, v: int, at: int) -> void:
 		var cid := "C%d" % int(st.next)
 		st.next = int(st.next) + 1
 		st.contracts[cid] = {"id": cid, "from": a, "to": b, "good": g, "qty": q, "ship": id, "voyage": v,
-			"state": "assigned", "t": at, "fee": fee(g, q, a, b), "owner": World.SHIPS[id].owner}
+			"state": "assigned", "t": at, "fee": fee(g, q, a, b, World.route_length(id)), "owner": World.SHIPS[id].owner}
 		st.rows[a][g].reserved = int(st.rows[a][g].reserved) + q
 
-## A contract's fee, paid to whoever underwrites the voyage (her owner).
-static func fee(good: String, qty: int, a: String, b: String) -> int:
+## A contract's fee, paid to whoever underwrites the voyage (her owner): by
+## the distance she carries it (an express run's whole path), else the lane's.
+static func fee(good: String, qty: int, a: String, b: String, dist := -1.0) -> int:
 	var v := float(cfg().goods[good].value)
-	return maxi(1, roundi(qty * v * float(cfg().fee) * World.lane_length(a, b) / 8.0))
+	var d := dist if dist > 0.0 else World.lane_length(a, b)
+	return maxi(1, roundi(qty * v * float(cfg().fee) * d / 8.0))
 
 ## She casts off: contracted freight leaves the warehouse, and she fills her
 ## tank (and, every few voyages, takes spares) from the port's stock.
