@@ -72,3 +72,33 @@ $ SABLE
 + AQUA
 ! PALE
 = PETROL
+# 15 Dec 2026, the Wishbone (append only)
+( FERN
+) ACID
+[ LIME
+] CHARTREUSE
+# 15 Dec 2026: the rest of Spacehands 96, so every landmark shares one key (append only)
+{ STONE
+} CHALK
+< CLAY
+> BLUSH
+: SHELL
+; IVORY
+/ APRICOT
+| MOCHA
+- ORCHID
+_ LILAC
+` BLUE
+' SKY
+, PINE
+" LEAF
+\ GREEN
+^ MINT
+? BOG
+~ MOSS
+α OLIVE
+β LICHEN
+γ BERRY
+δ MAGENTA
+ε PINK
+ζ BUBBLEGUM
