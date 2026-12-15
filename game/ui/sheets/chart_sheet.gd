@@ -40,8 +40,8 @@ class ChartView extends Control:
 	var _stars: Array = []
 	var _s := NEAR_S
 	var _o := Vector2.ZERO     # page position of map (0, 0)
-	var _lo := -20.0           # the map's extent down the page (map x), with room for names
-	var _hi := 30.0
+	var _lo := -23.0           # the map's extent down the page (map x): the Wishbone to the Chimes
+	var _hi := 32.0
 	var overview := false
 	var picked := ""           # a ship you tapped
 	var _press := Vector2.ZERO
