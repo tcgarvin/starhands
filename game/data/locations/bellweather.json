@@ -33,35 +33,17 @@
 		"social": {
 			"name": "Bandstand",
 			"art": "bellweather_bandstand",
-			"size": "full",
-			"placeholder": {
-				"src": "cinder_lamproom",
-				"notes": "cinder_lamproom",
-				"band": true,
-				"map": "warm"
-			}
+			"size": "full"
 		},
 		"ships": {
 			"name": "The Mast",
 			"art": "bellweather_mast",
-			"size": "mixed",
-			"placeholder": {
-				"src": "cinder_mouth",
-				"notes": "cinder_mouth",
-				"band": true,
-				"map": "warm"
-			}
+			"size": "mixed"
 		},
 		"trade": {
 			"name": "Weather Market",
 			"art": "bellweather_market",
-			"size": "mixed",
-			"placeholder": {
-				"src": "cinder_assay",
-				"notes": "cinder_assay",
-				"band": true,
-				"map": "warm"
-			}
+			"size": "mixed"
 		}
 	}
 }

@@ -1,0 +1,9 @@
+{"props": [
+  {"id":"collar_5","at":[18,16],"play":"loop","ms":[180,160,300,220,4340],"clock":"bellweather_bay"},
+  {"id":"collar_6","at":[28,58],"play":"loop","ms":[1000,160,300,220,3520],"clock":"bellweather_bay"},
+  {"id":"collar_7","at":[13,100],"play":"loop","ms":[1820,160,300,220,2700],"clock":"bellweather_bay"},
+  {"id":"collar_8","at":[24,142],"play":"loop","ms":[2640,160,300,220,1880],"clock":"bellweather_bay"},
+  {"id":"collar_9","at":[16,184],"play":"loop","ms":[3460,160,300,220,1060],"clock":"bellweather_bay"},
+  {"id":"weather_wire","at":[95,87],"play":"now_and_then","ms":[190,220,180,150,310],"every":[10,24],"rest":-1},
+  {"id":"sheet_lightning","at":[21,218],"play":"now_and_then","ms":[100,85,140,95,170],"every":[16,31],"rest":-1}
+]}

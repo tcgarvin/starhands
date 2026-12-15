@@ -391,7 +391,9 @@ func _motion(key: String) -> Motion:
 const BAYS := {"brassmoor": {"x": 13, "y": 112, "inside": 36},
 	"kettle": {"x": 27, "y": 112, "inside": 36},
 	"sunstead": {"x": 9, "y": 112, "inside": 40},
-	"cinder": {"x": 33, "y": 112, "inside": 37}}
+	"cinder": {"x": 33, "y": 112, "inside": 37},
+	"bellweather": {"x": 21, "y": 112, "inside": 33},
+	"undertow": {"x": 26, "y": 112, "inside": 33}}
 func _bay(port: String) -> Dictionary:
 	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
 
@@ -400,7 +402,9 @@ func _bay(port: String) -> Dictionary:
 const BERTHS := {"brassmoor": [Vector2i(32, 32), Vector2i(17, 72), Vector2i(18, 152), Vector2i(32, 192)],
 	"kettle": [Vector2i(30, 28), Vector2i(23, 70), Vector2i(32, 154), Vector2i(24, 196)],
 	"sunstead": [Vector2i(25, 26), Vector2i(14, 69), Vector2i(18, 155), Vector2i(29, 198)],
-	"cinder": [Vector2i(30, 29), Vector2i(45, 70), Vector2i(24, 154), Vector2i(37, 197)]}
+	"cinder": [Vector2i(30, 29), Vector2i(45, 70), Vector2i(24, 154), Vector2i(37, 197)],
+	"bellweather": [Vector2i(26, 28), Vector2i(36, 70), Vector2i(32, 154), Vector2i(24, 196)],
+	"undertow": [Vector2i(32, 26), Vector2i(41, 69), Vector2i(25, 155), Vector2i(34, 197)]}
 
 ## Tim (15 Dec): the ports are huge, many might be docked there; show one or
 ## two of the real ships in port (World.ships_at_port) at the other berths,

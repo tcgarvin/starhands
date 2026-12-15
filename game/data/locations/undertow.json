@@ -33,35 +33,17 @@
 		"social": {
 			"name": "Listening Room",
 			"art": "undertow_listening",
-			"size": "full",
-			"placeholder": {
-				"src": "sunstead_table",
-				"notes": "sunstead_table",
-				"band": true,
-				"map": "warm"
-			}
+			"size": "full"
 		},
 		"ships": {
 			"name": "The Lock",
 			"art": "undertow_lock",
-			"size": "mixed",
-			"placeholder": {
-				"src": "sunstead_terrace",
-				"notes": "sunstead_terrace",
-				"band": true,
-				"map": "warm"
-			}
+			"size": "mixed"
 		},
 		"trade": {
 			"name": "The Tubes",
 			"art": "undertow_tubes",
-			"size": "mixed",
-			"placeholder": {
-				"src": "sunstead_seed",
-				"notes": "sunstead_seed",
-				"band": true,
-				"map": "warm"
-			}
+			"size": "mixed"
 		}
 	}
 }
