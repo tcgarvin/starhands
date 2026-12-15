@@ -28,9 +28,11 @@ const LANDMARKS := {
 		"sizes": [["needle", 0.0]], "base": 0.30, "lift": 0.0},
 	"wishbone": {"name": "the Wishbone", "at": Vector2(-21, -6), "class": "regional", "seen": 12.0,
 		"sizes": [["wishbone_near", 8.0], ["wishbone_far", 0.0]], "base": 0.04, "lift": 0.12},
+	"chimes": {"name": "the Chimes", "at": Vector2(30, -3), "class": "regional", "seen": 12.0,
+		"sizes": [["chimes_near", 8.0], ["chimes_far", 0.0]], "base": 0.16, "lift": 0.10},
 }
 ## Drawn back to front: far things behind regional behind near.
-const ORDER := ["wheel", "needle", "lamp", "veil", "steam", "wishbone", "tallow"]
+const ORDER := ["wheel", "needle", "lamp", "veil", "steam", "wishbone", "chimes", "tallow"]
 
 ## Port positions live in World.PORTS.
 static func port_at(port: String) -> Vector2:
