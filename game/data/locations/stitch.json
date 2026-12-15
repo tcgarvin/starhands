@@ -33,35 +33,17 @@
 		"social": {
 			"name": "The Quilt",
 			"art": "stitch_quilt",
-			"size": "full",
-			"placeholder": {
-				"src": "kettle_cantina",
-				"notes": "kettle_cantina",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "full"
 		},
 		"ships": {
 			"name": "The Loom",
 			"art": "stitch_loom",
-			"size": "mixed",
-			"placeholder": {
-				"src": "kettle_dock",
-				"notes": "kettle_dock",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "mixed"
 		},
 		"trade": {
 			"name": "The Drawers",
 			"art": "stitch_drawers",
-			"size": "mixed",
-			"placeholder": {
-				"src": "kettle_coop",
-				"notes": "kettle_coop",
-				"band": true,
-				"map": "cool"
-			}
+			"size": "mixed"
 		}
 	}
 }
