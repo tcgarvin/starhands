@@ -49,6 +49,11 @@ static func exchange(port: String, t: int) -> Array:
 	if not e.is_empty():
 		out.append({"title": "We export %s" % e.name.to_lower(), "right": "%d CR" % e.buy,
 			"line": "%s here; we buy at %d" % [e.word.capitalize(), e.sell], "right_colour": Pal.GREEN})
+	var ore := next_ore(port, t)
+	if not ore.is_empty():
+		# Codex: so a hand can see a freighter about to miss its load
+		out.append({"title": "Ore due: %s" % World.SHIPS[ore.ship].name, "right": Fmt.dur(int(ore.arrive) - t),
+			"right_colour": Pal.HAZE, "line": "%d crates from %s" % [int(World.SHIPS[ore.ship].hold), World.port_name(ore.field)]})
 	var s: Dictionary = ex.short
 	if not s.is_empty():
 		out.append({"title": "Short of %s" % s.name.to_lower(), "right": "%d CR" % s.sell,
@@ -65,6 +70,21 @@ static func exchange(port: String, t: int) -> Array:
 		out.append({"text": "No freight leaving just now.", "colour": Pal.HAZE})
 	out.append({"title": "All five goods", "line": "Prices, stock, where they come from", "lamp": true, "id": "goods"})
 	return out
+
+## The next miner home to this port from her field: {ship, arrive, field}, or {}.
+static func next_ore(port: String, t: int) -> Dictionary:
+	var best := {}
+	for id in World.SHIPS:
+		if not World.is_miner(id) or World.SHIPS[id].route[0] != port:
+			continue
+		var v := World.voyage_at(id, t)
+		for k in 2:
+			var vt := World.voyage_times(id, v + k)
+			if World.is_field(vt.from) and int(vt.arrive) > t:
+				if best.is_empty() or int(vt.arrive) < int(best.arrive):
+					best = {"ship": id, "arrive": int(vt.arrive), "field": vt.from}
+				break
+	return best
 
 ## Ships at the dock with an open berth: who's hiring.
 static func crews_hiring(port: String, t: int) -> Array:

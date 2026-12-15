@@ -57,7 +57,14 @@ one 100%, a keen one 94%; grade 8, 6% / 31% / 81%; grade 20, 0% / 12% / 31%. Eve
 
 A keen shift of about 30 scoops brings a miner home about 13 minutes sooner.
 
+- **Busy crews** (Codex's risk: hands flooding Cinder Cut with ore). `economy_sim.gd -- 14 9999 6` puts
+  six 30-scoop Mining shifts an hour aboard each miner on the field. Field visits rise from 56 to about
+  85 a fortnight, but ore mined only rises about 10% (924 to 1,022) because a miner's hold tapers
+  above target: Cinder Cut's ore peaks at 2.29 of target and never reaches capacity.
+
 ## What a hand sees
+- Cinder Cut's Exchange shows the next miner due home ("Ore due: Little Ember, 2h 12m, 10 crates from
+  The Scree"), so a hand can see the ore a freighter is waiting on (Codex).
 - Station sheet (Mining): miners out on the field you can join (from Cinder Cut or aboard), and the
   "The Face, Cinder Cut" card, always there.
 - Aboard a miner on the field: Mining seats go straight into Hew; the crew board shows scoops to go.
@@ -70,6 +77,8 @@ A keen shift of about 30 scoops brings a miner home about 13 minutes sooner.
   can undo a planned join under your thumb. Adopted Codex: a grapple clock per rock, turns only by hand.
 - **Supply**: Claude's ship sizes would have brought 1,408 crates of ore a day against a target near
   90. Codex's numbers (10-crate holds, 50 scoops a crate, two ships, the cut down to 10 a day) adopted.
+- **Grapple time**: Codex proposed 60 seconds a rock. Built as 75 s at grade 1, easing down to 45 s by
+  the high grades (`HewCurve.think`), in line with the other stations' long gentle curve.
 - **Hopper share**: Codex proposed 45% of the dealer's line, +1 a grade. The sim showed first-timers
   filling almost nothing at 45%, so it starts at 30%.
 

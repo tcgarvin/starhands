@@ -90,6 +90,3 @@ Staggering covers the field at robot pace, but hands can pull the ships into syn
 
 The main risks are unequal dwell times breaking timetable skips, duplicate deliveries during offline replay, busy crews flooding Cinder with ore, and the clock rewarding frantic tapping over planning. Test a week of robot-only and heavily worked voyages in `economy_sim` before tuning rewards.
 
----
-
-*I couldn’t save this to `docs/mining/codex-take.md` because the workspace write approval failed. The complete design is above.*
