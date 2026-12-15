@@ -43,6 +43,9 @@ var crew: Array = []          # from Game.crew_for
 var you_room := ""
 ## Which layer SHIP shows; kept while the game runs.
 static var layer := 0
+## Show this layer and don't lift decks on a tap (above a puzzle, where a
+## tap steps to the next view); -1 to let SHIP's picture be tapped.
+var pin_layer := -1
 ## NAV's voyage clock: galaxy seconds she casts off and arrives, the ports,
 ## and her speed (x1 = robots).
 var depart := 0
@@ -95,13 +98,29 @@ func _art(n: String) -> Texture2D:
 	return _tex[k]
 
 func _gui_input(e: InputEvent) -> void:
-	if mode != "ship":
+	if mode != "ship" or pin_layer >= 0:
 		return
 	if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
 			or (e is InputEventScreenTouch and e.pressed):
 		accept_event()
 		layer = (layer + 1) % LAYERS.size()
 		queue_redraw()
+
+## Keep up with ship id on voyage v: where she is, her clock, who's aboard
+## (crew_ from Game.crew_for).
+func follow(id: String, v: int, crew_: Array) -> void:
+	var t := Game.now()
+	var vt := World.voyage_times(id, v)
+	var w := World.ship_at(id, t)
+	ship_id = id
+	docked = t < vt.depart
+	progress = 0.0 if docked else float(w.progress)
+	depart = int(vt.depart)
+	arrive = int(vt.arrive)
+	from_port = vt.from
+	to_port = vt.to
+	speed = 1.0 if docked else float(w.speed)
+	crew = crew_
 
 static func _station_room(st: String) -> String:
 	return {"electrical": "workshop", "engine": "engine", "cargo": "cargo", "helm": "helm", "mining": "cargo"}.get(st, "workshop")
@@ -337,7 +356,7 @@ func _draw_dust(w: int, h: int) -> void:
 		draw_rect(Rect2(int(x), y, ln, 1), c)
 
 func _draw_ship(w: int, h: int) -> void:
-	var lay: String = LAYERS[layer]
+	var lay: String = LAYERS[pin_layer if pin_layer >= 0 else layer]
 	var base := _art("plan" if lay == "main" else "top")
 	if base == null:
 		return

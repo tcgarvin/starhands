@@ -98,6 +98,11 @@ func _ready() -> void:
 			if o.ok and Game.join_underway(o.ship, int(o.voyage), start).ok:
 				params = {"context": {"kind": "aboard", "ship": o.ship, "station": start}, "teleport": true}
 				break
+	if start in ["electrical", "engine", "helm", "cargo"] and "--aboard" in args:
+		# dev: board a ship and walk from the gangway to this station
+		_board_any_ship()
+		if Game.location().kind == "ship":
+			params = {"context": {"kind": "aboard", "ship": Game.location().ship}}
 	if start == "":
 		if Array(args).any(func(a): return a.begins_with("--venue=")):
 			Router.go_home()

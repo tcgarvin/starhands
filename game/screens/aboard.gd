@@ -1,3 +1,4 @@
+class_name Aboard
 extends Screen
 ## Aboard a ship (art direction v2). The picture has three views, picked by
 ## the NAV · SHIP · DECK band under it (docs: ship views): NAV is the closed
@@ -5,7 +6,8 @@ extends Screen
 ## each room, DECK the room your character is in, side-on. Your character
 ## walks there (Tim): aboard from the gangway hall to your station, and room
 ## by room to a new station when you change. The work never waits for the
-## walk; it starts the moment you take the seat. Under the picture each view
+## walk; it starts the moment you take the seat, and the walk plays above
+## the puzzle (ShiftPicture). Under the picture each view
 ## has its own counter (see _counters): NAV her route and orders, SHIP her
 ## papers and stores, DECK every seat and who's on it, and the log. The fare
 ## is paid when she arrives.
@@ -62,8 +64,7 @@ func build() -> void:
 	var loc := Game.location()
 	_ship = loc.ship
 	_voyage = int(loc.voyage)
-	corridor = ShipInfo.model(_ship).corridor
-	decks = String(ShipInfo.model(_ship).decks)
+	board_ship(_ship, _voyage)
 	var vp := get_viewport_rect().size
 	# the band takes its 15 px from the top of the picture, so the
 	# instruments below keep their room (DECK crops the hull roof)
@@ -71,10 +72,6 @@ func build() -> void:
 
 	_pic_h = top
 	_crew = Game.crew_for(_ship, _voyage)
-	var key := "%s:%d" % [_ship, _voyage]
-	if walk.get("key", "") != key:
-		# just aboard: in through the gangway door, then to your station
-		walk = {"key": key, "route": ["hall"], "x": 40.0, "dest": ""}
 	outside = ShipView.new()
 	outside.size = Vector2(vp.x, top)
 	outside.set_ship_model(_ship)
@@ -226,16 +223,36 @@ static func entry_x(r: String, prev: String) -> float:
 		return LADDER_HALL
 	return OFF_LEFT if corridor.find(prev) < corridor.find(r) else OFF_RIGHT
 
-## Keep walking toward the station's room; a new station sets a new
-## destination from wherever you are.
-func _walk(d: float) -> void:
-	var dest := _your_room()
+## Her model's corridor and paintings, and a walk for this voyage if there
+## isn't one yet: just aboard, in through the gangway door, then to your
+## station. The duty screens call this too (ShiftPicture).
+static func board_ship(ship: String, voyage: int) -> void:
+	corridor = ShipInfo.model(ship).corridor
+	decks = String(ShipInfo.model(ship).decks)
+	var key := "%s:%d" % [ship, voyage]
+	if walk.get("key", "") != key:
+		walk = {"key": key, "route": ["hall"], "x": 40.0, "dest": ""}
+
+## Already standing in room r at x (teleported aboard to a station).
+static func stand_at(ship: String, voyage: int, r: String, x: float) -> void:
+	board_ship(ship, voyage)
+	walk = {"key": "%s:%d" % [ship, voyage], "route": [r], "x": x, "dest": r}
+
+## One step of the walk toward room dest, stopping at work_x there (its
+## WORK_X if not given); a new destination sets a new route from wherever
+## you are. Shared with the duty screens, so the walk plays above the
+## puzzle too (Tim, 15 Dec). Returns {room, x, moving, dir}.
+static func step_walk(d: float, dest: String, work_x := -1.0) -> Dictionary:
+	if walk.get("route", []).is_empty():
+		walk.route = [dest]
+		walk.x = work_x if work_x >= 0.0 else float(WORK_X.get(dest, 100))
 	if walk.get("dest", "") != dest:
 		walk.dest = dest
-		walk.route = path(_here(), dest)
+		walk.route = path(String(walk.route[0]), dest)
+	var stop := work_x if work_x >= 0.0 else float(WORK_X.get(dest, 100))
 	var r: Array = walk.route
 	var cur: String = r[0]
-	var target: float = exit_x(cur, r[1]) if r.size() > 1 else float(WORK_X.get(cur, 100))
+	var target: float = exit_x(cur, r[1]) if r.size() > 1 else stop
 	var x: float = walk.x
 	var dir := signf(target - x)
 	if absf(target - x) <= WALK_SPEED * d:
@@ -246,14 +263,32 @@ func _walk(d: float) -> void:
 	else:
 		x += dir * WALK_SPEED * d
 	walk.x = x
+	var moving: bool = r.size() > 1 or absf(x - stop) > 0.5
+	return {"room": String(r[0]), "x": x, "moving": moving, "dir": int(dir) if dir != 0 else 1}
+
+func _walk(d: float) -> void:
+	var st := step_walk(d, _your_room())
 	outside.you_room = _here()
 	if view != "deck":
 		return
 	if _here() != _room_shown:
 		_make_room()
-	var moving: bool = walk.route.size() > 1 or absf(x - float(WORK_X.get(_here(), 100))) > 0.5
 	if room:
-		room.move_player(Vector2i(roundi(x), 91), "walk" if moving else "idle", int(dir) if dir != 0 else 1)
+		room.move_player(Vector2i(roundi(st.x), 91), "walk" if st.moving else "idle", st.dir)
+
+## A DECK painting of room id, added to parent: the workshop is the original
+## aboard painting with its upper deck, the rest Astra's.
+static func deck_room(parent: Control, id: String, sz: Vector2, at: Vector2i, look: Dictionary) -> RoomView:
+	var r := RoomView.new()
+	r.size = sz
+	parent.add_child(r)
+	if id == "workshop":
+		r.stack = ["upper_deck", "hull_top"]
+		r.setup("workshop", at, look)
+	else:
+		r.stack = ["res://art/ships/%s/deck_%s_above.png" % [decks, id]]
+		r.setup_texture(load("res://art/ships/%s/deck_%s.png" % [decks, id]), at, look)
+	return r
 
 ## DECK's painting for the room you're in; robots stand in the rooms of the
 ## seats they hold.
@@ -262,18 +297,9 @@ func _make_room() -> void:
 	_room_shown = id
 	if room:
 		room.queue_free()
-	room = RoomView.new()
-	room.size = Vector2(get_viewport_rect().size.x, _pic_h)
-	add_child(room)
-	move_child(room, 0)
-	var look: Dictionary = Game.profile().get("look", {})
 	var at := Vector2i(roundi(float(walk.get("x", 100.0))), 91)
-	if id == "workshop":
-		room.stack = ["upper_deck", "hull_top"]
-		room.setup("workshop", at, look)
-	else:
-		room.stack = ["res://art/ships/%s/deck_%s_above.png" % [decks, id]]
-		room.setup_texture(load("res://art/ships/%s/deck_%s.png" % [decks, id]), at, look)
+	room = deck_room(self, id, Vector2(get_viewport_rect().size.x, _pic_h), at, Game.profile().get("look", {}))
+	move_child(room, 0)
 	room.caption = ROOM_NAMES.get(id, "")
 	room.caption_plate = true
 	room.caption_top = StatusStrip.H + 1
@@ -312,18 +338,10 @@ func _refresh() -> void:
 		ashore.text = "LEAVE SHIP, TO %s" % World.port_name(Game.leave_to()).to_upper()
 	route.queue_redraw()
 	var crew := Game.crew_for(_ship, _voyage)
-	outside.progress = route.progress
-	outside.docked = t < vt.depart
-	outside.ship_id = _ship
+	outside.follow(_ship, _voyage, crew)
 	if room:
 		# the painting's moving parts may care whether she's flying (Motion)
 		room.set_state("underway", t >= vt.depart and t < vt.arrive)
-	outside.depart = int(vt.depart)
-	outside.arrive = int(vt.arrive)
-	outside.from_port = vt.from
-	outside.to_port = vt.to
-	outside.speed = float(w.speed) if t >= vt.depart else 1.0
-	outside.crew = crew
 	var sig := ""
 	for c in crew:
 		sig += "%s%s," % [c.station, "*" if c.you else ""]
@@ -350,10 +368,13 @@ func _show_robots(crew: Array) -> void:
 	if room == null:
 		return
 	room.clear_figures()
-	var id := _here()
+	put_robots(room, _here(), crew)
+
+## The robots whose seats are in room id, standing at their work there.
+static func put_robots(r: RoomView, id: String, crew: Array) -> void:
 	var spots: Array = ROBOT_SPOTS if id == "workshop" else ROOM_SPOTS
 	var k := 0
 	for c in crew:
 		if c.robot and STATION_ROOM.get(c.station, "") == id and k < spots.size():
-			room.add_figure(spots[k][0], Crew.robot_look(int(c.seat)), spots[k][1], "work")
+			r.add_figure(spots[k][0], Crew.robot_look(int(c.seat)), spots[k][1], "work")
 			k += 1

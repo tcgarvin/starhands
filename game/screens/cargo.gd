@@ -75,6 +75,8 @@ func build() -> void:
 	bar.leave.connect(_leave)
 	add_child(bar)
 	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
+	# aboard: the walk to the station, and a tap steps NAV · SHIP · DECK
+	ShiftPicture.attach(self, room, ctx, "cargo", params.get("teleport", false))
 	machine = CargoMachine.new()
 	machine.position = Vector2(floori((vp.x - CargoMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)

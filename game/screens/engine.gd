@@ -42,9 +42,15 @@ func build() -> void:
 	room.position = Vector2.ZERO
 	room.size = Vector2(vp.x, top)
 	add_child(room)
-	room.stack = ["upper_deck", "hull_top"]
 	room.action = "work"
-	room.setup("workshop", Vector2i(131, 91), Game.profile().get("look", {}))
+	if ctx.get("kind", "") == "aboard":
+		# her engine room, where the walk aboard ends
+		Aboard.board_ship(String(ctx.ship), int(Game.location().get("voyage", 0)))
+		room.stack = ["res://art/ships/%s/deck_engine_above.png" % Aboard.decks]
+		room.setup_texture(load("res://art/ships/%s/deck_engine.png" % Aboard.decks), Vector2i(Aboard.WORK_X.engine, 91), Game.profile().get("look", {}))
+	else:
+		room.stack = ["upper_deck", "hull_top"]
+		room.setup("workshop", Vector2i(131, 91), Game.profile().get("look", {}))
 	room.power = 0.0
 
 	var flanks := MachineFlanks.new()
@@ -59,6 +65,8 @@ func build() -> void:
 	bar.leave.connect(_leave)
 	add_child(bar)
 	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
+	# aboard: the walk to the station, and a tap steps NAV · SHIP · DECK
+	ShiftPicture.attach(self, room, ctx, "engine", params.get("teleport", false))
 	machine = EngineMachine.new()
 	machine.position = Vector2(floori((vp.x - EngineMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
