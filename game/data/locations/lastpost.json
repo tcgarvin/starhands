@@ -42,7 +42,7 @@
 			}
 		},
 		"ships": {
-			"name": "The Lifeboat Doors",
+			"name": "Lifeboat Doors",
 			"art": "lastpost_doors",
 			"size": "mixed",
 			"placeholder": {

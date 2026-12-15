@@ -338,3 +338,14 @@ separate goods), three new ports and a wider price swing; the swing is left for 
   an opportunities panel at the Exchange (the best runs from here: buy price, sell price at the far
   end, crossing time, next ship), plus shortage tags on the chart, rather than investing in the chart
   alone.
+
+## Ten ports (15 Dec 2026)
+Tim asked for ten. Design and the Claude/Codex merge: `docs/map10/README.md`. In short: the Orchard
+(Milkglass, Bramblewick, Last Post) beyond Brassmoor and the Sound (Bellweather, Stitch, Undertow)
+beyond Kettle Reach, still five goods, each new port making one of them (`Economy.sources`; the goods
+sheet names the nearest producer). Eight new lanes, one local each, and three **expresses** with a
+`via` list (Night Mail, Blue Ribbon, Buttonhook) that dock only at their ends. The Orchard is short of
+parts, the Sound of ore. Retuned so the month sim stays in bounds (0.52 to 2.08 of target): Brassmoor's
+parts works 40 a day, the cut 36, Stitch's looms 8, maintenance every 18th voyage (23 ships now take
+spares far more often).
+

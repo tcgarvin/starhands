@@ -47,9 +47,30 @@ static func good_units(g: String) -> String:
 static func row_cfg(port: String, good: String) -> Dictionary:
 	return cfg().ports[port].rows[good]
 
-## Where a good comes from (its producing port).
+## Where a good comes from (its first home port, as the doc names it).
 static func source(g: String) -> String:
 	return str(cfg().goods.get(g, {}).get("from", ""))
+
+## Every port whose works make a good (ten ports, 15 Dec 2026: fuel comes from
+## Kettle Reach, Milkglass and Bellweather).
+static func sources(g: String) -> Array:
+	var out := []
+	for p in cfg().ports:
+		if makes(p, g):
+			out.append(p)
+	return out
+
+## The producer nearest a port over the lanes ("" if none): where its goods
+## of this kind come from.
+static func nearest_source(port: String, g: String) -> String:
+	var best := ""
+	var bd := INF
+	for p in sources(g):
+		var d := 0.0 if p == port else World.path_length(World.shortest_path(port, p))
+		if d < bd:
+			bd = d
+			best = p
+	return best
 
 # --- state --------------------------------------------------------------------
 

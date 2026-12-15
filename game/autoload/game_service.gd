@@ -451,6 +451,12 @@ func leave_to() -> String:
 	if w.state == "docked":
 		return World.FIELDS[w.at].port if World.is_field(w.at) else w.at
 	var near: String = w.from if float(w.progress) < 0.5 else w.to
+	if not Array(w.get("via", [])).is_empty():
+		# an express: the nearest port on her path, passes included
+		var at := World.map_pos(loc.ship, now())
+		for p in World.voyage_path(loc.ship, int(w.voyage)):
+			if World.port_at(p).distance_to(at) < World.port_at(near).distance_to(at):
+				near = p
 	return World.FIELDS[near].port if World.is_field(near) else near
 
 ## Teleport ashore from this port to another (Tim, 15 Dec: from the chart,

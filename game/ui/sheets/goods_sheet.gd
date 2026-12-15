@@ -33,7 +33,8 @@ func tick() -> void:
 			if p != port and int(all[p][i].sell) > best_p:
 				best_p = int(all[p][i].sell)
 				best = p
-		var from := "made here" if q.from == port else "from %s" % World.port_name(q.from)
+		var src := Economy.nearest_source(port, q.good)
+		var from := "made here" if Economy.makes(port, q.good) else "from %s" % World.port_name(src if src != "" else q.from)
 		rows.append({"title": q.name, "right": "%d / %d CR" % [q.buy, q.sell],
 			"right_colour": Pal.RED if q.word in ["scarce", "short"] else (Pal.GREEN if q.word in ["plenty", "glut"] else Pal.GOLD),
 			"line": "%s, %s" % [q.word.capitalize(), from]})

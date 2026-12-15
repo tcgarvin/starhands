@@ -114,3 +114,18 @@ venues (allowed for a day or two by the register) and no exterior in NAV.
   and twilight worlds. Codex made Undertow grow crops; I made it make rations so the Sound feeds itself.
 - **Express ore run**: Codex's third express was Bramblewick to Stitch; Stitch needs ore, so it's
   Cinder Cut to Stitch via Kettle.
+
+## What's built (15 Dec 2026, overnight)
+- `World.PORTS` (with `region`), `REGIONS`, `LANES`, eleven new ships (`saltlick`, `whistle`, `dowager`,
+  `acorn`, `skylark`, `plumb`, `barnacle`, `bobbin`, and the expresses `nightmail`, `ribbon`, `buttonhook`).
+  Path helpers: `route_path`, `voyage_path`, `path_length`, `route_length`, `path_point`, `path_marks`,
+  `map_pos`, `shortest_path`. `voyage_times` and `ship_at` carry `via`. Sightings by the lane a ship is on.
+- Economy rows for the six (`game/data/economy.json`); contract fees by the whole run.
+- NAV: follows the path and heading; a via port's berth face slides past with PASSING <PORT>. Route plate
+  diamonds and "via"; ORDERS lists the passes. LEAVE SHIP from an express goes to the nearest port on her path.
+- Chart: drag, centred on you, ALL/YOU, region names, edge arrows naming the ports beyond, chevrons for
+  expresses, tap a ship for her run. Dev: `--open=chart --chart=all`, `--chart-pick=<ship>`.
+- Location data for the six with temporary placeholder venues (`game/data/locations/<id>.json`).
+- Art: three threads (Milkglass and Last Post with the Wishbone; Bellweather and Undertow with the Chimes;
+  Bramblewick and Stitch).
+
