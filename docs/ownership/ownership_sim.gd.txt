@@ -1,0 +1,75 @@
+# Player-ship economy sim. Design-time script: not run by the game or tests.
+# To use: copy game/ elsewhere, change World.SHIPS from const to static var, put this in tools/, then
+#   godot --headless --path <copy> --script res://tools/trade_sim.gd -- 30 5 freight|trade dray 1080
+extends SceneTree
+# n player Drays; mode freight: take contracts; trade: buy best good at each dock, sell at the other end. Post pays POST per crate-unit for empty hold.
+const POST := 0.1
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args()
+	var days := int(a[0]); var extra := int(a[1]); var mode := str(a[2]); var hull := str(a[3]); var pace := int(a[4])
+	World.fleet = {}
+	var own := []
+	for i in extra:
+		var l: Array = World.LANES[i % World.LANES.size()]
+		var id := "own%d" % i
+		own.append(id)
+		World.SHIPS[id] = {"name": id, "hull": hull, "owner": "player", "pace": pace, "route": [l[0], l[1]],
+			"leg": int(pace * World.lane_length(l[0], l[1])), "dwell": 1200 if hull == "dray" else 600, "phase": 700 + i * 977,
+			"slots": ["electrical", "cargo", "helm", "engine"] if mode == "freight" else ["electrical", "helm", "engine"], "fare": 0, "rate": 1.0, "grade": 1}
+	var cap := 30 if hull == "dray" else 15
+	var t0 := World.EPOCH + 86400 * 3
+	var st := Economy.started(t0)
+	var last := {}; var carry := {}; var R := {}; var seen := {}
+	for id in own:
+		last[id] = World.voyage_at(id, t0); carry[id] = {}; R[id] = {"fee": 0.0, "trade": 0.0, "post": 0.0, "fuel": 0.0, "parts": 0.0, "legs": 0}
+	for k in days * 96:
+		var t := t0 + (k + 1) * 900
+		Economy.advance(st, t)
+		for cid in st.contracts:
+			var c: Dictionary = st.contracts[cid]
+			if c.state == "delivered" and not seen.has(cid):
+				seen[cid] = true
+				if R.has(c.ship): R[c.ship].fee += c.fee
+		for id in own:
+			var v := World.voyage_at(id, t)
+			if v == last[id]: continue
+			last[id] = v
+			var vt := World.voyage_times(id, v)
+			var d := World.lane_length(vt.from, vt.to)
+			var r: Dictionary = R[id]
+			r.legs += 1
+			var q := Economy.quote(st, vt.from, "fuel")
+			r.fuel += q.buy * (0.4 if hull == "dray" else 0.2)
+			r.parts += Economy.quote(st, vt.from, "parts").buy / 12.0
+			var used := 0
+			if mode == "trade":
+				if not carry[id].is_empty():
+					var s := Economy.trade(st, vt.from, carry[id].good, carry[id].qty, true)
+					r.trade += s.total - carry[id].paid
+				carry[id] = {}
+				var best := 0.0; var bg := ""; var bq := 0
+				for g in Economy.goods():
+					for n in [5, 10, 15, 20, 25, 30]:
+						if n > cap: break
+						var b := Economy.walk(st, vt.from, g, n, false)
+						if int(b.qty) < n: break
+						var s2 := Economy.walk(st, vt.to, g, n, true)
+						if int(s2.qty) < n: break
+						var p: float = s2.total - b.total - n * POST * d
+						if p > best: best = p; bg = g; bq = n
+				if bg != "":
+					var b2 := Economy.trade(st, vt.from, bg, bq, false)
+					carry[id] = {"good": bg, "qty": int(b2.qty), "paid": int(b2.total)}
+					used = int(b2.qty)
+			else:
+				for c in Economy.cargo(st, id, v): used += int(c.qty)
+			r.post += (cap - used) * POST * d
+	var tot := 0.0
+	for id in own:
+		var r: Dictionary = R[id]
+		var net: float = r.fee + r.trade + r.post - r.fuel - r.parts
+		tot += net
+		if own.find(id) < 5:
+			print("%s %s>%s legs/d %.1f | fee %.0f trade %.0f post %.0f fuel -%.0f parts -%.0f | net/day %.0f" % [id, World.SHIPS[id].route[0].substr(0,3), World.SHIPS[id].route[1].substr(0,3), r.legs / float(days), r.fee/days, r.trade/days, r.post/days, r.fuel/days, r.parts/days, net/days])
+	print("average net per ship per day: %.0f" % (tot / days / extra))
+	quit()
