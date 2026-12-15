@@ -137,8 +137,12 @@ func _fill(vp: Vector2) -> void:
 		board.note = "No open berths in flight right now."
 	for o in shown:
 		var sh: Dictionary = World.SHIPS[o.ship]
-		var c := Card.new(sh.name, ["Open berth: %s" % sname,
-			"%s in space. Grade %d" % [Fmt.dur(o.left), o.grade]], "%d CR" % o.pay, Pal.BONE)
+		var lines := ["Open berth: %s" % sname, "%s in space. Grade %d" % [Fmt.dur(o.left), o.grade]]
+		if o.has("field"):
+			# a miner on her field: the Helm multiplies her mining
+			lines = ["Hunting ore at %s" % World.port_name(o.field),
+				"Mining x%.1f · home in %s" % [float(o.mult), Fmt.dur(o.left)]]
+		var c := Card.new(sh.name, lines, "%d CR" % o.pay, Pal.BONE)
 		c.dim = not o.ok
 		c.pressed.connect(_join.bind(o))
 		board.add_child(c)

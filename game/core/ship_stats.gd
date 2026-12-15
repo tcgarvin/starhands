@@ -63,6 +63,8 @@ static func seats_at(events: Array, depart: int, t: int) -> Dictionary:
 	for e in _sorted(events):
 		if int(e.t) > t:
 			break
+		if e.get("grip", false):
+			continue    # a Helm shift on a field multiplies her mining instead (World.mine_mult)
 		_decay(lv, last, int(e.t), depart)
 		last = int(e.t)
 		var k := "%s:%d" % [e.station, int(e.get("seat", 0))]

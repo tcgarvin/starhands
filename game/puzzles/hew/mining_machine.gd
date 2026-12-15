@@ -115,6 +115,19 @@ func _nameplate() -> void:
 	draw_string(f, Vector2(W - 9 - gw, 9 + PixelFont.ASCENT), g, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, _c(WORN))
 	draw_string(f, Vector2(W - 10 - gw, 8 + PixelFont.ASCENT), g, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.SOOT)
 	var lamp := Vector2i(plate.end.x + 6, 10)
+	var mult := float(trip.get("mult", 1.0))
+	if mult > 1.04:
+		# her Helm's multiplier: someone at the scanner found her richer rock
+		# the Helm's wheel and the multiplier, after the lamps
+		var ic: Array = StatusStrip.ICONS["helm"]
+		var ix := lamp.x + 16
+		var tw2 := int(f.get_string_size("x%.1f" % mult, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
+		_inset_box(Rect2i(ix - 3, 6, tw2 + 15, 13), Pal.SOOT, _c(SHADE), Pal.GUNMETAL)
+		for yy in ic.size():
+			for xx in String(ic[yy]).length():
+				if String(ic[yy])[xx] == "#":
+					_px(ix + xx, 9 + yy, Pal.LEMON)
+		draw_string(f, Vector2(ix + 9, 8 + PixelFont.ASCENT), "x%.1f" % mult, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.LEMON)
 	var working := s != null and s.live()
 	_lamp(lamp, Pal.GREEN if s != null and s.cleared() else Pal.PINE, s != null and s.cleared())
 	_lamp(lamp + Vector2i(8, 0), Pal.RED, working and int(Time.get_ticks_msec() / 500) % 2 == 0)
@@ -154,7 +167,7 @@ func _gauge(r: Rect2i) -> void:
 	var tot := int(trip.get("total", 0))
 	if tot <= 0 or face:
 		return
-	var left := maxi(0, int(trip.get("left", 0)) - (s.scoops() if s != null else 0))
+	var left := maxi(0, int(trip.get("left", 0)) - roundi((s.scoops() if s != null else 0) * float(trip.get("mult", 1.0))))
 	var inner := Rect2i(r.position + Vector2i(1, 1), r.size - Vector2i(2, 2))
 	var hgt := roundi(inner.size.y * float(left) / tot)
 	_rect(Rect2i(inner.position.x, inner.end.y - hgt, inner.size.x, hgt), Pal.RUST)

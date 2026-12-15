@@ -6,6 +6,7 @@ extends Screen
 ## game service replays to settle pay, skill and what it did for the ship.
 
 var ctx := {}
+var prospect := false      # on a mining field: scanning for ore
 var shift := {}
 var s: Sweep
 var board: SweepBoard
@@ -39,6 +40,11 @@ func build() -> void:
 		v.add_child(back)
 		return
 	s = Sweep.create(int(shift.seed), int(shift.grade))
+	# Tim (15 Dec 2026): on a miner's field the scanner hunts ore, not a
+	# route; what it finds multiplies her mining (World.mine_mult)
+	if ctx.get("kind", "") == "aboard":
+		var w := World.ship_at(String(ctx.ship), Game.now())
+		prospect = w.state == "docked" and World.is_field(w.at) and World.is_miner(String(ctx.ship))
 	var vp := get_viewport_rect().size
 	var top := int(vp.y) - HelmMachine.H
 
@@ -70,10 +76,12 @@ func build() -> void:
 	machine = HelmMachine.new()
 	machine.position = Vector2(floori((vp.x - HelmMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
+	machine.ore = prospect
 	add_child(machine)
 	HelpTap.attach(machine, machine.title, "helm", int(shift.grade))
 	machine.bind(s)
 	board = machine.board
+	board.ore = prospect
 	board.mark_requested.connect(_mark)
 	machine.lock_pressed.connect(_lock)
 	bridge.s = s
@@ -106,9 +114,13 @@ func _show_ready() -> void:
 	var lines := []
 	if params.get("teleport", false):
 		lines.append(["You teleport aboard the %s and take her helm." % World.SHIPS[ctx.ship].name, Pal.GOLD])
-	lines.append(["The scanner has %d contacts. Find %d to plot a clean course." % [s.mines, s.target], Pal.PALE])
+	if prospect:
+		lines.append(["The scanner shows %d seams of ore in the rubble. Find %d to hold her over the best of it." % [s.mines, s.target], Pal.PALE])
+		lines.append(["Whatever you find multiplies her mining.", Pal.PALE])
+	else:
+		lines.append(["The scanner has %d contacts. Find %d to plot a clean course." % [s.mines, s.target], Pal.PALE])
 	lines.append(rested_line(shift.rested))
-	var book := HelpBook.briefing_for("helm", int(shift.grade), {"head": "DRIFT AHEAD", "lines": lines})
+	var book := HelpBook.briefing_for("helm", int(shift.grade), {"head": "RICH ROCK BELOW" if prospect else "DRIFT AHEAD", "lines": lines})
 	if book == null:
 		started = true   # nothing new to read: straight to work
 		return
@@ -212,7 +224,7 @@ func _finish() -> void:
 	machine.reveal_n = 0
 	board.reveal_n = 0
 	var marks := s.locked.filter(func(k): return int(k.i) >= 0).size()
-	_say("Plotting the course...")
+	_say("Assaying the seams..." if prospect else "Plotting the course...")
 	for i in s.locked.size():
 		await get_tree().create_timer(0.28 if int(s.locked[i].i) >= 0 else 0.05).timeout
 		machine.reveal_n = i + 1
@@ -221,11 +233,12 @@ func _finish() -> void:
 	board.show_missed = true
 	if s.cleared():
 		machine.plotted = true
-		board.course = board.plot_course()
-		bridge.plotted = true
-		_say("%d of %d found. Course plotted!" % [s.right, s.mines])
+		if not prospect:
+			board.course = board.plot_course()
+			bridge.plotted = true
+		_say(("%d of %d found. Rich ore below!" if prospect else "%d of %d found. Course plotted!") % [s.right, s.mines])
 	else:
-		_say("%d of %d found. She'll weave." % [s.right, s.mines])
+		_say(("%d of %d found. Some ore missed." if prospect else "%d of %d found. She'll weave.") % [s.right, s.mines])
 	bridge.share = s.share()
 	await get_tree().create_timer(2.2 if marks > 0 else 1.2).timeout
 	Router.go("report", {"result": res})

@@ -10,7 +10,8 @@ extends Node2D
 ## chart, comms, locker, fleet, join: open a venue sheet), --tap-band=<slot>, --arrive (ride a
 ## berth to the other port first, for the dispatch), --no-devbar,
 ## --alert (red alert for the motion layer), --next-sighting (skip to a passing ship), --room=<id> (with --screen=aboard),
-## --board=<ship id> (which ship --screen=aboard boards), --underway (a third of the way across).
+## --board=<ship id> (which ship --screen=aboard boards), --underway (a third of the way across),
+## --field (with --screen=helm|mining: join a miner out on her field).
 
 const BACKDROPS := {"title": "hull", "port": "port"}
 
@@ -83,6 +84,15 @@ func _ready() -> void:
 		params = {"context": _dev_dockside(start)}
 	if start == "mining":
 		params = {"context": {"kind": "face", "station": "mining"}}   # Work the Face
+	if start in ["helm", "mining"] and "--field" in args:
+		# dev: join a miner out on her field (Helm there hunts ore)
+		Game.dev_place("cinder")
+		for i in 48:
+			var off: Array = Game.station_offers(start).underway.filter(func(o): return o.has("field") and o.ok)
+			if not off.is_empty() and Game.join_underway(off[0].ship, int(off[0].voyage), start).ok:
+				params = {"context": {"kind": "aboard", "ship": off[0].ship, "station": start}, "teleport": true}
+				break
+			Game.advance_time(1800)
 	if start in ["electrical", "engine", "helm"] and OS.get_cmdline_user_args().has("--join"):
 		for o in Game.station_offers(start).underway:
 			if o.ok and Game.join_underway(o.ship, int(o.voyage), start).ok:

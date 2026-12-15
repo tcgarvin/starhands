@@ -255,7 +255,7 @@ static func manifest_size(id: String) -> int:
 static func dwell_secs(id: String, voyage: int, ds: int) -> int:
 	var sh: Dictionary = SHIPS[id]
 	if is_field(sh.route[posmod(voyage, 2)]):
-		return _fold(id, voyage, ds, int(sh.mine), hold_scoops(id), "mining", "scoops")
+		return int(ceil(float(_mine_walk(id, voyage, ds, -1).dep))) - ds
 	return _fold(id, voyage, ds, int(sh.dwell), manifest_size(id), "cargo", "crates")
 
 static func _fold(id: String, voyage: int, ds: int, base: int, total: int, station: String, key: String) -> int:
@@ -302,17 +302,77 @@ static func hold_scoops(id: String) -> int:
 	return int(SHIPS[id].get("hold", 0)) * SCOOPS_PER_CRATE if is_miner(id) else 0
 
 ## Her mining at time t on a voyage that starts at a field: {total, left
-## (scoops still to cut), phase: "mining"|"away"|"none"}.
+## (scoops still to cut), phase: "mining"|"away"|"none", mult (the Helm's
+## multiplier on her mining at t)}.
 static func mining(id: String, voyage: int, t: int) -> Dictionary:
 	var m := hold_scoops(id)
 	var vt := voyage_times(id, voyage)
 	if m <= 0 or not is_field(vt.from):
-		return {"total": 0, "left": 0, "phase": "none"}
+		return {"total": 0, "left": 0, "phase": "none", "mult": 1.0}
 	if t >= int(vt.depart):
-		return {"total": m, "left": 0, "phase": "away"}
-	var per := float(SHIPS[id].mine) / m
-	var left := clampi(int(ceil(float(int(vt.depart) - maxi(t, int(vt.dwell_start))) / per)), 0, m)
-	return {"total": m, "left": left, "phase": "mining"}
+		return {"total": m, "left": 0, "phase": "away", "mult": 1.0}
+	var wk := _mine_walk(id, voyage, int(vt.dwell_start), maxi(t, int(vt.dwell_start)))
+	return {"total": m, "left": clampi(int(ceil(wk.left)), 0, m), "phase": "mining", "mult": float(wk.mult)}
+
+## Tim (15 Dec 2026): on a field the Helm steadies her over richer rock, a
+## multiplier on her mining (robots' and hands'), not speed. 1 + MINE_HELM *
+## her helm seats' average boost; a field Helm shift's boost ({grip: true})
+## holds for the stay and doesn't count for speed (ShipStats skips it).
+const MINE_HELM := 3.0
+
+static func mine_mult(id: String, ev: Array, t: int) -> float:
+	var sh: Dictionary = SHIPS[id]
+	var seats := {}
+	for e in ev:
+		if e.get("grip", false) and int(e.t) <= t:
+			var k := int(e.get("seat", 0))
+			seats[k] = minf(float(ShipStats.CFG.cap), float(seats.get(k, 0.0)) + float(e.gain))
+	var n: int = (sh.slots as Array).count("helm")
+	if n <= 0 or seats.is_empty():
+		return 1.0
+	var sum := 0.0
+	for k in seats:
+		sum += float(seats[k])
+	return 1.0 + MINE_HELM * sum / n
+
+## Walk her stay on the field in time order: robots cut at 1/per scoops a
+## second times the Helm's multiplier; a hand's shift takes its credited
+## scoops off at once. until < 0: walk to the end. {left, dep, mult}.
+static func _mine_walk(id: String, voyage: int, ds: int, until: int) -> Dictionary:
+	var total := hold_scoops(id)
+	var per := float(SHIPS[id].mine) / maxi(1, total)
+	var ev: Array = events_for(id, voyage).filter(func(e): return String(e.station) == "mining" or e.get("grip", false))
+	ev.sort_custom(func(a, b): return int(a.t) < int(b.t))
+	var left := float(total)
+	var cur := float(ds)
+	var mult := 1.0
+	var seen := []
+	for e in ev:
+		var et := float(e.t)
+		if et < ds:
+			continue
+		if until >= 0 and et > until:
+			break
+		var need := left * per / mult
+		if cur + need <= et:
+			return {"left": 0.0, "dep": cur + need, "mult": mult}
+		left -= (et - cur) / per * mult
+		cur = et
+		seen.append(e)
+		if String(e.station) == "mining":
+			left -= float(e.get("scoops", 0))
+			if left <= 0.0:
+				return {"left": 0.0, "dep": et, "mult": mult}
+		else:
+			mult = mine_mult(id, seen, int(et))
+	if until >= 0:
+		var u := float(until)
+		var need2 := left * per / mult
+		if cur + need2 <= u:
+			return {"left": 0.0, "dep": cur + need2, "mult": mult}
+		left -= (u - cur) / per * mult
+		return {"left": left, "dep": u + left * per / mult, "mult": mult}
+	return {"left": 0.0, "dep": cur + left * per / mult, "mult": mult}
 
 ## The departure/arrival times of a given voyage index (arrive is the
 ## estimate with no more work done).

@@ -20,6 +20,7 @@ var enabled := true
 var notes := {}             # cell -> true: noted clear by hand (no rule meaning)
 var reveal_n := -1          # during the reveal: locked marks shown so far (-1: not revealing)
 var show_missed := false
+var ore := false            # on a mining field: contacts are seams of ore
 var course: Array = []      # cells of the plotted course, bottom to top
 var course_t := 0.0
 var _ring := {}             # cells ringed by a tapped reading -> seconds left
@@ -270,6 +271,11 @@ func _rock(m: Vector2i, dim: bool) -> void:
 	var body := Pal.STEEL if dim else Pal.CHALK
 	var shade := Pal.SLATE if dim else Pal.STONE
 	var dark := Pal.DUSK if dim else Pal.ASH
+	if ore and not dim:
+		# a seam of ore: copper in the rock (the Hew palette)
+		body = Pal.PEACH
+		shade = Pal.COPPER
+		dark = Pal.RUST
 	var rows := ["..###..", ".#####.", "#######", "#######", "######.", ".####..", "..##..."]
 	for y in rows.size():
 		for x in 7:

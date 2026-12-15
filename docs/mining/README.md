@@ -82,6 +82,21 @@ A keen shift of about 30 scoops brings a miner home about 13 minutes sooner.
 - **Hopper share**: Codex proposed 45% of the dealer's line, +1 a grade. The sim showed first-timers
   filling almost nothing at 45%, so it starts at 30%.
 
+## The Helm on a field (Tim, 15 Dec 2026)
+"When we're mining, the Helm should cause a multiplier on mining... careful that people realize it's
+not because they did anything, it's because someone else on another station did something." And:
+navigating, the Helm finds a route; mining, it finds where the best ore is.
+- A miner on her field takes a Helm hand (Helm sheet: "Hunting ore at The Scree · Mining x1.0"). The
+  same Sweep puzzle, rethemed: the scanner shows seams of ore, not contacts ("ORE", "MARK SOME ORE",
+  "ASSAYING", "ORE LOCATED", copper lumps at the reveal, no course line; briefing "RICH ROCK BELOW").
+- A field Helm shift's boost (`{grip: true}` events) is not speed. It multiplies her mining:
+  `1 + MINE_HELM (3) x` her Helm seat's boost, held for the stay (x1 to x4). One good shift is about
+  x1.6. It speeds the robots' mining too, so it brings her home sooner on its own (a keen bot's shift:
+  20 minutes sooner). `World._mine_walk` folds robots, Helm and Mining events in time order.
+- A Mining shift's scoops count times the multiplier. The Mining console shows the Helm wheel and
+  "x1.6"; the chit says "48 SCOOPS IN HER HOLD", then "You cut 30" and "TESTER at the Helm x1.6 +18",
+  so the extra is plainly the Helm's work. The Helm's chit: "Her mining x1.0 > x1.6", stamp ASSAYED.
+
 ## The Foundry Cob
 The miners' own model (Tim: every base ship type has its own art), hand-drawn by Astra
 (`tools/art_src/ships/cob/`): a squat Foundry hull with a diagonal grapple at the bow, an ore hopper with

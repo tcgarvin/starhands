@@ -22,6 +22,7 @@ const DEEP := "ABYSS"
 
 var board: SweepBoard
 var title := "HELM"
+var ore := false           # on a mining field: the scanner hunts ore (helm.gd)
 var grade := 1
 var s: Sweep
 var reveal_n := -1        # the reveal's progress through the locked marks
@@ -146,10 +147,10 @@ func _lamp(p: Vector2i, c: Color, on: bool) -> void:
 func _tally(r: Rect2i) -> void:
 	_inset_box(r, Pal.SOOT, _c(SHADE), _c(LIGHT))
 	var f := PixelFont.get_font()
-	draw_string(f, Vector2(r.position.x + 3, r.position.y + 3 + PixelFont.ASCENT), "CONTACTS", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.FROST)
+	draw_string(f, Vector2(r.position.x + 3, r.position.y + 3 + PixelFont.ASCENT), "ORE" if ore else "CONTACTS", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.FROST)
 	if s == null:
 		return
-	var x0 := r.position.x + 6 + int(f.get_string_size("CONTACTS", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
+	var x0 := r.position.x + 6 + int(f.get_string_size("ORE" if ore else "CONTACTS", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
 	var pitch := mini(8, (r.end.x - 4 - x0) / maxi(1, s.mines))
 	for i in s.mines:
 		var m := Vector2i(x0 + i * pitch + 3, r.position.y + 6)
@@ -203,13 +204,15 @@ func bar_word() -> String:
 	if s == null:
 		return ""
 	if not s.live():
+		if ore:
+			return "ORE LOCATED" if plotted else ("ASSAYING" if reveal_n >= 0 else "")
 		return "COURSE PLOTTED" if plotted else ("PLOTTING" if reveal_n >= 0 else "")
 	var np := s.pending.size()
 	if s.last_wave():
 		var more := s.hand() - np
-		return "LOCK & PLOT" if more <= 0 else "MARK %d MORE" % more
+		return ("LOCK & ASSAY" if ore else "LOCK & PLOT") if more <= 0 else "MARK %d MORE" % more
 	if np == 0:
-		return "MARK A CONTACT"
+		return "MARK SOME ORE" if ore else "MARK A CONTACT"
 	if np == 1:
 		return "LOCK 1 MARK"
 	return "LOCK %d  +%d READINGS" % [np, Sweep.CFG.bonus * (np - 1)]

@@ -89,3 +89,32 @@ func test_every_hopper_can_be_filled() -> void:
 		var s := Hew.create(seed, 10)
 		for d in s._deals:
 			assert_true(int(d.need) <= int(d.ref), "the hopper is within what the dealer cut")
+
+# Tim (15 Dec 2026): the Helm on a field multiplies her mining, not her speed.
+func test_the_helm_on_the_field_multiplies_her_mining() -> void:
+	World.fleet = {}
+	var id: String = _miners()[0]
+	var v := _field_voyage(id, T0)
+	var vt := World.voyage_times(id, v)
+	var t := int(vt.dwell_start) + 600
+	var seat: int = World.SHIPS[id].slots.find("helm")
+	World.fleet[id] = {"av": v, "as": vt.dwell_start, "done": {},
+		"ev": {str(v): [{"t": t, "station": "helm", "seat": seat, "gain": 0.2, "grip": true}]}}
+	var mn := World.mining(id, v, t + 60)
+	assert_true(absf(float(mn.mult) - (1.0 + World.MINE_HELM * 0.2)) < 0.001, "x1.6 after a 0.2 helm boost")
+	var vt2 := World.voyage_times(id, v)
+	assert_true(int(vt2.depart) < int(vt.depart) - 3600, "robots mine faster: home over an hour sooner")
+	var sh: Dictionary = World.SHIPS[id]
+	assert_eq(ShipStats.speed(sh, World.events_for(id, v), int(vt2.depart), int(vt2.depart) + 10), 1.0, "a field Helm shift is no speed")
+	# the walk and the clock agree: nothing left at departure, all left at the start
+	assert_eq(int(World.mining(id, v, int(vt2.depart) - 1).left) <= 1, true, "nothing left as she leaves")
+	assert_eq(int(World.mining(id, v, int(vt2.dwell_start)).left), World.hold_scoops(id), "a full hold to cut at the start")
+	World.fleet = {}
+
+func test_mult_caps_at_full_helm() -> void:
+	var id: String = _miners()[0]
+	var ev := []
+	for k in 10:
+		ev.append({"t": 100 + k, "station": "helm", "seat": World.SHIPS[id].slots.find("helm"), "gain": 0.3, "grip": true})
+	assert_eq(World.mine_mult(id, ev, 1000), 1.0 + World.MINE_HELM)
+	assert_eq(World.mine_mult(id, [], 1000), 1.0)

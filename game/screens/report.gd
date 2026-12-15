@@ -31,7 +31,7 @@ func build() -> void:
 	add_child(chit)
 
 	var v := VBoxContainer.new()
-	v.position = Vector2(10, mini(int(vp.y) - 42 - maxi(4, Safe.insets(self).bottom), RoomView.SCENE_H + 3 + 120 + 10))
+	v.position = Vector2(10, mini(int(vp.y) - 42 - maxi(4, Safe.insets(self).bottom), RoomView.SCENE_H + 3 + 120 + Chit.extra_h(r) + 10))
 	v.size = Vector2(vp.x - 20, 50)
 	v.add_theme_constant_override("separation", 4)
 	add_child(v)
@@ -63,10 +63,15 @@ func _still_possible(ctx: Dictionary) -> bool:
 class Chit extends Control:
 	var result := {}
 
+	## Room for the Helm's multiplier on a mining chit (two more lines).
+	static func extra_h(r: Dictionary) -> int:
+		var m: Dictionary = r.get("ship", {})
+		return 22 if m.get("mining", false) and m.get("applied", false) and float(m.get("mult", 1.0)) > 1.04 else 0
+
 	func _draw() -> void:
 		var r := result
 		var w := int(size.x)
-		var h := 120
+		var h := 120 + extra_h(r)
 		var f := PixelFont.get_font()
 		# shadow, paper, torn edge
 		draw_rect(Rect2(2, 2, w, h), Pal.VOID)
@@ -100,6 +105,8 @@ class Chit extends Control:
 			head = ("All %d rocks filled! %d scoops." % [int(r.get("rocks", 0)), n]) if r.cleared else "Cut %d scoop%s of ore." % [n, "" if n == 1 else "s"]
 			if r.chain >= 10:
 				head += " Seam of %d." % r.chain
+		elif station == "helm" and r.get("ship", {}).get("grip", false):
+			head = "Rich ore found! %d of %d." % [int(r.get("found", 0)), int(r.get("contacts", 0))] if r.cleared else "Found %d of %d seams of ore." % [int(r.get("found", 0)), int(r.get("contacts", 0))]
 		elif station == "helm":
 			head = "Course plotted! %d of %d found." % [int(r.get("found", 0)), int(r.get("contacts", 0))] if r.cleared else "Found %d of %d. She'll weave." % [int(r.get("found", 0)), int(r.get("contacts", 0))]
 		elif station == "engine":
@@ -129,7 +136,7 @@ class Chit extends Control:
 			g += ", easing from %d" % r.grade_before
 		_text(f, g, 7, y, faint)
 		# rubber stamp, slightly off-square in spirit (drawn square: no rotation)
-		var stamp: String = ({"engine": "LIT", "helm": "PLOTTED", "cargo": "STOWED", "mining": "HEWN"}.get(station, "RESTORED")) if r.cleared else "LOGGED"
+		var stamp: String = ({"engine": "LIT", "helm": "ASSAYED" if r.get("ship", {}).get("grip", false) else "PLOTTED", "cargo": "STOWED", "mining": "HEWN"}.get(station, "RESTORED")) if r.cleared else "LOGGED"
 		var col := Pal.RED if r.cleared else Pal.STEEL
 		var sw := int(f.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 8
 		var sx := w - sw - 8
@@ -148,6 +155,8 @@ class Chit extends Control:
 			return _cargo_block(f, m, y, w)
 		if m.get("mining", false):
 			return _mining_block(f, m, y, w)
+		if m.get("grip", false):
+			return _grip_block(f, m, y, w)
 		if not m.get("applied", false):
 			_text(f, m.get("why", "Nothing for the ship this time."), 7, y, Pal.STEEL)
 			return y + 33
@@ -219,14 +228,38 @@ class Chit extends Control:
 			_text(f, m.get("why", "The robots had her hopper full."), 7, y, Pal.STEEL)
 			return y + 33
 		var saved := int(m.saved)
-		var head := "%d SCOOP%s CUT" % [int(m.scoops), "" if int(m.scoops) == 1 else "S"]
+		var mult := float(m.get("mult", 1.0))
+		var head := "%d SCOOP%s %s" % [int(m.scoops), "" if int(m.scoops) == 1 else "S", "IN HER HOLD" if mult > 1.04 else "CUT"]
 		if saved >= 30:
 			head += " · %s SOONER" % Fmt.dur(saved).to_upper()
 		_text(f, head, 7, y, Pal.RUST)
 		y += 11
+		if mult > 1.04:
+			# Tim: make it plain the extra is someone else's work, at her Helm
+			var cut := int(m.get("cut", m.scoops))
+			y = _row(f, "You cut", "%d" % cut, y, w, Pal.SOOT)
+			var who: Array = m.get("helm_by", [])
+			var by := "Her Helm" if who.is_empty() else "%s at the Helm" % ", ".join(who)
+			y = _row(f, "%s x%.1f" % [by, mult], "+%d" % maxi(0, int(m.scoops) - cut), y, w, Pal.STEEL)
 		var per := World.SCOOPS_PER_CRATE
 		var have := float(int(m.total) - int(m.left)) / per
 		y = _row(f, "Her hold", "%s of %d crates" % [str(snappedf(have, 0.5)).trim_suffix(".0"), int(m.total) / per], y, w, Pal.SOOT)
+		var dep := "now!" if int(m.depart_in) <= 5 else "in %s" % Fmt.dur(int(m.depart_in))
+		y = _row(f, "She heads home", dep, y, w, Pal.SOOT)
+		return y
+
+	## The Helm on a mining field: her mining multiplier (Tim, 15 Dec 2026).
+	func _grip_block(f: Font, m: Dictionary, y: int, w: int) -> int:
+		var saved := int(m.saved)
+		var head := "HOLDING HER OVER RICH ORE"
+		if saved >= 30:
+			head = "RICHER ORE · HOME %s SOONER" % Fmt.dur(saved).to_upper()
+		_text(f, head, 7, y, Pal.RUST)
+		y += 11
+		var mm := "x%.1f > x%.1f" % [float(m.mult_before), float(m.mult_after)]
+		if m.capped:
+			mm = "x%.1f, FULL" % float(m.mult_after)
+		y = _row(f, "Her mining", mm, y, w, Pal.SOOT)
 		var dep := "now!" if int(m.depart_in) <= 5 else "in %s" % Fmt.dur(int(m.depart_in))
 		y = _row(f, "She heads home", dep, y, w, Pal.SOOT)
 		return y

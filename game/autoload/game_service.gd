@@ -319,7 +319,9 @@ func station_offers(station: String) -> Dictionary:
 		return {"dockside": [], "underway": up, "grade": g}
 	for id in ([] if World.STATIONS[station].get("docked_only", false) else World.SHIPS.keys()):
 		var w := World.ship_at(id, t)
-		if w.state != "transit" or w.arrive - t < MIN_JOIN_LEFT:
+		# a miner on her field takes a Helm hand too: it multiplies her mining (Tim, 15 Dec)
+		var on_field: bool = station == "helm" and w.state == "docked" and World.is_field(w.at) and w.depart - t >= MIN_JOIN_LEFT
+		if not on_field and (w.state != "transit" or w.arrive - t < MIN_JOIN_LEFT):
 			continue
 		if loc.kind == "ship" and loc.ship == id:
 			continue
@@ -331,6 +333,13 @@ func station_offers(station: String) -> Dictionary:
 		if not open:
 			continue
 		var sh: Dictionary = World.SHIPS[id]
+		if on_field:
+			up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to, "field": w.at,
+				"left": w.depart - t, "grade": int(sh.grade), "ok": g >= int(sh.grade),
+				"mult": float(World.mining(id, int(w.voyage), t).mult),
+				"pay": roundi(ShiftRules.value(g, 1.0, true, ShipInfo.pay_rate(id, station)) * ShiftRules.BASE_SHARE),
+				"wage": int(sh.fare), "speed": 1.0})
+			continue
 		up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to,
 			"left": w.arrive - t, "grade": int(sh.grade), "ok": g >= int(sh.grade),
 			"pay": roundi(ShiftRules.value(g, 1.0, true, ShipInfo.pay_rate(id, station)) * ShiftRules.BASE_SHARE),
@@ -520,7 +529,8 @@ func begin_shift(context: Dictionary) -> Dictionary:
 		# her hopper while she's out on a field; otherwise the face
 		var w3 := World.ship_at(ship, now())
 		if w3.state == "docked" and int(w3.voyage) == voyage and World.is_field(w3.at):
-			cap = int(World.mining(ship, voyage, now()).left)
+			var mn0 := World.mining(ship, voyage, now())
+			cap = int(ceil(float(mn0.left) / float(mn0.mult)))   # her Helm multiplies what you cut
 		restow = cap <= 0
 		if restow:
 			return _open_shift({"kind": "face", "station": "mining"}, station, -1, -1, 0, true)
@@ -571,6 +581,7 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	var impact := ({"applied": false, "mining": true, "face": true} if sh.station == "mining" else {"applied": false, "cargo": true, "restow": true}) if restow \
 		else _apply_cargo(sh.context.ship, int(sh.get("voyage", -1)), int(sh.get("seat", 0)), int(o.crates)) if sh.station == "cargo" \
 		else _apply_mining(sh.context.ship, int(sh.get("voyage", -1)), int(sh.get("seat", 0)), int(o.scoops)) if sh.station == "mining" \
+		else _apply_grip(sh.context.ship, int(sh.get("voyage", -1)), int(sh.get("seat", 0)), ShipStats.gain(q)) if _on_field_helm(sh) \
 		else _apply_work(sh.context.ship, int(sh.get("voyage", -1)), sh.station, int(sh.get("seat", 0)), ShipStats.gain(q))
 	var after := StationSkill.apply(before, o.cleared, o.share, o.spare)
 	_state.skills[sh.station] = after
@@ -582,6 +593,8 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	if pay.bonus > 0:
 		_add_ledger("Rested bonus", pay.bonus)
 	var what: String = o.what
+	if impact.get("grip", false):
+		what = "found %d of %d seams of ore; her mining is x%.1f" % [int(o.found), int(o.contacts), float(impact.mult_after)]
 	if sh.context.kind == "aboard" and int(sh.get("voyage", -1)) >= 0:
 		_log_ship(sh.context.ship, int(sh.voyage), "%s worked %s: %s." % [_state.profile.name, World.STATIONS[sh.station].name, what])
 	else:
@@ -713,21 +726,60 @@ func _apply_mining(ship: String, voyage: int, seat: int, scoops: int) -> Diction
 	if t >= int(vt.depart):
 		return {"applied": false, "mining": true, "ship": ship, "why": "She'd already headed home."}
 	var mn := World.mining(ship, voyage, t)
-	var n := mini(scoops, int(mn.left))
+	# her Helm's multiplier: someone else's work on another station (Tim)
+	var mult := float(mn.mult)
+	var n := mini(roundi(scoops * mult), int(mn.left))
 	if n <= 0:
 		return {"applied": false, "mining": true, "ship": ship, "scoops": 0}
 	if not _state.fleet.has(ship):
 		_state.fleet[ship] = {"av": voyage, "as": vt.dwell_start, "ev": {}, "done": {}}
 	var rt: Dictionary = _state.fleet[ship]
 	var ev: Array = rt.ev.get(str(voyage), [])
-	ev.append({"t": t, "station": "mining", "seat": maxi(0, seat), "gain": 0.0, "scoops": n})
+	ev.append({"t": t, "station": "mining", "seat": maxi(0, seat), "gain": 0.0, "scoops": n, "cut": scoops})
 	rt.ev[str(voyage)] = ev
 	_timetable_moved()
 	var vt2 := World.voyage_times(ship, voyage)
 	var mn2 := World.mining(ship, voyage, t)
-	return {"applied": true, "mining": true, "ship": ship, "station": "mining", "scoops": n,
+	return {"applied": true, "mining": true, "ship": ship, "station": "mining", "scoops": n, "cut": scoops,
+		"mult": mult, "helm_by": _helm_hands(ship, voyage),
 		"saved": int(vt.depart) - int(vt2.depart), "left": int(mn2.left), "total": int(mn2.total),
 		"depart_in": int(vt2.depart) - t, "field": vt.from, "to": vt2.to}
+
+## A Helm shift aboard a miner on her field (before she heads home).
+func _on_field_helm(sh: Dictionary) -> bool:
+	if sh.station != "helm" or sh.context.kind != "aboard" or int(sh.get("voyage", -1)) < 0:
+		return false
+	var vt := World.voyage_times(sh.context.ship, int(sh.voyage))
+	return World.is_field(vt.from) and now() < int(vt.depart) and World.is_miner(sh.context.ship)
+
+## Tim (15 Dec 2026): on a field the Helm holds her over richer rock, a
+## multiplier on her mining, robots' and hands' (World.mine_mult), not
+## speed. {applied, grip, ship, mult_before, mult_after, saved, depart_in,
+## field, to, capped}.
+func _apply_grip(ship: String, voyage: int, seat: int, g: float) -> Dictionary:
+	var t := now()
+	var vt := World.voyage_times(ship, voyage)
+	if not _state.fleet.has(ship):
+		_state.fleet[ship] = {"av": voyage, "as": vt.dwell_start, "ev": {}, "done": {}}
+	var rt: Dictionary = _state.fleet[ship]
+	var ev: Array = rt.ev.get(str(voyage), [])
+	var before := World.mine_mult(ship, ev, t)
+	ev.append({"t": t, "station": "helm", "seat": maxi(0, seat), "gain": g, "grip": true, "by": _state.profile.name})
+	rt.ev[str(voyage)] = ev
+	_timetable_moved()
+	var vt2 := World.voyage_times(ship, voyage)
+	var after := World.mine_mult(ship, ev, t)
+	return {"applied": true, "grip": true, "ship": ship, "station": "helm", "mult_before": before, "mult_after": after,
+		"saved": int(vt.depart) - int(vt2.depart), "depart_in": int(vt2.depart) - t, "field": vt.from, "to": vt2.to,
+		"capped": after >= 1.0 + World.MINE_HELM - 0.001}
+
+## Who has worked her Helm on this stay on the field (names, latest last).
+func _helm_hands(ship: String, voyage: int) -> Array:
+	var out := []
+	for e in World.events_for(ship, voyage):
+		if e.get("grip", false) and String(e.get("by", "")) != "" and not String(e.by) in out:
+			out.append(String(e.by))
+	return out
 
 ## How rested the hand is right now, 0..1 (for showing before a shift).
 func rested() -> float:

@@ -125,6 +125,8 @@ func _show_ready() -> void:
 		head = "OUT AT %s" % World.port_name(vt.from).to_upper()
 		lines.append(["Cut ore for her hold. She heads home to %s when it's full." % World.port_name(vt.to), Pal.PALE])
 		lines.append(["%d scoops to cut. Every scoop you cut is one less for the robots." % int(machine.trip.get("left", 0)), Pal.GOLD])
+		if float(machine.trip.get("mult", 1.0)) > 1.04:
+			lines.append(["Her Helm has found richer rock: every scoop you cut counts x%.1f." % float(machine.trip.mult), Pal.PALE])
 	lines.append(rested_line(shift.rested))
 	var book := HelpBook.briefing_for("mining", int(shift.grade), {"head": head, "lines": lines})
 	if book == null:
