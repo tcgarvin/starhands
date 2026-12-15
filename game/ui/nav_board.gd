@@ -51,7 +51,10 @@ func _draw() -> void:
 	_stamp(["#..", "##.", "###", "##.", "#.."], 5, int(y) + 1, Pal.GOLD)
 	_text("Keep the timetable", 11, y, Pal.CREAM)
 	y += LINE
-	_text("The %s - %s run" % [World.port_name(sh.route[0]), World.port_name(sh.route[1])], 11, y, Pal.HAZE, w - 14)
+	var run := "The %s - %s run" % [World.port_name(sh.route[0]), World.port_name(sh.route[1])]
+	if sh.has("via"):
+		run = "Express: no stops between"
+	_text(run, 11, y, Pal.HAZE, w - 14)
 	y += LINE + 4
 	# the next stops on it
 	var shown := 0

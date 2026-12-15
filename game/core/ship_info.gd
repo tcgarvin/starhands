@@ -123,6 +123,10 @@ static func timetable(id: String, voyage: int, n := 4) -> Array:
 	while out.size() < n:
 		var vt := World.voyage_times(id, v)
 		out.append({"what": "Cast off", "port": World.port_name(vt.from), "t": int(vt.depart)})
+		# an express passes ports on the way without docking (about when, at her robots' pace)
+		for m in World.path_marks(World.voyage_path(id, v)).slice(1, -1):
+			out.append({"what": "Pass", "port": World.port_name(m[0]),
+				"t": int(vt.depart) + roundi(float(m[1]) * (int(vt.arrive) - int(vt.depart)))})
 		out.append({"what": "Arrive", "port": World.port_name(vt.to), "t": int(vt.arrive)})
 		v += 1
 	return out.slice(0, n)

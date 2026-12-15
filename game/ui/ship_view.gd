@@ -261,6 +261,7 @@ func _draw_nav(w: int, h: int) -> void:
 		if front:
 			_draw_port(front, int(px), py, mirror)
 	_draw_dust(w, h)
+	_draw_via_caption(w, h)
 
 ## Where she is on the map and which way she's heading: at the dock, the
 ## port she's leaving, facing the one she's bound for.
@@ -323,6 +324,7 @@ func _draw_passing(w: int, cy: int, lane: int) -> void:
 ## the stars, for PASS seconds either side (its own ships still in their berths).
 const PASS := 45.0
 func _draw_via(w: int, cy: int) -> void:
+	_via_caption = ""
 	if via.is_empty() or docked:
 		return
 	var span := maxf(1.0, float(arrive - depart))
@@ -341,6 +343,19 @@ func _draw_via(w: int, cy: int) -> void:
 		var y := cy - int(_bay(m[0]).y) - 40
 		_draw_port(pt, x, y, false)
 		_draw_berthed(m[0], x, y, pw, false)
+		_via_caption = "PASSING %s" % World.port_name(m[0]).to_upper() if absf(u - 0.5) < 0.4 else ""
+
+## A line under the picture while she passes a port: no arrival bell.
+var _via_caption := ""
+func _draw_via_caption(w: int, h: int) -> void:
+	if _via_caption == "" or mode != "nav":
+		return
+	var f := PixelFont.get_font()
+	var tw := f.get_string_size(_via_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+	var x := roundf((w - tw) / 2.0)
+	var y := h - 11
+	draw_rect(Rect2(x - 3, y - 1, tw + 6, 10), Pal.VOID)
+	draw_string(f, Vector2(x, y + PixelFont.ASCENT), _via_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MIST)
 
 ## A port at (x, y), mirrored for the one she's leaving (its bay faces right).
 func _draw_port(t: Texture2D, x: int, y: int, mirror: bool) -> void:

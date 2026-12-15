@@ -9,6 +9,8 @@ var to := ""
 var status := ""
 var wage := 0
 var progress := 0.0
+## An express: the ports she passes without docking, [[name, share of the run]].
+var passes: Array = []
 
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 50)
@@ -45,10 +47,21 @@ func _draw() -> void:
 	draw_rect(Rect2(x0 - 1, y - 1, 3, 3), Pal.CREAM)
 	draw_rect(Rect2(x1 - 2, y - 2, 5, 5), Pal.BRASS)
 	draw_rect(Rect2(x1 - 1, y - 1, 3, 3), Pal.SOOT)
+	# ports she passes without docking: small hollow diamonds on the line
+	for m in passes:
+		var px := x0 + roundi((x1 - x0) * float(m[1]))
+		var c := Pal.GOLD if px <= done else Pal.STEEL
+		for k in [[0, -2], [-1, -1], [1, -1], [-2, 0], [2, 0], [-1, 1], [1, 1], [0, 2]]:
+			draw_rect(Rect2(px + k[0], y + k[1], 1, 1), c)
 	# ship marker: a tiny hull with a lit engine
 	draw_rect(Rect2(done - 3, y - 2, 6, 3), Pal.MIST)
 	draw_rect(Rect2(done - 3, y - 2, 6, 1), Pal.BONE)
 	draw_rect(Rect2(done + 3, y - 1, 1, 1), Pal.MIST)
 	draw_rect(Rect2(done - 5, y - 1, 2, 1), Pal.CYAN)
-	draw_string(f, Vector2(9, 25 + PixelFont.ASCENT), "%s to %s" % [from, to], HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.MIST)
+	var line := "%s to %s" % [from, to]
+	if not passes.is_empty():
+		var full := line + " via " + ", ".join(passes.map(func(m): return m[0]))
+		if f.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x <= w - 18:
+			line = full
+	draw_string(f, Vector2(9, 25 + PixelFont.ASCENT), line, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.MIST)
 	draw_string(f, Vector2(9, 35 + PixelFont.ASCENT), status, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.PALE)

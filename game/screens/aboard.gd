@@ -326,6 +326,8 @@ func _refresh() -> void:
 	route.ship = sh.name
 	route.from = World.port_name(vt.from)
 	route.to = World.port_name(vt.to)
+	route.passes = World.path_marks(World.voyage_path(_ship, _voyage)).slice(1, -1).map(
+		func(m): return [World.port_name(m[0]), m[1]])
 	route.wage = Game.fare_due(_ship, _voyage)
 	var w := World.ship_at(_ship, t)
 	if t < vt.depart:

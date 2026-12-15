@@ -45,7 +45,6 @@ const PORTS := {
 ## The map's regions, for the chart (faint names in the space between ports).
 const REGIONS := {
 	"orchard": {"name": "THE ORCHARD", "at": Vector2(-12, -1)},
-	"middle": {"name": "THE MIDDLE", "at": Vector2(5, 0)},
 	"sound": {"name": "THE SOUND", "at": Vector2(22, -1)},
 }
 
@@ -685,18 +684,26 @@ static func lane_pos(id: String, t: int) -> float:
 	var p: float = w.progress
 	return p if w.from == SHIPS[id].route[0] else 1.0 - p
 
-## Lane position on a shared axis for a lane (its ports in name order: brassmoor→kettle = 0→1).
-static func _axis(id: String, t: int) -> float:
-	var x := lane_pos(id, t)
-	if x < 0.0:
-		return -1.0
-	var r: Array = SHIPS[id].route
-	return x if str(r[0]) <= str(r[1]) else 1.0 - x
-
-static func _same_lane(a: String, b: String) -> bool:
-	var ra: Array = SHIPS[a].route
-	var rb: Array = SHIPS[b].route
-	return (ra[0] == rb[0] and ra[1] == rb[1]) or (ra[0] == rb[1] and ra[1] == rb[0])
+## The lane a ship in flight is on at t and where along it: [lane key (its
+## ports in name order), 0..1 from the first of them], or [] when docked.
+## An express is on each lane of her path in turn, so she meets the locals
+## of the lanes she passes along (15 Dec 2026).
+static func _lane_at(id: String, t: int) -> Array:
+	var w := ship_at(id, t)
+	if w.state != "transit":
+		return []
+	var path := voyage_path(id, int(w.voyage))
+	var total := path_length(path)
+	var want := float(w.progress) * total
+	for i in path.size() - 1:
+		var l := lane_length(path[i], path[i + 1])
+		if want <= l or i == path.size() - 2:
+			var f := clampf(want / maxf(l, 0.0001), 0.0, 1.0)
+			var p0 := str(path[i])
+			var p1 := str(path[i + 1])
+			return ["%s-%s" % [p0, p1], f] if p0 <= p1 else ["%s-%s" % [p1, p0], 1.0 - f]
+		want -= l
+	return []
 
 ## Ships passing `id` around galaxy time t, as she sees them: [{ship, mid
 ## (galaxy time it's abeam), secs (time in view), dir (+1 it moves left to
@@ -710,19 +717,23 @@ static func sightings_aboard(id: String, t: int) -> Array:
 	for k in [k0 - 1, k0]:
 		var a: int = EPOCH + k * SIGHT_WINDOW
 		var b: int = a + SIGHT_WINDOW
-		var me_a := _axis(id, a)
-		var me_b := _axis(id, b)
-		if me_a < 0.0 or me_b < 0.0:
+		var la := _lane_at(id, a)
+		var lb := _lane_at(id, b)
+		if la.is_empty() or lb.is_empty() or la[0] != lb[0]:
 			continue
+		var me_a: float = la[1]
+		var me_b: float = lb[1]
 		var my_dir := signf(me_b - me_a)
 		var best := {}
 		for o in SHIPS:
-			if o == id or not _same_lane(o, id):
+			if o == id or is_miner(o) != is_miner(id):
 				continue
-			var oa := _axis(o, a)
-			var ob := _axis(o, b)
-			if oa < 0.0 or ob < 0.0:
+			var oa_l := _lane_at(o, a)
+			var ob_l := _lane_at(o, b)
+			if oa_l.is_empty() or ob_l.is_empty() or oa_l[0] != la[0] or ob_l[0] != la[0]:
 				continue
+			var oa: float = oa_l[1]
+			var ob: float = ob_l[1]
 			var da := oa - me_a
 			var db := ob - me_b
 			if signf(da) == signf(db) or da == db:

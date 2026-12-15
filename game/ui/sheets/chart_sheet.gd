@@ -1,14 +1,18 @@
 class_name ChartSheet
 extends Sheet
-## The chart: the four ports at their map positions and the five lanes
-## between them (World.PORTS, World.LANES), the sky landmarks faint at their
-## map spots (so the sky and the chart teach each other), every ship in
-## transit as a moving dot (World.ship_at), you marked in gold, and below the
-## map who's underway and who's at the dock.
+## The chart: the ten ports at their map positions and the lanes between
+## them (World.PORTS, World.LANES), the sky landmarks faint at their map
+## spots (so the sky and the chart teach each other), every ship in transit
+## as a moving mark along her path (World.map_pos), you in gold.
 ##
-## Orientation: the trunk runs down the page, Brassmoor at the top and
-## Kettle Reach below it; sunward (map -y) is to the right, so Sunstead sits
-## right of the trunk and Cinder Cut left.
+## Orientation: the trunk runs down the page, the Orchard at the top past
+## Brassmoor, Kettle Reach and the Sound below it; sunward (map -y) is to the
+## right. Tim (15 Dec 2026), ten ports: "we need to see some scale on that
+## chart". So it's a long map at a fixed scale that you drag up and down,
+## opening centred on you; ALL fits the whole network, and tapping again
+## comes back to you. Region names sit faint between the ports. Expresses
+## are chevrons; tap a ship for her run (an express lights her whole path:
+## rings where she docks, diamonds where she passes).
 ##
 ## Tap a port for what you can do about it (PortSheet): from a dock, teleport
 ## there for Game.TELEPORT_FARE.
@@ -30,96 +34,238 @@ func open_port(port: String) -> Sheet:
 class ChartView extends Control:
 	signal port_tapped(port: String)
 
-	const TAP_R := 16   # generous: a fingertip on a 7 px ring
+	const TAP_R := 16          # generous: a fingertip on a 7 px ring
+	const NEAR_S := 10.0       # pixels per map unit, close up (the map is about 500 px long)
+	const INFO_H := 22         # the line for what you tapped, at the bottom
 	var _stars: Array = []
-	var _s := 14.0           # pixels per map unit
-	var _o := Vector2.ZERO   # page position of map (0, 0)
-	var _map_h := 0.0
+	var _s := NEAR_S
+	var _o := Vector2.ZERO     # page position of map (0, 0)
+	var _lo := -20.0           # the map's extent down the page (map x), with room for names
+	var _hi := 30.0
+	var overview := false
+	var picked := ""           # a ship you tapped
+	var _press := Vector2.ZERO
+	var _drag := false
+	var _down := false
 
 	const PORT_STYLE := {
 		"HUB": {"r": 10, "ring": "BRASS", "core": "RUST"},
 		"FRONTIER": {"r": 7, "ring": "SEAFOAM", "core": "OXIDE"},
 		"FARM": {"r": 7, "ring": "LEAF", "core": "PINE"},
 		"MINE": {"r": 7, "ring": "ROSE", "core": "MAHOGANY"},
+		"MOON": {"r": 7, "ring": "SHELL", "core": "CLAY"},
+		"GROVE": {"r": 7, "ring": "OLIVE", "core": "BOG"},
+		"LINER": {"r": 7, "ring": "PEACH", "core": "CHESTNUT"},
+		"SKY": {"r": 7, "ring": "AMETHYST", "core": "INDIGO"},
+		"YARD": {"r": 7, "ring": "PINK", "core": "BERRY"},
+		"DEEP": {"r": 7, "ring": "SKY", "core": "ABYSS"},
 	}
 
 	func _ready() -> void:
-		# the map takes the top of the page; the lists below it
-		var span := Vector2(12.0, 10.0)   # map y -6..6 across, x 0..10 down
-		_s = floorf(minf((size.x - 40.0) / span.x, (size.y * 0.6 - 44.0) / span.y))
-		_o = Vector2(roundf(size.x / 2.0), 22.0)
-		_map_h = _o.y + span.y * _s + 24.0
+		clip_contents = true
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
-		for i in int(size.x * _map_h / 120):
-			_stars.append([Vector2(rng.randi_range(0, int(size.x) - 1), rng.randi_range(0, int(_map_h) - 1)), rng.randf() < 0.2])
+		# stars on the map itself (map units), so they scroll with it
+		for i in 700:
+			_stars.append([Vector2(rng.randf_range(_lo - 4.0, _hi + 4.0), rng.randf_range(-14.0, 12.0)), rng.randf() < 0.2])
+		for a in OS.get_cmdline_user_args():
+			if a == "--chart=all":
+				overview = true    # dev: open on the whole map
+			if a.begins_with("--chart-pick="):
+				picked = a.trim_prefix("--chart-pick=")   # dev: a ship tapped
+		_layout()
+		_centre_on(_you())
+
+	## Scale and the left-right placement for the current zoom.
+	func _layout() -> void:
+		if overview:
+			_s = maxf(3.0, floorf((size.y - INFO_H - 16.0) / (_hi - _lo)))
+		else:
+			_s = minf(NEAR_S, floorf((size.x - 24.0) / 14.0))
+		# sunward of the map's middle line (y = -1) to the right of centre
+		_o.x = roundf(size.x / 2.0 - 1.0 * _s)
+		if overview:
+			_o.y = roundf(8.0 - _lo * _s)
+
+	## Scroll so a map position is in the middle of the page.
+	func _centre_on(m: Vector2) -> void:
+		if overview:
+			return
+		_o.y = roundf((size.y - INFO_H) / 2.0 - m.x * _s)
+		_clamp()
+
+	func _clamp() -> void:
+		if overview:
+			return
+		var top := 6.0 - _lo * _s                       # the map's top at the page top
+		var bottom := size.y - INFO_H - 6.0 - _hi * _s  # its bottom at the page bottom
+		_o.y = roundf(clampf(_o.y, bottom, top))
+
+	## Where you are on the map: your port, or your ship along her path.
+	func _you() -> Vector2:
+		var loc := Game.location()
+		if loc.kind == "ship" and World.SHIPS.has(loc.ship):
+			return World.map_pos(loc.ship, Game.now())
+		if loc.kind == "port":
+			return World.port_at(loc.port)
+		return World.port_at("brassmoor")
 
 	func _process(_d: float) -> void:
 		queue_redraw()
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
-			var best := ""
-			var bd := float(TAP_R)
-			for port in World.PORTS:
-				var d := page(World.port_at(port)).distance_to(e.position)
-				if d <= bd:
-					best = port
-					bd = d
-			if best != "":
-				port_tapped.emit(best)
-				accept_event()
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				_press = e.position
+				_down = true
+				_drag = false
+			else:
+				_down = false
+				if not _drag:
+					_tap(e.position)
+				_drag = false
+			accept_event()
+		elif e is InputEventMouseMotion and _down:
+			if _drag or e.position.distance_to(_press) > 4.0:
+				_drag = true
+				_o.y += e.relative.y
+				_clamp()
+			accept_event()
+
+	## The corner chip: ALL to see the whole map, YOU to come back.
+	func _chip() -> Rect2:
+		return Rect2(size.x - 30, 2, 28, 11)
+
+	func _tap(at: Vector2) -> void:
+		if _chip().grow(4).has_point(at):
+			overview = not overview
+			_layout()
+			_centre_on(_you())
+			return
+		var best := ""
+		var bd := float(TAP_R)
+		for port in World.PORTS:
+			var d := page(World.port_at(port)).distance_to(at)
+			if d <= bd:
+				best = port
+				bd = d
+		var ship := ""
+		var t := Game.now()
+		for id in World.SHIPS:
+			if World.ship_at(id, t).state != "transit":
+				continue
+			var d := page(World.map_pos(id, t)).distance_to(at)
+			if d < bd - 3.0:
+				ship = id
+				bd = d
+		if ship != "":
+			picked = "" if picked == ship else ship
+		elif best != "":
+			port_tapped.emit(best)
+		else:
+			picked = ""
 
 	## Page position of a map position.
 	func page(m: Vector2) -> Vector2:
 		return (_o + Vector2(-m.y, m.x) * _s).round()
 
 	func _draw() -> void:
-		var w := size.x
 		var f := PixelFont.get_font()
 		draw_rect(Rect2(Vector2.ZERO, size), Pal.VOID)
-		for s in _stars:
-			draw_rect(Rect2(s[0], Vector2.ONE), Pal.STEEL if not s[1] else Pal.MIST)
-		draw_rect(Rect2(0, _map_h, w, 1), Pal.DUSK)
+		for st in _stars:
+			var p := page(st[0])
+			if p.y >= -1 and p.y < size.y and p.x >= 0 and p.x < size.x:
+				draw_rect(Rect2(p, Vector2.ONE), Pal.STEEL if not st[1] else Pal.MIST)
 		var t := Game.now()
 		var loc := Game.location()
+		_regions()
 		_landmarks()
 		# the lanes: dotted lines of beacons
 		for l in World.LANES:
 			var a := page(World.port_at(l[0]))
 			var b := page(World.port_at(l[1]))
 			var n := int(a.distance_to(b) / 4.0)
-			for i in range(3, n - 2):
+			for i in range(2, n - 1):
 				draw_rect(Rect2(a.lerp(b, float(i) / n).round(), Vector2.ONE), Pal.SLATE)
-		# ships in flight: a dot on the lane; yours gold
-		var moving := []
+		if picked != "":
+			_path_of(picked)
+		for port in World.PORTS:
+			_port(f, port, loc)
+		if picked != "":
+			_passes_of(picked)
+		# ships in flight, along their paths; expresses are chevrons, yours gold
 		for id in World.SHIPS:
 			var s := World.ship_at(id, t)
 			if s.state != "transit":
 				continue
-			moving.append([s.arrive - t, id, s])
-			var p := page(World.port_at(s.from)).lerp(page(World.port_at(s.to)), s.progress).round()
 			var mine: bool = loc.kind == "ship" and loc.ship == id
-			var col := Pal.GOLD if mine else Pal.CYAN
-			draw_rect(Rect2(p - Vector2(1, 1), Vector2(4, 4)), Pal.VOID)
-			draw_rect(Rect2(p, Vector2(2, 2)), col)
+			var col := Pal.GOLD if mine else (Pal.BONE if id == picked else Pal.CYAN)
+			var pt := World.path_point(World.voyage_path(id, int(s.voyage)), float(s.progress))
+			var p := page(pt.at)
+			if World.SHIPS[id].has("via"):
+				_chevron(p, Vector2(-pt.heading.y, pt.heading.x), col)
+			else:
+				draw_rect(Rect2(p - Vector2(1, 1), Vector2(4, 4)), Pal.VOID)
+				draw_rect(Rect2(p, Vector2(2, 2)), col)
 			if mine:
-				draw_string(f, p + Vector2(4, -2 + PixelFont.ASCENT - 4), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
-		for port in World.PORTS:
-			_port(f, port, t, loc)
-		_lists(f, t, loc, moving)
+				draw_string(f, p + Vector2(5, -2 + PixelFont.ASCENT - 4), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+		_edges()
+		_chip_draw(f)
+		_info(f, t)
 
-	## The landmarks, faint, at their map spots; ones off the map sit at its
-	## edge, on the line from the middle of the map towards them.
+	## A little arrowhead pointing along her heading (on the page).
+	func _chevron(p: Vector2, dir: Vector2, col: Color) -> void:
+		var d := dir.normalized()
+		var side := Vector2(-d.y, d.x)
+		for k in [-2, -1, 0, 1, 2]:
+			var q: Vector2 = (p + d * (1 - absi(k)) + side * k).round()
+			draw_rect(Rect2(q - Vector2(1, 1), Vector2(3, 3)), Pal.VOID)
+		for k in [-2, -1, 0, 1, 2]:
+			var q: Vector2 = (p + d * (1 - absi(k)) + side * k).round()
+			draw_rect(Rect2(q, Vector2.ONE), col)
+
+	## A tapped ship's whole run lit up: solid rings where she docks, hollow
+	## diamonds where she passes.
+	func _path_of(id: String) -> void:
+		var path := World.route_path(id)
+		for i in path.size() - 1:
+			var a := page(World.port_at(path[i]))
+			var b := page(World.port_at(path[i + 1]))
+			var n := int(a.distance_to(b) / 2.0)
+			for k in range(1, n):
+				draw_rect(Rect2(a.lerp(b, float(k) / n).round(), Vector2.ONE), Pal.GOLD)
+
+	func _passes_of(id: String) -> void:
+		var path := World.route_path(id)
+		for i in range(1, path.size() - 1):
+			var c := page(World.port_at(path[i]))
+			for k in range(-10, 11):
+				var j := 10 - absi(k)
+				draw_rect(Rect2(c.x + k, c.y - j, 1, 1), Pal.GOLD)
+				draw_rect(Rect2(c.x + k, c.y + j, 1, 1), Pal.GOLD)
+
+	## Region names, faint, in the space between the ports.
+	func _regions() -> void:
+		var hf := HeadingFont.get_font()
+		for r in World.REGIONS.values():
+			var p := page(r.at)
+			var nw := hf.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x
+			var x := clampf(p.x - nw / 2.0, 2.0, size.x - nw - 2.0)
+			draw_string(hf, Vector2(roundf(x), p.y + HeadingFont.ASCENT), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.DUSK)
+
+	## The landmarks, faint, at their map spots; ones off the page sit at its
+	## edge, on the line from the middle of the page towards them.
 	func _landmarks() -> void:
-		var mid := page(Vector2(5, 0))
-		var box := Rect2(Vector2(8, 4), Vector2(size.x - 16, _map_h - 10))
+		var box := Rect2(Vector2(8, 4), Vector2(size.x - 16, size.y - INFO_H - 10))
+		var mid := box.get_center()
 		for id in Landmarks.ORDER:
 			var tex := _mark(id)
 			if tex == null:
 				continue
 			var p := page(Landmarks.LANDMARKS[id].at)
 			if not box.has_point(p):
+				if Landmarks.LANDMARKS[id]["class"] != "far":
+					continue     # a regional mark shows when its region's in view
 				var d := p - mid
 				var k := 1.0
 				if d.x != 0.0:
@@ -137,11 +283,13 @@ class ChartView extends Control:
 		return _marks[id]
 
 	## A port: pixel rings in its kind's colours, its name under it (gold if
-	## you're there) and how many ships are at its dock.
-	func _port(f: Font, port: String, t: int, loc: Dictionary) -> void:
+	## you're there).
+	func _port(_f: Font, port: String, loc: Dictionary) -> void:
 		var c := page(World.port_at(port))
+		if c.y < -30 or c.y > size.y + 30:
+			return
 		var st: Dictionary = PORT_STYLE.get(World.PORTS[port].kind, PORT_STYLE.FRONTIER)
-		var r: int = st.r
+		var r: int = st.r if not overview else maxi(4, int(st.r) - 3)
 		var ring := Pal.named(st.ring)
 		var core := Pal.named(st.core)
 		for k in range(-r, r + 1):
@@ -153,54 +301,74 @@ class ChartView extends Control:
 					draw_rect(Rect2(c.x + k, c.y + j, 1, 1), core)
 		var here: bool = loc.kind == "port" and loc.port == port
 		var name := World.port_name(port).to_upper()
-		var hf := HeadingFont.get_font()
-		var nw := hf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x
+		var f := HeadingFont.get_font() if not overview else PixelFont.get_font()
+		var fs := HeadingFont.SIZE if not overview else PixelFont.SIZE
+		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var nx := clampf(c.x - nw / 2.0, 2.0, size.x - nw - 2.0)
-		var ny := c.y + r + 3
-		if port == "brassmoor":
-			ny = c.y - r - 3 - HeadingFont.H     # the top of the trunk: name above
-		draw_string(hf, Vector2(roundf(nx), ny + HeadingFont.ASCENT), name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.GOLD if here else Pal.MIST)
+		var ny := c.y + r + 2
+		draw_string(f, Vector2(roundf(nx), ny + (HeadingFont.ASCENT if not overview else PixelFont.ASCENT)), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Pal.GOLD if here else Pal.MIST)
 		if here:
-			draw_string(f, Vector2(roundf(nx + nw + 3), ny + 1 + PixelFont.ASCENT), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+			var pf := PixelFont.get_font()
+			draw_string(pf, Vector2(roundf(nx + nw + 3), ny + 1 + PixelFont.ASCENT), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 
-	## Under the map: ships underway (soonest in first) and who's at each dock.
-	func _lists(f: Font, t: int, loc: Dictionary, moving: Array) -> void:
-		var w := size.x
-		var y := _map_h + 4
-		moving.sort()
-		_head(f, "UNDERWAY", y)
-		y += 11
-		for m in moving:
-			if y > size.y - 50:
-				break
-			var id: String = m[1]
-			var s: Dictionary = m[2]
-			var mine: bool = loc.kind == "ship" and loc.ship == id
-			var col := Pal.GOLD if mine else Pal.PALE
-			draw_string(f, Vector2(4, y + PixelFont.ASCENT), World.SHIPS[id].name, HORIZONTAL_ALIGNMENT_LEFT, 92, PixelFont.SIZE, col)
-			draw_string(f, Vector2(98, y + PixelFont.ASCENT), "> " + World.port_name(s.to), HORIZONTAL_ALIGNMENT_LEFT, w - 140, PixelFont.SIZE, Pal.CYAN if not mine else Pal.GOLD)
-			var eta := Fmt.dur(int(m[0]))
-			var ew := f.get_string_size(eta, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-			draw_string(f, Vector2(w - 3 - ew, y + PixelFont.ASCENT), eta, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.HAZE)
-			y += 10
-		y += 3
-		_head(f, "AT THE DOCK", y)
-		y += 11
+	## Arrows at the top and bottom edges when the map runs on past them,
+	## naming the ports that way (the road continues).
+	func _edges() -> void:
+		if overview:
+			return
+		var f := PixelFont.get_font()
+		var up := []
+		var down := []
 		for port in World.PORTS:
-			if y > size.y - 10:
-				break
-			var names := World.ships_at_port(port, t).map(func(d): return World.SHIPS[d].name)
-			var two := CommsSheet._split(", ".join(names) if not names.is_empty() else "none", int(w - 74))
-			draw_string(f, Vector2(4, y + PixelFont.ASCENT), World.port_name(port), HORIZONTAL_ALIGNMENT_LEFT, 66, PixelFont.SIZE, Pal.MIST)
-			for i in 2:
-				if two[i] != "":
-					draw_string(f, Vector2(72, y + PixelFont.ASCENT), two[i], HORIZONTAL_ALIGNMENT_LEFT, w - 74, PixelFont.SIZE, Pal.HAZE)
-					y += 10
-			if two[0] == "":
-				y += 10
+			var y := page(World.port_at(port)).y
+			if y < 0:
+				up.append([y, port])
+			elif y > size.y - INFO_H:
+				down.append([y, port])
+		up.sort()
+		up.reverse()
+		down.sort()
+		for e in [[up, 0.0, -1], [down, size.y - INFO_H - 10.0, 1]]:
+			if e[0].is_empty():
+				continue
+			var txt := World.port_name(e[0][0][1]).to_upper()
+			var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+			var x := roundf((size.x - tw + 8.0) / 2.0)
+			draw_rect(Rect2(0, e[1], size.x - 34, 10), Pal.VOID)
+			draw_string(f, Vector2(x, e[1] + 1 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.HAZE)
+			# a little arrowhead: the road goes on that way
+			for k in 4:
+				var row: float = e[1] + 2.0 + (k if e[2] > 0 else 3 - k)
+				draw_rect(Rect2(x - 9 + k, row, 7 - 2 * k, 1), Pal.HAZE)
 
-	func _head(f: Font, text: String, y: float) -> void:
-		draw_string(f, Vector2(4, y + PixelFont.ASCENT), text, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
-		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-		for x in range(int(tw) + 8, int(size.x) - 4, 2):
-			draw_rect(Rect2(x, y + 3, 1, 1), Pal.DUSK)
+	func _chip_draw(f: Font) -> void:
+		var r := _chip()
+		draw_rect(r, Pal.VOID)
+		draw_rect(r.grow(-1), Pal.DUSK)
+		var txt := "YOU" if overview else "ALL"
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		draw_string(f, Vector2(roundf(r.position.x + (r.size.x - tw) / 2.0), r.position.y + 2 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MIST)
+
+	## The bottom line: a tapped ship's run, else how to use the chart.
+	func _info(f: Font, t: int) -> void:
+		var y := size.y - INFO_H
+		draw_rect(Rect2(0, y, size.x, INFO_H), Pal.VOID)
+		draw_rect(Rect2(0, y, size.x, 1), Pal.DUSK)
+		var a := ""
+		var b := ""
+		if picked != "" and World.SHIPS.has(picked):
+			var s := World.ship_at(picked, t)
+			var sh: Dictionary = World.SHIPS[picked]
+			a = "%s > %s  %s" % [sh.name, World.port_name(s.to), Fmt.dur(int(s.arrive) - t)]
+			var via: Array = s.get("via", [])
+			b = "express via " + ", ".join(via.map(func(p): return World.port_name(p))) if not via.is_empty() \
+				else "%s - %s" % [World.port_name(sh.route[0]), World.port_name(sh.route[1])]
+		else:
+			var n := 0
+			for id in World.SHIPS:
+				if World.ship_at(id, t).state == "transit":
+					n += 1
+			a = "%d PORTS  %d SHIPS UNDERWAY" % [World.PORTS.size(), n]
+			b = "drag the map; tap a ship or a port"
+		draw_string(f, Vector2(4, y + 3 + PixelFont.ASCENT), a, HORIZONTAL_ALIGNMENT_LEFT, size.x - 8, PixelFont.SIZE, Pal.PALE)
+		draw_string(f, Vector2(4, y + 12 + PixelFont.ASCENT), b, HORIZONTAL_ALIGNMENT_LEFT, size.x - 8, PixelFont.SIZE, Pal.HAZE)
