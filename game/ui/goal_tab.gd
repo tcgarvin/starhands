@@ -6,7 +6,7 @@ extends Control
 
 signal pressed
 
-const W := 30
+const W := 35
 const H := 11
 
 var progress := 0.0
@@ -29,9 +29,11 @@ func _draw() -> void:
 	draw_rect(Rect2(3, 2, 1, 7), Pal.RUST)
 	draw_rect(Rect2(4, 2, 3, 3), Pal.RED)
 	if done:
-		draw_rect(Rect2(9, 2, W - 12, 7), Pal.RED)
-		draw_rect(Rect2(10, 3, W - 14, 5), Pal.BONE)
-		draw_string(f, Vector2(11, 1 + PixelFont.ASCENT), "DONE", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.RED)
+		# a solid red stamp with the word knocked out in paper: the 7px caps
+		# fill the ticket's height, so there's no room for an outline
+		var dw := int(f.get_string_size("DONE", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
+		draw_rect(Rect2(8, 1, dw + 2, 9), Pal.RED)
+		draw_string(f, Vector2(9, 2 + PixelFont.ASCENT), "DONE", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.BONE)
 		return
 	# progress as a typed percentage, with a brass underline that fills
 	var pct := "%d%%" % floori(100 * clampf(progress, 0.0, 1.0))

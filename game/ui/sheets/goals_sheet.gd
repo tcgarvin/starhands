@@ -49,7 +49,7 @@ class GoalList extends Control:
 				var sw := 30
 				draw_rect(Rect2(w - sw - 6, y + 2, sw, 11), Pal.RED)
 				draw_rect(Rect2(w - sw - 5, y + 3, sw - 2, 9), Pal.SOOT)
-				draw_string(f, Vector2(w - sw + 1, y + 3 + PixelFont.ASCENT), "DONE", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.RED)
+				draw_string(f, Vector2(w - sw - 3, y + 3 + PixelFont.ASCENT), "DONE", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.RED)
 			elif pinned:
 				draw_string(f, Vector2(w - 39, y + 3 + PixelFont.ASCENT), "PINNED", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 			draw_rect(Rect2(0, y + ROW - 1, w, 1), Pal.GUNMETAL)
