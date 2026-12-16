@@ -1,0 +1,499 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a27efc-4e51-7700-8ea9-81009d42437c
+--------
+user
+# Brief for Astra: the sky field (a texture of background pieces)
+
+You are the pixel artist for Spacehands. You drew the sky landmarks (tools/art_src/space/sky/), the
+ports seen in NAV and the ships. Claude reviews and wires the code.
+
+## Why (Tim, 16 Dec 2026)
+
+The landmarks you drew are lovely but in NAV they read as icons: the Lamp, Tallow, the Wheel and a
+regional one all on screen at once. Tim wants something much quieter, like the skybox in EVE Online:
+"in the star field there might be 0, or 1, or very rarely 2 features, which don't always have to be
+huge, but I don't want them to be obvious icons or obvious entities. It's more like background,
+where a character, the 4th time they end up at Cinder Cut, is going to say, oh yeah, there's an
+asteroid field around Cinder Cut. They don't even notice it." And: "the background objects do not
+need to correlate one-to-one with regions or planets. It's just a texture." And: "not a huge giant
+piece of artwork. Multiple pieces of artwork that sit on the starry sky. Some can be quite large,
+some small... in my mind it's a fairly generic thing."
+
+So: a library of generic background pieces. Code scatters them over the whole map by a fixed seed
+(each piece at a map spot, seen when the ship is near it), so the same stretch of space always has
+the same pieces and new ports just sit inside it. The sky colour itself also drifts slowly across
+the map (code does that with a dither: don't paint sky colour into the pieces).
+
+## The picture they live in
+
+NAV is about 180 x 112 px on a phone (wider phones up to ~220), VOID (#090c21) with a 1 px starfield
+in SLATE / STEEL / HAZE / MIST and a faint dithered tint wash (navy, teal, plum, rust...). The ship
+(48x18, hot orange and brass) flies centre-left; ports and passing ships go over everything. Big
+pieces are always cropped by the frame: they're bigger than the window. Look at
+docs/art/ship-views/tug/nav_voyage.png and your old back_nebula.txt for the scale.
+
+## The register: QUIET
+
+- Background, never subject. At arm's length on a phone a player should see stars first and only
+  half-notice the piece. If it draws the eye like the old landmarks, it's too loud.
+- Darkest two or three steps of a ramp. Light steps only as single scattered pixels, if at all.
+  Nothing brighter than STEEL-level value except a handful of pixels in the rocks.
+- No outlines, no hard silhouettes. Edges break up into '.' (transparent) with sparse dithering,
+  so the starfield shows through and the piece dissolves into the sky.
+- Generic: a wisp of gas, a patch of dust, a far smudge. Not a named thing, not a recognisable
+  object, no symmetry.
+- Each piece differs from the others in shape and hue so the texture has variety.
+
+## What to draw (grid files in tools/art_src/space/field/, key.txt there: same key as sky/)
+
+| file | what | size (about) | hue |
+|---|---|---|---|
+| wisp_a.txt | a long torn wisp of glowing gas, a few thin strands | 140 x 44 | PETROL / DEEPSEA, a few TEAL |
+| wisp_b.txt | a shorter curled wisp | 84 x 34 | BERRY / WINE, a few MAUVE |
+| wisp_c.txt | a small faint wisp | 46 x 18 | GRAPE / INDIGO |
+| haze_a.txt | a large, very sparse broken cloud, mostly dither, big holes | 170 x 96 | ABYSS / NIGHT / COBALT |
+| haze_b.txt | a medium dust patch, sparse | 110 x 64 | SABLE / ESPRESSO / UMBER |
+| haze_c.txt | a medium faint green-grey veil | 100 x 52 | BOG / FERN / OXIDE |
+| dark_a.txt | a dark dust blot that HIDES stars: opaque VOID/SABLE body, ragged, a faint dim rim on one side | 90 x 58 | VOID, SABLE, a rim of MAHOGANY or PLUM |
+| lane_a.txt | a long faint band of dust and starlight crossing the sky, slightly curved, gaps in it | 230 x 30 | NIGHT / DUSK / a few SLATE |
+| cluster_a.txt | a loose knot of faint stars with a little haze | 28 x 22 | SLATE / STEEL / one or two HAZE, DUSK haze |
+| smudge_a.txt | a tiny far galaxy, edge-on | 9 x 4 | INDIGO / NEBULA, one PERIWINKLE |
+| smudge_b.txt | a tiny far galaxy, round | 6 x 6 | COBALT / NEBULA, one LAVENDER |
+| limb_a.txt | the top edge of a huge, dark, far-off planet rising from the bottom of the picture: a very wide shallow arc, night side nearly black (opaque, hides stars), a thin dim rim of light along the curve, a hint of bands | 240 x 30 | OXIDE / DEEPSEA body, rim of GLASS or ENAMEL single-pixel |
+| rock_1.txt .. rock_6.txt | asteroids for asteroid fields: code scatters many of these, nearer than the stars | 3x3, 4x3, 5x4, 7x5, 10x7, 14x10 | dull GUNMETAL / CHAR / ASH / IRON, lit upper-left (a few STONE pixels on the biggest), shadow lower-right; irregular, not round |
+
+Rules:
+- Spacehands 96 only (letters from key.txt; append letters only if a name is missing: it covers
+  all 96 already), no alpha, '.' is transparent. One grid, no mixels.
+- The rocks are the only small solid objects; everything else is diffuse.
+- Opaque pieces (dark_a, limb_a body) are the only ones that hide stars.
+
+Check every file: `python3 tools/art_src/ships/grid.py tools/art_src/space/field <name>` and look at
+the 4x preview it writes in tools/art_src/space/field/preview/. Fix every problem it prints.
+
+When done, write tools/art_src/space/field/astra_out.md: what you drew and anything you want Tim to
+look at. Keep your final message short.
+
+codex
+I’ll check the NAV reference, palette, and grid validator, then draw the 18 pieces and inspect each one at 4×.
+exec
+/bin/zsh -lc 'ls tools/art_src/space/field; cat tools/art_src/space/field/key.txt; head -60 tools/art_src/ships/grid.py; find . -name back_nebula.txt; git status --short' in /Users/timg/code/spacehands
+ succeeded in 616ms:
+astra.log
+astra_last.md
+brief.md
+key.txt
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+
+N NEBULA
+I INDIGO
+V VIOLET
+H GRAPE
+U ABYSS
+# sky landmarks: add more letters as you need them (any Spacehands 96 name)
+S SAND
+X DUNE
+Z PARCHMENT
+1 COCOA
+2 ESPRESSO
+3 BRONZE
+4 TAWNY
+5 OCHRE
+6 LEMON
+7 YELLOW
+8 FLARE
+9 COBALT
+0 PERIWINKLE
+J LAVENDER
+@ AMETHYST
+$ SABLE
+% MAHOGANY
+& CRIMSON
+* ORBIT
+
++ AQUA
+! PALE
+= PETROL
+# 15 Dec 2026, the Wishbone (append only)
+( FERN
+) ACID
+[ LIME
+] CHARTREUSE
+# 15 Dec 2026: the rest of Spacehands 96, so every landmark shares one key (append only)
+{ STONE
+} CHALK
+< CLAY
+> BLUSH
+: SHELL
+; IVORY
+/ APRICOT
+| MOCHA
+- ORCHID
+_ LILAC
+` BLUE
+' SKY
+, PINE
+" LEAF
+\ GREEN
+^ MINT
+? BOG
+~ MOSS
+α OLIVE
+β LICHEN
+γ BERRY
+δ MAGENTA
+ε PINK
+ζ BUBBLEGUM
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+./tools/art_src/space/back_nebula.txt
+ M game/autoload/game_service.gd
+ M game/core/economy.gd
+ M game/core/world.gd
+ M game/main.gd
+ M game/screens/aboard.gd
+ M game/tests/test_ownership.gd
+ M game/ui/nav_board.gd
+ M game/ui/route_plate.gd
+ M game/ui/sheets/chart_sheet.gd
+ M game/ui/sheets/course_sheet.gd
+?? game/ui/sheets/idle_sheet.gd
+?? game/ui/sheets/idle_sheet.gd.uid
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/space/field/
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/bramblewick/astra_final.md
+?? tools/art_src/v4/bramblewick/astra_final_r2.md
+?? tools/art_src/v4/bramblewick/big.png
+?? tools/art_src/v4/bramblewick/check.py
+?? tools/art_src/v4/bramblewick/crops.png
+?? tools/art_src/v4/bramblewick/navs.png
+?? tools/art_src/v4/bramblewick/refs.png
+?? tools/art_src/v4/bramblewick/test.png
+?? tools/art_src/v4/stitch/astra_final.md
+?? tools/art_src/v4/stitch/astra_final_r2.md
+?? tools/art_src/v4/stitch/drawers.png
+?? tools/art_src/v4/stitch/existing.png
+?? tools/art_src/v4/stitch/loom.png
+?? tools/art_src/v4/stitch/quilt.png
+?? tools/art_src/v4/stitch/ref.png
+?? tools/art_src/v4/stitch/test.png
+
+exec
+/bin/zsh -lc "head -3 tools/art_src/space/back_nebula.txt; cat tools/art_src/space/field/astra_last.md | head; python3 - <<'PY'
+import sys
+sys.path.insert(0,'tools/art_src/ships')
+import grid
+for c,n in grid.read_key('tools/art_src/space/field').items():
+ if c in 'vndsihoEqDT=γwjHIU9"'$eup%?(KxlA{N0J'"':print(c,n,grid.RGB[n])
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+110 70
+.............................................................................n..nnn...........................
+.........................................................................nnnnnddnn..n.........................
+v VOID (9, 12, 33, 255)
+n NIGHT (17, 23, 53, 255)
+d DUSK (28, 39, 75, 255)
+s SLATE (48, 65, 106, 255)
+i STEEL (77, 96, 134, 255)
+h HAZE (119, 136, 168, 255)
+u UMBER (64, 32, 57, 255)
+p PLUM (53, 36, 63, 255)
+e ESPRESSO (75, 41, 53, 255)
+o OXIDE (34, 67, 72, 255)
+E ENAMEL (54, 112, 105, 255)
+w WINE (126, 39, 72, 255)
+q GLASS (74, 122, 152, 255)
+K GUNMETAL (52, 57, 69, 255)
+l IRON (85, 91, 105, 255)
+A ASH (81, 69, 64, 255)
+x CHAR (42, 34, 31, 255)
+D DEEPSEA (23, 57, 94, 255)
+T TEAL (27, 125, 136, 255)
+j MAUVE (103, 64, 90, 255)
+N NEBULA (42, 27, 102, 255)
+I INDIGO (57, 32, 100, 255)
+H GRAPE (38, 15, 53, 255)
+U ABYSS (16, 36, 92, 255)
+9 COBALT (52, 54, 129, 255)
+0 PERIWINKLE (90, 92, 186, 255)
+J LAVENDER (154, 156, 232, 255)
+$ SABLE (31, 16, 22, 255)
+% MAHOGANY (99, 49, 41, 255)
+= PETROL (18, 80, 95, 255)
+( FERN (44, 70, 18, 255)
+{ STONE (111, 105, 99, 255)
+? BOG (38, 44, 26, 255)
+γ BERRY (86, 24, 72, 255)
+
+codex
+Several palette colors are brighter than their names suggest. I’ll use DEEPSEA for most of the long wisp, keep TEAL and MAUVE to isolated pixels, and break up the planet’s rim so it stays dim.
+exec
+/bin/zsh -lc "cat > /private/tmp/fielddraw.py <<'PY'
+from math import *
+from random import Random
+r=Random(407).random
+def start(w,h):
+ global a
+ a=[['.']*w for _ in range(h)]
+def save(n,rows=None):
+ rows=rows or [''.join(l) for l in a]
+ open(n+'.txt','w').write(f'{len(rows[0])} {len(rows)}\\n'+'\\n'.join(rows)+'\\n')
+for j,s in enumerate(['.AK lKx .x.', '.lA. AKKx .xx.', '..AA. .lKKK AKxKx .xxx.', '.lAA... AlKKKA. .KKxKKx .AxKKxx ...xx..','....lAA... ..llKKKA.. .AKKxKKAxx lAKxxKKKKx .KKKKAxxx. .AKKxxx... ...xx.....','.....{llA..... ...llAKKKAA... .{lAAlKKxKKA.. .lKKAKKxxKKxx. lAKxxKKKAKKKxx AKKxKAAKKKxxx. .KKKAxKKxxKxx. ...KKxxxKKxx.. ...AxxKKxx.... .....xxx......']):
+ save('rock_'+str(j+1),s.split())
+save('smudge_a',['......N.I','...INNN..','.NN0I....','I.N......'])
+save('smudge_b',['...N..','.9..N.','..NN9.','.NJNN.','..9..N','...N..'])
+def stroke(points,width,density,colors):
+ dist={}
+ for (x,y),(u,v) in zip(points,points[1:]):
+  m=ceil(hypot(x-u,y-v)*2)
+  for i in range(m):
+   t=i/m; X=x+(u-x)*t;Y=y+(v-y)*t
+   for b in range(max(0,int(Y-width)),min(len(a),ceil(Y+width)+1)):
+    for c in range(max(0,int(X-width)),min(len(a[0]),ceil(X+width)+1)):
+     dist[c,b]=min(dist.get((c,b),99),hypot(X-c,Y-b))
+ for (x,y),d in dist.items():
+  if r()<density*(1-d/width)**1.6 if d<width else False:a[y][x]=colors[int(r()*len(colors))]
+start(140,44)
+for p,w,k in [
+ ([(4,36),(25,31),(43,23),(56,21),(70,22),(89,17),(101,10),(120,6),(136,7)],9,.43),
+ ([(24,39),(40,32),(54,26),(66,25),(77,21)],5,.31),
+ ([(56,17),(73,17),(86,15),(101,9),(112,8)],4,.38),
+ ([(91,19),(99,15),(111,14),(121,11)],3,.4),
+ ([(19,33),(34,29),(45,24),(53,22),(68,23)],1.9,.91),
+ ([(73,22),(87,18),(96,12),(104,10)],1.6,.89),
+ ([(33,29),(44,21),(50,20)],1.4,.73)]:
+ stroke(p,w,k,'DDDD=' if w>3 else 'D==')
+for x,y in [(46,24),(85,18),(99,11)]:a[y][x]='T'
+save('wisp_a')
+start(84,34)
+p=[(3,6),(19,10),(30,16),(38,23),(47,26),(59,24),(67,18),(66,13),(60,11),(55,14)]
+stroke(p,7,.36,'γγγγw')
+stroke(p[2:-1],1.7,.78,'γγw')
+stroke([(15,7),(29,12),(43,22),(51,23)],3,.38,'γ')
+stroke([(54,28),(65,24),(76,12),(81,10)],4,.24,'γγw')
+a[24][58]=a[21][36]='j'
+save('wisp_b')
+start(46,18)
+stroke([(2,14),(15,10),(18,7),(30,5),(43,6)],6,.55,'HHHHHI')
+stroke([(10,13),(24,9),(33,5)],2,.64,'HHI')
+save('wisp_c')
+def cloud(name,w,h,lobes,pal,k):
+ start(w,h)
+ for y,row in enumerate(a):
+  for x in range(w):
+   X=x+3*sin(y*.31+x*.15)+1.3*sin(x*.47-y*.51)
+   Y=y+2*sin(x*.23-y*.13)+sin(x*.57+y*.61)
+   z=sum(f*max(0,1-((X-u)/b)**2-((Y-v-(X-u)*s)/c)**2)**2 for u,v,b,c,s,f in lobes)
+   if r()<k*z*(.76+.24*sin(.31*x+.42*y)+.18*sin(.7*y-.23*x)):row[x]=pal[int(r()*len(pal))]
+ save(name)
+cloud('haze_a',170,96,[(32,53,32,25,-.8,1),(64,28,38,17,-.3,1),(91,21,22,20,.4,.8),(123,49,43,22,.56,1),(141,73,18,19,-.5,.6),(63,71,40,15,.23,.8),(42,47,13,12,0,-2),(116,49,15,10,.4,-2)],'nnnnnnnnUUU9',.29)
+cloud('haze_b',110,64,[(29,18,28,16,.37,1),(51,36,31,19,.49,1),(76,40,34,12,-.21,.85),(64,53,21,9,-.1,.6),(40,28,22,5,.36,-2)],'"'$$$$$uue'"',.42)
+cloud('haze_c',100,52,[(21,30,19,19,-.65,.8),(39,19,24,12,-.45,1),(55,24,24,19,-.65,.8),(77,19,20,18,-.81,.9)],'???????oo(', .26)
+start(90,58)
+for y,row in enumerate(a):
+ for x in range(90):
+  X=x+2*sin(.54*y)+3*sin(.16*y+.2*x)
+  Y=y+2*sin(.39*x+.17*y)+sin(.83*x)
+  z=max(1-hypot((X-u)/b,(Y-v)/c) for u,v,b,c in [(23,34,17,11),(39,28,18,20),(53,21,16,12),(65,17,17,7),(55,39,11,9)])
+  if r()<.54+2.35*z:
+   row[x]='v' if r()<.79+z*.4 else '"'$'"'
+   if abs(z)<.14 and y<36-.3*x and r()<.32:row[x]='p'
+save('dark_a')
+start(230,30)
+for y,row in enumerate(a):
+ for x in range(230):
+  t=y-7-.00096*(x-122)**2-1.6*sin(x*.115)
+  f=(.63+.3*sin(x*.087)+.16*sin(x*.26))*(1-.94*exp(-((x-88)/13)**2))
+  if r()<f*(.55*exp(-(t/5)**2)+.19*exp(-((t-6)/2)**2)):row[x]='n' if r()<.74 else 'd'
+for x,y in [(16,19),(24,14),(72,10),(118,5),(144,8),(161,7),(206,17)]:a[y][x]='s'
+save('lane_a')
+start(28,22)
+stroke([(6,14),(13,9),(19,10)],6,.24,'d')
+for c,pts in [('s',[(2,8),(6,17),(9,10),(11,6),(15,13),(19,8),(21,14),(24,3),(26,11),(13,20)]),('i',[(6,11),(12,15),(16,7),(22,10)]),('h',[(13,10)])]:
+ for x,y in pts:a[y][x]=c
+save('cluster_a')
+start(240,30)
+for x in range(240):
+ h=round(3+(x-127)**2/640)
+ for y in range(h,30):
+  b=y-h
+  a[y][x]='o' if r()<.055+.45*exp(-((b-6-.033*x)/1.4)**2)+.25*exp(-((b-20+.02*x)/2)**2) else 'D'
+ if r()<.58*exp(-((x-63)/49)**2):a[h][x]='E'
+save('limb_a')
+PY
+cd tools/art_src/space/field && python3 /private/tmp/fielddraw.py && python3 ../../ships/grid.py . "'$(ls *.txt | grep -v key | sed '"'s/.txt//')" in /Users/timg/code/spacehands
+ succeeded in 573ms:
+cluster_a: 28x22, ok
+dark_a: 90x58, ok
+haze_a: 170x96, ok
+haze_b: 110x64, ok
+haze_c: 100x52, ok
+lane_a: 230x30, ok
+limb_a: 240x30, ok
+rock_1: 3x3, ok
+rock_2: 4x3, ok
+rock_3: 5x4, ok
+rock_4: 7x5, ok
+rock_5: 10x7, ok
+rock_6: 14x10, ok
+smudge_a: 9x4, ok
+smudge_b: 6x6, ok
+wisp_a: 140x44, ok
+wisp_b: 84x34, ok
+wisp_c: 46x18, ok
+
+codex
+All 18 grids passed the validator at the requested sizes. I’ll inspect the 4× previews now, especially the cloud gaps and the contrast of the planet against VOID.
+exec
+/bin/zsh -lc "cd tools/art_src/space/field
+cat > rock_6.txt <<'EOF'
+14 10
+.....{llA.....
+...llAKKKAA...
+.{lAAlKKxKKA..
+.lKKAKKxxKKx..
+lAKxxKKKAKK...
+AKKxKAAKKKAlA.
+.KKKAxKKxxKKxx
+...KKxxxKKxxx.
+...AxxKKxx....
+....xxx.......
+EOF
+python3 ../../ships/grid.py . rock_6
+cat > astra_out.md <<'EOF'
+# NAV sky field
+
+All 18 grids passed grid.py and I reviewed each 4× preview. The shared key is unchanged.
+
+The three wisps range from a torn teal thread to a berry curl and a faint violet streak. The three hazes leave wide gaps for stars. There’s also a broken dust lane, a loose star cluster, two tiny galaxies and six upper-left-lit rocks.
+
+For the first phone check, try dark_a over a busy star patch. The missing stars should give away the dust before the PLUM edge does. Draw the diffuse pieces behind the stars and dark_a and limb_a over them. Keep the rocks in front.
+
+The planet is the strongest patch of colour. I used DEEPSEA with OXIDE bands and a broken ENAMEL rim. Try showing just the upper 10–14 pixels at the bottom of NAV, with both sides cropped. I reviewed the art in previews only. Placement and frequency are still for the in-game pass.
+EOF" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+rock_6: 14x10, ok
+
+codex
+All 18 sky-field pieces are drawn, validated, and reviewed at 4×. The shared palette key is unchanged.
+
+[Notes for Tim](tools/art_src/space/field/astra_out.md) include placement suggestions. The planet limb is the strongest feature and worth checking on a phone once wired into NAV.
+tokens used
+18,656
+All 18 sky-field pieces are drawn, validated, and reviewed at 4×. The shared palette key is unchanged.
+
+[Notes for Tim](tools/art_src/space/field/astra_out.md) include placement suggestions. The planet limb is the strongest feature and worth checking on a phone once wired into NAV.

@@ -89,7 +89,35 @@ Their exteriors follow "The ports from space": 256x224, the berth face at the le
 every edge, never seen whole. The planet ports (Bellweather, Undertow) are no exception: you see the
 town's berths, not a planet.
 
-## Sky landmarks
+## The sky field (16 Dec, replaces the landmarks below)
+
+Tim, 16 Dec: the landmarks read as icons, several on screen at once. The sky should be quiet
+background, like a skybox in EVE: "in the star field there might be 0, or 1, or very rarely 2
+features... not obvious icons or obvious entities", and "the background objects do not need to
+correlate one-to-one with regions or planets. It's just a texture", made of "multiple pieces of
+artwork that sit on the starry sky", some large, some small.
+
+So the sky is one texture over the whole map (`game/core/sky_field.gd`), a pure function of
+position with a fixed seed, and new ports simply sit inside it:
+- **Tint.** Each anchor of an 11-unit grid picks one of six near-black hues (NIGHT, SOOT, SABLE,
+  GRAPE, BOG, CHAR) or plain VOID. The sky is VOID with nearby hues dithered in, up to half, so
+  the whole sky takes on a faint colour and blends to the next one as she crosses.
+- **Pieces.** Astra's generic background art (`tools/art_src/space/field/`, exported to
+  `game/art/space/field/`): three wisps, three hazes, a dust blot that hides stars, a dust lane, a
+  star knot, two far smudges, the edge of a dark planet rising from the bottom, and six rocks that
+  code scatters into asteroid fields. They're scattered over a 7-unit grid (60% of slots full),
+  each seen within 2.6 to 4.2 units of its spot. At most two are in view, and usually there's one
+  or none. Each slides in from the top or bottom edge as she nears it, so nothing pops in.
+- **Bearing and turning.** A piece's place across NAV comes from its bearing against her heading:
+  ahead on the right, abeam in the middle, behind on the left. When her heading changes (a new
+  lane, or swinging past a port on an express run), the sky turns at about 7 degrees a second
+  instead of jumping.
+- **Compass.** A small pixel compass in NAV's top-right corner has its gold tip toward the
+  chart's up, and turns as she does. The chart draws the same compass, fixed.
+
+The chart no longer draws landmark marks. The landmark art below is kept but not drawn.
+
+## Sky landmarks (retired 16 Dec)
 
 Tim, 14 Dec: the things in the star field are map markers, so you can look past the stars and
 think "I know that nebula, we must be near Kettle". Each region has one landmark, unlike any

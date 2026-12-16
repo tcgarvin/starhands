@@ -1,38 +1,55 @@
 extends TestCase
-## The sky landmarks as map markers (Landmarks.view): bearing sets where each one
-## sits, near things sweep past, far things barely move, and sizes step up
-## as you close in.
+## The sky as one texture over the map (SkyField, Tim 16 Dec 2026): a pure
+## function of where she is, quiet (no more than two pieces in view, usually
+## one or none), and a tint that drifts slowly rather than jumping.
 
-func _find(v: Array, id: String) -> Dictionary:
-	for e in v:
-		if e.id == id:
-			return e
-	return {}
+func test_same_place_same_sky() -> void:
+	var p := Vector2(3.3, -1.7)
+	assert_eq(SkyField.view(p, Vector2.RIGHT), SkyField.view(p, Vector2.RIGHT), "a pure function of the place")
+	assert_eq(SkyField.tint(p), SkyField.tint(p), "the tint too")
 
-func test_trunk_compass() -> void:
-	# Brassmoor to Kettle heads +x: the Needle ahead (right), the Wheel behind (left)
-	var v := Landmarks.view(Landmarks.ship_at("brassmoor", "kettle", 0.5), Vector2.RIGHT)
-	assert_true(_find(v, "needle").x > 0.85, "the Needle ahead at the right edge")
-	assert_true(_find(v, "wheel").x < 0.15, "the Wheel behind at the left edge")
-	assert_true(absf(_find(v, "lamp").x - 0.5) < 0.1, "the Lamp abeam in the middle")
-	assert_true(_find(v, "lamp").y < 0.5, "sunward rides above the horizon")
-	assert_true(_find(v, "tallow").y > 0.5, "Tallow, on the shadow side, below")
-	assert_true(_find(v, "veil").is_empty(), "the Ember Veil belongs to Cinder Cut's region")
+func test_never_more_than_two() -> void:
+	var counts := [0, 0, 0]
+	for i in 60:
+		for j in 30:
+			var n := SkyField.view(Vector2(-30 + i, -15 + j), Vector2.RIGHT).size()
+			assert_true(n <= 2, "at most two pieces in view")
+			counts[n] += 1
+	var total := 60 * 30
+	assert_true(counts[0] > total / 5, "often nothing but stars (%d of %d)" % [counts[0], total])
+	assert_true(counts[1] > counts[2] * 3, "two at once is rare (%s)" % [counts])
 
-func test_tallow_passes_and_grows() -> void:
-	var a := _find(Landmarks.view(Landmarks.ship_at("brassmoor", "kettle", 0.1), Vector2.RIGHT), "tallow")
-	var b := _find(Landmarks.view(Landmarks.ship_at("brassmoor", "kettle", 0.4), Vector2.RIGHT), "tallow")
-	var c := _find(Landmarks.view(Landmarks.ship_at("brassmoor", "kettle", 0.9), Vector2.RIGHT), "tallow")
-	assert_true(a.x > b.x and b.x > c.x, "Tallow sweeps from ahead to behind")
-	assert_eq(b.sprite, "tallow_3", "close by, the big one")
-	assert_eq(c.sprite, "tallow_1", "far behind, the small one")
+func test_pieces_have_art() -> void:
+	for k in SkyField.PIECES:
+		if k == "rocks":
+			for r in SkyField.ROCKS:
+				assert_true(ResourceLoader.exists("res://art/space/field/%s.png" % r), r)
+		else:
+			assert_true(ResourceLoader.exists("res://art/space/field/%s.png" % k), k)
 
-func test_far_things_barely_move() -> void:
-	var a := _find(Landmarks.view(Landmarks.ship_at("brassmoor", "kettle", 0.0), Vector2.RIGHT), "lamp")
-	var b := _find(Landmarks.view(Landmarks.ship_at("brassmoor", "kettle", 1.0), Vector2.RIGHT), "lamp")
-	assert_true(absf(a.x - b.x) < 0.2, "the Lamp shifts little over a whole leg")
+func _shares(t: Dictionary) -> Dictionary:
+	var out := {}
+	for e in t.hues:
+		out[e[0].to_html()] = float(e[1])
+	return out
 
-func test_steam_grows_toward_kettle() -> void:
-	assert_true(_find(Landmarks.view(Landmarks.port_at("brassmoor"), Vector2.RIGHT), "steam").is_empty(), "not seen from Brassmoor")
-	assert_eq(_find(Landmarks.view(Landmarks.ship_at("brassmoor", "kettle", 0.5), Vector2.RIGHT), "steam").sprite, "steam_far")
-	assert_eq(_find(Landmarks.view(Landmarks.port_at("kettle"), Vector2.RIGHT), "steam").sprite, "steam_near")
+func test_tint_blends_slowly() -> void:
+	# a small step never changes any hue's share much, and the sky stays faint
+	var last := _shares(SkyField.tint(Vector2.ZERO))
+	for i in range(1, 400):
+		var now := _shares(SkyField.tint(Vector2(i * 0.05, 0)))
+		var total := 0.0
+		for k in now:
+			total += float(now[k])
+			assert_true(absf(float(now[k]) - float(last.get(k, 0.0))) < 0.03, "a gentle blend at %d" % i)
+		for k in last:
+			if not now.has(k):
+				assert_true(float(last[k]) < 0.03, "a hue fades out, never drops")
+		assert_true(total <= SkyField.MAX + 0.0001, "never more than MAX of the sky")
+		last = now
+
+func test_pieces_slide_in() -> void:
+	# a piece is seen only near its spot, and fades to the edge of that
+	for v in SkyField.view(Vector2(5, 3), Vector2.RIGHT):
+		assert_true(float(v.near) > 0.0 and float(v.near) <= 1.0, "near in (0, 1]")
+		assert_true(float(v.x) >= 0.0 and float(v.x) <= 1.0, "across the picture")

@@ -2,7 +2,8 @@ class_name ShipView
 extends Control
 ## The picture aboard, from outside (docs: ship views, NAV and SHIP). Ships
 ## point right and stars stream left. NAV is the closed hull, small, with
-## the sky landmarks behind (Landmarks: placed by bearing from her map position) and dust
+## the sky field behind (SkyField: a tint and quiet background pieces that are
+## a pure function of her map position) and dust
 ## streaking past in front to show her speed (Tim, 14 Dec). The ports come
 ## into view: the one she left falls behind over her first minute, the one
 ## she's bound for closes in over her last, and she flies into its bay in
@@ -83,6 +84,11 @@ func _ready() -> void:
 		_stars.append([rng.randf() * 400.0, rng.randf(), rng.randi_range(0, 3)])
 	for i in 26:
 		_dust.append([rng.randf() * 400.0, rng.randf(), rng.randf_range(0.6, 1.4)])
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sky-at="):
+			var f := a.trim_prefix("--sky-at=").split_floats(",")
+			dev_map = Vector2(f[0], f[1])
+			dev_heading = deg_to_rad(f[2]) if f.size() > 2 else 0.0
 
 func _space(n: String) -> Texture2D:
 	if not _tex.has(n):
@@ -145,6 +151,7 @@ func _process(d: float) -> void:
 		docked = dev_at.begins_with("since") and n + _t < 0
 		_clock = (arrive - n if dev_at.begins_with("left") else depart + n) + _t
 	_run += d * maxf(0.0, speed) * _way()
+	_turn(d)
 	if is_visible_in_tree():
 		queue_redraw()
 
@@ -152,8 +159,13 @@ func _draw() -> void:
 	var w := int(size.x)
 	var h := int(size.y)
 	draw_rect(Rect2(0, 0, w, h), Pal.VOID)
+	_draw_tint(w, h)
 	if mode == "nav":
+		var field := SkyField.view(map_pos(), _heading) if from_port != "" or dev_map.x != INF else []
+		_draw_field(field, w, h, false)
 		_draw_far_stars(w, h)
+		_draw_field(field, w, h, true)
+		_draw_rocks(field, w, h)
 		_draw_nav(w, h)
 	else:
 		_draw_stars(w, h)
@@ -202,9 +214,6 @@ static func _ease(x: float) -> float:
 
 func _draw_nav(w: int, h: int) -> void:
 	var cy := int(h / 2.0) + 6        # below the status strip
-	# the sky landmarks, by bearing from where she is on the map (Landmarks.view):
-	# you can tell where you are by what's out there
-	_draw_sky(w, h)
 	var ship := _art("nav")
 	var sw := ship.get_width() if ship else 48
 	var sh := ship.get_height() if ship else 18
@@ -262,11 +271,16 @@ func _draw_nav(w: int, h: int) -> void:
 			_draw_port(front, int(px), py, mirror)
 	_draw_dust(w, h)
 	_draw_via_caption(w, h)
+	_draw_compass(w)
 
 ## Where she is on the map and which way she's heading: at the dock, the
 ## port she's leaving, facing the one she's bound for.
 func map_pos() -> Vector2:
-	return _path_point().at
+	return dev_map if dev_map.x != INF else _path_point().at
+
+## Dev: --sky-at=x,y[,heading degrees] shows the sky from that map point.
+var dev_map := Vector2(INF, INF)
+var dev_heading := 0.0
 
 ## Her path's point now: {at, heading, ...} (World.path_point).
 func _path_point() -> Dictionary:
@@ -277,14 +291,129 @@ func _path_point() -> Dictionary:
 func _path() -> Array:
 	return [from_port] + via + [to_port]
 
-func _draw_sky(w: int, h: int) -> void:
-	for v in Landmarks.view(map_pos(), _path_point().heading):
-		var t := _space("sky_" + v.sprite)
+## A small pixel compass in the top-right corner (Tim, 16 Dec): its gold tip
+## points to the chart's up (map -x: the chart draws Kettle Reach below
+## Brassmoor) as the sky turns around her. The chart draws the same compass,
+## fixed, so the two can be read together.
+const CHART_UP := Vector2(-1, 0)
+func _draw_compass(w: int) -> void:
+	if from_port == "" and dev_map.x == INF:
+		return
+	var hd := _heading if _heading != Vector2.ZERO else Vector2.RIGHT
+	compass(self, Vector2i(w - 8, 8), CHART_UP.rotated(-hd.angle()))
+
+## The compass at c, its gold tip toward up (a direction on the canvas),
+## snapped to eight directions so its lines stay clean pixels; a fixed dim
+## bezel of four dots.
+static func compass(ci: CanvasItem, c: Vector2i, up: Vector2) -> void:
+	for b in [Vector2i(0, -4), Vector2i(4, 0), Vector2i(0, 4), Vector2i(-4, 0)]:
+		ci.draw_rect(Rect2(c + b, Vector2i.ONE), Pal.STEEL)
+	var a := int(round(up.angle() / (PI / 4.0))) * PI / 4.0
+	var dir := Vector2i(int(round(cos(a))), int(round(sin(a))))
+	ci.draw_rect(Rect2(c - dir * 2, Vector2i.ONE), Pal.STEEL)
+	ci.draw_rect(Rect2(c - dir, Vector2i.ONE), Pal.STEEL)
+	ci.draw_rect(Rect2(c, Vector2i.ONE), Pal.MIST)
+	ci.draw_rect(Rect2(c + dir, Vector2i.ONE), Pal.PALE)
+	ci.draw_rect(Rect2(c + dir * 2, Vector2i.ONE), Pal.GOLD)
+	ci.draw_rect(Rect2(c + dir * 3, Vector2i.ONE), Pal.GOLD)
+
+## Which way the sky is drawn for (Tim, 16 Dec: the world turns around her).
+## Lanes are straight, so her heading only changes as she sets out on a new
+## lane or swings past a port on an express run; the sky then pans sideways
+## at TURN radians a second instead of jumping, so you watch her come about.
+const TURN := 0.12
+var _heading := Vector2.ZERO
+func _turn(d: float) -> void:
+	if from_port == "" and dev_map.x == INF:
+		return
+	var want: Vector2 = _path_point().heading if dev_map.x == INF else Vector2.RIGHT.rotated(dev_heading)
+	if want.length() < 0.0001:
+		return
+	want = want.normalized()
+	if _heading == Vector2.ZERO:
+		_heading = want
+		return
+	var a := _heading.angle_to(want)
+	_heading = _heading.rotated(clampf(a, -TURN * d, TURN * d))
+
+## The sky's own colour where she is (SkyField.tint): VOID with the nearby
+## hues dithered in at their shares, each in its own band of the dither, so
+## the whole sky takes on a faint hue and blends to the next as she crosses.
+## Redrawn only when a share steps.
+const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+var _tint_key := ""
+var _tint_tex: Texture2D
+func _draw_tint(w: int, h: int) -> void:
+	if from_port == "" and dev_map.x == INF:
+		return
+	var bands := []      # [colour, first, last) of the 16 dither levels
+	var at := 0
+	for e in SkyField.tint(map_pos()).hues:
+		var n := int(round(float(e[1]) * 16.0))
+		if n > 0:
+			bands.append([e[0], at, at + n])
+			at += n
+	if bands.is_empty():
+		return
+	var key := "%s/%d/%d" % [str(bands), w, h]
+	if key != _tint_key:
+		_tint_key = key
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			for x in w:
+				var v: int = BAYER[(y % 4) * 4 + x % 4]
+				for bd in bands:
+					if v >= int(bd[1]) and v < int(bd[2]):
+						img.set_pixel(x, y, bd[0])
+						break
+		_tint_tex = ImageTexture.create_from_image(img)
+	draw_texture(_tint_tex, Vector2.ZERO)
+
+## The sky field's pieces in view (SkyField.view): placed across by bearing,
+## above or below her lane, sliding off the top or bottom edge as she leaves
+## the spot where each is seen (so nothing pops in). Diffuse ones behind the
+## stars, opaque ones (a dust blot, a planet's edge) over them.
+func _draw_field(field: Array, w: int, h: int, opaque: bool) -> void:
+	for v in field:
+		if v.piece == "rocks" or bool(v.opaque) != opaque:
+			continue
+		var t := _space("field/" + v.piece)
 		if t == null:
 			continue
-		var x := int(float(v.x) * w - t.get_width() / 2.0)
-		var y := int(float(v.y) * h - t.get_height() / 2.0)
-		draw_texture(t, Vector2(x, y))
+		var tw := t.get_width()
+		var th := t.get_height()
+		var off := pow(1.0 - float(v.near), 1.5)
+		var x := float(v.x) * w - tw / 2.0
+		var cy: float
+		if SkyField.PIECES[v.piece].has("edge"):
+			cy = h - 12.0 + th / 2.0 + off * 16.0   # only its top 12 px rise into view
+		else:
+			cy = h / 2.0 + float(v.side) * (0.22 * h + off * (h / 2.0 + th / 2.0 + 4.0))
+		draw_texture(t, Vector2(int(x), int(cy - th / 2.0)))
+
+## An asteroid field: Astra's rocks scattered by the field's seed, nearer
+## than the stars so they drift past as she flies, thicker toward its middle.
+func _draw_rocks(field: Array, w: int, h: int) -> void:
+	for v in field:
+		if v.piece != "rocks":
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(v.seed)
+		var dens := clampf(float(v.near) * 1.6, 0.0, 1.0)
+		var flown := dust_px(_run, "nav") * 400.0 / maxf(1.0, w) * 0.35
+		for i in 36:
+			var x0 := rng.randf() * 400.0
+			var y := rng.randf()
+			var depth := rng.randf_range(0.4, 1.3)
+			var r := rng.randf()
+			var n := 1 + int(r * r * r * 6.0)   # mostly small ones
+			if rng.randf() > dens:
+				continue
+			var t := _space("field/rock_%d" % mini(n, 6))
+			if t == null:
+				continue
+			var x := fposmod(x0 - flown * depth, 400.0) * w / 400.0
+			draw_texture(t, Vector2(int(x), int(y * h)))
 
 ## Real ships she passes (World.sightings_aboard): oncoming ones slip by
 ## fast, ones she overtakes (or that overtake her) drift past slowly. A lane

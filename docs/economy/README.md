@@ -65,6 +65,9 @@ with its length):
 | Sunstead | 5 | -6 (sunward) |
 | Cinder Cut | 5 | 6 |
 
+16 Dec: the landmarks are retired. The sky is now one quiet texture over the whole map, not tied
+to ports or regions (`docs/art/locations.md`, "The sky field"). The rest of this section is history.
+
 Tim, 14 Dec: the things in the star field are map markers. Each region has a landmark
 (`docs/art/locations.md`): the Lamp (the star, sunward over Sunstead), the Steam (a nebula
 beyond Kettle), the Ember Veil (a dust cloud beyond Cinder Cut), Tallow (a ringed giant over

@@ -227,7 +227,6 @@ class ChartView extends Control:
 		var t := Game.now()
 		var loc := Game.location()
 		_regions()
-		_landmarks()
 		# the lanes: dotted lines of beacons
 		for l in World.LANES:
 			var a := page(World.port_at(l[0]))
@@ -265,6 +264,8 @@ class ChartView extends Control:
 			if mine or id == focus:
 				draw_string(f, p + Vector2(5, -2 + PixelFont.ASCENT - 4), "YOU" if mine else String(World.SHIPS[id].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 		_edges()
+		# the same compass as NAV's, fixed: chart-up is up (Tim, 16 Dec)
+		ShipView.compass(self, Vector2i(9, 9), Vector2(0, -1))
 		_chip_draw(f)
 		_info(f, t)
 
@@ -331,35 +332,6 @@ class ChartView extends Control:
 			var p := page(r.at)
 			var nw := hf.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x
 			draw_string(hf, Vector2(roundf(p.x - nw / 2.0), p.y + HeadingFont.ASCENT), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.DUSK)
-
-	## The landmarks, faint, at their map spots; ones off the page sit at its
-	## edge, on the line from the middle of the page towards them.
-	func _landmarks() -> void:
-		var box := Rect2(Vector2(8, 4), Vector2(size.x - 16, size.y - INFO_H - 10))
-		var mid := box.get_center()
-		for id in Landmarks.ORDER:
-			var tex := _mark(id)
-			if tex == null:
-				continue
-			var p := page(Landmarks.LANDMARKS[id].at)
-			if not box.has_point(p):
-				if Landmarks.LANDMARKS[id]["class"] != "far":
-					continue     # a regional mark shows when its region's in view
-				var d := p - mid
-				var k := 1.0
-				if d.x != 0.0:
-					k = minf(k, absf(((box.end.x if d.x > 0 else box.position.x) - mid.x) / d.x))
-				if d.y != 0.0:
-					k = minf(k, absf(((box.end.y if d.y > 0 else box.position.y) - mid.y) / d.y))
-				p = mid + d * k
-			draw_texture(tex, (p - tex.get_size() / 2.0).round())
-
-	var _marks := {}
-	func _mark(id: String) -> Texture2D:
-		if not _marks.has(id):
-			var path := "res://art/space/sky_chart_%s.png" % id
-			_marks[id] = load(path) if ResourceLoader.exists(path) else null
-		return _marks[id]
 
 	## A port: pixel rings in its kind's colours, its name under it (gold if
 	## you're there).
