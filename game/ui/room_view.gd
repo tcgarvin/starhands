@@ -32,6 +32,7 @@ var caption_plate := false
 ## Extra room above the captions (a status strip over the picture).
 var caption_top := 0
 var plate_extra := 0      # widen the right plate (room for the goal ticket)
+var right_inset := 0      # keep the right plate clear of the corner (the menu gear)
 var placeholder_h := 64
 ## Pixels kept clear under the painting (a venue's button band, when the
 ## painting doesn't reserve its own).
@@ -285,9 +286,9 @@ func _draw() -> void:
 		var f := PixelFont.get_font()
 		var rw := f.get_string_size(caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 		if caption_plate:
-			draw_rect(Rect2(size.x - 8 - rw - plate_extra, cy + 3, rw + 6 + plate_extra, PixelFont.ASCENT + 5), Pal.VOID)
-		draw_string(f, Vector2(size.x - 4 - rw, cy + 6 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.VOID)
-		draw_string(f, Vector2(size.x - 5 - rw, cy + 5 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+			draw_rect(Rect2(size.x - 8 - rw - plate_extra - right_inset, cy + 3, rw + 6 + plate_extra, PixelFont.ASCENT + 5), Pal.VOID)
+		draw_string(f, Vector2(size.x - 4 - rw - right_inset, cy + 6 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.VOID)
+		draw_string(f, Vector2(size.x - 5 - rw - right_inset, cy + 5 + PixelFont.ASCENT), caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 
 ## Bands nearest the player's work spot light first.
 func _band_order(bands: int) -> Array:

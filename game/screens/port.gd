@@ -105,6 +105,7 @@ func _build_scene(vp: Vector2, scene_h: int) -> void:
 	room.caption = World.port_name(_port).to_upper()
 	room.caption_plate = true
 	room.plate_extra = GoalTab.W + 5
+	room.right_inset = MenuChip.INSET
 	var others := Control.new()
 	others.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	others.position = Vector2(0, scene_h - Places.BAND - 14)
@@ -121,6 +122,7 @@ func _build_scene(vp: Vector2, scene_h: int) -> void:
 	goal_tab = GoalTab.new()
 	goal_tab.pressed.connect(func(): open_sheet("goals"))
 	add_child(goal_tab)
+	MenuChip.attach(self, Safe.insets(self).top + 3)
 
 ## "and 4 others" on a dark plate just above the band, when more people are
 ## here than the painting has spots for.
@@ -246,7 +248,7 @@ func _refresh() -> void:
 	goal_tab.done = g.done
 	var f := PixelFont.get_font()
 	var cw := int(f.get_string_size(room.caption_right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
-	goal_tab.position = Vector2(size.x - 5 - cw - 5 - GoalTab.W, Safe.insets(self).top + 4)
+	goal_tab.position = Vector2(size.x - 5 - cw - 5 - GoalTab.W - MenuChip.INSET, Safe.insets(self).top + 4)
 	goal_tab.queue_redraw()
 	match venue:
 		"ships":

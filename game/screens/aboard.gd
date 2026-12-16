@@ -101,6 +101,7 @@ func build() -> void:
 	status.voyage = _voyage
 	add_child(status)
 	status.refresh()
+	MenuChip.attach(self, Safe.insets(self).top + 2)
 	band = ViewBand.new()
 	band.position = Vector2(2, top + 1)
 	band.size = Vector2(vp.x - 4, ViewBand.H)
