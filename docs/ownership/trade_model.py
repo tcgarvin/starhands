@@ -13,7 +13,7 @@ for m in re.finditer(r'"(\w+)": \{"name": "[^"]+", "hull": "(dray|courser)".*?"r
     path=[m[3]]+via+[m[4]]
     NPC.append(dict(id=m[1],hold=30 if m[2]=='dray' else 15,a=m[3],b=m[4],d=sum(D(path[i],path[i+1]) for i in range(len(path)-1)),leg=int(m[6]),dwell=int(m[7])))
 GOODS=J['order']
-P=dict(clock=12.0,npcwear=1.,slack=1.05,slow=2.,mult=80.,wear=.2,npcx=1,money=.5,tired=True,wage=0.,pace=1080,dwell=1200,hold=30,swing=.15,spread=.01,days_stock=10.0,fore=True,eta=.1,k=5.0,es=1.0,ed=1.0,down=.4,
+P=dict(clock=12.0,npcwear=1.,slack=1.05,slow=2.,mult=80.,wear=.2,npcx=1,money=.5,lift=0.,tired=True,wage=0.,pace=1080,dwell=1200,hold=30,swing=.15,spread=.01,days_stock=10.0,fore=True,eta=.1,k=5.0,es=1.0,ed=1.0,down=.4,
        thin=.0,load=.6,npc_mark=.95,fuel_u=.06,elastic=True,standby=True,grow=True,start=2.,floor=.4,smooth=1.0,cmin=9.5,cmax=30.,mstar=.0,kc=.0,share=1.,gate=.8,look=1.,cship=11.5,lock=False,edge=.0,fish=240,mix=(.8,1.,.6),lot=5,shift=None,raw=dict(ore=110,crops=70,fuel=130),conv=dict(rations=50,parts=150))
 def dijkstra(src):
     d={src:0}; q=[(0,src)]
@@ -158,9 +158,11 @@ class Sim:
                 a,b=x['at'],x['to'];bk=x['booked'];x['booked']=None
                 if bk:ld,out=bk;back=1e9
                 else:ld,out=s.best(a,b,s.p['hold']);bl,back=s.best(b,a,s.p['hold'])
-                ck=1;c=(s.cost(a,d)+s.cost(b,d))/2;hn=s.hands(x,t);sv=0;sh=0
+                ck=1;c=(s.cost(a,d)+s.cost(b,d))/2;hn=s.hands(x,t);sv=0;sh=0;dw=s.p['dwell']
                 if hn:
                     mn,sh=steady(hn,round(d,1),s.p['tired']);sv=s.p['pace']*d-mn*60
+                    if s.p['lift']:
+                        rate=1+hn*s.p['lift']*(.5 if s.p['tired'] else 1)/2;lm=s.p['dwell']/60/rate;dw=lm*60;sh+=hn*lm/2
                     c=(s.cost(a,d,sv)+s.cost(b,d,sv))/2+sh*s.p['wage']
                 if s.p['standby'] and out+back<2*c*(1+s.p['edge']):
                     x['wait']+=3600
@@ -173,7 +175,7 @@ class Sim:
                     if s.p['lock']:x['booked']=(bl,back)
                     for g,q in bl.items() if s.p['lock'] else ():s.S[b][g]-=q;s.inb[a][g]+=q
                 save=sv if hn else min((1-1.5/s.p['mult'])*s.p['pace']*d,s.crew(x['id'])*s.p['shift']);x['pend']=(hn,sh)
-                T=s.p['pace']*d+s.p['dwell']-save
+                T=s.p['pace']*d+dw-save
                 c0=s.cost(a,d);cc=s.fuel(a,d,save);x['net']-=cc;x['cost']+=cc;x['saved']+=c0-cc;x['robot']+=c0;x['legs']+=1;x['lastc']=cc;x['lastk']=s.crew(x['id']);x['sold']=out;x['shifts']+=s.crew(x['id'])
                 s.hauled+=sum(ld.values())*d;x['at'],x['to']=b,a
                 s.push(t+T,'own',x)

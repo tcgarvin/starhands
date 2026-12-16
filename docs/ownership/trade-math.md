@@ -18,7 +18,7 @@ robots. This version does that. Older versions are in git history.
 5. **Speed**: robots alone at half today's pace (`slow`=2); full boost is 80x that (`mult`), which is 40x today's robots (10x today). 300 s half-life
    kept, leftovers carry over. Brassmoor to Kettle: robots 6 h, one player 30 min, two 18, four 12 (today 3 h, 86, 53, 30).
 6. **Pay halves** (32 rested). A rested shift saves about 38 CR of parts at Helm or Engine, 33 at Electrical. Pay is quoted first and capped at 90%
-   of that. Fares and teleports halve. Cargo shifts should shorten the 20 min handling (not modelled; handling costs no parts).
+   of that. Fares and teleports halve. Cargo shifts already shorten the 20 min handling in the game.
 7. **Output and use bend with price at once, and grow or shrink over weeks**: at most +10% and -4% a day, on prices smoothed over a day.
    Nothing counts player ships.
 8. NPC freighters fly at the slower pace too, buy the same upkeep, and carry goods only when the gap covers 95% of a robot's haul cost.
@@ -33,6 +33,8 @@ robots. This version does that. Older versions are in git history.
   hand 80%, owner plus three 45%, hired hands only 16 to 17%. The owner is left about 5, 320, 265, 250 and 85 to 115 CR an hour.
 - Pay range (`pay_range.py`, hired hands nonstop): the owner's sensible ceiling for a rested shift is about 36 CR in the growing world and 40 with 20
   ships, half that tired, whatever the team size. By 44 robots do as well. World ships' pay is the floor, so 32 leaves little room; 24 and 12 proposed.
+- Everyone loading in port (`loading.py`, Tim's idea, 4 robot minutes a shift as in the game, pay 12 tired, growing world), owner's CR an hour with
+  and without: alone 418 / 316, plus one hired 499 / 313, plus three 724 / 334, two hired only 233 / 186, four hired only 463 / 248.
 - If voyages could fail and lose the cargo, each 1-in-100 chance per crossing needs about 6 points of margin.
 - 100 ships at once: waiting falls from 83% to 2% by day 100. With growth off it stays near 88%.
 
