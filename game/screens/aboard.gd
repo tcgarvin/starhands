@@ -198,7 +198,7 @@ func _order(what: String) -> void:
 		Game.take_command()
 		nav.refresh()
 		return
-	_sheet(CourseSheet.new(what == "route"))
+	_sheet(IdleSheet.new() if what == "idle" else CourseSheet.new())
 
 func _sheet(s: Sheet) -> void:
 	s.closed.connect(func():
@@ -207,7 +207,7 @@ func _sheet(s: Sheet) -> void:
 		papers.refresh())
 	Sheet.open_on(self, s)
 
-## Open a sheet by name (dev: --open=course, route or trade).
+## Open a sheet by name (dev: --open=course, idle, trade or purse).
 func open_sheet(n: String) -> void:
 	var what := n.get_slice(":", 0)
 	var pick := n.trim_prefix(what).trim_prefix(":")    # "trade:parts", "course:kettle"
@@ -215,7 +215,7 @@ func open_sheet(n: String) -> void:
 		_sheet(TradeSheet.new())
 	elif what == "purse":
 		_sheet(PurseSheet.new(true))
-	elif what in ["course", "route"]:
+	elif what in ["course", "idle"]:
 		_order(what)
 	if pick != "":
 		var s: Sheet = get_children().filter(func(c): return c is Sheet)[-1]
@@ -435,7 +435,7 @@ func _refresh() -> void:
 	elif t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
 		if World.waiting(_ship, _voyage, t):
-			route.status = "Waiting: her purse is light." if route.mine and Game.command().broke else "Waiting for a run that pays."
+			route.status = "Waiting: her purse is light." if route.mine and Game.command().broke else "Waiting: no lane pays."
 		route.progress = 0.0
 		ashore.text = "STEP ASHORE"
 	else:

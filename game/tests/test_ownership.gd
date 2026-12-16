@@ -190,6 +190,7 @@ func test_a_save_brings_her_back() -> void:
 func test_working_your_own_ship_pays_her_not_you() -> void:
 	var g := _svc()
 	g.dev_own("TESS", "", 0.0, FLOAT)
+	g.set_idle_after(0)
 	g.dev_place("kettle")
 	var had := g.credits()
 	assert_true(g.board_mine().ok, "aboard from another port")
@@ -243,6 +244,7 @@ func _captain() -> GameService:
 	var g := _svc()
 	g.dev_own("TESS", "", 0.0, FLOAT)
 	g.board_mine()
+	g.set_idle_after(0)    # idle mode has its own tests, below
 	return g
 
 func _adds_up(g: GameService) -> void:
@@ -446,4 +448,96 @@ func test_a_ship_from_before_her_purse_paid() -> void:
 	assert_true(int(g.command().purse) < int(r.total) + int(s.total), "the bill comes out of the sale")
 	assert_true(int(g.command().purse) >= 0)
 	g.free()
+	_done()
+
+# --- idle mode (Tim, 16 Dec: set up ahead, takes effect once you've been away) --
+
+func test_idle_starts_once_youve_been_away() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0, FLOAT)
+	g.board_mine()
+	assert_eq(g.idle_plan().after, 3600, "an hour, to begin with")
+	var t := g.now()
+	g.advance_time(3000)
+	assert_true(not g.command().route, "you're only just gone")
+	g.advance_time(3000)
+	assert_true(not g.command().route, "you came back aboard in between")
+	g.advance_time(3601)
+	assert_true(g.command().route, "an hour away: he has her")
+	g.advance_time(3 * 86400)
+	assert_true(int(g.books("own1").trips) > 3, "and trades")
+	assert_true(g.command().route, "looking in doesn't stop him")
+	assert_true(g.take_command().ok)
+	assert_true(not g.command().route, "taking command does")
+	g.set_idle_after(4 * 3600)
+	g.advance_time(2 * 3600)
+	assert_true(not g.command().route)
+	g.leave_ship()
+	g.advance_time(5 * 3600)
+	assert_true(g.command().route, "from ashore too")
+	_adds_up(g)
+	g.free()
+	_done()
+
+func test_idle_takes_over_at_sea() -> void:
+	var g := _captain()
+	g.set_idle_after(3600)
+	g.cast_off("kettle")
+	g.advance_time(2 * 3600)
+	var c := g.command()
+	assert_eq([c.state, c.route], ["sea", true])
+	g.advance_time(int(c.left) + 2 * 86400)
+	assert_true(int(g.books("own1").trips) > 2, "on from there by himself: %s" % [g.idle_plan()])
+	g.free()
+	_done()
+
+func test_idle_handover_replays_the_same() -> void:
+	var out := []
+	for step in [86400 * 4, 3600 * 5, 1700]:
+		var st := _with_dray("brassmoor", "cinder")
+		World.SHIPS.own1.merge({"orders": "hold", "idle_after": 4 * 3600, "seen": T0}, true)
+		World.fleet.own1.wait = {"0": Economy.HELD}
+		var t := T0
+		while t < T0 + 86400 * 4:
+			t = mini(t + step, T0 + 86400 * 4)
+			Economy.advance(st, t)
+		out.append(JSON.stringify([st, World.SHIPS.own1.route, World.voyage_at("own1", t)]))
+		assert_true(int(Economy.books(st, "own1").trips) > 5)
+	assert_true(out[0] == out[1] and out[1] == out[2], "in one go or in pieces")
+	_done()
+
+func test_idle_after_a_very_long_absence() -> void:
+	var g := _captain()
+	g.set_idle_after(3600)
+	g.leave_ship()
+	g.advance_time(80 * 86400)
+	assert_true(g.command().route)
+	assert_true(int(g.books("own1").trips) > 50, "he's been at it: %d" % int(g.books("own1").trips))
+	assert_true(int(g.command().purse) >= 0)
+	g.free()
+	_done()
+
+func test_he_says_what_he_sees() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0)
+	g.board_mine()
+	g.start_route()
+	var p := g.idle_plan()
+	assert_eq([p.on, p.state, p.pick, p.broke], [true, "port", "", true], "nothing in her purse")
+	assert_eq(p.lanes.size(), World.neighbours("brassmoor").size(), "every lane")
+	assert_true(int(p.looks) > 0 and int(p.looks) <= Economy.CHECK)
+	assert_true(not p.more.is_empty(), "and what money would do")
+	g.dev_credits(FLOAT)
+	g.fund_purse(FLOAT)
+	p = g.idle_plan()
+	assert_eq(p.state, "loading", "he looks again as soon as she's funded")
+	assert_eq(p.pick, g.command().to)
+	g.free()
+	_done()
+
+func test_he_moves_on_from_a_poor_port() -> void:
+	for p in ["milkglass", "lastpost", "sunstead"]:
+		var st := _with_dray(p, World.neighbours(p)[0])
+		Economy.advance(st, T0 + 86400 * 2)
+		assert_true(World.voyage_at("own1", T0 + 86400 * 2) > 0, "he doesn't sit at %s" % p)
 	_done()

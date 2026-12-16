@@ -100,6 +100,8 @@ func _ready() -> void:
 			Game.cast_off(a.trim_prefix("--cast="))
 		if a.begins_with("--sell="):
 			Game.sell_cargo(a.trim_prefix("--sell="), 999)
+		if a.begins_with("--idle="):
+			Game.set_idle_after(int(a.trim_prefix("--idle=")))
 		if a == "--take":
 			Game.take_command()
 		if a.begins_with("--then="):

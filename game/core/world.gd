@@ -504,6 +504,17 @@ static func crates_due(id: String, voyage: int) -> int:
 static func held(id: String) -> bool:
 	return String(SHIPS[id].get("orders", "route")) == "hold"
 
+## How long her owner may be away before her robot captain takes her (Tim,
+## 16 Dec: idle is set up ahead and takes effect later). 0: never.
+const IDLE_AFTER := 3600
+
+## When he takes over if her owner doesn't come back first, or -1.
+static func idle_at(id: String) -> int:
+	var sh: Dictionary = SHIPS[id]
+	if not held(id) or int(sh.get("idle_after", 0)) <= 0:
+		return -1
+	return int(sh.seen) + int(sh.idle_after)
+
 ## What her owner has bought or sold in port that's still to be moved: the
 ## robots have been at it since. {n, of, good}
 static func pending(id: String, t: int) -> Dictionary:

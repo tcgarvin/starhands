@@ -282,7 +282,7 @@ static func inbound(st: Dictionary, port: String, good: String) -> int:
 static func next_due(st: Dictionary) -> int:
 	var best: int = _next_tick(st)[0]
 	for id in World.SHIPS:
-		best = mini(best, int(_next(st, id)[0]))
+		best = mini(best, int(_upcoming(st, id)[0]))
 	return best
 
 # --- stepping -------------------------------------------------------------------
@@ -301,6 +301,13 @@ static func _next(st: Dictionary, id: String) -> Array:
 	var n := int(c.assign) + 1
 	return [int(World.voyage_times(id, n).dwell_start) + World.waited(id, n), 3, id, n, "assign"]
 
+## The same, or her robot captain taking over because her owner's been away
+## as long as they said (World.idle_at), if that's sooner.
+static func _upcoming(st: Dictionary, id: String) -> Array:
+	var n := _next(st, id)
+	var at := World.idle_at(id)
+	return [maxi(at, int(st.t)), 4, id, n[3], "idle"] if at >= 0 and at < int(n[0]) else n
+
 static func _next_tick(st: Dictionary) -> Array:
 	var k := int(st.k) + 1
 	return [World.EPOCH + (k + 1) * TICK, 1, "", k, "tick"]
@@ -315,7 +322,7 @@ static func advance(st: Dictionary, t: int) -> void:
 	var due := [_next_tick(st)]
 	for id in World.SHIPS:
 		books(st, id)    # opened now, if she's new to this save
-		due.append(_next(st, id))
+		due.append(_upcoming(st, id))
 	var later := func(a, b): return _before(b, a)
 	due.sort_custom(later)    # soonest last
 	while int(due[-1][0]) <= t:
@@ -338,7 +345,9 @@ static func advance(st: Dictionary, t: int) -> void:
 				if _sails(st, id, v, int(e[0])):
 					_assign(st, id, v, int(e[0]))
 					st.cursor[id].assign = v
-		var n := _next_tick(st) if id == "" else _next(st, id)
+			"idle":
+				_hand_over(st, id, int(e[0]))
+		var n := _next_tick(st) if id == "" else _upcoming(st, id)
 		due.insert(due.bsearch_custom(n, later), n)
 	st.t = t
 
@@ -358,6 +367,9 @@ static func _skip(st: Dictionary, to: int) -> void:
 	var kept := {}
 	for id in World.SHIPS:
 		var c := _cursor(st, id)
+		var lying := World.captained(id) and World.held(id)
+		if lying and World.idle_at(id) >= 0 and World.idle_at(id) <= to:
+			World.SHIPS[id].orders = "route"
 		if int(c.load) < int(c.assign):
 			_load(st, id, int(c.assign))
 			c.load = c.assign
@@ -370,6 +382,12 @@ static func _skip(st: Dictionary, to: int) -> void:
 			World.fleet[id].get_or_add("wait", {})[str(n)] = HELD
 			kept[id] = c
 		elif World.captained(id):
+			if lying:
+				# her robot captain took over meanwhile: he looks for a run at `to`
+				var n := int(c.deliver) + 1
+				World.fleet[id].get_or_add("wait", {})[str(n)] = maxi(1, to + 1 - int(World.voyage_times(id, n).dwell_start))
+				World.fleet[id].erase("pend")
+				kept[id] = c
 			var b := books(st, id)
 			var days := float(int(st.t) - int(b.since)) / 86400.0
 			if days >= 1.0:
@@ -660,29 +678,106 @@ static func crossing_cost(st: Dictionary, a: String, b: String, secs: float) -> 
 		+ mid(st, b, "parts") * float(c.parts_per_hour) * secs / 3600.0
 
 ## What a round trip from a to b should clear at today's prices, and its
-## bills: [profit, cost]. secs: the crossing out, if it isn't robots alone.
-## A hand's ship buys only what her purse can pay for.
-static func round_trip(st: Dictionary, id: String, a: String, b: String, secs := -1) -> Array:
+## bills: [profit, cost, load out, load back, what the loads cost, what they
+## sell for]. secs: the crossing out, if it isn't robots alone. A hand's ship
+## buys only what her purse can pay for, or this much `money`.
+static func round_trip(st: Dictionary, id: String, a: String, b: String, secs := -1, money := -1.0) -> Array:
 	var sh: Dictionary = World.SHIPS[id]
 	var robots := roundi(float(sh.pace) * World.lane_length(a, b))
 	var out := robots if secs < 0 else secs
 	var c1 := crossing_cost(st, a, b, out)
 	var c2 := crossing_cost(st, b, a, robots)
 	var cost := c1 + c2
-	var cash := float(books(st, id).purse) if World.captained(id) else INF
+	var cash := money if money >= 0.0 else float(books(st, id).purse) if World.captained(id) else INF
 	var go := best_load(st, a, b, hold(id), out + int(sh.dwell), 0.0, cash - c1 * RESERVE)
 	var back := best_load(st, b, a, hold(id), robots + int(sh.dwell), 0.0, cash + go.sale - go.cost - c1 - c2 * RESERVE)
-	return [go.sale - go.cost + back.sale - back.cost - cost, cost]
+	return [go.sale - go.cost + back.sale - back.cost - cost, cost, go.load, back.load, go.cost + back.cost, go.sale + back.sale]
 
-## Is her purse too light for the fuel and parts of the crossing ahead?
-static func broke(st: Dictionary, id: String, v: int) -> bool:
-	var vt := World.voyage_times(id, v)
-	return float(books(st, id).purse) < crossing_cost(st, vt.from, vt.to, float(World.SHIPS[id].leg)) * RESERVE
+## What a robot captain sees from a port, for each lane out: {to, net (what a
+## round trip should clear today, after fuel and parts, on the cargo her purse
+## can buy), cost (those bills), keep (what she must have for the first
+## crossing), can (she has it), secs (out and back, robots flying), out, back
+## ({good: crates}), goods, sale (what both loads cost and sell for)}. money:
+## as if she had this much in her purse.
+static func lanes(st: Dictionary, id: String, port: String, money := -1.0) -> Array:
+	var purse := money if money >= 0.0 else float(books(st, id).purse)
+	var out := []
+	for n in World.neighbours(port):
+		var secs := float(World.SHIPS[id].pace) * World.lane_length(port, n)
+		var r := round_trip(st, id, port, n, -1, purse)
+		var keep := crossing_cost(st, port, n, secs) * RESERVE
+		out.append({"to": n, "net": float(r[0]), "cost": float(r[1]), "keep": keep, "can": purse >= keep,
+			"out": r[2], "back": r[3], "goods": float(r[4]), "sale": float(r[5]),
+			"secs": 2.0 * (secs + int(World.SHIPS[id].dwell))})
+	return out
+
+## The lane he takes: the one she's on while it pays, else the one that pays
+## best for its bills. "" if none does, and he waits. (Always taking the best
+## doubled a lone idle ship's income, 315 to 614 CR a day, past what a captain
+## makes: spotting the better lane is left to her owner.)
+static func pick_lane(seen: Array, on: String) -> String:
+	var best := ""
+	var most := -INF
+	for l in seen:
+		if not l.can or l.net < 0.0:
+			continue
+		if l.to == on:
+			return on
+		var worth: float = l.net / l.cost
+		if worth > most:
+			most = worth
+			best = l.to
+	return best
+
+const MOVE_LEGS := 3               # crossings he'll look ahead for a better port
+const MOVE_TRIPS := 3              # round trips there that must pay the way over
+
+## Nothing pays from here: is there a port worth moving to, though the way
+## over loses? (Without this he sat a week or more at Milkglass, Sunstead or
+## Last Post.) The first lane of the way that comes out best, counting the
+## best round trip at the far end MOVE_TRIPS times: {to, at (that port), way
+## (what getting there clears), net (a round trip there)}, or {}.
+static func move_on(st: Dictionary, id: String, port: String, money := -1.0) -> Dictionary:
+	var purse := money if money >= 0.0 else float(books(st, id).purse)
+	var runs := {}
+	var best := {}
+	var most := 0.0
+	var edge := {port: {"way": 0.0, "to": ""}}    # ports reached, by the best way so far
+	var seen := {port: true}
+	for leg in MOVE_LEGS:
+		var next := {}
+		for a in edge:
+			for n in World.neighbours(a):
+				if seen.has(n):
+					continue
+				var secs := float(World.SHIPS[id].pace) * World.lane_length(a, n)
+				var keep := crossing_cost(st, a, n, secs) * RESERVE
+				var cash: float = purse + edge[a].way
+				if cash < keep:
+					continue
+				var got := best_load(st, a, n, hold(id), roundi(secs) + int(World.SHIPS[id].dwell), 0.0, cash - keep)
+				var way: float = edge[a].way + got.sale - got.cost - keep / RESERVE
+				if not next.has(n) or way > next[n].way:
+					next[n] = {"way": way, "to": n if edge[a].to == "" else edge[a].to}
+		for n in next:
+			seen[n] = true
+			for l in lanes(st, id, n, maxf(0.0, purse + next[n].way)):
+				if l.can and l.net > 0.0 and next[n].way + l.net * MOVE_TRIPS > most:
+					most = next[n].way + l.net * MOVE_TRIPS
+					best = {"to": next[n].to, "at": n, "way": next[n].way, "net": l.net}
+		edge = next
+	return best
+
+## Is her purse too light for the fuel and parts of any crossing from here?
+static func broke(st: Dictionary, id: String, port: String) -> bool:
+	var purse := float(books(st, id).purse)
+	return World.neighbours(port).all(func(n):
+		return purse < crossing_cost(st, port, n, float(World.SHIPS[id].pace) * World.lane_length(port, n)) * RESERVE)
 
 ## Does she load for voyage v now? World ships always do. A player's captain
-## does if the round trip should cover her upkeep, or if her owner has come
-## aboard to work her; if not he waits an hour, and about every sixth time
-## looks for a better lane.
+## looks down every lane (lanes) and sails if a round trip should cover her
+## upkeep, if there's a better port to move on to (move_on), or if a hand has
+## signed on; if not he waits an hour and looks again.
 ##
 ## None of that while her owner captains her (World.held): then she lies in
 ## port till they cast off.
@@ -697,19 +792,13 @@ static func _sails(st: Dictionary, id: String, v: int, at: int) -> bool:
 	if rt.get("aboard", {}).has(str(v)):
 		return true
 	var vt := World.voyage_times(id, v)
-	if not broke(st, id, v):
-		if float(round_trip(st, id, vt.from, vt.to, int(vt.arrive) - int(vt.depart))[0]) >= 0.0:
-			return true
-		if posmod(hash("%s:%d" % [id, at / CHECK]), 6) == 0:
-			var best := -INF
-			var pick: String = vt.to
-			for n in World.neighbours(vt.from):
-				var r := round_trip(st, id, vt.from, n)
-				if float(r[0]) / float(r[1]) > best:
-					best = float(r[0]) / float(r[1])
-					pick = n
-			if pick != vt.to:
-				World.reroute(id, v, pick)
+	var to := pick_lane(lanes(st, id, vt.from), vt.to)
+	if to == "" and not broke(st, id, vt.from):
+		to = move_on(st, id, vt.from).get("to", "")
+	if to != "":
+		if to != vt.to:
+			World.reroute(id, v, to)
+		return true
 	rt.get_or_add("wait", {})[str(v)] = World.waited(id, v) + CHECK
 	return false
 
@@ -1049,7 +1138,17 @@ static func stay(st: Dictionary, id: String, v: int, t: int) -> void:
 	_cursor(st, id).assign = v - 1
 	rt.get_or_add("wait", {})[str(v)] = HELD
 
-## A robot captain takes her from port, first lane to `to`.
+## Her owner's been away long enough: her robot captain has her, from now if
+## she's lying in port, else when she docks.
+static func _hand_over(st: Dictionary, id: String, t: int) -> void:
+	World.SHIPS[id].orders = "route"
+	var v := int(_cursor(st, id).assign) + 1
+	var ds := int(World.voyage_times(id, v).dwell_start)
+	if ds <= t:
+		World.fleet[id].erase("pend")
+		World.fleet[id].get_or_add("wait", {})[str(v)] = t - ds
+
+## A robot captain takes her from port, first lane to `to` if it pays.
 static func start_route(st: Dictionary, id: String, v: int, to: String, t: int) -> void:
 	if World.voyage_times(id, v).to != to:
 		World.reroute(id, v, to)

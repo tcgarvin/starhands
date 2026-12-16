@@ -17,8 +17,11 @@ loads in port, no Cargo seat. Tim said to go ahead with the idle income and losi
 ## What step 2 built (16 Dec 2026)
 - **One kind of ship.** `World.SHIPS` is the world's ships (`WORLD_SHIPS`) plus the ones hands own (`commission`, saved under `ships`). World
   ships only add `on_time` and `backed`. The normal price book counts world ships only, so buying a ship never moves it.
-- **Her robot captain**, on an idle route (`Economy._sails`): docked, she sails if the round trip covers upkeep at today's prices, or if a hand is signed on. Otherwise
-  she waits an hour (`fleet[id].wait`), and about one waited hour in six takes the best lane out (`World.reroute`). A waiting ship has no
+- **Her robot captain**, in idle mode (`Economy._sails`): docked, he looks down every lane (`Economy.lanes`) at what a round trip clears after
+  fuel and parts on the cargo her purse buys. He keeps to the lane she's on while it pays, else takes the best that does. If none does he moves
+  on toward a port with a run that pays (`Economy.move_on`: up to 3 crossings, paid back within 3 round trips there). Failing that he waits an
+  hour (`fleet[id].wait`) and looks again. Before move_on he sat 5 to 11 days at Sunstead, Milkglass, Bramblewick or Last Post.
+  A waiting ship has no
   loading to pay anyone for.
 - **Her books** (`Economy.books`): goods, fuel and parts settle when she docks, into her purse. Hands' wages and collect teleports come out of
   it. Working your own ship pays you nothing. TAKE moves the purse to your pocket.
@@ -31,7 +34,7 @@ loads in port, no Cargo seat. Tim said to go ahead with the idle income and losi
 Tim: "When you buy the ship, you just buy the ship... on the ship is where you decide what to do." "The gameplay is the captaining."
 - **Orders** are one field on the ship's record: `orders` is "hold" (you're her captain, how every ship starts) or "route" (a robot captain).
   In "hold" she lies in port (`Economy.HELD`) until `Game.cast_off(port)`, one lane at a time, then waits again where she docks.
-- **NAV** has the orders: SET COURSE, STAY IN PORT while she's still loading, IDLE ROUTE, TAKE COMMAND. At sea, orders wait for the dock.
+- **NAV** has the orders: SET COURSE, STAY IN PORT while she's still loading, IDLE MODE, TAKE COMMAND. At sea, orders wait for the dock.
 - **SHIP** has TRADE AND SUPPLIES. You buy and sell crates at the port's prices (`Economy.buy_cargo`, `sell_cargo`, kept in `economy.holds`).
   Her lockers hold five crates each of fuel and parts (`buy_supplies`, from her purse); a crossing uses them before buying at the dock, and
   she won't cast off short unless the port has none to sell. A new Dray comes with two of each.
@@ -45,7 +48,10 @@ Tim: "When you buy the ship, you just buy the ship... on the ship is where you d
 - **Loading** is only what you traded, 20 seconds a crate (`fleet[id].pend`, then `load` for the voyage). It starts at once, Cargo shifts
   hurry it, and an empty ship leaves at once.
 - **You stay aboard** when she docks (`GameService._stay_aboard`). Hired hands still go ashore.
-- **An idle route** sells whatever you had aboard and runs as in step 2 until you take command.
+- **Idle mode is set ahead** (Tim, 16 Dec: configuring it and its taking effect are separate). `idle_after` on the ship (`World.IDLE_AFTER`, an
+  hour; 0 is off) counts from `seen`: the last time you were aboard with the game open, or gave her an order. `World.idle_at` is an event in
+  `Economy.advance`, so it happens at that moment even if the game was shut. Looking in doesn't take her back; TAKE COMMAND does. He sells
+  whatever you had aboard. `IdleSheet` (NAV, IDLE MODE) shows what he's decided, every lane and its sums, the setting, and START IDLE NOW.
 - **Does it pay?** `tools/captain_sim.gd`, 60 days, one ship, robots flying: a captain who picks only the best next crossing makes 40 CR a
   day; one who plans two crossings ahead about 540; looking in every 8 hours 381, once a day 152. An idle route over about the same 60 days makes 400.
   Shifts that double her speed make it 2,307. So SET COURSE shows the best run on from each port, not just the one there.

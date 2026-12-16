@@ -3,11 +3,12 @@ extends CounterBoard
 ## NAV's counter under the route plate: the ship's orders (Tim, 14 Dec:
 ## "nav is about control"). Your own ship is yours to captain here (Tim,
 ## 16 Dec): set a course and cast off, stay in port, or hand her to a robot
-## captain on an idle route and take her back. Anyone else's shows her
+## captain and take her back (IDLE MODE opens IdleSheet: what he sees, what
+## he's decided, and when he takes over). Anyone else's shows her
 ## standing order and timetable, with the buttons locked: orders are the
 ## owner's or the captain's alone (Tim, 13 Dec).
 
-## "course" (pick a port and cast off), "route" (pick an idle route) or
+## "course" (pick a port and cast off), "idle" (the idle mode screen) or
 ## "take" (stay in port, or take her back from the robot).
 signal ordered(what: String)
 
@@ -54,10 +55,9 @@ func _label() -> void:
 		return
 	var c := Game.command()
 	var a := ["SET COURSE", "course", "primary"]
-	var b := ["IDLE ROUTE", "route"]
+	var b := ["IDLE MODE", "idle"]
 	if c.route:
 		a = ["TAKE COMMAND", "take", "primary"]
-		b = ["IDLE ROUTE", ""]
 	elif c.state == "loading":
 		a = ["STAY IN PORT", "take", "plain"]
 	elif c.state == "sea":
@@ -88,15 +88,15 @@ func _draw() -> void:
 		var c := Game.command()
 		if c.route:
 			order = "Trade where it pays"
-			foot = "She trades while you're away."
+			foot = "IDLE MODE shows what he sees."
 			if c.state == "port":
-				run = "Her purse is too light to sail" if c.broke else "Waiting for a run that pays"
+				run = "Her purse is too light to sail" if c.broke else "Waiting: no lane pays today"
 				if c.broke:
 					foot = "Add funds on SHIP."
 		elif c.state == "port":
 			order = "Stay in port"
 			run = "Trade on SHIP, then set a course."
-			foot = "She stays till you cast off."
+			foot = "Idle starts %s after you leave." % IdleSheet.span(int(sh.idle_after)) if int(sh.idle_after) > 0 else "She stays till you cast off."
 		elif c.state == "loading":
 			order = "Make for %s" % World.port_name(c.to)
 			run = "%d crates to move first" % int(c.crates) if int(c.crates) > 0 else "Casting off"
