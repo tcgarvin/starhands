@@ -43,6 +43,8 @@ const KEEP_DELIVERED := 86400      # receipts kept this long
 const LOT := 5                     # crates a captain weighs up at a time
 const CHECK := 3600                # a captain with no run that pays looks again in an hour
 const CREDIT := 1000               # what the Exchange lets a ship owe before it stops her sailing
+const HELD := 86400 * 3650         # a ship lying in port for her owner: till further notice
+const LOCKER := 5                  # crates of fuel, and of parts, her supply lockers hold
 const LOG := 12                    # crossings kept in a ship's books
 
 static var _cfg := {}
@@ -353,6 +355,7 @@ static func _before(a: Array, b: Array) -> bool:
 ## and pick the clock up at `to`. A player's ship is paid for the time skipped
 ## at what she has averaged a day, once.
 static func _skip(st: Dictionary, to: int) -> void:
+	var kept := {}
 	for id in World.SHIPS:
 		var c := _cursor(st, id)
 		if int(c.load) < int(c.assign):
@@ -361,7 +364,12 @@ static func _skip(st: Dictionary, to: int) -> void:
 		if int(c.deliver) < int(c.load):
 			_deliver(st, id, int(c.load), to)
 			c.deliver = c.load
-		if World.captained(id):
+		if World.captained(id) and World.held(id):
+			# she lies where she docked: her owner's the captain
+			var n := int(c.deliver) + 1
+			World.fleet[id].get_or_add("wait", {})[str(n)] = HELD
+			kept[id] = c
+		elif World.captained(id):
 			var b := books(st, id)
 			var days := float(int(st.t) - int(b.since)) / 86400.0
 			if days >= 1.0:
@@ -370,6 +378,7 @@ static func _skip(st: Dictionary, to: int) -> void:
 				b.sold = int(b.sold) + maxi(0, n)
 				b.spent = int(b.spent) + maxi(0, -n)
 	_reset_cursors(st, to)
+	st.cursor.merge(kept, true)
 	st.k = _tick_at(to)
 	st.t = to
 
@@ -626,10 +635,17 @@ static func round_trip(st: Dictionary, id: String, a: String, b: String, secs :=
 ## does if the round trip should cover her upkeep, or if her owner has come
 ## aboard to work her; if not he waits an hour, and about every sixth time
 ## looks for a better lane.
+##
+## None of that while her owner captains her (World.held): then she lies in
+## port till they cast off.
 static func _sails(st: Dictionary, id: String, v: int, at: int) -> bool:
 	if not World.captained(id):
 		return true
 	var rt: Dictionary = World.fleet[id]
+	if World.held(id):
+		rt.get_or_add("wait", {})[str(v)] = HELD
+		return false
+	_clear_hold(st, id, World.voyage_times(id, v).from, at)
 	if rt.get("aboard", {}).has(str(v)):
 		return true
 	var vt := World.voyage_times(id, v)
@@ -684,9 +700,11 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 	var a: String = World.voyage_times(id, v).from
 	if World.is_field(a):
 		return
+	World.fleet.get(id, {}).erase("pend")
 	var units := float(cfg().fuel_per_unit) * World.path_length(World.voyage_path(id, v)) * (2 if World.is_miner(id) else 1)
-	books(st, id).fuel = int(books(st, id).fuel) + roundi(units * mid(st, a, "fuel"))
-	_burn(st, a, "fuel", roundi(units * 1000.0))
+	var milli := _from_locker(st, id, "fuel", roundi(units * 1000.0))
+	books(st, id).fuel = int(books(st, id).fuel) + roundi(milli / 1000.0 * mid(st, a, "fuel"))
+	_burn(st, a, "fuel", milli)
 
 ## Take thousandths of a unit off a port's shelf; whole ones leave the stock.
 static func _burn(st: Dictionary, port: String, good: String, milli: int) -> void:
@@ -734,15 +752,14 @@ static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
 		sold += _sell(st, c.to, c.good, int(c.qty))
 		c.state = "delivered"
 		c.done = at
-	var worn := float(cfg().parts_per_hour) * flown / 3600.0
-	var parts := roundi(worn * mid(st, vt.to, "parts"))
-	_burn(st, vt.to, "parts", roundi(worn * 1000.0))
+	var worn := _from_locker(st, id, "parts", roundi(float(cfg().parts_per_hour) * flown / 3.6))
+	var parts := roundi(worn / 1000.0 * mid(st, vt.to, "parts"))
+	_burn(st, vt.to, "parts", worn)
 	var b := books(st, id)
 	var spent := int(b.goods) + int(b.fuel) + parts
-	b.log.append({"t": at, "from": vt.from, "to": vt.to, "sold": sold, "goods": int(b.goods), "fuel": int(b.fuel),
-		"parts": parts, "net": sold - spent})
-	while b.log.size() > LOG:
-		b.log.pop_front()
+	if sold != 0 or spent != 0:    # her owner's own trades are logged as they're made
+		_log(b, {"t": at, "from": vt.from, "to": vt.to, "sold": sold, "goods": int(b.goods), "fuel": int(b.fuel),
+			"parts": parts, "net": sold - spent})
 	b.trips = int(b.trips) + 1
 	b.sold = int(b.sold) + sold
 	b.spent = int(b.spent) + spent
@@ -779,6 +796,196 @@ static func cargo(st: Dictionary, id: String, v: int) -> Array:
 	for cid in _ids_for(st, id, v):
 		out.append(st.contracts[cid].duplicate())
 	return out
+
+# --- her owner as captain ----------------------------------------------------------
+# Tim (16 Dec 2026): "The gameplay is the captaining." The owner buys and
+# sells her cargo port by port, keeps her lockers in fuel and parts, and
+# casts off when they like. Cargo is bought on account: the Exchange holds
+# the bill against the crates and takes it out of what they sell for, so a
+# new owner with an empty purse can trade. Supplies come out of her purse.
+
+## What's aboard that her owner bought: {cargo: {good: {qty, paid}}, fuel,
+## parts (thousandths of a crate in her lockers)}.
+static func aboard(st: Dictionary, id: String) -> Dictionary:
+	var all: Dictionary = st.get_or_add("holds", {})
+	if not all.has(id):
+		all[id] = {"cargo": {}, "fuel": 0, "parts": 0}
+	return all[id]
+
+static func crates_aboard(st: Dictionary, id: String) -> int:
+	var n := 0
+	var c: Dictionary = aboard(st, id).cargo
+	for g in c:
+		n += int(c[g].qty)
+	return n
+
+static func _log(b: Dictionary, e: Dictionary) -> void:
+	b.log.append(e)
+	while b.log.size() > LOG:
+		b.log.pop_front()
+
+## Take thousandths of a crate from her lockers; returns what they couldn't
+## cover, to be bought at the port.
+static func _from_locker(st: Dictionary, id: String, g: String, milli: int) -> int:
+	if not st.get("holds", {}).has(id):
+		return milli
+	var h := aboard(st, id)
+	var n := mini(milli, int(h[g]))
+	h[g] = int(h[g]) - n
+	return milli - n
+
+## Crates her owner has just bought or sold join what's to be moved.
+static func _to_move(id: String, good: String, n: int, t: int) -> void:
+	var p := World.pending(id, t)
+	var left := int(p.n)
+	World.fleet[id].pend = {"n": left + n, "of": (int(p.of) if left > 0 else 0) + n, "good": good, "t": t}
+
+static func buy_cargo(st: Dictionary, id: String, port: String, good: String, qty: int, t: int) -> Dictionary:
+	var room := hold(id) - crates_aboard(st, id)
+	if room <= 0:
+		return {"ok": false, "why": "Her hold is full."}
+	var r := trade(st, port, good, mini(qty, room), false)
+	if not r.ok:
+		return r
+	var c: Dictionary = aboard(st, id).cargo
+	var was: Dictionary = c.get(good, {"qty": 0, "paid": 0})
+	c[good] = {"qty": int(was.qty) + int(r.qty), "paid": int(was.paid) + int(r.total)}
+	_to_move(id, good, int(r.qty), t)
+	return r
+
+## Sell crates: the Exchange takes its bill for them, her purse the rest.
+static func sell_cargo(st: Dictionary, id: String, port: String, good: String, qty: int, t: int) -> Dictionary:
+	var c: Dictionary = aboard(st, id).cargo
+	if not c.has(good):
+		return {"ok": false, "why": "None aboard."}
+	var have := int(c[good].qty)
+	var r := trade(st, port, good, mini(qty, have), true)
+	if not r.ok:
+		return r
+	var had := int(books(st, id).purse)
+	_sold(st, id, port, good, int(r.qty), int(r.total), t)
+	_to_move(id, good, int(r.qty), t)
+	r.made = int(books(st, id).purse) - had
+	return r
+
+static func _sold(st: Dictionary, id: String, port: String, good: String, n: int, total: int, t: int) -> void:
+	var c: Dictionary = aboard(st, id).cargo
+	var have := int(c[good].qty)
+	var bill := int(c[good].paid) if n == have else roundi(float(c[good].paid) * n / have)
+	if n == have:
+		c.erase(good)
+	else:
+		c[good] = {"qty": have - n, "paid": int(c[good].paid) - bill}
+	var b := books(st, id)
+	b.sold = int(b.sold) + total
+	b.spent = int(b.spent) + bill
+	_purse(b, id, total - bill)
+	var last: Dictionary = b.log[-1] if not b.log.is_empty() else {}
+	if last.get("sale", "") == good and last.to == port and t - int(last.t) < CHECK:
+		last.qty = int(last.qty) + n    # more of the same sale
+		last.net = int(last.net) + total - bill
+	else:
+		_log(b, {"t": t, "sale": good, "qty": n, "to": port, "net": total - bill})
+
+## A robot captain takes over: whatever her owner had in the hold is sold.
+static func _clear_hold(st: Dictionary, id: String, port: String, t: int) -> void:
+	if not st.get("holds", {}).has(id):
+		return
+	for g in aboard(st, id).cargo.keys():
+		var n := int(aboard(st, id).cargo[g].qty)
+		_sold(st, id, port, g, n, _sell(st, port, g, n), t)
+
+## A crate of fuel or parts for her lockers, out of her purse.
+static func buy_supplies(st: Dictionary, id: String, port: String, good: String) -> Dictionary:
+	var h := aboard(st, id)
+	if int(h[good]) > (LOCKER - 1) * 1000:
+		return {"ok": false, "why": "That locker's full."}
+	var w := walk(st, port, good, 1, false)
+	if int(w.qty) <= 0:
+		return {"ok": false, "why": "None to spare here."}
+	var b := books(st, id)
+	if int(b.purse) - int(w.total) < -CREDIT:
+		return {"ok": false, "why": "Her credit's run out."}
+	trade(st, port, good, 1, false)
+	st.tally[good].burned = int(st.tally[good].burned) + 1
+	st.rows[port][good].took = int(st.rows[port][good].took) + 1000
+	h[good] = int(h[good]) + 1000
+	b.spent = int(b.spent) + int(w.total)
+	_purse(b, id, -int(w.total))
+	return {"ok": true, "qty": 1, "total": w.total}
+
+## What a crossing takes out of her lockers with robots alone (thousandths).
+static func needs(id: String, a: String, b: String) -> Dictionary:
+	var d := World.lane_length(a, b)
+	return {"fuel": roundi(float(cfg().fuel_per_unit) * d * 1000.0),
+		"parts": roundi(float(cfg().parts_per_hour) * roundi(float(World.SHIPS[id].pace) * d) / 3.6)}
+
+## The best crossing a captain could make from a to b today, robots alone:
+## {net (after fuel and parts), secs, load: {good: crates}}.
+static func crossing(st: Dictionary, id: String, a: String, b: String) -> Dictionary:
+	var secs := roundi(float(World.SHIPS[id].pace) * World.lane_length(a, b)) + int(World.SHIPS[id].dwell)
+	var got := best_load(st, a, b, hold(id), secs)
+	var need := needs(id, a, b)
+	var v := -int(need.fuel) / 1000.0 * mid(st, a, "fuel") - int(need.parts) / 1000.0 * mid(st, b, "parts")
+	for g in got.load:
+		v += int(walk(st, b, g, int(got.load[g]), true).total) - int(walk(st, a, g, int(got.load[g]), false).total)
+	return {"net": v, "secs": float(secs), "load": got.load}
+
+## Which supply she's short of for a crossing ("" if none). A port with none
+## to spare can't strand her: the dock finds her enough and bills her.
+static func short_of(st: Dictionary, id: String, a: String, b: String) -> String:
+	var need := needs(id, a, b)
+	for g in need:
+		if int(aboard(st, id)[g]) < int(need[g]) and int(walk(st, a, g, 1, false).qty) > 0:
+			return g
+	return ""
+
+## Her owner casts off from port for `to`: she goes as soon as what's still
+## to be moved is moved.
+static func cast_off(st: Dictionary, id: String, v: int, to: String, t: int) -> void:
+	var rt: Dictionary = World.fleet[id]
+	if World.voyage_times(id, v).to != to:
+		World.reroute(id, v, to)
+	var p := World.pending(id, t)
+	rt.get_or_add("wait", {})[str(v)] = t - int(World.voyage_times(id, v).dwell_start)
+	rt.get_or_add("load", {})[str(v)] = {"n": int(p.n), "good": p.good}
+	rt.erase("pend")
+	_cursor(st, id).assign = v
+	_wake(st, t)
+
+## Back to lying in port, if she hasn't sailed: what her captain booked goes
+## back on the shelf.
+static func stay(st: Dictionary, id: String, v: int, t: int) -> void:
+	var rt: Dictionary = World.fleet[id]
+	var left := int(World.turnaround(id, v, t).left)
+	if rt.get("load", {}).has(str(v)):
+		var l: Dictionary = rt.load[str(v)]
+		if left > 0:
+			rt.pend = {"n": left, "of": maxi(left, int(l.n)), "good": l.good, "t": t}
+		rt.load.erase(str(v))
+	for cid in _ids_for(st, id, v):
+		var c: Dictionary = st.contracts[cid]
+		st.rows[c.from][c.good].reserved = int(st.rows[c.from][c.good].reserved) - int(c.qty)
+		st.contracts.erase(cid)
+	books(st, id).goods = 0
+	var ev: Array = rt.get("ev", {}).get(str(v), [])
+	if not ev.is_empty():
+		rt.ev[str(v)] = ev.filter(func(e): return String(e.station) != "cargo")
+	_cursor(st, id).assign = v - 1
+	rt.get_or_add("wait", {})[str(v)] = HELD
+
+## A robot captain takes her from port, first lane to `to`.
+static func start_route(st: Dictionary, id: String, v: int, to: String, t: int) -> void:
+	if World.voyage_times(id, v).to != to:
+		World.reroute(id, v, to)
+	World.fleet[id].erase("pend")
+	World.fleet[id].get_or_add("wait", {})[str(v)] = t - int(World.voyage_times(id, v).dwell_start)
+	_wake(st, t)
+
+## Orders given this second are carried out this second.
+static func _wake(st: Dictionary, t: int) -> void:
+	st.t = mini(int(st.t), t - 1)
+	advance(st, t)
 
 # --- prices ---------------------------------------------------------------------
 
@@ -912,6 +1119,10 @@ static func sequence(st: Dictionary, id: String, v: int) -> Array:
 ## The goods on crates from..from+n of a turnaround: {good: count}.
 static func name_crates(st: Dictionary, id: String, v: int, from: int, n: int) -> Dictionary:
 	var out := {}
+	if World.captained(id) and World.held(id):
+		var rt: Dictionary = World.fleet[id]
+		var p: Dictionary = rt.get("load", {}).get(str(v), rt.get("pend", {}))
+		return {p.good: n} if p.has("good") and String(p.good) != "" else {}
 	var i := 0
 	for s in sequence(st, id, v):
 		var lo := maxi(i, from)

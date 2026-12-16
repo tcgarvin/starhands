@@ -96,7 +96,10 @@ static func owner(id: String) -> Dictionary:
 static func home(id: String) -> String:
 	return World.port_name(World.SHIPS[id].get("home", World.SHIPS[id].route[0]))
 
+## Your own ship's captain is you, till you hand her to a robot.
 static func captain(id: String) -> String:
+	if World.captained(id) and World.held(id):
+		return owner(id).name
 	var h := posmod(hash("capt:" + id), 1000)
 	return "%s-%d" % [CAPTAIN_NAMES[h % CAPTAIN_NAMES.size()], h % 9 + 1]
 
@@ -119,7 +122,10 @@ static func bonuses(id: String) -> Array:
 static func timetable(id: String, voyage: int, n := 4) -> Array:
 	var out := []
 	var v := voyage
-	while out.size() < n:
+	var one: bool = World.captained(id) and World.held(id)    # her owner orders each crossing as it comes
+	if one and World.waited(id, v) >= Economy.HELD:
+		return out
+	while out.size() < n and (v == voyage or not one):
 		var vt := World.voyage_times(id, v)
 		out.append({"what": "Cast off", "port": World.port_name(vt.from), "t": int(vt.depart)})
 		# an express passes ports on the way without docking (about when, at her robots' pace)

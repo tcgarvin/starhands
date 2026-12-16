@@ -380,7 +380,10 @@ const TUG_PRICE := 7500
 ## before it; ev: {voyage: [shift events]}; done: {voyage: times} for worked
 ## voyages already folded into the anchor (from and to as well, if she has
 ## changed lanes since); wait: {voyage: seconds her captain has held her in
-## port before loading}; aboard: {voyage: 1} while her owner is signed on}.
+## port before loading}; aboard: {voyage: 1} while a hired hand is signed on;
+## load: {voyage: {n, good}}, crates to move before she casts off when her
+## owner captains her (the hull's whole manifest otherwise); pend: {n, of,
+## good, t}, crates waiting to be moved while she lies in port}.
 static var fleet := {}
 
 ## The robot-pace dwell before voyage v: at a port, her turnaround (dwell);
@@ -444,7 +447,7 @@ static var _chains := {}
 ## changes, since everything that asks where she is comes here.
 static func chain(id: String) -> Array:
 	var rt: Dictionary = fleet.get(id, {})
-	if rt.is_empty() or (rt.get("ev", {}).is_empty() and rt.get("carry", {}).is_empty() and rt.get("wait", {}).is_empty()):
+	if rt.is_empty() or (rt.get("ev", {}).is_empty() and rt.get("carry", {}).is_empty() and rt.get("wait", {}).is_empty() and rt.get("load", {}).is_empty()):
 		return []
 	var key := hash([rt.hash(), SHIPS[id].leg])
 	if _chains.has(id) and int(_chains[id][0]) == key:
@@ -457,9 +460,10 @@ static func chain(id: String) -> Array:
 	for k in rt.get("ev", {}):
 		if int(k) >= v:
 			keys.append(int(k))
-	for k in rt.get("wait", {}):
-		if int(k) >= v and not int(k) in keys:
-			keys.append(int(k))
+	for part in ["wait", "load"]:
+		for k in rt.get(part, {}):
+			if int(k) >= v and not int(k) in keys:
+				keys.append(int(k))
 	keys.sort()
 	var left: Dictionary = rt.get("carry", {})
 	var out := []
@@ -491,6 +495,24 @@ static func chain(id: String) -> Array:
 static func manifest_size(id: String) -> int:
 	return int(ShipInfo.model(id).manifest)
 
+## Crates to move before she casts off on this voyage.
+static func crates_due(id: String, voyage: int) -> int:
+	var own: Dictionary = fleet.get(id, {}).get("load", {})
+	return int(own[str(voyage)].n) if own.has(str(voyage)) else manifest_size(id)
+
+## Is her owner captaining her? Then she lies in port till he casts off.
+static func held(id: String) -> bool:
+	return String(SHIPS[id].get("orders", "route")) == "hold"
+
+## What her owner has bought or sold in port that's still to be moved: the
+## robots have been at it since. {n, of, good}
+static func pending(id: String, t: int) -> Dictionary:
+	var p: Dictionary = fleet.get(id, {}).get("pend", {})
+	if p.is_empty():
+		return {"n": 0, "of": 0, "good": ""}
+	var per := float(SHIPS[id].dwell) / maxi(1, manifest_size(id))
+	return {"n": maxi(0, int(p.n) - floori((t - int(p.t)) / per)), "of": int(p.of), "good": p.good}
+
 ## Seconds of a voyage's dwell, given its Cargo shifts (Tim, 14 Dec 2026):
 ## robots work the manifest at a steady pace that takes exactly the
 ## timetabled dwell; every crate a hand moves comes off it, so she casts off
@@ -504,7 +526,9 @@ static func _dwell(id: String, voyage: int, ds: int, ev: Array) -> int:
 	if is_field(sh.route[posmod(voyage, 2)]):
 		return int(ceil(float(_mine_walk(id, ds, -1, ev).dep))) - ds
 	var w := waited(id, voyage)
-	return w + _fold(ds + w, int(sh.dwell), manifest_size(id), ev, "cargo", "crates")
+	var m := manifest_size(id)
+	var n := crates_due(id, voyage)
+	return w + _fold(ds + w, int(sh.dwell) if n == m else ceili(float(sh.dwell) / maxi(1, m) * n), n, ev, "cargo", "crates")
 
 ## Seconds her captain has held her in port before loading for a voyage.
 static func waited(id: String, voyage: int) -> int:
@@ -533,6 +557,7 @@ static func fold(id: String, before: int, held := Callable()) -> void:
 		rt.carry = c.carry.duplicate()
 		rt.get_or_add("ev", {}).erase(k)
 		rt.get("wait", {}).erase(k)
+		rt.get("load", {}).erase(k)
 	_trim(rt)
 
 static func _trim(rt: Dictionary) -> void:
@@ -560,7 +585,7 @@ static func reroute(id: String, v: int, to: String) -> void:
 	for c in chain(id):
 		if int(c.v) == v - 1:
 			left = c.carry.duplicate()
-	for key in ["ev", "wait"]:
+	for key in ["ev", "wait", "load"]:
 		for k in rt.get(key, {}).keys():
 			if int(k) < v:
 				rt[key].erase(k)
@@ -589,16 +614,20 @@ static func _fold(ds: int, base: int, total: int, events: Array, station: String
 ## Robots' share is worked out from the clock, hands' from their events.
 ## Nothing to work at a field (her hold is lashed while she mines).
 static func turnaround(id: String, voyage: int, t: int) -> Dictionary:
-	var m := manifest_size(id)
+	var m := crates_due(id, voyage)
+	var full := manifest_size(id)
 	var vt := voyage_times(id, voyage)
-	var unload := roundi(m * float(ShipInfo.model(id).unload))
-	if m <= 0 or is_field(vt.from):
+	var unload := roundi(m * float(ShipInfo.model(id).unload)) if m == full else 0
+	if (m <= 0 and not waiting(id, voyage, t)) or is_field(vt.from):
 		return {"total": 0, "left": 0, "unload": 0, "phase": "done"}
 	if t >= int(vt.depart):
 		return {"total": m, "left": 0, "unload": unload, "phase": "away"}
 	if waiting(id, voyage, t):
+		var p := pending(id, t)
+		if int(p.n) > 0:
+			return {"total": p.of, "left": p.n, "unload": 0, "phase": "load"}
 		return {"total": m, "left": 0, "unload": unload, "phase": "wait"}
-	var per := float(SHIPS[id].dwell) / m
+	var per := float(SHIPS[id].dwell) / full
 	var left := clampi(int(ceil(float(int(vt.depart) - maxi(t, int(vt.dwell_start))) / per)), 0, m)
 	var done := m - left
 	return {"total": m, "left": left, "unload": unload, "phase": "unload" if done < unload else "load"}

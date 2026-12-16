@@ -1,12 +1,12 @@
 # Ship ownership
 
-15 Dec 2026. Steps 1 (the economy, docs/economy/README.md, "Prices and upkeep") and 2 (own her) are built; the rest is design. The design, with diagrams and Tim's open decisions at the end:
+15 Dec 2026. Steps 1 (the economy, docs/economy/README.md, "Prices and upkeep"), 2 (own her), 3 (command) and 4 (choose cargo) are built; hiring is design. The design, with diagrams and Tim's open decisions at the end:
 https://claude.ai/artifact/7TEF5nKBkazMmuoo3i55v2 (that doc is the current version; this is a summary).
 
 - **First ship** (settled): a second-hand Foundry Dray, 7,500 CR, at Brassmoor's Exchange. One ship per hand.
 - **Income**: trade only. No mail money, no world-paid wages on player ships (Tim, 15 Dec). The math is in `trade-math.md`.
 - **Hands' pay**: the owner pays all of it, quoted before the shift, never more than the shift is worth to the ship.
-- **Orders**: Change Course and Hold apply at the next port, or at once if docked with no other hand signed on.
+- **Orders**: see "Captaining her" below.
 - **Screens**: MY SHIP opens NAV, SHIP and DECK from afar with the owner's controls unlocked.
 - **State**: split into world, ship and hand records; hands keyed by id; routes as segments by voyage number.
 - **Build order**: rework the economy, own, command, choose cargo, hire.
@@ -17,7 +17,7 @@ loads in port, no Cargo seat. Tim said to go ahead with the idle income and losi
 ## What step 2 built (16 Dec 2026)
 - **One kind of ship.** `World.SHIPS` is the world's ships (`WORLD_SHIPS`) plus the ones hands own (`commission`, saved under `ships`). World
   ships only add `on_time` and `backed`. The normal price book counts world ships only, so buying a ship never moves it.
-- **Her captain** (`Economy._sails`): docked, she sails if the round trip covers upkeep at today's prices, or if a hand is signed on. Otherwise
+- **Her robot captain**, on an idle route (`Economy._sails`): docked, she sails if the round trip covers upkeep at today's prices, or if a hand is signed on. Otherwise
   she waits an hour (`fleet[id].wait`), and about one waited hour in six takes the best lane out (`World.reroute`). A waiting ship has no
   loading to pay anyone for. 1,000 CR in debt, she stays in port.
 - **Her books** (`Economy.books`): goods, fuel and parts settle when she docks, into her purse. Hands' wages and collect teleports come out of
@@ -26,5 +26,22 @@ loads in port, no Cargo seat. Tim said to go ahead with the idle income and losi
   counts her crossings.
 - **Away**: up to five weeks are replayed in full; beyond that the extra time is paid once at her average.
 - **Tests**: `test_ownership.gd`, with the month away and two hands on one ship.
+
+## Captaining her (16 Dec 2026)
+Tim: "When you buy the ship, you just buy the ship... on the ship is where you decide what to do." "The gameplay is the captaining."
+- **Orders** are one field on the ship's record: `orders` is "hold" (you're her captain, how every ship starts) or "route" (a robot captain).
+  In "hold" she lies in port (`Economy.HELD`) until `Game.cast_off(port)`, one lane at a time, then waits again where she docks.
+- **NAV** has the orders: SET COURSE, STAY IN PORT while she's still loading, IDLE ROUTE, TAKE COMMAND. At sea, orders wait for the dock.
+- **SHIP** has TRADE AND SUPPLIES. You buy and sell crates at the port's prices (`Economy.buy_cargo`, `sell_cargo`, kept in `economy.holds`).
+  Cargo is on account: the bill is settled when the crates sell, and her purse gets the difference, so an empty purse can still trade.
+  Her lockers hold five crates each of fuel and parts (`buy_supplies`, from her purse); a crossing uses them before buying at the dock, and
+  she won't cast off short unless the port has none to sell. A new Dray comes with two of each.
+- **Loading** is only what you traded, 20 seconds a crate (`fleet[id].pend`, then `load` for the voyage). It starts at once, Cargo shifts
+  hurry it, and an empty ship leaves at once.
+- **You stay aboard** when she docks (`GameService._stay_aboard`). Hired hands still go ashore.
+- **An idle route** sells whatever you had aboard and runs as in step 2 until you take command.
+- **Does it pay?** `tools/captain_sim.gd`, 60 days, one ship, robots flying: a captain who picks only the best next crossing makes 40 CR a
+  day; one who plans two crossings ahead 536; looking in every 8 hours 381, once a day 152. An idle route over about the same 60 days makes 400.
+  Shifts that double her speed make it 2,307. So SET COURSE shows the best run on from each port, not just the one there.
 
 `round1/` holds the first version's takes and sim (mail income and world-paid wages, both rejected).

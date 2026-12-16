@@ -13,6 +13,8 @@ var mine := false
 var progress := 0.0
 ## An express: the ports she passes without docking, [[name, share of the run]].
 var passes: Array = []
+## In port with no course set: no line to anywhere.
+var idle := false
 
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 50)
@@ -38,6 +40,10 @@ func _draw() -> void:
 	var ww := f.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 	draw_string(f, Vector2(w - 9 - ww, 7 + PixelFont.ASCENT), wt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.CREAM)
 	# the route line, port dots at either end, the ship somewhere between
+	if idle:
+		draw_string(f, Vector2(9, 18 + PixelFont.ASCENT), "In port at %s" % from, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.CREAM)
+		draw_string(f, Vector2(9, 31 + PixelFont.ASCENT), status, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.PALE)
+		return
 	var x0 := 12
 	var x1 := w - 12
 	var y := 21

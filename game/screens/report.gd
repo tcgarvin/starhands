@@ -223,6 +223,8 @@ class Chit extends Control:
 			y = _row(f, "In the crates", ", ".join(bits), y, w, Pal.SOOT)
 		y = _row(f, "Still to move", "%d of %d" % [int(m.left), int(m.total)], y, w, Pal.SOOT)
 		var dep := "now!" if int(m.depart_in) <= 5 else "in %s" % Fmt.dur(int(m.depart_in))
+		if int(m.depart_in) < 0:
+			dep = "on your order"
 		y = _row(f, "She casts off", dep, y, w, Pal.SOOT)
 		return y
 

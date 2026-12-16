@@ -1,0 +1,111 @@
+class_name TradeSheet
+extends Sheet
+## Your ship's market (Tim, 16 Dec: buy supplies, and cargo for arbitrage,
+## from the ship). Tap a good, then buy or sell by the crate; fuel and parts
+## for her own lockers are below. At sea it shows the port she's bound for,
+## to plan by; with a robot captain, the prices only.
+
+var pick := ""
+var market: RowsBoard
+var stores: RowsBoard
+var _btn: Array[PixelButton] = []
+var _sup: Array[PixelButton] = []
+var _note: Label
+
+func _init() -> void:
+	title = "TRADE AND SUPPLIES"
+	close_text = "BACK"
+
+func build_body(a: Rect2) -> void:
+	if Game.my_ship() == "":
+		return
+	var y := a.position.y
+	market = RowsBoard.new("MARKET")
+	market.position = Vector2(a.position.x, y)
+	market.size = Vector2(a.size.x, 29 + Economy.goods().size() * 20)
+	market.row_tapped.connect(func(id):
+		pick = id
+		_note.text = ""
+		_note.add_theme_color_override("font_color", Pal.MIST)
+		tick())
+	add_child(market)
+	y += market.size.y + 3
+	var w4 := floorf((a.size.x - 6) / 4.0)
+	for i in 4:
+		var b := PixelButton.new(["BUY 1", "BUY MAX", "SELL 1", "SELL ALL"][i], "primary" if i < 2 else "plain")
+		b.position = Vector2(a.position.x + i * (w4 + 2), y)
+		b.size = Vector2(w4, 17)
+		b.pressed.connect(_deal.bind(i))
+		add_child(b)
+		_btn.append(b)
+	y += 20
+	_note = text("", Vector2(a.position.x + 2, y), a.size.x - 4, Pal.CREAM)
+	y += 31
+	stores = RowsBoard.new("SUPPLIES, FROM HER PURSE")
+	stores.position = Vector2(a.position.x, y)
+	stores.size = Vector2(a.size.x, 42)
+	add_child(stores)
+	y += 45
+	var w2 := floorf((a.size.x - 2) / 2.0)
+	for i in 2:
+		var b := PixelButton.new(["BUY FUEL", "BUY PARTS"][i], "plain")
+		b.position = Vector2(a.position.x + i * (w2 + 2), y)
+		b.size = Vector2(w2, 17)
+		b.pressed.connect(_supply.bind(["fuel", "parts"][i]))
+		add_child(b)
+		_sup.append(b)
+	tick()
+
+func tick() -> void:
+	if market == null:
+		return
+	var c := Game.command()
+	var open: bool = c.state == "port" and not c.route
+	market.title = ("%s MARKET" if c.state != "sea" else "AHEAD: %s") % World.port_name(c.at).to_upper()
+	var rows := [{"text": "Hold %d/%d. Crates buy / sell at:" % [int(c.hold) - int(c.room), int(c.hold)], "colour": Pal.HAZE}]
+	var price := {}
+	for m in Game.market():
+		price[m.good] = m
+		var line := "%s pays %d" % [World.port_name(m.best_at), int(m.best)]
+		if int(m.qty) > 0:
+			line = "%d aboard at %d. Best %d" % [int(m.qty), roundi(float(m.paid) / int(m.qty)), int(m.best)]
+		rows.append({"title": m.name, "right": "%d / %d" % [int(m.buy), int(m.sell)], "line": line, "lamp": true, "id": m.good,
+			"colour": Pal.GOLD if m.good == pick else Pal.BONE,
+			"right_colour": Pal.GREEN if int(m.best) > int(m.buy) else Pal.MIST})
+	market.set_rows(rows)
+	var has: int = int(price[pick].qty) if pick != "" else 0
+	for i in 4:
+		_btn[i].disabled = not open or pick == "" or (int(c.room) <= 0 if i < 2 else has <= 0)
+	stores.set_rows([
+		{"title": "Her purse", "right": Fmt.cr(int(c.purse)), "right_colour": Pal.GOLD if int(c.purse) >= 0 else Pal.RED},
+		{"title": "Lockers", "right": "%.1f fuel, %.1f parts of %d" % [c.fuel, c.parts, int(c.locker)], "right_colour": Pal.MIST}])
+	for i in 2:
+		var g: String = ["fuel", "parts"][i]
+		_sup[i].text = "+1 %s · %d CR" % [g.to_upper(), int(price[g].buy)]
+		_sup[i].disabled = not open or float(c[g]) > float(c.locker) - 1.0
+	if _note.text == "" or not open:
+		if c.state == "sea":
+			_note.text = "You can trade when she docks."
+		elif c.route:
+			_note.text = "Her robot captain's trading. Take command on NAV first."
+		elif c.state == "loading":
+			_note.text = "She's casting off. Stay in port on NAV to trade."
+		elif pick != "":
+			_note.text = "Pays today: " + ", ".join(price[pick].ports.map(func(p): return "%s %d" % [World.port_name(p[0]), int(p[1])]))
+		else:
+			_note.text = "Pay for cargo when you sell it. Green sells for more one port on."
+
+func _deal(i: int) -> void:
+	var r := Game.buy_cargo(pick, 1 if i == 0 else 999) if i < 2 else Game.sell_cargo(pick, 1 if i == 2 else 999)
+	if not r.ok:
+		_note.text = r.why
+	elif i < 2:
+		_note.text = "Bought %d %s for %s, owed when they sell." % [int(r.qty), Economy.good_name(pick).to_lower(), Fmt.cr(int(r.total))]
+	else:
+		_note.text = "Sold %d %s: %s%s for her purse." % [int(r.qty), Economy.good_name(pick).to_lower(), "+" if int(r.made) >= 0 else "", Fmt.cr(int(r.made))]
+	tick()
+
+func _supply(g: String) -> void:
+	var r := Game.buy_supplies(g)
+	_note.text = "One %s stowed, %s." % [g.trim_suffix("s"), Fmt.cr(int(r.total))] if r.ok else String(r.why)
+	tick()

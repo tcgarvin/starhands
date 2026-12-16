@@ -129,11 +129,13 @@ func build() -> void:
 	nav = NavBoard.new()
 	nav.ship = _ship
 	nav.voyage = _voyage
+	nav.ordered.connect(_order)
 	v.add_child(nav)
 	# SHIP: whose she is, her hold and bonuses
 	papers = ShipPapers.new()
 	papers.ship = _ship
 	papers.voyage = _voyage
+	papers.trade.connect(func(): _sheet(TradeSheet.new()))
 	v.add_child(papers)
 	papers.refresh()
 	# DECK: every seat, who holds it and how it's running; tap for the station
@@ -177,10 +179,41 @@ func build() -> void:
 func _go_aboard() -> void:
 	var r := Game.board_mine()
 	if r.ok:
+		view = "nav"
 		Router.go("aboard")
 	else:
 		_note.text = r.why
 		_note.visible = true
+
+## An order from NAV: pick where on a sheet, or done here and now.
+func _order(what: String) -> void:
+	if what == "take":
+		Game.take_command()
+		nav.refresh()
+		return
+	_sheet(CourseSheet.new(what == "route"))
+
+func _sheet(s: Sheet) -> void:
+	s.closed.connect(func():
+		_refresh()
+		nav.refresh()
+		papers.refresh())
+	Sheet.open_on(self, s)
+
+## Open a sheet by name (dev: --open=course, route or trade).
+func open_sheet(n: String) -> void:
+	var what := n.get_slice(":", 0)
+	var pick := n.trim_prefix(what).trim_prefix(":")    # "trade:parts", "course:kettle"
+	if what == "trade":
+		_sheet(TradeSheet.new())
+	elif what in ["course", "route"]:
+		_order(what)
+	if pick != "":
+		var s: Sheet = get_children().filter(func(c): return c is Sheet)[-1]
+		(s.market if what == "trade" else s.board).tap_row(pick)
+
+func _sheet_open() -> bool:
+	return get_children().any(func(c): return c is Sheet or c is StationSheet)
 
 func _show_view(v: String) -> void:
 	view = v
@@ -269,6 +302,8 @@ static func board_ship(ship: String, voyage: int) -> void:
 	corridor = ShipInfo.model(ship).corridor
 	decks = String(ShipInfo.model(ship).decks)
 	var key := "%s:%d" % [ship, voyage]
+	if World.captained(ship) and String(walk.get("key", "")).get_slice(":", 0) == ship:
+		walk.key = key    # she docked with you aboard: you are where you were
 	if walk.get("key", "") != key:
 		walk = {"key": key, "route": ["hall"], "x": 40.0, "dest": ""}
 
@@ -364,6 +399,9 @@ func _process(d: float) -> void:
 		elif loc.kind != "ship" or loc.ship != _ship:
 			Router.go_home()   # arrived and paid off while we watched
 			return
+		elif int(loc.voyage) != _voyage and not _sheet_open():
+			Router.go("aboard")    # your own ship docked: you're still aboard
+			return
 		_refresh()
 
 func _refresh() -> void:
@@ -380,7 +418,12 @@ func _refresh() -> void:
 	route.wage = Game.fare_due(_ship, _voyage)
 	route.mine = Game.is_mine(_ship)
 	var w := World.ship_at(_ship, t)
-	if t < vt.depart:
+	route.idle = route.mine and World.held(_ship) and World.waiting(_ship, _voyage, t)
+	if route.idle:
+		route.status = "Awaiting your orders."
+		route.progress = 0.0
+		ashore.text = "STEP ASHORE"
+	elif t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
 		if World.waiting(_ship, _voyage, t):
 			route.status = "Waiting at %s for a run that pays." % World.port_name(vt.from)

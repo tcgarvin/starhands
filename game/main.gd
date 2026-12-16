@@ -11,6 +11,8 @@ extends Node2D
 ## berth to the other port first, for the dispatch), --no-devbar,
 ## --alert (red alert for the motion layer), --next-sighting (skip to a passing ship), --room=<id> (with --screen=aboard),
 ## --board=<ship id> (which ship --screen=aboard boards), --underway (a third of the way across),
+## --own=<name> [--lane=<port>] [--away=<days>] [--mine] (own a Dray, on an idle route, go aboard),
+## --cargo=<good>:<n>, --sell=<good>, --cast=<port>, --then=<seconds> (captain her, in the order given),
 ## --field (with --screen=helm|mining: join a miner out on her field).
 
 const BACKDROPS := {"title": "hull", "port": "port"}
@@ -67,7 +69,7 @@ func _ready() -> void:
 		if a.begins_with("--tap-band="):
 			band_tap = a.trim_prefix("--tap-band=")
 	var own := ""
-	var lane := "kettle"
+	var lane := ""
 	var away := 0.0
 	for a in args:
 		if a.begins_with("--own="):
@@ -86,6 +88,19 @@ func _ready() -> void:
 		Game.set_venue(v)
 	if "--mine" in args:
 		Game.board_mine()
+	for a in args:
+		# dev: captain her, in the order given
+		if a.begins_with("--cargo="):
+			var b := a.trim_prefix("--cargo=").split(":")
+			Game.buy_cargo(b[0], int(b[1]))
+		if a.begins_with("--cast="):
+			Game.cast_off(a.trim_prefix("--cast="))
+		if a.begins_with("--sell="):
+			Game.sell_cargo(a.trim_prefix("--sell="), 999)
+		if a == "--take":
+			Game.take_command()
+		if a.begins_with("--then="):
+			Game.advance_time(int(a.trim_prefix("--then=")))
 	if "--arrive" in args:
 		_board_any_ship()
 		var loc := Game.location()

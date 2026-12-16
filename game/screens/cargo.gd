@@ -121,7 +121,8 @@ func _show_ready() -> void:
 	if unloading:
 		lines.append(["In from %s. Unload her, then load her for %s." % [World.port_name(_came_from()), World.port_name(vt.to)], Pal.PALE])
 	else:
-		lines.append(["Loading for %s: her stores and contract cargo." % World.port_name(vt.to), Pal.PALE])
+		lines.append(["Moving what her captain's traded." if World.captained(ship) and World.held(ship) \
+			else "Loading for %s: her stores and contract cargo." % World.port_name(vt.to), Pal.PALE])
 	lines.append(["%d crates to move. Each gold crate you move is one less for the robots." % int(ta.get("left", 0)), Pal.GOLD])
 	_show_book("UNLOADING" if unloading else "LOADING", lines)
 

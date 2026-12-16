@@ -5,13 +5,17 @@ extends CounterBoard
 ## her bonuses. All of it real (Tim: nothing mocked here, no flags for
 ## now): the hold is the voyage's freight (Economy), the bonuses change pay
 ## (ShipInfo.pay_rate). Data: ShipInfo. Your own ship shows her purse and
-## her last crossings instead of her papers and bonuses, and TAKE moves what
-## she's earned to your pocket.
+## her last crossings instead of her papers and bonuses, TAKE moves what she's
+## earned to your pocket, and her hold has what you've bought for her, her
+## fuel and parts, and the way to the market (TradeSheet).
+
+signal trade
 
 const PLATE := 28
 const RUNS := 4
 
 var _take: PixelButton
+var _trade: PixelButton
 
 func _init() -> void:
 	_take = PixelButton.new("TAKE", "primary")
@@ -20,6 +24,10 @@ func _init() -> void:
 		Game.take_purse()
 		refresh())
 	add_child(_take)
+	_trade = PixelButton.new("TRADE AND SUPPLIES", "primary")
+	_trade.visible = false
+	_trade.pressed.connect(func(): trade.emit())
+	add_child(_trade)
 
 func refresh() -> void:
 	if ship != "":
@@ -29,11 +37,18 @@ func refresh() -> void:
 			_take.disabled = int(Game.books(ship).purse) <= 0
 			_take.position = Vector2(size.x - 40, PLATE + 5)
 			_take.size = Vector2(36, 15)
+			_trade.position = Vector2(0, _height() - 17)
+			_trade.size = Vector2(size.x, 17)
+		_trade.visible = _take.visible
 	queue_redraw()
 
 ## What's in her hold: the voyage's freight, or while she's unloading, what
 ## the last voyage brought in.
 func _freight() -> Array:
+	if Game.is_mine(ship) and World.held(ship):
+		var c: Dictionary = Game.command().cargo
+		if not c.is_empty() or Game.command().state == "port":    # else what a robot captain last loaded
+			return c.keys().map(func(g): return {"good": g, "qty": int(c[g].qty)})
 	var v := voyage
 	if String(World.turnaround(ship, voyage, Game.now()).phase) == "unload":
 		v -= 1
@@ -50,11 +65,11 @@ func _freight() -> Array:
 	return out
 
 func _hold_rows() -> int:
-	return 1 + maxi(1, _freight().size())
+	return 1 + maxi(1, _freight().size()) + (2 if Game.is_mine(ship) else 0)
 
 func _height() -> int:
 	if Game.is_mine(ship):
-		return PLATE + 2 + _purse_h() + 2 + (TITLE + 2 + LINE * _hold_rows() + 3)
+		return PLATE + 2 + _purse_h() + 2 + (TITLE + 2 + LINE * _hold_rows() + 3) + 2 + 17
 	var n_pk: int = ShipInfo.bonuses(ship).size()
 	return PLATE + 2 + (TITLE + 2 + LINE * 4 + 3) + 2 + (TITLE + 2 + LINE * _hold_rows() + 3) + 2 + (TITLE + 2 + LINE * n_pk + 3)
 
@@ -130,11 +145,12 @@ func _purse(top: float) -> void:
 	var log: Array = b.log.slice(-RUNS)
 	log.reverse()
 	for e in log:
-		_text("%s to %s" % [World.port_name(e.from), World.port_name(e.to)], 5, y, Pal.MIST, w - 50)
+		_text(("%d %s at %s" % [int(e.qty), String(e.sale), World.port_name(e.to)]) if e.has("sale") \
+			else "%s to %s" % [World.port_name(e.from), World.port_name(e.to)], 5, y, Pal.MIST, w - 50)
 		_text_r(("+" if int(e.net) >= 0 else "") + Fmt.cr(int(e.net)), w - 5, y, Pal.GREEN if int(e.net) >= 0 else Pal.RED)
 		y += LINE
 	if log.is_empty():
-		_text("Her first crossing's still to come.", 5, y, Pal.HAZE, w - 10)
+		_text("Nothing sold yet.", 5, y, Pal.HAZE, w - 10)
 
 ## Her hold: this voyage's freight (Economy contracts). Returns the next y.
 func _hold(top: float) -> float:
@@ -149,7 +165,10 @@ func _hold(top: float) -> float:
 	var h := TITLE + 2 + LINE * _hold_rows() + 3
 	var vt := World.voyage_times(ship, voyage)
 	var sub := "bound for %s" % World.port_name(vt.to)
-	if String(ta.phase) in ["unload", "load"]:
+	var mine := Game.is_mine(ship)
+	if mine and World.held(ship) and World.waiting(ship, voyage, Game.now()):
+		sub = "%d crates to move" % int(ta.left) if int(ta.left) > 0 else "in port"
+	elif String(ta.phase) in ["unload", "load"]:
 		sub = "%s · %d crates to go" % ["unloading" if ta.phase == "unload" else "loading", int(ta.left)]
 	y = _well(top, h, "HOLD", sub)
 	if World.is_miner(ship):
@@ -172,7 +191,14 @@ func _hold(top: float) -> float:
 		_text(line, 11, y, Pal.HAZE, w - 14)
 		y = top + h + 2
 	else:
-		_freight_rows(y, fr, used, cap)
+		y = _freight_rows(y, fr, used, cap)
+		if mine:
+			var c := Game.command()
+			for g in ["fuel", "parts"]:
+				_text("%s locker" % Economy.good_name(g), 5, y, Pal.MIST)
+				_bar(66, y + 2, 9, float(c[g]) / float(c.locker), Pal.STEEL)
+				_text_r("%.1f/%d" % [float(c[g]), int(c.locker)], w - 5, y, Pal.CREAM if float(c[g]) >= 1.0 else Pal.RED)
+				y += LINE
 	return top + h + 2
 
 func _freight_rows(y: float, fr: Array, used: int, cap: int) -> float:
@@ -182,7 +208,8 @@ func _freight_rows(y: float, fr: Array, used: int, cap: int) -> float:
 	_text_r("%d/%d crates" % [used, cap], w - 5, y, Pal.CREAM)
 	y += LINE
 	if fr.is_empty():
-		_text("Nothing booked this voyage", 11, y, Pal.HAZE, w - 14)
+		_text("Empty" if Game.is_mine(ship) else "Nothing booked this voyage", 11, y, Pal.HAZE, w - 14)
+		y += LINE
 	for f in fr:
 		_text(Economy.good_name(f.good), 11, y, Pal.MIST)
 		_text_r("%d" % int(f.qty), w - 5, y, Pal.CREAM)

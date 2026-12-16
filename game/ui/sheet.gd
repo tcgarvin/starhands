@@ -89,10 +89,10 @@ func _gui_input(e: InputEvent) -> void:
 ## A text label inside the body.
 func text(t: String, pos: Vector2, w: float, col := Pal.MIST) -> Label:
 	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART    # before the text, or the text sets the width
 	l.text = t
 	l.position = pos
 	l.size = Vector2(w, 0)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", col)
 	add_child(l)
 	return l

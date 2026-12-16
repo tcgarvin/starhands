@@ -60,11 +60,11 @@ func test_a_captain_waits_when_nothing_pays_and_a_world_ship_sails() -> void:
 	assert_eq(int(World.turnaround("own1", 0, t).left), 0, "and there's no loading to be paid for meanwhile")
 	assert_true(int(Economy.books(st, "magpie").trips) > 2, "a world ship sails regardless")
 	assert_true(int(Economy.books(st, "magpie").covered) > 0, "at the world's expense")
-	# her owner comes aboard to work her: she loads and goes
+	# a hired hand aboard: she loads and goes
 	World.fleet.own1.aboard = {"0": 1}
 	World.fleet.own1.wait["0"] = t - T0
 	Economy.advance(st, t + 1300)
-	assert_eq(World.ship_at("own1", t + 1300).state, "transit", "she sails for her owner")
+	assert_eq(World.ship_at("own1", t + 1300).state, "transit", "she sails with a hand aboard")
 	Economy._cfg.swing = swing
 	Economy._book.norm = norms
 	_done()
@@ -129,23 +129,22 @@ func _svc() -> GameService:
 func test_buying_her() -> void:
 	var g := _svc()
 	assert_eq(g.owned_ships(), [], "nobody starts with a ship")
-	assert_true(not g.buy_ship("TESS", "kettle").ok, "she costs 7,500")
+	assert_true(not g.buy_ship("TESS").ok, "she costs 7,500")
 	var normal := Economy.norm("kettle", "fuel")
 	g.dev_credits(World.TUG_PRICE)
 	g.dev_place("kettle")
-	assert_true(not g.buy_ship("TESS", "kettle").ok, "she's at Brassmoor")
+	assert_true(not g.buy_ship("TESS").ok, "she's at Brassmoor")
 	g.dev_place("brassmoor")
-	assert_true(not g.buy_ship("  ", "kettle").ok, "she needs a name")
-	assert_true(not g.buy_ship("magpie", "kettle").ok, "and not one that's taken")
-	assert_true(not g.buy_ship("TESS", "undertow").ok, "and a lane out of Brassmoor")
+	assert_true(not g.buy_ship("  ").ok, "she needs a name")
+	assert_true(not g.buy_ship("magpie").ok, "and not one that's taken")
 	var had := g.credits()
-	var r := g.buy_ship("TESS", "cinder")
+	var r := g.buy_ship("TESS")
 	assert_true(r.ok)
 	assert_eq(g.credits(), had - World.TUG_PRICE)
 	assert_eq(g.owned_ships().size(), 1)
 	var w := World.ship_at(r.ship, g.now())
 	assert_eq([w.state, w.at], ["docked", "brassmoor"], "she's at the dock")
-	assert_true(not g.buy_ship("TWO", "kettle").ok, "one ship a hand")
+	assert_true(not g.buy_ship("TWO").ok, "one ship a hand")
 	Economy._book.clear()
 	assert_eq(Economy.norm("kettle", "fuel"), normal, "a hand's ship doesn't move normal prices")
 	g.free()
@@ -187,7 +186,7 @@ func test_a_save_brings_her_back() -> void:
 
 func test_working_your_own_ship_pays_her_not_you() -> void:
 	var g := _svc()
-	g.dev_own("TESS", "cinder", 0.0)
+	g.dev_own("TESS", "", 0.0)
 	g.dev_place("kettle")
 	var had := g.credits()
 	assert_true(g.board_mine().ok, "aboard from another port")
@@ -202,10 +201,12 @@ func test_working_your_own_ship_pays_her_not_you() -> void:
 	assert_true(r.ok)
 	assert_true(r.ship.mine)
 	assert_eq(int(r.base) + int(r.bonus), 0, "no wage")
+	assert_true(g.cast_off("cinder").ok)
 	g.advance_time(86400)
 	assert_eq(g.credits(), had, "and no fare")
-	assert_eq(g.location().kind, "port", "put ashore when she docked")
-	assert_true(World.fleet.own1.get("aboard", {}).is_empty(), "her captain's on his own again")
+	assert_eq(g.location().ship, "own1", "still aboard when she docks")
+	assert_eq(int(g.location().voyage), 1, "in her next port")
+	assert_eq([g.command().state, g.command().at], ["port", "cinder"], "waiting for orders")
 	g.free()
 	_done()
 
@@ -230,5 +231,155 @@ func test_two_hands_one_ship() -> void:
 	var b := g.books("own1")
 	assert_eq(int(b.wages), pay, "by her purse")
 	assert_eq(int(b.purse), int(b.sold) - int(b.spent) - pay, "and nowhere else")
+	g.free()
+	_done()
+
+# --- captaining her (Tim, 16 Dec: "the gameplay is the captaining") ------------------
+
+func _captain() -> GameService:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0)
+	g.board_mine()
+	return g
+
+func _adds_up(g: GameService) -> void:
+	var b := g.books("own1")
+	assert_eq(int(b.purse), int(b.sold) - int(b.spent) - int(b.wages) - int(b.get("taken", 0)), "her books add up")
+
+func test_a_new_ship_waits_for_her_owner() -> void:
+	var g := _captain()
+	for days in [0, 1, 9, 80]:
+		g.advance_time(days * 86400)
+		var c := g.command()
+		assert_eq([c.state, c.at, c.route, int(c.voyage)], ["port", "brassmoor", false, 0], "%d days on she's where you left her" % days)
+	assert_eq(int(g.books("own1").trips), 0)
+	assert_eq(int(g.books("own1").purse), 0, "and it cost nothing")
+	g.free()
+	_done()
+
+func test_trading_a_crossing() -> void:
+	var g := _captain()
+	var m := g.market().filter(func(x): return int(x.best) > int(x.buy))
+	assert_true(not m.is_empty(), "something's worth carrying")
+	var pick: Dictionary = m[0]
+	for x in m:
+		if int(x.best) - int(x.buy) > int(pick.best) - int(pick.buy):
+			pick = x
+	var stock := Economy.stock(g._state.economy, "brassmoor", pick.good)
+	var r := g.buy_cargo(pick.good, 12)
+	assert_true(r.ok)
+	assert_eq(Economy.stock(g._state.economy, "brassmoor", pick.good), stock - int(r.qty), "off the shelf")
+	assert_eq(int(g.command().purse), 0, "on account")
+	assert_eq(int(g.command().crates), int(r.qty), "to be loaded")
+	assert_true(g.cast_off(pick.best_at).ok)
+	assert_eq(g.command().state, "loading")
+	assert_eq(int(g.command().left), int(r.qty) * 20, "twenty seconds a crate")
+	assert_true(not g.buy_cargo(pick.good, 1).ok, "too late to buy")
+	g.advance_time(int(r.qty) * 20 + 5)
+	assert_eq([g.command().state, g.command().to], ["sea", pick.best_at])
+	assert_true(not g.sell_cargo(pick.good, 1).ok, "no market at sea")
+	g.advance_time(int(g.command().left) + 1)
+	assert_eq([g.command().state, g.command().at], ["port", pick.best_at])
+	assert_true(float(g.command().fuel) < 2.0 and float(g.command().parts) < 2.0, "out of her lockers")
+	assert_eq(int(g.command().purse), 0, "which were paid for")
+	var s := g.sell_cargo(pick.good, 999)
+	assert_eq(int(s.qty), int(r.qty))
+	assert_eq(int(g.command().purse), int(s.total) - int(r.total), "she keeps the difference")
+	assert_true(int(s.made) > 0, "arbitrage pays")
+	_adds_up(g)
+	g.free()
+	_done()
+
+func test_supplies() -> void:
+	var g := _captain()
+	assert_eq(g.courses().size(), World.neighbours("brassmoor").size())
+	var h := Economy.aboard(g._state.economy, "own1")
+	h.fuel = 0
+	assert_true(not g.cast_off("kettle").ok, "not without fuel")
+	assert_eq(g.command().state, "port")
+	assert_true(g.buy_supplies("fuel").ok)
+	assert_true(int(g.command().purse) < 0, "from her purse, on her credit")
+	for i in 8:
+		g.buy_supplies("parts")
+	assert_true(float(g.command().parts) <= 5.0, "a locker holds five")
+	assert_true(g.cast_off("kettle").ok)
+	_adds_up(g)
+	g.free()
+	_done()
+
+func test_sailing_empty_and_thinking_again() -> void:
+	var g := _captain()
+	assert_true(not g.cast_off("undertow").ok, "one lane at a time")
+	assert_true(g.cast_off("kettle").ok)
+	assert_eq(g.command().state, "sea", "nothing to load: she's away")
+	g.advance_time(int(g.command().left) + 1)
+	assert_eq(g.command().at, "kettle")
+	g.buy_cargo("fuel", 10)
+	g.cast_off("brassmoor")
+	g.advance_time(60)
+	assert_true(g.take_command().ok, "stay in port after all")
+	assert_eq([g.command().state, int(g.command().crates)], ["port", 7], "three are stowed")
+	g.advance_time(7200)
+	assert_eq([g.command().state, int(g.command().crates)], ["port", 0])
+	assert_true(g.sell_cargo("fuel", 3).ok)
+	_adds_up(g)
+	g.free()
+	_done()
+
+func test_an_idle_route_and_back() -> void:
+	var g := _captain()
+	g.buy_cargo("parts", 5)
+	assert_true(g.start_route("cinder").ok)
+	assert_true(g.command().route)
+	assert_true(g.command().cargo.is_empty(), "he sells what you'd bought")
+	assert_true(not g.buy_cargo("parts", 1).ok, "he does the trading now")
+	g.leave_ship()
+	g.advance_time(5 * 86400)
+	var trips := int(g.books("own1").trips)
+	assert_true(trips > 5, "she worked while you were away")
+	assert_true(g.take_command().ok)
+	g.advance_time(86400)
+	assert_eq(g.command().state, "port", "she docks and waits")
+	assert_true(int(g.books("own1").trips) <= trips + 1)
+	for cid in g._state.economy.contracts:
+		var k: Dictionary = g._state.economy.contracts[cid]
+		assert_true(k.ship != "own1" or not k.state in ["assigned", "loaded"], "nothing left booked: %s" % k)
+	assert_eq(g.location().kind, "port")
+	_adds_up(g)
+	# and from the middle of his loading
+	g.start_route(World.neighbours(g.command().at)[0])
+	g.take_command()
+	for p in g._state.economy.rows:
+		for x in g._state.economy.rows[p]:
+			assert_true(int(g._state.economy.rows[p][x].reserved) >= 0)
+	assert_eq(g.command().state, "port")
+	g.free()
+	_done()
+
+func test_a_cargo_shift_in_port_moves_what_you_bought() -> void:
+	var g := _captain()
+	g.buy_cargo("parts", 10)
+	var n := int(g.command().crates)
+	var r := g._apply_cargo("own1", 0, 0, 6)
+	assert_eq([r.applied, int(r.left)], [true, n - 6])
+	assert_eq(r.goods, {"parts": 6})
+	assert_eq(int(g.command().crates), n - 6)
+	g.free()
+	_done()
+
+func test_a_captains_save_comes_back() -> void:
+	var g := _captain()
+	g.buy_cargo("parts", 10)
+	g.cast_off("cinder")
+	var a := g.command()
+	g._state = JSON.parse_string(JSON.stringify(g._state))
+	g._bind_fleet()
+	World._chains.clear()
+	var b := g.command()
+	for k in ["state", "left", "crates", "to", "room", "fuel"]:
+		assert_eq(b[k], a[k], k)
+	g.advance_time(86400)
+	assert_eq(g.command().at, "cinder")
+	assert_true(g.sell_cargo("parts", 10).ok)
 	g.free()
 	_done()

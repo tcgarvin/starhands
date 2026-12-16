@@ -1,16 +1,19 @@
 class_name NavBoard
 extends CounterBoard
 ## NAV's counter under the route plate: the ship's orders (Tim, 14 Dec:
-## "nav is about control"). The standing order, who gave it, the next stops
-## on the timetable, and the order buttons. Orders are the owner's or the
-## captain's alone (Tim, 13 Dec: no votes, no mutinies), and the captain is
-## usually a robot keeping the timetable, so a hand sees the buttons locked.
-## Changing course is a stub until the server can carry it.
+## "nav is about control"). Your own ship is yours to captain here (Tim,
+## 16 Dec): set a course and cast off, stay in port, or hand her to a robot
+## captain on an idle route and take her back. Anyone else's shows her
+## standing order and timetable, with the buttons locked: orders are the
+## owner's or the captain's alone (Tim, 13 Dec).
 
-## You may give orders (you own her, or captain her). Nobody can yet.
-var can_order := false
+## "course" (pick a port and cast off), "route" (pick an idle route) or
+## "take" (stay in port, or take her back from the robot).
+signal ordered(what: String)
+
 var _course: PixelButton
 var _hold: PixelButton
+var _acts := ["", ""]
 
 const ROWS := 4
 
@@ -18,8 +21,10 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0, 0)
 	_course = PixelButton.new("CHANGE COURSE", "plain")
 	_hold = PixelButton.new("HOLD IN PORT", "plain")
-	for b in [_course, _hold]:
+	for i in 2:
+		var b: PixelButton = [_course, _hold][i]
 		b.disabled = true
+		b.pressed.connect(func(): if _acts[i] != "": ordered.emit(_acts[i]))
 		add_child(b)
 	custom_minimum_size = Vector2(0, _height())
 
@@ -37,8 +42,32 @@ func _place() -> void:
 	_course.size = Vector2(half, 13)
 	_hold.position = Vector2(6 + half, y)
 	_hold.size = Vector2(size.x - 10 - half, 13)
-	for b in [_course, _hold]:
-		b.disabled = not can_order
+	_label()
+
+func refresh() -> void:
+	_label()
+	queue_redraw()
+
+## What the two buttons do as she stands.
+func _label() -> void:
+	if ship == "" or not Game.is_mine(ship):
+		return
+	var c := Game.command()
+	var a := ["SET COURSE", "course", "primary"]
+	var b := ["IDLE ROUTE", "route"]
+	if c.route:
+		a = ["TAKE COMMAND", "take", "primary"]
+		b = ["IDLE ROUTE", ""]
+	elif c.state == "loading":
+		a = ["STAY IN PORT", "take", "plain"]
+	elif c.state == "sea":
+		a = ["SET COURSE", "", "primary"]
+	_course.text = a[0]
+	_course.variant = a[2]
+	_hold.text = b[0]
+	_acts = [a[1], b[1]]
+	_course.disabled = a[1] == ""
+	_hold.disabled = b[1] == ""
 
 func _draw() -> void:
 	if ship == "":
@@ -50,13 +79,32 @@ func _draw() -> void:
 	# the standing order
 	_stamp(["#..", "##.", "###", "##.", "#.."], 5, int(y) + 1, Pal.GOLD)
 	var mine := Game.is_mine(ship)
-	_text("Trade where it pays" if mine else "Keep the timetable", 11, y, Pal.CREAM)
-	y += LINE
+	var order := "Keep the timetable"
 	var run := "The %s - %s run" % [World.port_name(sh.route[0]), World.port_name(sh.route[1])]
+	var foot := "Orders: her owner or captain only."
 	if sh.has("via"):
 		run = "Express: no stops between"
-	if mine and World.waiting(ship, voyage, t):
-		run = "Waiting for a run that pays"
+	if mine:
+		var c := Game.command()
+		if c.route:
+			order = "Trade where it pays"
+			foot = "She trades while you're away."
+			if c.state == "port":
+				run = "Waiting for a run that pays"
+		elif c.state == "port":
+			order = "Stay in port"
+			run = "Trade on SHIP, then set a course."
+			foot = "She stays till you cast off."
+		elif c.state == "loading":
+			order = "Make for %s" % World.port_name(c.to)
+			run = "%d crates to move first" % int(c.crates) if int(c.crates) > 0 else "Casting off"
+			foot = "Cargo shifts get her away sooner."
+		else:
+			order = "Make for %s" % World.port_name(c.to)
+			run = "Then in port, for your orders"
+			foot = "Set her next course when she docks."
+	_text(order, 11, y, Pal.CREAM)
+	y += LINE
 	_text(run, 11, y, Pal.HAZE, w - 14)
 	y += LINE + 4
 	# the next stops on it
@@ -72,4 +120,4 @@ func _draw() -> void:
 		shown += 1
 	# order buttons, then who may use them
 	var by := _height() - LINE - 4
-	_text(("She changes lanes when hers won't pay." if mine else "Orders: her owner or captain only.") if not can_order else "Orders go to the captain.", 5, by, Pal.SLATE, w - 8)
+	_text(foot, 5, by, Pal.SLATE, w - 8)

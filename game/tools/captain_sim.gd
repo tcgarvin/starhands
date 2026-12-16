@@ -1,0 +1,78 @@
+extends SceneTree
+## What captaining pays next to an idle route (docs/ownership): a captain who
+## is there at every dock, buys the best load for the best lane out and casts
+## off at once. `godot --headless --script res://tools/captain_sim.gd -- days=60`
+## work=N: their shifts make every crossing N times as fast (1: robots alone).
+## hours=N: they only look in every N hours. plan=0: they don't think past
+## the next port (1: they weigh the crossing after it too).
+
+var opt := {"days": 60.0, "work": 1.0, "hours": 0.0, "plan": 1.0}
+
+func _init() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=")
+		opt[kv[0]] = float(kv[1])
+	var t0 := World.EPOCH + 86400 * 3
+	World.commission({"own1": World.new_dray("TESS", "hand:1", "SIM", "brassmoor", "kettle", t0)})
+	World.SHIPS.own1.orders = "hold"
+	World.fleet = {"own1": {"av": 0, "as": t0, "ev": {}, "done": {}}}
+	if opt.work > 1.0:
+		World.SHIPS.own1.pace = roundi(2160.0 / opt.work)
+	var st := Economy.fresh(t0)
+	Economy.enroll(st, "own1", t0)
+	var t := t0
+	var trips := 0
+	var idle := 0
+	var lost := 0
+	var was := 0
+	var then := ""    # where they meant to go next, when they set this course
+	while t < t0 + int(opt.days * 86400):
+		t += 1
+		Economy.advance(st, t)
+		var w := World.ship_at("own1", t)
+		if w.state != "docked":
+			t = maxi(t, int(World.voyage_times("own1", int(w.voyage)).arrive))
+			if opt.hours > 0.0:    # they look in on the hour they look in
+				var gap := int(opt.hours * 3600)
+				t = t0 + ceili(float(t - t0) / gap) * gap
+			continue
+		for g in Economy.aboard(st, "own1").cargo.keys():
+			Economy.sell_cargo(st, "own1", w.at, g, 999, t)
+		var now := int(Economy.books(st, "own1").purse)
+		if trips > 0 and now < was:
+			lost += 1
+		was = now
+		var best := -INF
+		var to := ""
+		var load := {}
+		var onward := ""
+		for p in ([then] if then != "" else World.neighbours(w.at)):
+			var a := Economy.crossing(st, "own1", w.at, p)
+			var r: float = a.net / a.secs
+			var next := ""
+			if opt.plan > 0.0 and then == "":
+				r = -INF
+				for q in World.neighbours(p):
+					var b := Economy.crossing(st, "own1", p, q)
+					if (a.net + b.net) / (a.secs + b.secs) > r:
+						r = (a.net + b.net) / (a.secs + b.secs)
+						next = q
+			if r > best:
+				best = r
+				to = p
+				load = a.load
+				onward = next
+		if best < 0.0 and then == "" and idle < 24 * 4:
+			idle += 1
+			t += 3600
+			continue    # wait for a better day, but not for ever
+		for g in load:
+			Economy.buy_cargo(st, "own1", w.at, g, int(load[g]), t)
+		Economy.cast_off(st, "own1", int(w.voyage), to, t)
+		t = int(World.voyage_times("own1", int(w.voyage)).depart)
+		trips += 1
+		idle = 0
+		then = onward
+	var b := Economy.books(st, "own1")
+	print("%s: %d crossings, purse %d, %d CR a day, %d%% of crossings lose" % [opt, trips, int(b.purse), int(b.purse) / opt.days, 100 * lost / maxi(1, trips)])
+	quit()
