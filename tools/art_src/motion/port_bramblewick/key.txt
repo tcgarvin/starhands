@@ -1,0 +1,14 @@
+# Same letters as the local Bramblewick painting key
+v VOID
+x SOOT
+g BOG
+m MOSS
+o OLIVE
+l LICHEN
+p PLUM
+e ESPRESSO
+c COCOA
+h BRONZE
+t TAWNY
+P PARCHMENT
+G GOLD

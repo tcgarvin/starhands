@@ -1,0 +1,21 @@
+2 3 5
+# A shutter opens left to right in a pair of dark panes
+h.
+..
+..
+
+th
+hc
+..
+
+Pt
+th
+hh
+
+ht
+ch
+..
+
+.h
+..
+..

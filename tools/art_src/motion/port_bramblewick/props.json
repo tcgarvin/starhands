@@ -1,0 +1,15 @@
+{"props": [
+  {"id":"upper_21","at":[24,14],"play":"loop","clock":"bramblewick_bay","ms":[200,170,235,345,205,4645]},
+  {"id":"lower_21","at":[24,39],"play":"loop","clock":"bramblewick_bay","ms":[320,170,235,345,205,4525]},
+  {"id":"upper_22","at":[11,56],"play":"loop","clock":"bramblewick_bay","ms":[1060,170,235,345,205,3785]},
+  {"id":"lower_22","at":[11,81],"play":"loop","clock":"bramblewick_bay","ms":[1180,170,235,345,205,3665]},
+  {"id":"upper_23","at":[15,98],"play":"loop","clock":"bramblewick_bay","ms":[1920,170,235,345,205,2925]},
+  {"id":"lower_23","at":[15,123],"play":"loop","clock":"bramblewick_bay","ms":[2040,170,235,345,205,2805]},
+  {"id":"upper_24","at":[22,140],"play":"loop","clock":"bramblewick_bay","ms":[2780,170,235,345,205,2065]},
+  {"id":"lower_24","at":[22,165],"play":"loop","clock":"bramblewick_bay","ms":[2900,170,235,345,205,1945]},
+  {"id":"upper_25","at":[10,182],"play":"loop","clock":"bramblewick_bay","ms":[3640,170,235,345,205,1205]},
+  {"id":"lower_25","at":[10,207],"play":"loop","clock":"bramblewick_bay","ms":[3760,170,235,345,205,1085]},
+  {"id":"loft","at":[93,84],"play":"now_and_then","every":[8,22],"ms":[180,250,2610,290,230],"rest":-1},
+  {"id":"pod_lamp","at":[147,53],"play":"now_and_then","every":[6,17],"ms":[170,360,155,135,340,180,225],"rest":-1},
+  {"id":"feeler","at":[110,122],"play":"now_and_then","every":[10,26],"ms":[125,220,115,145,180],"rest":-1}
+]}

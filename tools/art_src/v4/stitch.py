@@ -841,3 +841,349 @@ def rooms():
             meta['windows']=[dict(rect=[59,11,92,73],sky=['VOID'])]
         path.with_suffix('.json').write_text(json.dumps(meta)+'\n')
 
+
+# Exterior. The five openings are threaded onto the same continuous warp.
+BERTHS = [(26, 28), (34, 70), (30, 112), (24, 154), (32, 196)]
+INSIDE = 43
+
+
+def webbing(c, x, y, cols, rows, pitch, width, bright=False):
+    """Open basket weave. The edge of the crossing casts onto the lower tape."""
+    warp = 'qpmmpmbk' if bright else 'pmmmbmbk'
+    weft = 'pmmbmmbk' if bright else 'mbbbmbkv'
+    for j in range(rows*pitch):
+        b, v = divmod(j, pitch)
+        for i in range(cols*pitch):
+            a, u = divmod(i, pitch)
+            if min(u, v) >= width:
+                continue
+            across = u >= width or (v < width and (a+b)%2)
+            side, along = (v, u) if across else (u, v)
+            col = (weft if across else warp)[round(7*side/(width-1))]
+            if along == width and (a+b)%2 == int(not across):
+                col = 'k' if across else 'b'
+            elif width >= 6 and side == 1 and along in (1,2):
+                col = 'p' if bright else 'm'
+            c.p(x+i, y+j, col)
+
+
+def anchor(c, x, y, length, vertical=False):
+    """A hollow beam with tension keys and a toothed return."""
+    def put(u, v, w, h, ink):
+        if vertical:
+            c.r(x+v, y+u, h, w, ink)
+        else:
+            c.r(x+u, y+v, w, h, ink)
+    c.bar(x, y, length, 'vigkkgikv', vertical)
+    for u in range(2, length-4, 6):
+        put(u, 2, 3, 4, 'g')
+        put(u, 2, 1, 3, 'i')
+        put(u+1, 3, 1, 2, 'v')
+        put(u, 7, 3, 4, 'k')
+        put(u, 7, 1, 3, 'i')
+        put(u+1, 7, 1, 3, 'g')
+    for u in range(4, length-8, 29):
+        put(u, 1, 7, 1, 't')
+        put(u+1, 1, 4, 1, 'c')
+        put(u+7, 5, 4, 1, 'b')
+
+
+def loft(c, x, y, spans, levels, phase):
+    """Workshop floors slung together, two panes to a light well."""
+    w = spans*12+5
+    c.r(x, y, w, levels*7+5, 'v')
+    c.bar(x, y, w, 'igmb')
+    for n in range(levels):
+        j = y+4+n*7
+        c.bar(x+1, j, w-2, 'kkkvigk')
+        for a in range(spans):
+            u = x+3+12*a
+            c.bar(u-1, j, 6, 'gk', True)
+            for i in range(3):
+                k = 'ctgkwwgikkg'[(phase+5*a+2*n+i)%11]
+                c.hl(u+1+3*i, j+1, 2, k)
+                c.p(u+1+3*i, j+2, 'g' if k in 'ct' else 'k')
+            if (a+n+phase)%4 == 0:
+                c.hl(u+2, j+4, 5, 'k')
+    for u in (x, x+w-4):
+        c.bar(u, y-2, levels*7+8, 'imbk', True)
+        c.tile(u-1, y+1, 'tiiggk igkigk giiigk')
+        c.tile(u-1, y+levels*7, 'itgigk gkkkgk')
+
+
+def sling(c, x, y, top):
+    """The lower slip. A new bow riveted to an exposed keel, engine still out."""
+    # Through the gaps, the far side of each rib is in shadow.
+    for dx in (16, 57):
+        c.line(x+dx-7, top, x+dx, y+8, 'b')
+        c.vl(x+dx-1, top, y+9-top, 'g')
+    c.path([(x,y+3),(x+15,y-6),(x+38,y-8),(x+71,y-5),(x+75,y+4),
+            (x+71,y+11),(x+19,y+11),(x,y+3)], 'k', 2)
+    for j in range(8):
+        u = x+30+j*6
+        v = y-8+j//2
+        c.path([(u,v),(u-2,v+4),(u-2,y+6),(u,y+11)], 'g')
+    c.bar(x+8, y+1, 70, 'igkk')
+    c.line(x+24, y-7, x+73, y-5, 'i')
+    c.hl(x+21, y+11, 52, 'i')
+    for j in range(8):
+        u = x+30+j*6
+        v = y-8+j//2
+        c.path([(u,v),(u+3,v+4),(u+3,y+7),(u,y+11)], 'g', 2)
+        c.path([(u,v),(u+2,v+4),(u+2,y+7),(u,y+11)], 'i')
+        c.hl(u, v, 3, 't')
+        c.vl(u+2, v+4, 3, 't')
+        c.hl(u, y+11, 3, 'g')
+    c.poly([(x,y+3),(x+15,y-6),(x+31,y-8),(x+35,y+5),(x+30,y+12),
+            (x+18,y+11)], 'g')
+    c.poly([(x,y+3),(x+15,y-6),(x+30,y-8),(x+33,y+1)], 'i')
+    c.path([(x,y+3),(x+15,y-6),(x+30,y-8)], 'c')
+    c.path([(x,y+4),(x+19,y+11),(x+31,y+11)], 'k')
+    c.tile(x+10,y-4,'.....ttttttttig ...igkkkkkkkggk ..igkkgkkgkkgkk ittiiiiiiiiiiig')
+    c.tile(x+4,y+3,'ttiiiiiigiiiiiiiiigggg .gggggkggggkggggggkkkk ...gggkgiiiggggkkgkkkg')
+    for dx, dy, w, h in ((24,-7,7,6),(31,-7,6,5),(37,-7,6,4),(26,5,13,6),
+                         (40,6,6,5),(47,6,5,5),(61,-5,10,4),(66,4,7,7)):
+        c.r(x+dx,y+dy,w,h,'i' if dy<0 else 'g')
+        c.hl(x+dx,y+dy,w-1,'t' if dy<0 else 'i')
+        c.vl(x+dx+w-1,y+dy,h,'k')
+    for dx in (18,59):
+        u = x+dx
+        c.bar(u, top, y+14-top, 'mbk', True)
+        c.line(u-8,y+10,u,y+14,'m')
+        c.tile(u-1,y-10,'tiiig igkgk gkkgk')
+        c.tile(u-2,y+11,'giitig immbgk kkkkkk')
+        c.tile(u-2,top,'ttiiigk igkkigk .gttgk. ..igk..')
+
+
+def shipyard(c):
+    # Recessed net visible through the apertures. Leave the sky clear.
+    for x in range(47, 256, 13):
+        c.vl(x, 0, 224, 'b' if x in (60,164,229) else 'k')
+    for y in range(3, 224, 13):
+        c.hl(40, y, 216, 'k')
+    for x,y,u,v in [(44,0,88,48),(79,94,171,0),(94,224,223,93),
+                    (101,103,227,224),(167,17,256,99),(218,0,256,38)]:
+        c.line(x,y,u,v,'g')
+        c.line(x+4,y,u+4,v,'k')
+    for x in (59, 158, 224, 247):
+        c.bar(x, 0, 224, 'bbkgk', True)
+    for y in (24, 75, 133, 195):
+        c.bar(46, y, 210, 'bgkk')
+    loft(c,125,-4,7,3,4)
+    loft(c,181,43,7,2,2)
+    loft(c,129,173,9,2,3)
+    loft(c,86,205,6,3,1)
+    webbing(c,210,-8,6,5,9,5)
+    webbing(c,182,133,8,4,10,7)
+    webbing(c,147,192,7,4,12,7)
+    # The next row of slips, seen between uprights.
+    anchor(c,178,66,80)
+    skeleton(c,187,100,24)
+    anchor(c,215,180,51,True)
+    for j in (0,122,210):
+        anchor(c,172,j,88)
+    for u in (184,198,234):
+        c.bar(u,122,104,'mbkg',True)
+    loft(c,202,193,5,2,0)
+    c.remap(155,0,101,224,dict(PALE='PEWTER',CHALK='IRON',PINK='MAGENTA'))
+    # A bank of combs drawn down against broad dyed straps.
+    webbing(c,147,-7,3,5,12,7)
+    webbing(c,165,72,2,5,10,5)
+    webbing(c,231,115,3,6,12,6)
+    for x in (155,172,240):
+        c.bar(x,0,224,'mbbkgk',True)
+    anchor(c,163,0,224,True)
+    for j in (32,116,185):
+        c.tile(161,j,'tiiiiiigggk igkkkgggggk igmmmbmbbgk gkkggkkgkgk kiiigggigkk')
+    for j in (22,57,86,116,176):
+        c.bar(176,j,80,'mbbk')
+        for x in (183,211,248):
+            c.tile(x,j-1,'igggk immig kgigk')
+    loft(c,172,22,4,2,1)
+    loft(c,187,156,6,3,5)
+    c.remap(174,0,82,224,dict(PEWTER='IRON',IRON='GUNMETAL',PALE='PEWTER',
+                              CHALK='IRON',PINK='MAGENTA'))
+    # Short combs interleave against the web in the next shop.
+    for x,y in ((181,6),(223,39),(189,132),(226,180)):
+        c.bar(x,y,34,'igkggk')
+        for u in range(x+2,x+32,5):
+            c.bar(u,y+4,10,'igk',True)
+            c.tile(u-1,y+3,'giggk gmmgk kggkk')
+            c.bar(u+2,y+9,7,'bk',True)
+        c.bar(x+1,y+15,34,'gigkk')
+        c.hl(x+4,y+1,6,'t')
+    for x,y in ((182,45),(228,70),(203,164),(246,202)):
+        c.tile(x,y,'gkkkkkkkkkg gttgtigccgk kkkkkkkkkkk')
+    c.tile(217,104,'..T.. XTXX. ....X')
+    # Near slips. The two builds face opposite ways and differ in plating.
+    anchor(c,56,15,108)
+    skeleton(c,87,54,31)
+    for x in (98,134):
+        c.tile(x-2,21,'tiiitg igkkig kgggkk .gigk.')
+        c.tile(x-1,34,'iigg igkk')
+    c.tile(109,52,'..X.. .y... XyyX. ..X.y')
+    sling(c,85,151,124)
+    c.tile(121,156,'...X.. .X.y.. ..yyX. .X..X.')
+    for x,y in ((76,26),(147,71),(94,164),(149,138)):
+        c.tile(x,y,'tiigggkk igkkikgk gggiigkk kkkkkkkk')
+    # Short work platforms and their safety lines.
+    for x,y,n in ((94,41,18),(128,69,25),(91,167,22),(124,138,28)):
+        c.hl(x,y-3,n,'g')
+        for u in range(x,x+n,4):
+            c.vl(u,y-3,4,'g')
+        c.bar(x,y,n,'igk')
+        c.hl(x+2,y,5,'c')
+        c.tile(x+n-5,y-5,'ggigk iggkk gkkgk')
+    for x,y,n in ((109,22,16),(148,21,43),(91,124,40),(150,125,10)):
+        c.vl(x,y,n,'i')
+        c.tile(x-1,y+n-2,'gigk tigg gkig .ik.')
+    c.line(82,23,96,37,'m')
+    c.line(137,126,155,143,'b')
+    c.tile(86,54,'tggk cttg tgkg kkkk ticg gggk')
+    c.tile(92,151,'ttitiigg gkkgkkgk')
+    loft(c,73,-6,4,2,2)
+    loft(c,94,72,5,1,3)
+    loft(c,105,102,5,2,1)
+    anchor(c,73,117,88)
+    anchor(c,73,172,95)
+    webbing(c,65,180,6,5,11,7)
+    # Load-bearing selvage. Alternate the wide bands with open squares.
+    for x in (45,56,67,78):
+        c.bar(x,0,224,'pmmmbbkv',True)
+    for y,ny in ((-13,4),(33,2),(77,2),(133,2),(165,2),(207,2)):
+        webbing(c,39,y,4,ny,11,7,True)
+    anchor(c,69,0,224,True)
+    for y in (16,37,82,128,167,205):
+        c.tile(68,y,'ttiiiiiigggk igggkkgggkgk immpmmmbbggk iggggiiggkgk gkktggkgikkk')
+    for x,y,n in ((43,19,3),(50,53,2),(35,146,3),(49,186,3)):
+        loft(c,x,y,n,2,y%5)
+    # The bridge behind the centre loom carries the shuttle cable.
+    c.r(40,96,51,32,'k')
+    webbing(c,42,95,5,3,10,7,True)
+    c.bar(84,96,32,'igkgigk',True)
+    for y in (96,122):
+        anchor(c,39,y,52)
+    for x in (93,101):
+        c.bar(x,99,24,'mbk',True)
+        for y in (99,120):
+            c.tile(x-1,y,'tiigk immbg gkkik')
+    # Cinches at the return of the broad tapes, and strands reaching
+    # off the page to the next uprights.
+    for x,y in ((56,5),(58,41),(60,74),(63,113),(52,138),(61,171),(60,210)):
+        c.tile(x,y,'tiiiiiigk igkkkkigk igpmmbigk igpmmbigk igkkkkigk gttiiiggk')
+        c.vl(x+1,y+1,4,'c')
+    for x,y in ((75,1),(70,62),(82,103),(70,144),(75,192)):
+        c.tile(x,y,'gitik titig iwtgk iwtgk iwtgk iwtgk iwtgk iwtgk itigk giigk kkkkk')
+    c.bar(73,91,94,'tigk')
+    for x in (73,156):
+        c.tile(x,87,'..igggig.. ttigggiigk igggkkgigk gkiiiiikgk immmmbbmgk ggggkggigk kkgiigkkkk ..gggggk..')
+    for x,y in ((80,4),(149,36),(88,132),(151,198),(166,64)):
+        c.bar(x,y,12,'igk',True)
+        c.vl(x,y+2,7,'c')
+    # Stranded cables across the cut edge between approaches.
+    for i,y in enumerate((4,48,90,132,174,216)):
+        for j in (0,3):
+            c.line(0,y+(-9 if i%2 else 9)+j,22,y+j,'m' if not j else 'b')
+        c.bar(0,y,69,'mbk' if i%2 else 'pmbk')
+        c.hl(0,y-3,54,'b')
+        for x in (6+i%3*4, 37+i%2*5):
+            c.tile(x,y-1,'igiiik igpmbk gkigik kgggkk')
+
+
+def berth(c, front, x, y, number):
+    # Back heddle. The bright outside post is behind a visiting ship.
+    for u in (x-16,x-9,x-3,x+3,x+9):
+        c.vl(u,y-14,29,'g' if u==x-16 else 'k')
+    for j in (-9,-4,2,8):
+        c.hl(x-15,y+j,28,'k')
+    c.bar(x-18,y-16,33,'tiggk',True)
+    c.vl(x-18,y-9,18,'c')
+    c.vl(x-18,y-6,12,'w')
+    c.bar(x+12,y-17,35,'vpmmbbkgigkmbbk',True)
+    c.bar(x-20,y-11,22,'pm',True)
+    c.tile(x-21,y+number%4-4,'tttig igkkg ipmmg ikggg giigk')
+    # Stow the spare lines at alternating corners.
+    for i in range(1+number%3):
+        c.bar(x-13+i*3,y-11 if number%2 else y+6,6,'bk',True)
+    for s in (-1,1):
+        # Threads open in two fans. Just the near fan crosses a nose.
+        for d in (0,4,8):
+            c.line(x-12+d,y+13*s,x-16+d//2,y+5*s,'b',2)
+            c.line(x-12+d,y+13*s,x-16+d//2,y+5*s,'m')
+            c.line(x+1+d,y+13*s,x+12+d//2,y+4*s,'b',2)
+            c.line(x+1+d,y+13*s,x+12+d//2,y+4*s,'p')
+        j = y-18 if s<0 else y+12
+        c.bar(x-19,j,39,'vtigkkv' if s<0 else 'vtiiigv')
+        c.bar(x-12,j+2,35,'pmb')
+        c.hl(x-9,j+2,11,'q')
+        for u in range(x-13,x+14,4):
+            v = y-14 if s<0 else y+10
+            c.tile(u,v,'tig tig igk .k.' if s<0 else '.i. tig igk gkk')
+        for u in (x-20,x+10):
+            c.tile(u,j-1,'''
+                .tttttigk. twigggiiik tigkkggigk iggpmmbbgk
+                iggmmmbbgk iggkkggigk igiiiiiggk kkkkkkkkkk
+            ''')
+        c.tile(x-14,j+1,'tiiiiiiiiik gkkkkkkkkgk gXXgXXgXXgk kkkkkkkkkkk')
+        if s>0:
+            c.hl(x-13,j+3,8,'g')
+            c.hl(x-12,j+3,6,'w')
+        c.tile(x+5,y-10 if s<0 else y+7,
+               'tigg.. .itig. ..kiig ...kkg' if s<0 else '...gig ..gitg .gtig. tigk..')
+    # Bolted number plate at the near edge.
+    c.block(x+11,y-7,13,15)
+    c.r(x+13,y-5,9,10,'k')
+    c.hl(x+13,y-5,9,'m')
+    c.hl(x+13,y+4,9,'b')
+    letters(c,x+14,y-2,str(number),'B')
+    c.remap(x+14,y-2,7,5,dict(BONE='PALE'))
+    c.tile(x+8,y-4,'itg wtg wig wig wig wig wig wtg itg')
+    for i in range(5):
+        u=x-8+i*4
+        c.tile(u,y-20,'igk gmk gkk')
+        if (number+i)%3:
+            c.tile(u,y+17,'igg kmb .mb')
+    # Spare tensioners in different positions on each frame.
+    u=x+21
+    for j in {14:(-14,8),15:(9,),16:(-13,9),17:(-12,),18:(8,)}[number]:
+        c.tile(u,y+j,'tiiigggk igkkgigk immbggik gkkgigkk ggggggkk')
+    for j in range(y-10,y+11):
+        for u in range(x+8, INSIDE+48 if number==16 else x+24):
+            front.p(u,j,c.get(u,j))
+        for u in range(x,x+8):
+            if abs(j-y)>=4 and c.get(u,j) not in (None,'SOOT','VOID'):
+                front.p(u,j,c.get(u,j))
+
+
+def write_space():
+    space = SRC/'space'
+    c = Yard(256,224,None)
+    front = Yard(256,224,None)
+    shipyard(c)
+    for number, (x,y) in enumerate(BERTHS,14):
+        berth(c,front,x,y,number)
+    # The inner cradle. A short comb catches the tapes below the keel.
+    c.bar(116,101,18,'imbk',True)
+    c.tile(115,100,'tiiigk igkkgk igmmgk kggggk')
+    for u in (93,101,116):
+        for j in range(102,123):
+            for i in range(4 if u==116 else 3):
+                front.p(u+i,j,c.get(u+i,j))
+    for layer in (c,front):
+        for u in range(92,121,5):
+            layer.tile(u,117,'tig igk igk gkk')
+        layer.bar(91,121,31,'igkk')
+    key = {None: '.'}
+    for line in (space/'key.txt').read_text().splitlines():
+        if line and not line.startswith('#'):
+            ch, name = line.split()
+            key[name] = ch
+    header = [f'# bay {BERTHS[2][0]} {BERTHS[2][1]}', f'# inside {INSIDE}']
+    header += [f'# berth {x} {y}' for i,(x,y) in enumerate(BERTHS) if i != 2]
+    for name,layer in [('port_stitch',c),('port_stitch_front',front)]:
+        rows = [''.join(key[k] for k in row) for row in layer.a]
+        (space/(name+'.txt')).write_text('\n'.join(header+['256 224']+rows)+'\n')
+
+
+if __name__ == '__main__':
+    write_space()

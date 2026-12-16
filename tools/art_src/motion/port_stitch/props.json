@@ -1,0 +1,13 @@
+{"props": [
+  {"id":"guide_14","at":[13,13],"play":"loop","clock":"stitch_bay","ms":[320,140,150,150,180,4660]},
+  {"id":"guide_15","at":[21,55],"play":"loop","clock":"stitch_bay","ms":[1050,140,150,150,180,3930]},
+  {"id":"guide_16","at":[17,97],"play":"loop","clock":"stitch_bay","ms":[1780,140,150,150,180,3200]},
+  {"id":"guide_17","at":[11,139],"play":"loop","clock":"stitch_bay","ms":[2510,140,150,150,180,2470]},
+  {"id":"guide_18","at":[19,181],"play":"loop","clock":"stitch_bay","ms":[3240,140,150,150,180,1740]},
+  {"id":"upper_weld","at":[107,50],"play":"now_and_then","every":[12,28],"rest":0,"ms":[110,95,130,115,100,165]},
+  {"id":"keel_weld","at":[119,154],"play":"now_and_then","every":[16,35],"rest":0,"ms":[100,110,155,140,160]},
+  {"id":"far_weld","at":[215,102],"play":"now_and_then","every":[19,39],"rest":0,"ms":[100,130,125,180]},
+  {"id":"shuttle","at":[83,89],"play":"loop","ms":1000,
+   "path":[{"to":[0,0],"ms":5100,"hold":7200},{"to":[63,0],"ms":4600,"hold":5500}]},
+  {"id":"loft","at":[98,77],"play":"now_and_then","every":[7,18],"rest":0,"ms":[140,210,190,820,230,240]}
+]}

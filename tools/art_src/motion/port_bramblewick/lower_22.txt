@@ -1,0 +1,25 @@
+5 3 6
+# Smaller pod under the fork
+.....
+.ht..
+.....
+
+.....
+.tP..
+.....
+
+..l..
+.hGP.
+..h..
+
+.ll..
+.tGGt
+.htth
+
+..l..
+.hGP.
+..h..
+
+.....
+.ht..
+.....

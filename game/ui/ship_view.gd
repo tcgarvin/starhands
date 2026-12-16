@@ -395,7 +395,9 @@ const BAYS := {"brassmoor": {"x": 13, "y": 112, "inside": 36},
 	"bellweather": {"x": 21, "y": 112, "inside": 33},
 	"undertow": {"x": 26, "y": 112, "inside": 33},
 	"milkglass": {"x": 21, "y": 112, "inside": 30},
-	"lastpost": {"x": 22, "y": 112, "inside": 39}}
+	"lastpost": {"x": 22, "y": 112, "inside": 39},
+	"bramblewick": {"x": 30, "y": 112, "inside": 49},
+	"stitch": {"x": 30, "y": 112, "inside": 43}}
 func _bay(port: String) -> Dictionary:
 	return BAYS.get(port, {"x": 0, "y": 40, "inside": 60})
 
@@ -408,7 +410,9 @@ const BERTHS := {"brassmoor": [Vector2i(32, 32), Vector2i(17, 72), Vector2i(18, 
 	"bellweather": [Vector2i(26, 28), Vector2i(36, 70), Vector2i(32, 154), Vector2i(24, 196)],
 	"undertow": [Vector2i(32, 26), Vector2i(41, 69), Vector2i(25, 155), Vector2i(34, 197)],
 	"milkglass": [Vector2i(34, 29), Vector2i(25, 70), Vector2i(30, 154), Vector2i(17, 197)],
-	"lastpost": [Vector2i(27, 28), Vector2i(24, 70), Vector2i(24, 154), Vector2i(28, 196)]}
+	"lastpost": [Vector2i(27, 28), Vector2i(24, 70), Vector2i(24, 154), Vector2i(28, 196)],
+	"bramblewick": [Vector2i(39, 28), Vector2i(26, 70), Vector2i(37, 154), Vector2i(25, 196)],
+	"stitch": [Vector2i(26, 28), Vector2i(34, 70), Vector2i(24, 154), Vector2i(32, 196)]}
 
 ## Tim (15 Dec): the ports are huge, many might be docked there; show one or
 ## two of the real ships in port (World.ships_at_port) at the other berths,
