@@ -137,10 +137,10 @@ func test_cargo_not_in_flight_and_not_a_berth() -> void:
 		if p.kind == "berth":
 			assert_true(p.station != "cargo", "nobody sails as Cargo")
 	assert_true(g.station_offers("cargo").underway.is_empty(), "no Cargo underway")
-	# find a ship in flight with a cargo seat and try
+	# find a ship in flight and try
 	for id in World.SHIPS:
 		var w := World.ship_at(id, g.now())
-		if w.state == "transit" and "cargo" in World.SHIPS[id].slots:
+		if w.state == "transit":
 			var r := g.begin_shift({"kind": "dockside", "ship": id, "station": "cargo"})
 			assert_true(not r.ok, "no dockside shift on a ship in flight")
 			# nor aboard her: no restowing a ship's hold (Tim, 15 Dec)
@@ -149,6 +149,24 @@ func test_cargo_not_in_flight_and_not_a_berth() -> void:
 			assert_true(not a.ok, "no restowing in flight")
 			assert_true(g.cargo_left(id, int(w.voyage)) == 0, "nothing to move in flight")
 			break
+
+## Tim, 15 Dec 2026: no Cargo station; "everyone can do it at the same time".
+func test_a_whole_crew_loads_at_once_from_one_manifest() -> void:
+	World.fleet = {}
+	var id := "magpie"
+	var t := World.EPOCH + 86400 * 5
+	var v := World.voyage_at(id, t) + 1
+	var vt := World.voyage_times(id, v)
+	var per := float(World.SHIPS[id].dwell) / World.manifest_size(id)
+	var at := int(vt.dwell_start) + 120
+	var left := int(World.turnaround(id, v, at).left)
+	World.fleet = {id: {"av": v, "as": vt.dwell_start, "ev": {str(v): []}, "done": {}}}
+	for seat in World.SHIPS[id].slots.size():
+		World.fleet[id].ev[str(v)].append({"t": at, "station": "cargo", "seat": seat, "gain": 0.0, "crates": 10})
+	assert_eq(int(World.turnaround(id, v, at).left), left - 40, "four hands, ten crates each, off the one manifest")
+	assert_true(absf(int(vt.depart) - int(World.voyage_times(id, v).depart) - 40 * per) <= 1.0, "and she sails that much sooner")
+	assert_true(World.events_for(id, v + 1).is_empty(), "crates don't carry over as a boost")
+	World.fleet = {}
 
 func test_port_sheds_always_have_restowing() -> void:
 	var g := _svc()
@@ -161,6 +179,6 @@ func test_port_sheds_always_have_restowing() -> void:
 	var res := g.submit_shift(sh.id, r.log, 90.0)
 	assert_true(res.ok and res.restow, "settled as restowing")
 	assert_true(not res.ship.applied, "nothing for any ship")
-	# nominal: less than a dockside shift of the same work
-	var full := ShiftRules.pay(int(sh.grade), r.share, r.cleared, 0.0, g.DOCKSIDE_RATE)
+	# nominal: less than the same work for any ship
+	var full := ShiftRules.pay(int(sh.grade), r.share, r.cleared, 0.0, 14.0)
 	assert_true(int(res.base) < int(full.base), "restowing pays less")

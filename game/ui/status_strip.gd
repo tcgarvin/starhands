@@ -72,7 +72,7 @@ static func read(id: String, voy: int) -> Dictionary:
 	var crew := Game.crew_for(id, voy)
 	var out := []
 	for st in ORDER:
-		if not st in sh.slots:
+		if not World.has_work(id, st):
 			continue
 		var who := "robot"
 		for c in crew:
@@ -106,7 +106,7 @@ func _draw() -> void:
 	# speed plate
 	draw_rect(Rect2(1, 2, 33, 12), Pal.VOID)
 	_stamp(ICONS.speed, 2, 4, Pal.GOLD)
-	var txt := "x%.1f" % speed
+	var txt := Fmt.speed(speed)
 	draw_string(f, Vector2(10, 4 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.CREAM)
 	var ex := 10 + int(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x) + 1
 	if absf(trend) > 0.01:

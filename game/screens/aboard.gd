@@ -370,13 +370,14 @@ func _show_robots(crew: Array) -> void:
 	if room == null:
 		return
 	room.clear_figures()
-	put_robots(room, _here(), crew)
+	put_robots(room, _here(), crew, Game.cargo_left(_ship, _voyage) > 0)
 
-## The robots whose seats are in room id, standing at their work there.
-static func put_robots(r: RoomView, id: String, crew: Array) -> void:
+## The robots whose seats are in room id, standing at their work there. While
+## she's loading, the hold has whoever's free.
+static func put_robots(r: RoomView, id: String, crew: Array, loading := false) -> void:
 	var spots: Array = ROBOT_SPOTS if id == "workshop" else ROOM_SPOTS
 	var k := 0
 	for c in crew:
-		if c.robot and STATION_ROOM.get(c.station, "") == id and k < spots.size():
+		if c.robot and (STATION_ROOM.get(c.station, "") == id or (loading and id == "cargo")) and k < spots.size():
 			r.add_figure(spots[k][0], Crew.robot_look(int(c.seat)), spots[k][1], "work")
 			k += 1

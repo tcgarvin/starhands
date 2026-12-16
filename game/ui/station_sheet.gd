@@ -18,12 +18,12 @@ static func open_on(parent: Control, st: String) -> StationSheet:
 	var loc := Game.location()
 	var cargo_idle: bool = loc.kind == "ship" and World.STATIONS[st].get("docked_only", false) \
 		and Game.cargo_left(loc.ship, int(loc.voyage)) <= 0
-	if loc.kind == "ship" and (World.STATIONS[st].get("docked_only", false) or World.STATIONS[st].get("field_only", false)) and st in World.SHIPS[loc.ship].slots and not cargo_idle:
+	if loc.kind == "ship" and (World.STATIONS[st].get("docked_only", false) or World.STATIONS[st].get("field_only", false)) and World.has_work(loc.ship, st) and not cargo_idle:
 		# Cargo: worked from your berth while her manifest has crates; else
 		# the sheet says why (no restowing aboard, Tim 15 Dec)
 		Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
 		return null
-	elif loc.kind == "ship" and World.STATIONS[st].open and st in World.SHIPS[loc.ship].slots:
+	elif loc.kind == "ship" and World.STATIONS[st].open and World.has_work(loc.ship, st):
 		if Game.take_seat(st).ok:
 			Router.go_station(st, {"kind": "aboard", "ship": loc.ship})
 			return null
@@ -82,8 +82,8 @@ func _fill(vp: Vector2) -> void:
 		_fill_field(offers, room)
 		return
 	if loc.kind == "ship" and World.STATIONS[station].get("docked_only", false):
-		# her Cargo seat waits for crates to move (Tim, 15 Dec: no restowing aboard)
-		board.note = Game.cargo_idle_why(loc.ship, int(loc.voyage)) if station in World.SHIPS[loc.ship].slots \
+		# Cargo waits for crates to move (Tim, 15 Dec: no restowing aboard)
+		board.note = Game.cargo_idle_why(loc.ship, int(loc.voyage)) if World.has_work(loc.ship, station) \
 			else "The %s has no %s seat." % [World.SHIPS[loc.ship].name, sname]
 		_close_button()
 		return
@@ -94,13 +94,13 @@ func _fill(vp: Vector2) -> void:
 		var where := ("In space %s more" % Fmt.dur(w.arrive - t)) if w.state == "transit" else "At the dock"
 		if Game.berth_station() == station:
 			var c := Card.new(sh.name, ["Your berth: %s" % sname, where],
-				"%d CR" % _here_pay(offers.grade, ShipInfo.pay_rate(loc.ship, station)), Pal.BONE)
+				"%d CR" % Game.shift_quote(loc.ship, station), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
 			board.add_child(c)
 			room -= 1
 		elif station in sh.slots:
 			var c := Card.new(sh.name, ["Take her %s seat from the robot" % sname, where],
-				"%d CR" % _here_pay(offers.grade, ShipInfo.pay_rate(loc.ship, station)), Pal.BONE)
+				"%d CR" % Game.shift_quote(loc.ship, station), Pal.BONE)
 			c.pressed.connect(func():
 				if Game.take_seat(station).ok:
 					Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
@@ -123,10 +123,10 @@ func _fill(vp: Vector2) -> void:
 			board.add_child(c)
 			room -= 1
 		var shed := Card.new("%s sheds" % World.port_name(loc.port), ["Restow the stacks, any time",
-			"No ship to load · nominal pay"], "%d CR" % _here_pay(offers.grade, Game.RESTOW_RATE), Pal.BONE)
+			"No ship to load · nominal pay"], "%d CR" % Game.shift_quote("", station), Pal.BONE)
 		shed.pressed.connect(func(): Router.go_station(station, {"kind": "warehouse", "port": loc.port}))
 		board.add_child(shed)
-		board.note = "Crates moved for a ship get her away sooner."
+		board.note = "Everyone can load. She sails sooner for it."
 		_close_button()
 		return
 	elif not offers.dockside.is_empty():
@@ -177,14 +177,11 @@ func _fill_field(offers: Dictionary, room: int) -> void:
 		c.pressed.connect(_join.bind(o))
 		board.add_child(c)
 	var f := Card.new("The Face, Cinder Cut", ["Cut sample rock, any time, from anywhere",
-		"No miner to fill · nominal pay"], "%d CR" % _here_pay(offers.grade, Game.RESTOW_RATE), Pal.BONE)
+		"No miner to fill · nominal pay"], "%d CR" % Game.shift_quote("", station), Pal.BONE)
 	f.pressed.connect(func(): Router.go_station(station, {"kind": "face"}))
 	board.add_child(f)
 	board.note = "Ore cut for a miner brings her home sooner." if not shown.is_empty() else "No miner is out on the field right now."
 	_close_button()
-
-func _here_pay(g: int, rate: float) -> int:
-	return roundi(ShiftRules.value(g, 1.0, true, rate) * ShiftRules.BASE_SHARE)
 
 func _section(text: String, c: Color) -> void:
 	var l := Label.new()

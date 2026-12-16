@@ -187,7 +187,7 @@ static func neighbours(port: String) -> Array:
 
 const STATIONS := {
 	"electrical": {"name": "Electrical", "puzzle": "shunt", "open": true, "screen": "electrical"},
-	"cargo": {"name": "Cargo", "puzzle": "hoist", "open": true, "screen": "cargo", "docked_only": true},
+	"cargo": {"name": "Cargo", "puzzle": "hoist", "open": true, "screen": "cargo", "docked_only": true, "everyone": true},
 	"helm": {"name": "Helm", "puzzle": "sweep", "open": true, "screen": "helm"},
 	"engine": {"name": "Engine", "puzzle": "burn", "open": true, "screen": "engine"},
 	"mining": {"name": "Mining", "puzzle": "hew", "open": true, "screen": "mining", "field_only": true},
@@ -196,115 +196,131 @@ const STATIONS := {
 ## Ships run a two-port route: dwell at A, fly to B, dwell, fly back.
 ## leg is the crossing in seconds with only her robots working (x1); hands
 ## make her faster (ShipStats). A hull's pace is seconds per map unit, so
-## leg is about pace x the lane's length (test_economy checks it). dwell is in seconds; phase offsets the
-## timetable. fare is the berth pay for a whole leg (paid by the share of
-## the distance you were aboard for, so a fast ship never pays less); rate
-## multiplies shift pay aboard; grade is the Electrical grade a ship asks of
-## a hand who joins underway (at any station). slots are seats: one hand per seat, and the
-## ship's robot works any seat no hand holds. Every ship has at least one seat
-## at every duty station (Tim, 14 Dec); specialised hulls that lack one will be
-## rare exceptions. New seats go on the end, so seat numbers in saves hold.
+## leg is about pace x the lane's length (test_economy checks it). Robots fly
+## at half the pace they did before 15 Dec 2026 (Tim: slower unworked ships,
+## a higher cap for worked ones); the miners kept theirs, for their 20/20/60
+## round. dwell is in seconds; phase offsets the timetable. fare is the berth
+## pay for a whole leg (paid by the share of the distance you were aboard
+## for, so a fast ship never pays less). pay is what her owner gives a rested
+## hand for a good grade 1 shift, in credits (Tim, 15 Dec: "world ships pay 20
+## plus or minus 6": 14 to 26 with her model's bonus; a tired hand gets half).
+## grade is the Electrical grade a ship asks of a hand who joins underway (at
+## any station). slots are seats: one hand per seat, and the ship's robot
+## works any seat no hand holds. Every ship has at least one seat at every
+## flight station (Tim, 14 Dec), and a crew of four or more; specialised hulls
+## that lack one will be rare exceptions. There's no Cargo seat: in port
+## everyone aboard can load at once (Tim, 15 Dec). New seats go on the end, so
+## seat numbers in saves hold.
 ## Two ships per lane, a quick hull paired with a slow one (14 Dec 2026), and
 ## since 14 Dec (later) one of each Foundry model per lane: a quick Courser
 ## (small hold) and a slower Dray (light freighter), so every ship carries
 ## freight. "hull" is her model (ShipInfo.MODELS).
 const SHIPS := {
 	# the trunk, Brassmoor - Kettle Reach (10 units)
-	"molly": {"name": "Molly's Folly", "hull": "courser", "owner": "npc:molly", "pace": 480,
-		"route": ["brassmoor", "kettle"], "leg": 4800, "dwell": 900, "phase": 0,
-		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
-	"hearth": {"name": "Hearthstone", "hull": "dray", "owner": "npc:adaeze", "pace": 1440,
-		"route": ["kettle", "brassmoor"], "leg": 14400, "dwell": 1500, "phase": 1700,
-		"slots": ["electrical", "electrical", "helm", "engine", "cargo"], "fare": 105, "rate": 1.15, "grade": 2},
+	"molly": {"name": "Molly's Folly", "hull": "courser", "owner": "npc:molly", "pace": 960,
+		"route": ["brassmoor", "kettle"], "leg": 9600, "dwell": 900, "phase": 0,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 15, "pay": 17, "grade": 1},
+	"hearth": {"name": "Hearthstone", "hull": "dray", "owner": "npc:adaeze", "pace": 2880,
+		"route": ["kettle", "brassmoor"], "leg": 28800, "dwell": 1500, "phase": 1700,
+		"slots": ["electrical", "electrical", "helm", "engine"], "fare": 53, "pay": 21, "grade": 2},
 	# Brassmoor - Sunstead (7.8 units)
-	"thimble": {"name": "Thimble", "hull": "courser", "owner": "npc:bo", "pace": 360,
-		"route": ["brassmoor", "sunstead"], "leg": 2820, "dwell": 600, "phase": 2500,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 20, "rate": 1.0, "grade": 1},
-	"magpie": {"name": "Magpie", "hull": "dray", "owner": "npc:quill", "pace": 1080,
-		"route": ["sunstead", "brassmoor"], "leg": 8460, "dwell": 900, "phase": 400,
-		"slots": ["electrical", "cargo", "engine", "helm"], "fare": 44, "rate": 1.05, "grade": 1},
+	"thimble": {"name": "Thimble", "hull": "courser", "owner": "npc:bo", "pace": 720,
+		"route": ["brassmoor", "sunstead"], "leg": 5640, "dwell": 600, "phase": 2500,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 10, "pay": 18, "grade": 1},
+	"magpie": {"name": "Magpie", "hull": "dray", "owner": "npc:quill", "pace": 2160,
+		"route": ["sunstead", "brassmoor"], "leg": 16920, "dwell": 900, "phase": 400,
+		"slots": ["electrical", "engine", "helm", "engine"], "fare": 22, "pay": 20, "grade": 1},
 	# Brassmoor - Cinder Cut (7.8 units)
-	"dart": {"name": "Paper Dart", "hull": "courser", "owner": "npc:imre", "pace": 240,
-		"route": ["cinder", "brassmoor"], "leg": 1860, "dwell": 900, "phase": 800,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 20, "rate": 1.3, "grade": 4},
-	"auger": {"name": "Long Auger", "hull": "dray", "owner": "npc:sev", "pace": 1680,
-		"route": ["brassmoor", "cinder"], "leg": 13140, "dwell": 1200, "phase": 3300,
-		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 60, "rate": 1.25, "grade": 6},
+	"dart": {"name": "Paper Dart", "hull": "courser", "owner": "npc:imre", "pace": 480,
+		"route": ["cinder", "brassmoor"], "leg": 3720, "dwell": 900, "phase": 800,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 10, "pay": 21, "grade": 4},
+	"auger": {"name": "Long Auger", "hull": "dray", "owner": "npc:sev", "pace": 3360,
+		"route": ["brassmoor", "cinder"], "leg": 26280, "dwell": 1200, "phase": 3300,
+		"slots": ["electrical", "engine", "helm", "engine"], "fare": 30, "pay": 22, "grade": 6},
 	# Kettle Reach - Sunstead (7.8 units)
-	"tern": {"name": "Grey Tern", "hull": "courser", "owner": "npc:okafor", "pace": 288,
-		"route": ["kettle", "sunstead"], "leg": 2280, "dwell": 600, "phase": 500,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 19, "rate": 1.2, "grade": 3},
-	"wick": {"name": "Slow Wick", "hull": "dray", "owner": "npc:hollis", "pace": 960,
-		"route": ["sunstead", "kettle"], "leg": 7500, "dwell": 1200, "phase": 3000,
-		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 31, "rate": 0.9, "grade": 1},
+	"tern": {"name": "Grey Tern", "hull": "courser", "owner": "npc:okafor", "pace": 576,
+		"route": ["kettle", "sunstead"], "leg": 4560, "dwell": 600, "phase": 500,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 10, "pay": 20, "grade": 3},
+	"wick": {"name": "Slow Wick", "hull": "dray", "owner": "npc:hollis", "pace": 1920,
+		"route": ["sunstead", "kettle"], "leg": 15000, "dwell": 1200, "phase": 3000,
+		"slots": ["electrical", "engine", "helm", "engine"], "fare": 16, "pay": 14, "grade": 1},
 	# Kettle Reach - Cinder Cut (7.8 units)
-	"lantern": {"name": "Lantern", "hull": "courser", "owner": "npc:vey", "pace": 600,
-		"route": ["kettle", "cinder"], "leg": 4680, "dwell": 900, "phase": 2100,
-		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.1, "grade": 2},
-	"bucket": {"name": "Bucket of Bolts", "hull": "dray", "owner": "npc:rasp", "pace": 720,
-		"route": ["cinder", "kettle"], "leg": 5640, "dwell": 1200, "phase": 1300,
-		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 30, "rate": 1.0, "grade": 1},
+	"lantern": {"name": "Lantern", "hull": "courser", "owner": "npc:vey", "pace": 1200,
+		"route": ["kettle", "cinder"], "leg": 9360, "dwell": 900, "phase": 2100,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 15, "pay": 19, "grade": 2},
+	"bucket": {"name": "Bucket of Bolts", "hull": "dray", "owner": "npc:rasp", "pace": 1440,
+		"route": ["cinder", "kettle"], "leg": 11280, "dwell": 1200, "phase": 1300,
+		"slots": ["electrical", "helm", "engine", "engine"], "fare": 15, "pay": 16, "grade": 1},
 	# The Orchard (15 Dec 2026): one local per lane, quick and slow in turn
 	# Brassmoor - Milkglass (9.9 units)
-	"saltlick": {"name": "Saltlick", "hull": "dray", "owner": "npc:greaves", "pace": 960,
-		"route": ["brassmoor", "milkglass"], "leg": 9500, "dwell": 1200, "phase": 700,
-		"slots": ["electrical", "cargo", "helm", "engine"], "fare": 63, "rate": 1.1, "grade": 2},
+	"saltlick": {"name": "Saltlick", "hull": "dray", "owner": "npc:greaves", "pace": 1920,
+		"route": ["brassmoor", "milkglass"], "leg": 19000, "dwell": 1200, "phase": 700,
+		"slots": ["electrical", "helm", "engine", "engine"], "fare": 32, "pay": 19, "grade": 2},
 	# Milkglass - Last Post (11.7 units)
-	"whistle": {"name": "Pennywhistle", "hull": "courser", "owner": "npc:tamsin", "pace": 420,
-		"route": ["milkglass", "lastpost"], "leg": 4900, "dwell": 600, "phase": 1900,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 33, "rate": 1.1, "grade": 2},
+	"whistle": {"name": "Pennywhistle", "hull": "courser", "owner": "npc:tamsin", "pace": 840,
+		"route": ["milkglass", "lastpost"], "leg": 9800, "dwell": 600, "phase": 1900,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 17, "pay": 19, "grade": 2},
 	# Last Post - Bramblewick (10 units)
-	"dowager": {"name": "Dowager", "hull": "dray", "owner": "npc:pell", "pace": 1200,
-		"route": ["lastpost", "bramblewick"], "leg": 12000, "dwell": 1500, "phase": 2600,
-		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 80, "rate": 1.0, "grade": 1},
+	"dowager": {"name": "Dowager", "hull": "dray", "owner": "npc:pell", "pace": 2400,
+		"route": ["lastpost", "bramblewick"], "leg": 24000, "dwell": 1500, "phase": 2600,
+		"slots": ["electrical", "engine", "helm", "engine"], "fare": 40, "pay": 17, "grade": 1},
 	# Bramblewick - Brassmoor (10.3 units)
-	"acorn": {"name": "Acorn", "hull": "courser", "owner": "npc:juniper", "pace": 300,
-		"route": ["bramblewick", "brassmoor"], "leg": 3090, "dwell": 600, "phase": 1100,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 21, "rate": 1.1, "grade": 3},
+	"acorn": {"name": "Acorn", "hull": "courser", "owner": "npc:juniper", "pace": 600,
+		"route": ["bramblewick", "brassmoor"], "leg": 6180, "dwell": 600, "phase": 1100,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 11, "pay": 20, "grade": 3},
 	# The Sound: Kettle Reach - Bellweather (9.9 units)
-	"skylark": {"name": "Skylark", "hull": "courser", "owner": "npc:marisol", "pace": 360,
-		"route": ["kettle", "bellweather"], "leg": 3560, "dwell": 600, "phase": 300,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 24, "rate": 1.1, "grade": 2},
+	"skylark": {"name": "Skylark", "hull": "courser", "owner": "npc:marisol", "pace": 720,
+		"route": ["kettle", "bellweather"], "leg": 7120, "dwell": 600, "phase": 300,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 12, "pay": 18, "grade": 2},
 	# Bellweather - Undertow (12.8 units)
-	"plumb": {"name": "Plumb Bob", "hull": "dray", "owner": "npc:dunmore", "pace": 1080,
-		"route": ["bellweather", "undertow"], "leg": 13830, "dwell": 1200, "phase": 3600,
-		"slots": ["electrical", "cargo", "helm", "engine", "engine"], "fare": 92, "rate": 1.2, "grade": 4},
+	"plumb": {"name": "Plumb Bob", "hull": "dray", "owner": "npc:dunmore", "pace": 2160,
+		"route": ["bellweather", "undertow"], "leg": 27660, "dwell": 1200, "phase": 3600,
+		"slots": ["electrical", "helm", "engine", "engine"], "fare": 46, "pay": 22, "grade": 4},
 	# Undertow - Stitch (8.9 units)
-	"barnacle": {"name": "Barnacle", "hull": "dray", "owner": "npc:greaves", "pace": 840,
-		"route": ["undertow", "stitch"], "leg": 7510, "dwell": 1200, "phase": 2200,
-		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 50, "rate": 1.0, "grade": 1},
+	"barnacle": {"name": "Barnacle", "hull": "dray", "owner": "npc:greaves", "pace": 1680,
+		"route": ["undertow", "stitch"], "leg": 15020, "dwell": 1200, "phase": 2200,
+		"slots": ["electrical", "engine", "helm", "engine"], "fare": 25, "pay": 17, "grade": 1},
 	# Stitch - Kettle Reach (10.3 units)
-	"bobbin": {"name": "Bobbin", "hull": "courser", "owner": "npc:yara", "pace": 480,
-		"route": ["stitch", "kettle"], "leg": 4940, "dwell": 900, "phase": 1500,
-		"slots": ["electrical", "helm", "cargo", "engine"], "fare": 33, "rate": 1.1, "grade": 3},
+	"bobbin": {"name": "Bobbin", "hull": "courser", "owner": "npc:yara", "pace": 960,
+		"route": ["stitch", "kettle"], "leg": 9880, "dwell": 900, "phase": 1500,
+		"slots": ["electrical", "helm", "engine", "helm"], "fare": 17, "pay": 20, "grade": 3},
 	# Expresses: dock at the ends, pass the rest (World "via")
 	# Last Post - Kettle Reach via Milkglass and Brassmoor (31.6 units)
-	"nightmail": {"name": "Night Mail", "hull": "courser", "owner": "npc:pell", "pace": 360,
-		"route": ["lastpost", "kettle"], "via": ["milkglass", "brassmoor"], "leg": 11360, "dwell": 900, "phase": 4000,
-		"slots": ["electrical", "helm", "helm", "cargo", "engine"], "fare": 76, "rate": 1.2, "grade": 4},
+	"nightmail": {"name": "Night Mail", "hull": "courser", "owner": "npc:pell", "pace": 720,
+		"route": ["lastpost", "kettle"], "via": ["milkglass", "brassmoor"], "leg": 22720, "dwell": 900, "phase": 4000,
+		"slots": ["electrical", "helm", "helm", "engine"], "fare": 38, "pay": 21, "grade": 4},
 	# Brassmoor - Undertow via Kettle Reach and Bellweather (32.7 units)
-	"ribbon": {"name": "Blue Ribbon", "hull": "courser", "owner": "npc:marisol", "pace": 330,
-		"route": ["brassmoor", "undertow"], "via": ["kettle", "bellweather"], "leg": 10790, "dwell": 900, "phase": 2400,
-		"slots": ["electrical", "helm", "helm", "cargo", "engine"], "fare": 72, "rate": 1.3, "grade": 5},
+	"ribbon": {"name": "Blue Ribbon", "hull": "courser", "owner": "npc:marisol", "pace": 660,
+		"route": ["brassmoor", "undertow"], "via": ["kettle", "bellweather"], "leg": 21580, "dwell": 900, "phase": 2400,
+		"slots": ["electrical", "helm", "helm", "engine"], "fare": 36, "pay": 21, "grade": 5},
 	# the ore run: Cinder Cut - Stitch via Kettle Reach (18.1 units)
-	"buttonhook": {"name": "Buttonhook", "hull": "dray", "owner": "npc:yara", "pace": 720,
-		"route": ["cinder", "stitch"], "via": ["kettle"], "leg": 13040, "dwell": 1500, "phase": 600,
-		"slots": ["electrical", "cargo", "cargo", "engine", "helm"], "fare": 87, "rate": 1.1, "grade": 2},
+	"buttonhook": {"name": "Buttonhook", "hull": "dray", "owner": "npc:yara", "pace": 1440,
+		"route": ["cinder", "stitch"], "via": ["kettle"], "leg": 26080, "dwell": 1500, "phase": 600,
+		"slots": ["electrical", "engine", "helm", "engine"], "fare": 44, "pay": 20, "grade": 2},
 	# Miners: Cinder Cut - the Scree (2.5 units). docs/mining/README.md (Tim, 14 Dec 2026: a
 	# trip is 20% loading, 20% transit, 60% mining). dwell is loading at Cinder Cut, mine the
 	# time on the field; hold is crates of ore she brings home. Three hours apart.
 	"ember": {"name": "Little Ember", "hull": "cob", "owner": "npc:sev", "pace": 864,
 		"route": ["cinder", "scree"], "leg": 2160, "dwell": 4320, "mine": 12960, "hold": 10, "phase": 0,
-		"slots": ["electrical", "mining", "helm", "engine", "cargo", "mining"], "fare": 12, "rate": 1.1, "grade": 1},
+		"slots": ["electrical", "mining", "helm", "engine", "mining"], "fare": 6, "pay": 18, "grade": 1},
 	"moth": {"name": "Moth", "hull": "cob", "owner": "npc:rasp", "pace": 864,
 		"route": ["cinder", "scree"], "leg": 2160, "dwell": 4320, "mine": 12960, "hold": 10, "phase": 10800,
-		"slots": ["electrical", "mining", "helm", "engine", "cargo", "mining"], "fare": 12, "rate": 1.0, "grade": 1},
+		"slots": ["electrical", "mining", "helm", "engine", "mining"], "fare": 6, "pay": 15, "grade": 1},
 }
+
+## Is this work a ship has for a hand? A flight station needs a seat; Cargo is
+## everyone's in port, on any ship with crates to move.
+static func has_work(id: String, station: String) -> bool:
+	if not SHIPS.has(id):
+		return false
+	if STATIONS.get(station, {}).get("everyone", false):
+		return manifest_size(id) > 0
+	return station in SHIPS[id].slots
 
 ## Stations a hand can work. Electrical (Shunt), Engine (Burn) and Helm (Sweep) have puzzles.
 const STATION_INFO := {
 	"electrical": {"blurb": "Keep the ship's power up: push modules into the panel and match four alike to light the sockets."},
-	"cargo": {"blurb": "Work the hold in port: unload what she brought, load what she takes. Every gold crate you move is one less for the robots, so she casts off sooner."},
+	"cargo": {"blurb": "Everyone aboard can work the hold in port: unload what she brought, load what she takes. Every gold crate you move is one less for the robots, so she casts off sooner."},
 	"helm": {"blurb": "Plot a course through the drift: read the scanner's sweeps, mark the contacts, lock them in before the next sweep."},
 	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn, fill the gauge, then run it out the exhaust port."},
 	"mining": {"blurb": "Cut ore from the rock in her grapple: tap a seam of two or more to cut it, the bigger the better. Every scoop you cut is one the robots needn't, so she heads home sooner."},
@@ -318,8 +334,9 @@ const TUG_PRICE := 7500
 ## Runtime timetable state, set by the authority (GameService today, the
 ## server later). Ships nobody has worked on run the closed-form robot
 ## timetable. Per ship: {av, as: the voyage the timetable is anchored at and
-## its dwell start; ev: {voyage: [shift events]}; done: {voyage: times} for
-## worked voyages already folded into the anchor}.
+## its dwell start; carry: {"station:seat": boost} left over from the voyage
+## before it; ev: {voyage: [shift events]}; done: {voyage: times} for worked
+## voyages already folded into the anchor}.
 static var fleet := {}
 
 ## The robot-pace dwell before voyage v: at a port, her turnaround (dwell);
@@ -357,16 +374,14 @@ static func _robot_at(sh: Dictionary, u: int, s: int, t: int) -> Array:
 		v += 1
 	return [v, st]
 
+## What's working her on a voyage: the boosts she carried in from the one
+## before (Tim, 15 Dec 2026: leftover boost isn't lost when she docks), as
+## events at its start, then its own shifts.
 static func events_for(id: String, voyage: int) -> Array:
-	return fleet.get(id, {}).get("ev", {}).get(str(voyage), [])
-
-static func _ev_keys(id: String, from_v: int) -> Array:
-	var out := []
-	for k in fleet.get(id, {}).get("ev", {}):
-		if int(k) >= from_v:
-			out.append(int(k))
-	out.sort()
-	return out
+	for c in chain(id):
+		if int(c.v) == voyage:
+			return c.ev
+	return []
 
 ## The anchor: [voyage, dwell_start]. Without runtime state, voyage 0.
 static func _anchor(id: String) -> Array:
@@ -375,38 +390,58 @@ static func _anchor(id: String) -> Array:
 		return [int(rt.av), int(rt["as"])]
 	return [0, EPOCH - int(SHIPS[id].phase)]
 
-## Seconds a voyage's leg takes, given its shift events.
-static func leg_secs(id: String, voyage: int, depart: int) -> int:
-	var sh: Dictionary = SHIPS[id]
-	var ev := events_for(id, voyage)
-	if ev.is_empty():
-		return int(sh.leg)
-	return ShipStats.leg_time(sh, ev, depart, float(sh.leg))
+const CARRY_MIN := 0.005    # a leftover boost under half a percent is gone
+static var _chains := {}
 
-## Dwell start of voyage v, walking forward from the anchor (only worked
-## voyages need solving; robot stretches are jumped in one step).
-static func _dwell_start(id: String, v: int) -> int:
+## Her voyages that don't run to the robots' timetable, in order from the
+## anchor: those with shifts of their own and those a boost carried into.
+## [{v, dwell_start, depart, arrive, ev, carry (what's left for the next)}].
+## Robot voyages between them are jumped in one step. Kept until her state
+## changes, since everything that asks where she is comes here.
+static func chain(id: String) -> Array:
+	var rt: Dictionary = fleet.get(id, {})
+	if rt.is_empty() or (rt.get("ev", {}).is_empty() and rt.get("carry", {}).is_empty()):
+		return []
+	var key := rt.hash()
+	if _chains.has(id) and int(_chains[id][0]) == key:
+		return _chains[id][1]
 	var sh: Dictionary = SHIPS[id]
 	var an := _anchor(id)
-	var u: int = an[0]
+	var v: int = an[0]
 	var s: int = an[1]
-	if v <= u:
-		return s + _span(sh, u, v)
-	for k in _ev_keys(id, u):
-		if k >= v:
-			break
-		s += _span(sh, u, k)
-		var dep: int = s + dwell_secs(id, k, s)
-		s = dep + leg_secs(id, k, dep)
-		u = k + 1
-	return s + _span(sh, u, v)
+	var keys := []
+	for k in rt.get("ev", {}):
+		if int(k) >= v:
+			keys.append(int(k))
+	keys.sort()
+	var left: Dictionary = rt.get("carry", {})
+	var out := []
+	while not keys.is_empty() or not left.is_empty():
+		if left.is_empty():
+			s += _span(sh, v, keys[0])
+			v = keys[0]
+		var ev := []
+		for k in left:
+			ev.append({"t": s, "station": str(k).get_slice(":", 0), "seat": int(str(k).get_slice(":", 1)),
+				"gain": float(left[k]), "carried": true})
+		if not keys.is_empty() and int(keys[0]) == v:
+			ev.append_array(rt.ev[str(v)])
+			keys.pop_front()
+		var dep := s + _dwell(id, v, s, ev)
+		var arr := dep + (ShipStats.leg_time(sh, ev, dep, float(sh.leg)) if not ev.is_empty() else int(sh.leg))
+		left = {}
+		var lv := ShipStats.seats_at(ev, dep, arr)
+		for k in lv:
+			if float(lv[k]) >= CARRY_MIN:
+				left[k] = lv[k]
+		out.append({"v": v, "dwell_start": s, "depart": dep, "arrive": arr, "ev": ev, "carry": left})
+		s = arr
+		v += 1
+	_chains[id] = [key, out]
+	return out
 
-## Crates to move in one turnaround (unload, then load): her hull's
-## manifest, if she has a Cargo seat; 0 for ships that just refuel.
+## Crates to move in one turnaround (unload, then load): her hull's manifest.
 static func manifest_size(id: String) -> int:
-	var sh: Dictionary = SHIPS[id]
-	if not "cargo" in sh.slots:
-		return 0
 	return int(ShipInfo.model(id).manifest)
 
 ## Seconds of a voyage's dwell, given its Cargo shifts (Tim, 14 Dec 2026):
@@ -417,18 +452,18 @@ static func manifest_size(id: String) -> int:
 ## is her mining, folded the same way over mining events {t, station:
 ## "mining", scoops}: robots fill her hopper across the timetabled mining
 ## time, and every scoop a hand cuts brings her home sooner.
-static func dwell_secs(id: String, voyage: int, ds: int) -> int:
+static func _dwell(id: String, voyage: int, ds: int, ev: Array) -> int:
 	var sh: Dictionary = SHIPS[id]
 	if is_field(sh.route[posmod(voyage, 2)]):
-		return int(ceil(float(_mine_walk(id, voyage, ds, -1).dep))) - ds
-	return _fold(id, voyage, ds, int(sh.dwell), manifest_size(id), "cargo", "crates")
+		return int(ceil(float(_mine_walk(id, ds, -1, ev).dep))) - ds
+	return _fold(ds, int(sh.dwell), manifest_size(id), ev, "cargo", "crates")
 
-static func _fold(id: String, voyage: int, ds: int, base: int, total: int, station: String, key: String) -> int:
+static func _fold(ds: int, base: int, total: int, events: Array, station: String, key: String) -> int:
 	if total <= 0:
 		return base
 	var per := float(base) / total
 	var dep := float(ds + base)
-	var ev: Array = events_for(id, voyage).filter(func(e): return String(e.station) == station)
+	var ev := events.filter(func(e): return String(e.station) == station)
 	ev.sort_custom(func(a, b): return int(a.t) < int(b.t))
 	for e in ev:
 		var t := float(e.t)
@@ -476,7 +511,7 @@ static func mining(id: String, voyage: int, t: int) -> Dictionary:
 		return {"total": 0, "left": 0, "phase": "none", "mult": 1.0}
 	if t >= int(vt.depart):
 		return {"total": m, "left": 0, "phase": "away", "mult": 1.0}
-	var wk := _mine_walk(id, voyage, int(vt.dwell_start), maxi(t, int(vt.dwell_start)))
+	var wk := _mine_walk(id, int(vt.dwell_start), maxi(t, int(vt.dwell_start)), events_for(id, voyage))
 	return {"total": m, "left": clampi(int(ceil(wk.left)), 0, m), "phase": "mining", "mult": float(wk.mult)}
 
 ## Tim (15 Dec 2026): on a field the Helm steadies her over richer rock, a
@@ -503,10 +538,10 @@ static func mine_mult(id: String, ev: Array, t: int) -> float:
 ## Walk her stay on the field in time order: robots cut at 1/per scoops a
 ## second times the Helm's multiplier; a hand's shift takes its credited
 ## scoops off at once. until < 0: walk to the end. {left, dep, mult}.
-static func _mine_walk(id: String, voyage: int, ds: int, until: int) -> Dictionary:
+static func _mine_walk(id: String, ds: int, until: int, events: Array) -> Dictionary:
 	var total := hold_scoops(id)
 	var per := float(SHIPS[id].mine) / maxi(1, total)
-	var ev: Array = events_for(id, voyage).filter(func(e): return String(e.station) == "mining" or e.get("grip", false))
+	var ev := events.filter(func(e): return String(e.station) == "mining" or e.get("grip", false))
 	ev.sort_custom(func(a, b): return int(a.t) < int(b.t))
 	var left := float(total)
 	var cur := float(ds)
@@ -548,9 +583,21 @@ static func voyage_times(id: String, voyage: int) -> Dictionary:
 	if done.has(str(voyage)):
 		out = done[str(voyage)].duplicate()
 	else:
-		var ds := _dwell_start(id, voyage)
-		var depart := ds + dwell_secs(id, voyage, ds)
-		out = {"dwell_start": ds, "depart": depart, "arrive": depart + leg_secs(id, voyage, depart)}
+		var an := _anchor(id)
+		var v: int = an[0]
+		var s: int = an[1]
+		for c in chain(id):
+			if int(c.v) > voyage:
+				break
+			if int(c.v) == voyage:
+				out = {"dwell_start": c.dwell_start, "depart": c.depart, "arrive": c.arrive}
+				break
+			v = int(c.v) + 1
+			s = int(c.arrive)
+		if out.is_empty():
+			s += _span(sh, v, voyage)
+			var depart := s + dwell_of(sh, voyage)
+			out = {"dwell_start": s, "depart": depart, "arrive": depart + int(sh.leg)}
 	out.from = sh.route[posmod(voyage, 2)]
 	out.to = sh.route[posmod(voyage + 1, 2)]
 	out.via = voyage_path(id, voyage).slice(1, -1)
@@ -564,18 +611,13 @@ static func voyage_at(id: String, t: int) -> int:
 	var s: int = an[1]
 	if t < s:
 		return _robot_at(sh, u, s, t)[0]
-	for k in _ev_keys(id, u):
-		var ra := _robot_at(sh, u, s, t)
-		if int(ra[0]) < k:
-			return ra[0]
-		s += _span(sh, u, k)
-		u = k
-		var dep: int = s + dwell_secs(id, k, s)
-		var end: int = dep + leg_secs(id, k, dep)
-		if t < end:
-			return k
-		s = end
-		u = k + 1
+	for c in chain(id):
+		if t < int(c.dwell_start):
+			break
+		if t < int(c.arrive):
+			return int(c.v)
+		u = int(c.v) + 1
+		s = int(c.arrive)
 	return _robot_at(sh, u, s, t)[0]
 
 ## Where a ship is at galaxy time t:

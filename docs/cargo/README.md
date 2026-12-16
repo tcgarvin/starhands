@@ -1,5 +1,9 @@
 # Cargo station: Hoist
 
+**Changed 15 Dec 2026 (Tim):** Cargo has no seat. In port everyone aboard, or ashore at the dock, can load at once, each on
+their own puzzle, all drawing on the one manifest; under way everyone has a flight station (`World.has_work`, the
+"everyone" flag in `World.STATIONS`). Each ship got a second flight seat in its place.
+
 14 Dec 2026. The fourth duty station, and the first worked only in port. Tim's Logjam prototype
 (docs/cargo/logjam/, copied from the project knowledge folder) reframed as the tug's transfer lift
 between the dock and the hold. Code: game/puzzles/hoist/, game/screens/cargo.gd.
@@ -72,7 +76,7 @@ them findable), committing clears against the manifest live while two hands work
 
 When no manifest needs a hand, Cargo is still there in any port's sheds: the
 same Hoist shift, uncapped, settled as **restowing**. It pays a nominal wage
-(`GameService.RESTOW_RATE` = 0.5, against 1.3 dockside), trains your grade,
+(`GameService.RESTOW_PAY` = 10 CR rested; every ship pays 14 or more), trains your grade,
 and does nothing for any ship.
 
 - Aboard, Cargo drops you straight into the puzzle only while she's docked

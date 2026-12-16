@@ -3,6 +3,13 @@
 Draft, 13 Dec 2026, revised after Codex's critique (docs/robot-crews-codex.md).
 Built for Electrical: game/core/ship_stats.gd, World timetable, GameService.
 
+## Changes of 15 Dec 2026 (Tim, with ship ownership)
+- Robots fly at half the pace; every station flat out is x80 (`range` 79), which is 40 times the old robot pace (it was 10).
+- What's left of a boost when she docks carries over to her next crossing (`World.chain`); it still fades by half every
+  five minutes in flight.
+- A station's boost is all its seats' together, up to the cap, not their average: a second hand adds, an empty seat
+  costs nothing.
+
 ## Changes after Codex
 - Formula is `speed = 1 + RANGE x weighted_boost`, boost 0..1 per seat over
   the robot (same thing, cleaner knobs: robot pace, max multiple, per-station

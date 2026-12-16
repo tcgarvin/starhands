@@ -17,16 +17,16 @@ extends Node
 
 signal state_changed
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const START_CREDITS := 120
-const DOCKSIDE_RATE := 1.3   # dockside shifts pay better right now (Codex)
 ## Restowing: Cargo work in a port's sheds when no ship needs loading (Tim,
 ## 14 Dec 2026: every puzzle is always playable). A nominal wage, and nothing
 ## for any ship. Not aboard (Tim, 15 Dec: a ship with nothing to move won't
-## pay for it), so her Cargo seat waits for port.
-const RESTOW_RATE := 0.5
+## pay for it), so Cargo waits for port. In credits for a rested shift: less
+## than any ship pays.
+const RESTOW_PAY := 10
 const MIN_JOIN_LEFT := 300   # a ship this close to port takes no one on
-const TELEPORT_FARE := 10    # ashore, port to port (Tim, 15 Dec): a moment's thought
+const TELEPORT_FARE := 5    # ashore, port to port (Tim, 15 Dec): a moment's thought
 
 var save_path := "user://save.json"
 var persist := true
@@ -169,39 +169,37 @@ func quotes(port: String) -> Array:
 		out.append(Economy.quote(_state.economy, port, g))
 	return out
 
-## A voyage's freight: [{good, qty, from, to, state, fee}].
+## A voyage's freight: [{good, qty, from, to, state}].
 func cargo(ship: String, voyage: int) -> Array:
 	_settle_economy()
 	return Economy.cargo(_state.economy, ship, voyage)
 
 ## Who sets a hand's pay aboard: the voyage's owner (Tim, 14 Dec 2026). NPC
-## owners pay a flat rate whatever the cargo; the contract fee is theirs.
+## owners pay a flat rate whatever the cargo; what it fetches is theirs.
 ## Player owners will set their own terms. {kind: "flat"|"share", owner, who, text}
 func pay_terms(ship: String) -> Dictionary:
 	var owner: String = World.SHIPS[ship].owner
 	var who: String = ShipInfo.OWNERS.get(owner, {}).get("name", "her owner")
 	return {"kind": "flat", "owner": owner, "who": who,
-		"text": "%s pays a flat %d CR a crossing. The freight fee is the owner's." % [who, int(World.SHIPS[ship].fare)]}
+		"text": "%s pays a flat %d CR a crossing. The freight is the owner's." % [who, int(World.SHIPS[ship].fare)]}
 
 ## Fold worked voyages that ended a while ago into each ship's timetable
-## anchor, so the walk from the anchor stays short. Keeps their times.
+## anchor, so the walk from the anchor stays short. Keeps their times, and
+## what boost the last of them left for the next.
 const FLEET_KEEP := 3600
 func _compact_fleet() -> void:
 	var t := now()
 	for id in _state.fleet:
 		var rt: Dictionary = _state.fleet[id]
-		var keys := []
-		for k in rt.get("ev", {}):
-			keys.append(int(k))
-		keys.sort()
-		for k in keys:
-			var vt := World.voyage_times(id, k)
-			if vt.arrive > t - FLEET_KEEP or _state.berths.has("%s:%d" % [id, k]):
+		for c in World.chain(id):
+			var k := str(c.v)
+			if int(c.arrive) > t - FLEET_KEEP or _state.berths.has("%s:%s" % [id, k]):
 				break
-			rt.done[str(k)] = {"dwell_start": vt.dwell_start, "depart": vt.depart, "arrive": vt.arrive}
-			rt.av = k + 1
-			rt["as"] = vt.arrive
-			rt.ev.erase(str(k))
+			rt.done[k] = {"dwell_start": c.dwell_start, "depart": c.depart, "arrive": c.arrive}
+			rt.av = int(c.v) + 1
+			rt["as"] = c.arrive
+			rt.carry = c.carry.duplicate()
+			rt.ev.erase(k)
 		var dk: Array = rt.done.keys()
 		dk.sort_custom(func(a, b): return int(a) < int(b))
 		while dk.size() > 12:
@@ -220,7 +218,7 @@ func postings(port: String) -> Array:
 		var crew := crew_for(id, int(w.voyage))
 		var open := crew.filter(func(c): return c.robot and _seat_station(c.station))
 		out.append({"id": "dock:%s" % id, "kind": "dockside", "ship": id, "station": "electrical",
-			"pay": roundi(ShiftRules.value(1, 0.8, false, DOCKSIDE_RATE) * ShiftRules.BASE_SHARE),
+			"pay": shift_quote(id, "electrical"),
 			"depart": w.depart})
 		if not open.is_empty():
 			out.append({"id": "berth:%s:%d" % [id, w.voyage], "kind": "berth", "ship": id,
@@ -281,6 +279,12 @@ static func _seat_station(st: String) -> bool:
 	var d: Dictionary = World.STATIONS[st]
 	return d.open and not d.get("docked_only", false) and not d.get("field_only", false)
 
+## What a finished shift at a station on this ship would pay you now: her
+## owner's pay, your grade and how rested you are. No ship: restowing.
+func shift_quote(ship: String, station: String) -> int:
+	return ShiftRules.quote(StationSkill.grade(skill(station)),
+		ShipInfo.pay_rate(ship, station) if ship != "" else float(RESTOW_PAY), rested())
+
 ## Places to work a station right now, for the station sheet:
 ## {dockside: [...], underway: [...]}. Dockside entries are ships docked at
 ## your port. Underway entries are ships in flight with that station open;
@@ -295,13 +299,13 @@ func station_offers(station: String) -> Dictionary:
 	var dock := []
 	if loc.kind == "port" and World.STATIONS[station].open:
 		for id in World.ships_at_port(loc.port, t):
-			if not station in World.SHIPS[id].slots:
+			if not World.has_work(id, station):
 				continue
 			var w := World.ship_at(id, t)
 			if World.STATIONS[station].get("docked_only", false) and World.turnaround(id, int(w.voyage), t).left <= 0:
 				continue
 			dock.append({"ship": id, "voyage": w.voyage, "left": w.depart - t,
-				"pay": roundi(ShiftRules.value(g, 1.0, true, DOCKSIDE_RATE) * ShiftRules.BASE_SHARE)})
+				"pay": shift_quote(id, station)})
 	var up := []
 	if World.STATIONS[station].get("field_only", false):
 		# Mining: miners out on a field with ore still to cut; you teleport
@@ -316,7 +320,7 @@ func station_offers(station: String) -> Dictionary:
 			var sh: Dictionary = World.SHIPS[id]
 			up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to, "field": w.at,
 				"left": w.depart - t, "scoops": int(mn.left), "grade": int(sh.grade), "ok": g >= int(sh.grade),
-				"pay": roundi(ShiftRules.value(g, 1.0, true, ShipInfo.pay_rate(id, station)) * ShiftRules.BASE_SHARE),
+				"pay": shift_quote(id, station),
 				"wage": int(sh.fare), "speed": 1.0})
 		up.sort_custom(func(a, b): return a.left > b.left)
 		return {"dockside": [], "underway": up, "grade": g}
@@ -340,12 +344,12 @@ func station_offers(station: String) -> Dictionary:
 			up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to, "field": w.at,
 				"left": w.depart - t, "grade": int(sh.grade), "ok": g >= int(sh.grade),
 				"mult": float(World.mining(id, int(w.voyage), t).mult),
-				"pay": roundi(ShiftRules.value(g, 1.0, true, ShipInfo.pay_rate(id, station)) * ShiftRules.BASE_SHARE),
+				"pay": shift_quote(id, station),
 				"wage": int(sh.fare), "speed": 1.0})
 			continue
 		up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to,
 			"left": w.arrive - t, "grade": int(sh.grade), "ok": g >= int(sh.grade),
-			"pay": roundi(ShiftRules.value(g, 1.0, true, ShipInfo.pay_rate(id, station)) * ShiftRules.BASE_SHARE),
+			"pay": shift_quote(id, station),
 			"wage": roundi(float(sh.fare) * (1.0 - float(w.progress))), "speed": w.speed})
 	up.sort_custom(func(a, b): return a.left > b.left)
 	return {"dockside": dock, "underway": up, "grade": g}
@@ -540,7 +544,7 @@ func begin_shift(context: Dictionary) -> Dictionary:
 		# for nominal pay (docs/mining/README.md: always playable)
 		context = {"kind": "face", "station": "mining"}
 		return _open_shift(context, station, -1, -1, 0, true)
-	if not station in World.SHIPS.get(ship, {"slots": []}).slots:
+	if not World.has_work(ship, station):
 		return {"ok": false, "why": "She has no %s seat." % World.STATIONS[station].name}
 	if context.kind == "dockside":
 		var w := World.ship_at(ship, now())
@@ -551,7 +555,8 @@ func begin_shift(context: Dictionary) -> Dictionary:
 	else:
 		voyage = int(loc.voyage)
 		seat = int(_state.berths.get("%s:%d" % [ship, voyage], -1))
-		if seat < 0 or World.SHIPS[ship].slots[seat] != station:
+		# Cargo has no seat of its own: you load from the berth you hold
+		if station in World.SHIPS[ship].slots and (seat < 0 or World.SHIPS[ship].slots[seat] != station):
 			seat = World.SHIPS[ship].slots.find(station)
 	var cap := 0
 	var restow := false
@@ -580,7 +585,7 @@ func cargo_left(ship: String, voyage: int) -> int:
 		return 0
 	return int(World.turnaround(ship, voyage, now()).left)
 
-## Why her Cargo seat has nothing to do right now.
+## Why there's nothing in her hold to work right now.
 func cargo_idle_why(ship: String, voyage: int) -> String:
 	var w := World.ship_at(ship, now())
 	if w.state == "docked" and int(w.voyage) == voyage:
@@ -623,7 +628,7 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	seconds = clampf(seconds, 0.0, float(now() - int(sh.started)) + 5.0)
 	var fatigue := ShiftRules.recover(float(_state.fatigue.min), now() - int(_state.fatigue.t))
 	var restow := bool(sh.get("restow", false))
-	var rate := RESTOW_RATE if restow else (DOCKSIDE_RATE if sh.context.kind == "dockside" else ShipInfo.pay_rate(sh.context.ship, sh.station))
+	var rate := float(RESTOW_PAY) if restow else ShipInfo.pay_rate(sh.context.ship, sh.station)
 	var pay := ShiftRules.pay(int(sh.grade), o.share, o.cleared, fatigue, rate)
 	_state.fatigue.min = ShiftRules.add_play(fatigue, seconds)
 	_state.fatigue.t = now()
@@ -717,16 +722,18 @@ func _apply_work(ship: String, voyage: int, station: String, seat: int, g: float
 		_state.fleet[ship] = {"av": voyage, "as": vt.dwell_start, "ev": {}, "done": {}}
 	var rt: Dictionary = _state.fleet[ship]
 	var ev: Array = rt.ev.get(str(voyage), [])
+	var now_ev := World.events_for(ship, voyage)    # with what she carried in
 	var dep := int(vt.depart)
 	var out := {"applied": true, "ship": ship, "station": station, "docked": t < dep,
-		"level_before": ShipStats.station_level(sh, ev, dep, t, station),
-		"speed_before": ShipStats.speed(sh, ev, dep, t)}
+		"level_before": ShipStats.station_level(sh, now_ev, dep, t, station),
+		"speed_before": ShipStats.speed(sh, now_ev, dep, t)}
 	ev.append({"t": t, "station": station, "seat": maxi(0, seat), "gain": g})
 	rt.ev[str(voyage)] = ev
 	_timetable_moved()
 	var vt2 := World.voyage_times(ship, voyage)
-	out.level_after = ShipStats.station_level(sh, ev, dep, t, station)
-	out.speed_after = ShipStats.speed(sh, ev, dep, t)
+	now_ev = World.events_for(ship, voyage)
+	out.level_after = ShipStats.station_level(sh, now_ev, dep, t, station)
+	out.speed_after = ShipStats.speed(sh, now_ev, dep, t)
 	out.saved = int(vt.arrive) - int(vt2.arrive)
 	out.eta = int(vt2.arrive) - t
 	out.to = vt2.to
@@ -1137,24 +1144,35 @@ func load_or_new() -> void:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 	if parsed is Dictionary and int(parsed.get("version", 0)) == SAVE_VERSION:
 		_state = parsed
-	elif parsed is Dictionary and int(parsed.get("version", 0)) == 3:
-		_state = _from_v3(parsed)
+	elif parsed is Dictionary and int(parsed.get("version", 0)) in [3, 4]:
+		_state = _from_old(parsed)
 	_bind_fleet()
 	_econ_due = 0
 	# Saves older than 3 are dropped; proper migrations come once there are players.
 
-## Version 3 knew two ports. The ships have new lanes, so their timetables
-## start over: you keep your name, money, skills and logs, and a hand who was
-## aboard steps ashore at Brassmoor.
-func _from_v3(old: Dictionary) -> Dictionary:
+## Version 3 knew two ports; version 4 (until 15 Dec 2026) had faster robots
+## and other prices. Either way the timetables and the warehouses start over:
+## you keep your name, money, skills and logs, and a hand who was aboard steps
+## ashore where she was bound, paid for the crossing (version 3: at Brassmoor).
+func _from_old(old: Dictionary) -> Dictionary:
 	var st: Dictionary = old.duplicate(true)
+	var v4 := int(old.get("version", 0)) == 4
 	st.version = SAVE_VERSION
 	st.fleet = {}
 	st.berths = {}
 	st.joined = {}
 	st.open_shift = null
 	st.erase("economy")
-	if st.get("location", {}).get("kind", "") != "port" or not World.PORTS.has(st.location.get("port", "")):
+	var loc: Dictionary = st.get("location", {})
+	if v4 and loc.get("kind", "") == "ship" and World.SHIPS.has(loc.get("ship", "")):
+		var sh: Dictionary = World.SHIPS[loc.ship]
+		var to: String = sh.route[posmod(int(loc.voyage) + 1, 2)]
+		st.location = {"kind": "port", "port": World.FIELDS[to].port if World.is_field(to) else to}
+		st.venue = "ships"
+		st.credits = int(st.get("credits", 0)) + int(sh.fare)
+		st.ledger.append({"t": int(Time.get_unix_time_from_system()) + int(st.get("clock_offset", 0)),
+			"what": "Berth wage, %s" % sh.name, "amount": int(sh.fare)})
+	elif loc.get("kind", "") != "port" or not World.PORTS.has(loc.get("port", "")):
 		st.location = {"kind": "port", "port": "brassmoor"}
 		st.venue = "ships"
 	return st

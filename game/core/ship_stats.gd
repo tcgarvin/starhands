@@ -8,18 +8,25 @@ extends RefCounted
 ## the ship is docked it holds, so dockside work charges her for departure.
 ## A stat is a weighted mix of station boosts:
 ##
-##   speed = 1 + RANGE * sum(w_s * avg_seat_boost_s) / sum(w_s)
+##   speed = 1 + RANGE * sum(w_s * boost_s) / sum(w_s)
 ##
 ## over the stations the ship has (and that have a puzzle yet, while we
-## build). Every station flat out = 1 + RANGE = x10.
+## build). Every station flat out = 1 + RANGE = x80 (Tim, 15 Dec 2026: robots
+## fly at half their old pace and the cap went up from 10 to 40 times that old
+## pace, so one hand can't quite max a ship alone but a crew can). What's
+## left of a boost when she docks carries over to her next crossing
+## (World.chain).
+##
+## A station's boost is all its seats' together, up to CAP: a second hand
+## there adds to the first, and an empty second seat costs nothing.
 ##
 ## Pure functions of (ship data, departure time, the voyage's shift events),
 ## so a server replays exactly what the client shows. An event is
 ## {t, station, seat, gain}. Tuning lives in CFG and WEIGHTS only.
 
 const CFG := {
-	"range": 9.0,            # full crew = 1 + range times robot speed
-	"cap": 1.0,              # most boost a seat can hold
+	"range": 79.0,           # full crew = 1 + range times robot speed
+	"cap": 1.0,              # most boost a station can hold
 	"gain": 0.17,            # boost from one quality-1.0 shift
 	"half_life": 300.0,      # seconds for a boost to halve (in flight)
 	"hold_docked": true,     # boosts don't fade until she casts off
@@ -68,7 +75,11 @@ static func seats_at(events: Array, depart: int, t: int) -> Dictionary:
 		_decay(lv, last, int(e.t), depart)
 		last = int(e.t)
 		var k := "%s:%d" % [e.station, int(e.get("seat", 0))]
-		lv[k] = minf(CFG.cap, float(lv.get(k, 0.0)) + float(e.gain))
+		var others := 0.0    # a station never holds more than CAP between its seats
+		for q in lv:
+			if q != k and str(q).begins_with(str(e.station) + ":"):
+				others += float(lv[q])
+		lv[k] = clampf(float(lv.get(k, 0.0)) + float(e.gain), 0.0, maxf(0.0, CFG.cap - others))
 	_decay(lv, last, t, depart)
 	return lv
 
@@ -90,30 +101,26 @@ static func boost(ship: Dictionary, seats: Dictionary, stat := "speed") -> float
 	var tot := 0.0
 	var acc := 0.0
 	for st in w:
-		var n := 0
 		var sum := 0.0
 		for i in ship.slots.size():
 			if ship.slots[i] == st:
-				n += 1
 				sum += float(seats.get("%s:%d" % [st, i], 0.0))
 		tot += w[st]
-		acc += w[st] * sum / maxi(1, n)
+		acc += w[st] * minf(CFG.cap, sum)
 	return acc / tot if tot > 0.0 else 0.0
 
 ## Speed multiplier (x1 = robots) at time t.
 static func speed(ship: Dictionary, events: Array, depart: int, t: int) -> float:
 	return 1.0 + CFG.range * boost(ship, seats_at(events, depart, t))
 
-## Station boost averaged over its seats, 0..1 (for "Electrical 12% -> 40%").
+## Station boost, all its seats together, 0..1 (for "Electrical 12% -> 40%").
 static func station_level(ship: Dictionary, events: Array, depart: int, t: int, station: String) -> float:
 	var lv := seats_at(events, depart, t)
-	var n := 0
 	var sum := 0.0
 	for i in ship.slots.size():
 		if ship.slots[i] == station:
-			n += 1
 			sum += float(lv.get("%s:%d" % [station, i], 0.0))
-	return sum / maxi(1, n)
+	return minf(CFG.cap, sum)
 
 ## Seconds after `depart` the ship needs to cover `dist` (robot-seconds).
 ## Between events the boost decays as B*exp(-x/tau), so distance covered is

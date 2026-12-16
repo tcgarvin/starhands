@@ -74,10 +74,10 @@ static func model_name(id: String) -> String:
 	var m := model(id)
 	return "%s %s" % [m.family, m.name]
 
-## What a shift at a station pays aboard, as a multiple: her owner's rate
-## times her model's bonus if it's that station.
+## What a good rested shift at a station pays aboard, in credits: what her
+## owner pays, times her model's bonus if it's that station.
 static func pay_rate(id: String, station: String) -> float:
-	var r := float(World.SHIPS[id].get("rate", 1.0))
+	var r := float(World.SHIPS[id].pay)
 	var pk: Dictionary = model(id).perk
 	if String(pk.station) == station:
 		r *= float(pk.pay)
@@ -105,13 +105,12 @@ static func robot_tag(id: String, seat: int) -> String:
 	var h := posmod(hash("bot:%s:%d" % [id, seat]), 1000)
 	return "%s-%d" % [TAG_LETTERS[h % TAG_LETTERS.size()], h % 9 + 1]
 
-## Her bonuses, all live: [{text, bad}]. Her owner's pay rate (if not x1)
-## and her model's station bonus.
+## Her bonuses, all live: [{text, bad}]. What her owner pays and her
+## model's station bonus.
 static func bonuses(id: String) -> Array:
 	var out := []
-	var rate := float(World.SHIPS[id].get("rate", 1.0))
-	if absf(rate - 1.0) > 0.001:
-		out.append({"text": "Shift pay x%.2f" % rate if rate < 1.0 else "Pays well: shift pay x%.2f" % rate, "bad": rate < 1.0})
+	var p := int(World.SHIPS[id].pay)
+	out.append({"text": "%s%d CR a rested shift" % ["Pays well: " if p >= 21 else "", p], "bad": p <= 15})
 	out.append({"text": String(model(id).perk.text), "bad": false})
 	return out
 

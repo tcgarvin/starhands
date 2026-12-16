@@ -1,6 +1,6 @@
-# Ship ownership (design, awaiting Tim)
+# Ship ownership
 
-15 Dec 2026. Nothing is built. The design, with diagrams and Tim's open decisions at the end:
+15 Dec 2026. Step 1, the economy, is built (docs/economy/README.md, "Prices and upkeep"); the rest is design. The design, with diagrams and Tim's open decisions at the end:
 https://claude.ai/artifact/7TEF5nKBkazMmuoo3i55v2 (that doc is the current version; this is a summary).
 
 - **First ship** (settled): a second-hand Foundry Dray, 7,500 CR, at Brassmoor's Exchange. One ship per hand.
@@ -11,7 +11,7 @@ https://claude.ai/artifact/7TEF5nKBkazMmuoo3i55v2 (that doc is the current versi
 - **State**: split into world, ship and hand records; hands keyed by id; routes as segments by voyage number.
 - **Build order**: rework the economy, own, command, choose cargo, hire.
 
-Settled 15 Dec: boosts keep the five-minute fade; no robot pay, upkeep is parts and fuel. Open for Tim: about 130 CR a day for an idle ship;
-15% of round trips losing money in a busy, growing world.
+Settled 15 Dec: boosts keep the five-minute fade; no robot pay, upkeep is parts and fuel; world ships pay 20 plus or minus 6 CR; everyone
+loads in port, no Cargo seat. Tim said to go ahead with the idle income and losing-trip numbers as they stood.
 
 `round1/` holds the first version's takes and sim (mail income and world-paid wages, both rejected).

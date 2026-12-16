@@ -4,7 +4,7 @@ extends CounterBoard
 ## and their statuses and who's manning what"). Her speed against robots
 ## alone and a full crew, then one row per seat (a barge has two cargo
 ## seats, a liner two electrical): the system's icon and name, who holds the
-## seat (you, a hand by name, or a robot by its tag), its output as a bar,
+## seat (you, a hand by name, or a robot by its tag; everyone, for Cargo), its output as a bar,
 ## the speed that output adds and the room it's worked from. A row IS the
 ## duty seat: tap it to open that station. Systems this hull isn't fitted
 ## with are listed dim, so a missing Helm is explained, not hidden.
@@ -32,6 +32,7 @@ func refresh() -> void:
 
 ## One entry per seat in the status strip's system order:
 ## {station, seat, who: "you"|"hand"|"robot", name, level, adds, counts}.
+## Cargo has no seat (who "all"): in port everyone aboard can work it.
 static func seats(id: String, voy: int) -> Array:
 	var sh: Dictionary = World.SHIPS[id]
 	var t := Game.now()
@@ -44,11 +45,10 @@ static func seats(id: String, voy: int) -> Array:
 	var crew := Game.crew_for(id, voy)
 	var out := []
 	for st in StatusStrip.ORDER:
-		var n := 0
-		for c in crew:
-			if c.station == st:
-				n += 1
-		if n == 0:
+		if World.STATIONS[st].get("everyone", false) and World.has_work(id, st):
+			out.append({"station": st, "seat": -1, "who": "all", "name": "Everyone", "level": 0.0, "adds": 0.0, "counts": false})
+			continue
+		if not st in sh.slots:
 			# a system this hull isn't fitted with: listed, so it's clear why
 			out.append({"station": st, "seat": -1, "who": "none", "name": "Not fitted", "level": 0.0, "adds": 0.0, "counts": false})
 			continue
@@ -59,7 +59,7 @@ static func seats(id: String, voy: int) -> Array:
 			var who := "you" if c.you else ("robot" if c.robot else "hand")
 			var name: String = "You" if c.you else (ShipInfo.robot_tag(id, int(c.seat)) if c.robot else String(c.who))
 			out.append({"station": st, "seat": int(c.seat), "who": who, "name": name, "level": l,
-				"adds": ShipStats.CFG.range * float(w.get(st, 0.0)) / maxf(0.001, wsum) * l / maxi(1, n),
+				"adds": ShipStats.CFG.range * float(w.get(st, 0.0)) / maxf(0.001, wsum) * l,
 				"counts": w.has(st)})
 	return out
 
@@ -79,7 +79,7 @@ func _draw() -> void:
 	# speed: what she makes now, against robots alone and a full crew
 	_stamp(StatusStrip.ICONS.speed, 3, 3, Pal.GOLD)
 	var ex := _text("SPEED", 12, 3, Pal.GOLD)
-	ex = _text("x%.1f" % _r.speed, ex + 5, 3, Pal.CREAM)
+	ex = _text(Fmt.speed(_r.speed), ex + 5, 3, Pal.CREAM)
 	if absf(_r.trend) > 0.01:
 		_stamp([".#.", "###"] if _r.trend > 0 else ["###", ".#."], int(ex) + 2, 6, Pal.GREEN if _r.trend > 0 else Pal.ORANGE)
 		_text("rising" if _r.trend > 0 else "falling", ex + 7, 3, Pal.GREEN if _r.trend > 0 else Pal.ORANGE)
@@ -103,7 +103,7 @@ func _draw() -> void:
 		# line one: the system, and who's on it
 		_stamp(StatusStrip.ICONS[s.station], 3, int(y) + 2, ic)
 		_text(World.STATIONS[s.station].name, 12, y + 1, Pal.HAZE)
-		var wc: Color = {"you": Pal.GOLD, "hand": Pal.CREAM, "robot": Pal.MIST}[who]
+		var wc: Color = {"you": Pal.GOLD, "hand": Pal.CREAM, "robot": Pal.MIST, "all": Pal.MIST}[who]
 		var label: String = s.name if who != "robot" else "Robot " + s.name
 		var lx := w - 4 - _text_w(label)
 		_stamp(StatusStrip.MARK["robot" if who == "robot" else "hand"], int(lx) - 5, int(y) + 2, wc)
@@ -126,7 +126,7 @@ func _draw() -> void:
 		else:
 			_bar(12, y + 11, 8, float(s.level), on)
 			if s.counts:
-				_text("+x%.1f" % s.adds, 46, y + 9, Pal.CREAM if s.adds >= 0.05 else Pal.SLATE)
+				_text("+" + Fmt.speed(s.adds), 46, y + 9, Pal.CREAM if s.adds >= 0.05 else Pal.SLATE)
 			else:
 				_text("no puzzle yet", 46, y + 9, Pal.SLATE)
 		_text_r(rooms.get(s.station, ""), w - 4, y + 9, Pal.SLATE)
@@ -134,4 +134,4 @@ func _draw() -> void:
 	# why the bars move: boosts hold at the dock and fade in flight
 	var docked := Game.now() < int(World.voyage_times(ship, voyage).depart)
 	var mins := roundi(ShipStats.CFG.half_life / 60.0)
-	_text("Docked: work holds till she sails" if docked else "Work fades by half every %dm" % mins, 3, y + 2, Pal.SLATE)
+	_text("Docked: boosts hold till she sails" if docked else "Work fades by half every %dm" % mins, 3, y + 2, Pal.SLATE)

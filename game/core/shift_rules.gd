@@ -6,12 +6,13 @@ extends RefCounted
 
 ## Rested bonus (Tim + Codex, 13 Dec 2026). Base pay is always paid in full;
 ## the bonus on top tapers with active puzzle minutes and recovers while away.
+## Since 15 Dec 2026 they're halves: a tired hand earns half a rested one's pay,
+## as they do half the work for the ship (ShipStats rested_floor).
 const FATIGUE_FULL_UNTIL := 10.0   # minutes of play at full bonus (~5 shifts)
 const FATIGUE_ZERO_AT := 40.0      # minutes of play where the bonus is gone
 const FATIGUE_CAP := 45.0
 const RECOVER_PER_MIN := 0.2       # 1 minute of fatigue back per 5 minutes away
-const BASE_SHARE := 0.6            # base pay is 60% of a full shift's value
-const BONUS_SHARE := 0.4
+const BASE_SHARE := 0.5
 
 ## Fatigue after `seconds` away from puzzles.
 static func recover(fatigue_min: float, seconds: int) -> float:
@@ -24,14 +25,22 @@ static func rested(fatigue_min: float) -> float:
 static func add_play(fatigue_min: float, seconds: float) -> float:
 	return minf(FATIGUE_CAP, fatigue_min + seconds / 60.0)
 
-## A shift's full value in credits, before the base/bonus split.
-static func value(grade: int, lit_share: float, cleared: bool, rate := 1.0) -> float:
-	return (20.0 + 30.0 * lit_share + (15.0 if cleared else 0.0)) * (1.0 + 0.04 * (grade - 1)) * rate
+## A shift's full value in credits, before the base/bonus split. `rate` is
+## what the job pays a rested hand for finishing it at grade 1; half done pays
+## about half, and each grade adds 4%.
+const DONE := 65.0    # 20 for turning up, 30 by how much got done, 15 for finishing
+static func value(grade: int, lit_share: float, cleared: bool, rate: float) -> float:
+	return rate * (20.0 + 30.0 * lit_share + (15.0 if cleared else 0.0)) / DONE * (1.0 + 0.04 * (grade - 1))
 
-static func pay(grade: int, lit_share: float, cleared: bool, fatigue_min: float, rate := 1.0) -> Dictionary:
+static func pay(grade: int, lit_share: float, cleared: bool, fatigue_min: float, rate: float) -> Dictionary:
 	var v := value(grade, lit_share, cleared, rate)
 	var r := rested(fatigue_min)
-	return {"base": roundi(v * BASE_SHARE), "bonus": roundi(v * BONUS_SHARE * r), "rested": r}
+	var base := roundi(v * BASE_SHARE)
+	return {"base": base, "bonus": roundi(v * (BASE_SHARE + (1.0 - BASE_SHARE) * r)) - base, "rested": r}
+
+## What a finished shift would pay a hand this rested (0..1), for job boards.
+static func quote(grade: int, rate: float, rested_now: float) -> int:
+	return roundi(value(grade, 1.0, true, rate) * (BASE_SHARE + (1.0 - BASE_SHARE) * rested_now))
 
 ## Replay a Shunt shift from its log. Each entry is ["m", axis, i, dir] or
 ## ["t"] (the clock took a charge). Returns the engine at the end, or null if

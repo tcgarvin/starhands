@@ -1,4 +1,4 @@
-# Trade math (15 Dec 2026, design only)
+# Trade math (15 Dec 2026; rules 1 to 5, 7 and 8 and world pay are in the game)
 
 Tim's answer to round 1: no mail money for empty holds, no world-paid base pay on player ships. A pure trading ship must profit,
 capacity should grow through supply and demand, idle margins thin, active labour a net positive as a rule. That evening he added: keep the
@@ -17,7 +17,7 @@ robots. This version does that. Older versions are in git history.
    twice a day. Cargo sells at the price on arrival, so trips can lose. The Exchange pays for goods up front.
 5. **Speed**: robots alone at half today's pace (`slow`=2); full boost is 80x that (`mult`), which is 40x today's robots (10x today). 300 s half-life
    kept, leftovers carry over. Brassmoor to Kettle: robots 6 h, one player 30 min, two 18, four 12 (today 3 h, 86, 53, 30).
-6. **Pay halves** (32 rested). A rested shift saves about 38 CR of parts at Helm or Engine, 33 at Electrical. Pay is quoted first and capped at 90%
+6. **World ships pay 20 plus or minus 6 rested**, half tired (Tim; first drafted as 32). A rested shift saves about 38 CR of parts at Helm or Engine, 33 at Electrical. Pay is quoted first and capped at 90%
    of that. Fares and teleports halve. Cargo shifts already shorten the 20 min handling in the game.
 7. **Output and use bend with price at once, and grow or shrink over weeks**: at most +10% and -4% a day, on prices smoothed over a day.
    Nothing counts player ships.
@@ -32,7 +32,7 @@ robots. This version does that. Older versions are in git history.
 - Worked nonstop by tired hands (`full_time.py`, growing world, margin on upkeep plus wages): idle 11%, owner alone about 340%, owner plus one hired
   hand 80%, owner plus three 45%, hired hands only 16 to 17%. The owner is left about 5, 320, 265, 250 and 85 to 115 CR an hour.
 - Pay range (`pay_range.py`, hired hands nonstop): the owner's sensible ceiling for a rested shift is about 36 CR in the growing world and 40 with 20
-  ships, half that tired, whatever the team size. By 44 robots do as well. World ships' pay is the floor, so 32 leaves little room; 24 and 12 proposed.
+  ships, half that tired, whatever the team size. By 44 robots do as well. World ships' pay is the floor: at 20, an owner's range is about 20 to 36.
 - Everyone loading in port (`loading.py`, Tim's idea, 4 robot minutes a shift as in the game, pay 12 tired, growing world), owner's CR an hour with
   and without: alone 418 / 316, plus one hired 499 / 313, plus three 724 / 334, two hired only 233 / 186, four hired only 463 / 248.
 - If voyages could fail and lose the cargo, each 1-in-100 chance per crossing needs about 6 points of margin.

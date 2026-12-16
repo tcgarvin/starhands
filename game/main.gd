@@ -147,7 +147,7 @@ func _board_any_ship() -> void:
 func _dev_dockside(station: String) -> Dictionary:
 	for i in 200:
 		for id in World.ships_at_port(Game.location().get("port", "brassmoor"), Game.now()):
-			if station in World.SHIPS[id].slots:
+			if World.has_work(id, station):
 				return {"kind": "dockside", "ship": id, "station": station}
 		Game.advance_time(60)
 	return {"kind": "dockside", "ship": "molly", "station": station}

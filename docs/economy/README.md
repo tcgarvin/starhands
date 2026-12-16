@@ -1,5 +1,7 @@
 # Ports and a simple freight economy
 
+> **The current rules are in "Prices and upkeep (15 Dec 2026)" at the end.** The parts above it are history.
+
 14 Dec 2026. Agreed with Tim (decisions below). Two independent takes are in this
 folder (claude-take.md, codex-take.md, written from brief.md); this is the merge.
 
@@ -349,3 +351,24 @@ parts, the Sound of ore. Retuned so the month sim stays in bounds (0.52 to 2.08 
 parts works 40 a day, the cut 36, Stitch's looms 8, maintenance every 18th voyage (23 ships now take
 spares far more often).
 
+## Prices and upkeep (15 Dec 2026)
+Built for ship ownership, step 1 (`docs/ownership/trade-math.md` has the reasoning). **This replaces the prices, the fixed rates, the
+warehouse targets and the shortage contracts described above.** The numbers are in `game/data/economy.json`.
+- **Normal prices are cost-plus** (`Economy.book`): raw goods have a price at the source (ore 55, crops 35, fuel 65, Undertow's rations 120);
+  anywhere else it's that plus a robot Dray's upkeep for the haul at 60% full. Made goods are their inputs plus 25 (rations) or 75 (parts).
+  Parts come to 317 to 395. Nothing is typed in by hand, so a new port prices itself.
+- **The price follows stock**: up to 15% either way, from empty to twice the target. A target is ten days of what passes through.
+- **Upkeep is real goods**: a crate of parts per five hours under way and 0.06 fuel per map unit, off the shelf of the port she leaves.
+  No robot pay. Parts go by hours really flown, so hands who shorten a crossing save them.
+- **Ports answer prices**: works and people bend with the price at once, and over weeks grow (at most 10% a day) or shrink (at most 4%),
+  never below 40% of where they began. Nothing counts players.
+- **World ships** load what earns most at the far end, if the gap covers 95% of a robot's haul cost.
+- **Pay**: each world ship pays 14 to 26 CR for a good rested grade 1 shift (`pay` in `World.SHIPS`, times her model's bonus), half when
+  tired. Fares halved, a teleport ashore is 5 CR, restowing pays 10. The dockside premium is gone.
+- **Check**: `economy_sim.gd` can add owned Drays trading for themselves. Three seeds, 100 days: one ship alone makes 670 to 700 CR a day at
+  39%; 20 ships 390 to 450 at 26 to 29%; 10 growing 3% a day to 187 ships 130 to 160 at 11 to 13%. The design's model said 510 to
+  680, 380 to 450 and about 130.
+- **Worth knowing**: with only the world's ships flying, towns the ships can't keep fed shrink to the 40% floor, and stock at the biggest
+  producers can swing to nearly four times target. Slower robots also mean fewer ships in port: one is at Brassmoor 30% of the time (48%
+  before).
+- **Saves** are version 5: the hand, money and skills carry over; timetables and warehouses start over.

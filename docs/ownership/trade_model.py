@@ -1,9 +1,11 @@
 """Self-regulating trade economy: design-time model of docs/ownership.
 Ports/lanes/works/ships come from the game. Player ships are Drays on two-port runs, trading their own cargo."""
 import json,re,math,heapq,random,sys
-import os;REPO=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../game/')
+import os,subprocess
 from steady import steady
-J=json.load(open(REPO+'data/economy.json')); W=open(REPO+'core/world.gd').read()
+# the game as it was before this design was built into it
+OLD=lambda f:subprocess.check_output(['git','-C',os.path.dirname(os.path.abspath(__file__)),'show','bf8ac54:game/'+f],text=True)
+J=json.loads(OLD('data/economy.json')); W=OLD('core/world.gd')
 AT={m[0]:(float(m[1]),float(m[2])) for m in re.findall(r'"(\w+)": \{"name": "[^"]+", "kind": "\w+", "at": Vector2\(([-\d.]+), ([-\d.]+)\)',W) if m[0]!='scree'}
 LANES=[tuple(x) for x in re.findall(r'\["(\w+)", "(\w+)"\]',W[W.index('const LANES'):W.index('const FIELDS')])]
 D=lambda a,b:math.dist(AT[a],AT[b])

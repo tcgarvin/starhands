@@ -55,7 +55,7 @@ func _start(teleport: bool) -> void:
 		if a.begins_with("--picture="):
 			view = a.trim_prefix("--picture=")   # dev: open on a view
 	_crew = Game.crew_for(_ship, _voyage)
-	Aboard.put_robots(room, _dest, _crew)
+	Aboard.put_robots(room, _dest, _crew, Game.cargo_left(_ship, _voyage) > 0)
 	outside = ShipView.new()
 	outside.size = size
 	outside.set_ship_model(_ship)
@@ -118,7 +118,7 @@ func _make_walker(id: String) -> void:
 	walker.caption = Aboard.ROOM_NAMES.get(id, "")
 	walker.caption_plate = true
 	walker.caption_top = room.caption_top
-	Aboard.put_robots(walker, id, _crew)
+	Aboard.put_robots(walker, id, _crew, Game.cargo_left(_ship, _voyage) > 0)
 	_show()
 
 func _show() -> void:

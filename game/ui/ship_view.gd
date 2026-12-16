@@ -163,7 +163,7 @@ func _draw_stars(w: int, h: int) -> void:
 	var cols := [Pal.SLATE, Pal.STEEL, Pal.HAZE, Pal.MIST]
 	# the nearest stars pass at SHIP's scale of her speed; farther ones slower
 	var v := dust_px(_run, "ship") * 400.0 / maxf(1.0, w)
-	var ln := clampi(int(1.0 + 0.5 * speed * _way()), 1, 8)
+	var ln := clampi(int(1.0 + 0.25 * speed * _way()), 1, 8)
 	for s in _stars:
 		var depth: int = s[2]
 		var x := fposmod(float(s[0]) - v * (1 + depth) / 4.0, 400.0) * w / 400.0
@@ -462,7 +462,7 @@ func _draw_dust(w: int, h: int) -> void:
 	if way <= 0.0:
 		return
 	var v := dust_px(_run, "nav") * 400.0 / maxf(1.0, w)
-	var ln := clampi(int(1 + 0.7 * speed * way), 1, 8)
+	var ln := clampi(int(1 + 0.35 * speed * way), 1, 8)
 	for s in _dust:
 		var x := fposmod(float(s[0]) - v * float(s[2]), 400.0) * w / 400.0
 		var y := int(float(s[1]) * h)
@@ -474,7 +474,7 @@ func _draw_dust(w: int, h: int) -> void:
 ## straight in proportion, so x3 looks three times as fast. SHIP is the same
 ## sky seen closer (her hull drawn _zoom() times as big), so it streams faster
 ## than NAV, never slower (Tim, 15 Dec).
-const DUST_X1 := 8.0         # NAV, robot speed
+const DUST_X1 := 4.0         # NAV, robot speed (half of it since 15 Dec, as robots fly at half the pace)
 func dust_px(run: float, view: String) -> float:
 	return DUST_X1 * run * (_zoom() if view == "ship" else 1.0)
 
@@ -511,7 +511,9 @@ func _draw_ship(w: int, h: int) -> void:
 			if walking:
 				at = (o + plan.bridge_at + plan.helm_seat) if you_room == "helm" else o + plan.rooms.get(you_room, Vector2i(base.get_width() / 2, base.get_height() / 2))
 			elif st == "helm":
-				at = o + plan.bridge_at + plan.helm_seat
+				# a second helm seat stands just aft of the first
+				at = o + plan.bridge_at + plan.helm_seat - Vector2i(7 * int(used.get(st, 0)), 0)
+				used[st] = int(used.get(st, 0)) + 1
 			else:
 				var spots: Array = plan.spots.get(st, [Vector2i(base.get_width() / 2, base.get_height() / 2)])
 				var k: int = used.get(st, 0)

@@ -85,10 +85,14 @@ func test_rested_bonus_tapers_and_recovers() -> void:
 	assert_true(ShiftRules.rested(25.0) > 0.4 and ShiftRules.rested(25.0) < 0.6)
 	assert_eq(ShiftRules.rested(40.0), 0.0)
 	assert_eq(ShiftRules.recover(45.0, 4 * 3600), 0.0, "four hours away is a full rest")
-	var full := ShiftRules.pay(1, 1.0, true, 0.0)
-	var tired := ShiftRules.pay(1, 1.0, true, 45.0)
+	var full := ShiftRules.pay(1, 1.0, true, 0.0, 20.0)
+	var tired := ShiftRules.pay(1, 1.0, true, 45.0, 20.0)
 	assert_eq(full.base, tired.base, "base pay never shrinks")
 	assert_eq(tired.bonus, 0)
+	assert_eq(int(full.base) + int(full.bonus), 20, "a good rested shift pays what the ship pays")
+	assert_eq(int(tired.base), 10, "a tired one half")
+	assert_eq(ShiftRules.quote(1, 20.0, 1.0), 20, "the board quotes what you'd get")
+	assert_eq(ShiftRules.quote(1, 20.0, 0.0), 10)
 
 func test_cannot_take_dockside_shift_on_absent_ship() -> void:
 	var g := _svc()
@@ -178,7 +182,7 @@ func test_leave_ship_underway_teleports_to_the_nearer_port() -> void:
 		g.advance_time(60)
 	fail("never boarded")
 
-func test_teleport_between_ports_costs_ten_credits() -> void:
+func test_teleport_between_ports_costs_five_credits() -> void:
 	var g: GameService = load("res://autoload/game_service.gd").new()
 	g.persist = false
 	g.reset()
@@ -191,7 +195,7 @@ func test_teleport_between_ports_costs_ten_credits() -> void:
 	assert_eq(g.venue(), "ships", "lands at the Docks")
 	assert_eq(c0 - g.credits(), GameService.TELEPORT_FARE)
 	assert_true(not g.goal("kettle").done, "the Kettle Reach goal still wants a berth")
-	g._state.credits = 5
+	g._state.credits = 4
 	assert_true(not g.teleport_to("sunstead").ok, "not without the fare")
 	assert_eq(g.location().port, "kettle")
 

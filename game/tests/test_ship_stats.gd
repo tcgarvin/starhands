@@ -12,12 +12,60 @@ func _svc() -> GameService:
 func _ev(t: int, g := 0.17, st := "electrical", seat := 0) -> Dictionary:
 	return {"t": t, "station": st, "seat": seat, "gain": g}
 
-func test_robots_alone_are_x1_and_a_full_crew_is_x10() -> void:
+func test_robots_alone_are_x1_and_a_full_crew_is_x80() -> void:
 	var sh: Dictionary = World.SHIPS["molly"]
 	assert_eq(ShipStats.speed(sh, [], 0, 100), 1.0)
 	assert_eq(ShipStats.leg_time(sh, [], 0, float(sh.leg)), int(sh.leg))
-	var full := [_ev(0, 5.0), _ev(0, 5.0, "engine", 3), _ev(0, 5.0, "helm", 2)]   # way past the cap
-	assert_true(absf(ShipStats.speed(sh, full, 0, 0) - 10.0) < 0.001, "every built station flat out = x10")
+	var full := []   # way past the cap, on every seat
+	for i in sh.slots.size():
+		full.append(_ev(0, 5.0, sh.slots[i], i))
+	assert_true(absf(ShipStats.speed(sh, full, 0, 0) - 80.0) < 0.001, "every built station flat out = x80")
+
+func test_two_hands_at_a_station_add_up() -> void:
+	var sh: Dictionary = World.SHIPS["molly"]
+	var a: int = sh.slots.find("helm")
+	var b: int = sh.slots.rfind("helm")
+	assert_true(a != b, "a Courser has two helm seats")
+	var one := ShipStats.station_level(sh, [_ev(0, 0.2, "helm", a)], 0, 0, "helm")
+	assert_true(absf(one - 0.2) < 0.001, "an empty second seat costs nothing")
+	var two := [_ev(0, 0.2, "helm", a), _ev(0, 0.3, "helm", b)]
+	assert_true(absf(ShipStats.station_level(sh, two, 0, 0, "helm") - 0.5) < 0.001, "two seats add up")
+	two.append(_ev(0, 0.9, "helm", b))
+	assert_true(absf(ShipStats.station_level(sh, two, 0, 0, "helm") - 1.0) < 0.001, "up to the cap")
+	# position and speed agree even after the cap bites
+	var secs := ShipStats.leg_time(sh, two, 0, float(sh.leg))
+	assert_true(absf(ShipStats.covered_by(sh, two, 0, secs) - float(sh.leg)) < 90.0, "covers the leg in that time")
+
+## Tim, 15 Dec 2026: what's left of a boost isn't lost when she docks.
+func test_leftover_boost_carries_over() -> void:
+	var id := "molly"
+	World.fleet = {}
+	var v := World.voyage_at(id, World.EPOCH + 86400) + 1
+	var vt := World.voyage_times(id, v)
+	var ev := []
+	for i in World.SHIPS[id].slots.size():
+		ev.append(_ev(int(vt.depart) - 10, 0.6, World.SHIPS[id].slots[i], i))
+	World.fleet = {id: {"av": v, "as": vt.dwell_start, "ev": {str(v): ev}, "done": {}}}
+	var a := World.voyage_times(id, v)
+	var b := World.voyage_times(id, v + 1)
+	var robots := int(World.SHIPS[id].leg)
+	assert_true(int(a.arrive) - int(a.depart) < robots / 10, "a boosted crossing")
+	assert_true(int(b.arrive) - int(b.depart) < robots / 3, "the next one starts with what was left")
+	assert_eq(int(b.dwell_start), int(a.arrive), "the timetable joins up")
+	var end: float = ShipStats.boost(World.SHIPS[id], ShipStats.seats_at(World.events_for(id, v), int(a.depart), int(a.arrive)))
+	var start: float = ShipStats.boost(World.SHIPS[id], ShipStats.seats_at(World.events_for(id, v + 1), int(b.depart), int(b.depart)))
+	assert_true(absf(end - start) < 0.001, "none of it fades at the dock")
+	# it runs out: in the end she's back on the robots' pace, and every voyage joins the next
+	var k := v
+	while k < v + 60 and not World.events_for(id, k + 1).is_empty():
+		k += 1
+		assert_eq(int(World.voyage_times(id, k).dwell_start), int(World.voyage_times(id, k - 1).arrive))
+		var mid := int(World.voyage_times(id, k).depart) + 5
+		assert_eq(World.voyage_at(id, mid), k, "the clock and the timetable agree")
+	assert_true(k < v + 60, "the boost fades away")
+	var r := World.voyage_times(id, k + 2)
+	assert_eq(int(r.arrive) - int(r.depart), robots)
+	World.fleet = {}
 
 func test_boost_fades_in_flight_and_holds_at_the_dock() -> void:
 	var sh: Dictionary = World.SHIPS["molly"]
@@ -124,7 +172,7 @@ func test_worked_voyages_fold_into_the_anchor() -> void:
 	g.location()
 	var rt: Dictionary = World.fleet[loc.ship]
 	assert_true(rt.ev.is_empty(), "events folded away")
-	assert_eq(int(rt.av), int(loc.voyage) + 1)
+	assert_true(int(rt.av) > int(loc.voyage), "the anchor moved on")
 	assert_eq(JSON.stringify(World.voyage_times(loc.ship, int(loc.voyage) + 3)), JSON.stringify(later), "timetable unchanged by folding")
 	assert_eq(int(World.voyage_times(loc.ship, int(loc.voyage)).arrive), int(vt.arrive), "worked voyage keeps its times")
 	g.free()

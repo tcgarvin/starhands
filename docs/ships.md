@@ -32,7 +32,7 @@ per ship (her age and her owner), the model sets art, hold, economy size and the
 - Plate: her name, "Foundry Dray · light freighter".
 - Papers: owner, robot captain (the captain's tag, also on NAV's orders), home port, seats.
 - Hold: this voyage's freight from the economy (or what she's unloading), against her hold.
-- Bonuses: her owner's pay rate if not x1, and her model's station bonus. Both multiply shift pay
+- Bonuses: what her owner pays (`pay`, 14 to 22 CR for a good rested grade 1 shift) and her model's station bonus, which multiplies it
   (`ShipInfo.pay_rate`), in the station sheet's estimate and in settlement.
 - Removed 14 Dec: flags (not a thing for now), registry marks, fuel/rations/spares/passenger stores.
 
