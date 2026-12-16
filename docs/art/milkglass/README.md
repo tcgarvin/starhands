@@ -11,5 +11,4 @@ the register (`docs/art/locations.md`, "The six of 15 Dec 2026"). Source: `tools
   1x and quarter, colour and greyscale), `exteriors.png` (tools/art_src/v4/exterior_review.py milkglass),
   `docking.png`, and `ingame.png` (both Orchard ports at 180x320).
 
-Still to do: guide-light motion layers (`tools/art_src/motion/port_milkglass/`); Astra hit its usage
-limit before that step.
+Guide-light motion: `tools/art_src/motion/port_<id>/` and `_front/` (Astra, 16 Dec).

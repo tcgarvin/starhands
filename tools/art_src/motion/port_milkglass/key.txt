@@ -1,0 +1,15 @@
+# Same letters as the cliff painting in milkglass.py
+k SOOT
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+p PALE
+S SHELL
+w IVORY
+b BLUSH
+c CLAY
+g GLASS
+f FROST

@@ -1,0 +1,9 @@
+11 1 7
+# Four sets of windows above the second trench. Leave the mullions alone.
+mm.........
+ss.m..h....
+ss.s..s..mm
+ss.s..s..ss
+mm.s..s..ss
+...m..h..ss
+.........mm

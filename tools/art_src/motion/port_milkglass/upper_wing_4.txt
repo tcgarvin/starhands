@@ -1,0 +1,7 @@
+4 1 5
+# Only the bottom strip shows below the steam outlet.
+....
+.gg.
+gggg
+.g..
+....

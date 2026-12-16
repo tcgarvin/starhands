@@ -1,0 +1,255 @@
+{
+ "texture": "port_milkglass_front.png",
+ "props": [
+  {
+   "id": "upper_jaw_1",
+   "at": [
+    51,
+    22
+   ],
+   "ms": [
+    730,
+    170,
+    315,
+    205,
+    4180
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "lower_jaw_1",
+   "at": [
+    51,
+    39
+   ],
+   "ms": [
+    820,
+    170,
+    315,
+    205,
+    4090
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "upper_jaw_2",
+   "at": [
+    42,
+    63
+   ],
+   "ms": [
+    1560,
+    170,
+    315,
+    205,
+    3350
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "lower_jaw_2",
+   "at": [
+    42,
+    80
+   ],
+   "ms": [
+    1650,
+    170,
+    315,
+    205,
+    3260
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "upper_jaw_3",
+   "at": [
+    66,
+    105
+   ],
+   "ms": [
+    2640,
+    170,
+    315,
+    205,
+    2270
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "lower_jaw_3",
+   "at": [
+    66,
+    122
+   ],
+   "ms": [
+    2730,
+    170,
+    315,
+    205,
+    2180
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    5
+   ]
+  },
+  {
+   "id": "upper_jaw_4",
+   "at": [
+    47,
+    147
+   ],
+   "ms": [
+    3330,
+    170,
+    315,
+    205,
+    1580
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    6
+   ]
+  },
+  {
+   "id": "lower_jaw_4",
+   "at": [
+    47,
+    164
+   ],
+   "ms": [
+    3420,
+    170,
+    315,
+    205,
+    1490
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    7
+   ]
+  },
+  {
+   "id": "upper_jaw_5",
+   "at": [
+    34,
+    190
+   ],
+   "ms": [
+    4180,
+    170,
+    315,
+    205,
+    730
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    8
+   ]
+  },
+  {
+   "id": "lower_jaw_5",
+   "at": [
+    34,
+    207
+   ],
+   "ms": [
+    4270,
+    170,
+    315,
+    205,
+    640
+   ],
+   "play": "loop",
+   "clock": "milkglass_bay",
+   "size": [
+    5,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    9
+   ]
+  }
+ ]
+}

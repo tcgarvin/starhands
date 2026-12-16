@@ -1,0 +1,9 @@
+# Same letters as the liner painting in lastpost.py
+r CRIMSON
+R RED
+P ROSE
+a APRICOT
+p PEACH
+t TAWNY
+b BRONZE
+o COCOA

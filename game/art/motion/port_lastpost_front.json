@@ -1,0 +1,255 @@
+{
+ "texture": "port_lastpost_front.png",
+ "props": [
+  {
+   "id": "upper_contact_1",
+   "at": [
+    40,
+    20
+   ],
+   "ms": [
+    620,
+    165,
+    340,
+    200,
+    4875
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "lower_contact_1",
+   "at": [
+    40,
+    34
+   ],
+   "ms": [
+    755,
+    165,
+    340,
+    200,
+    4740
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "upper_contact_2",
+   "at": [
+    37,
+    62
+   ],
+   "ms": [
+    1540,
+    165,
+    340,
+    200,
+    3955
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "lower_contact_2",
+   "at": [
+    37,
+    76
+   ],
+   "ms": [
+    1675,
+    165,
+    340,
+    200,
+    3820
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    6
+   ]
+  },
+  {
+   "id": "upper_contact_3",
+   "at": [
+    35,
+    104
+   ],
+   "ms": [
+    2530,
+    165,
+    340,
+    200,
+    2965
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    8
+   ]
+  },
+  {
+   "id": "lower_contact_3",
+   "at": [
+    35,
+    118
+   ],
+   "ms": [
+    2665,
+    165,
+    340,
+    200,
+    2830
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "upper_contact_4",
+   "at": [
+    37,
+    146
+   ],
+   "ms": [
+    3500,
+    165,
+    340,
+    200,
+    1995
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "lower_contact_4",
+   "at": [
+    37,
+    160
+   ],
+   "ms": [
+    3635,
+    165,
+    340,
+    200,
+    1860
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    14
+   ]
+  },
+  {
+   "id": "upper_contact_5",
+   "at": [
+    41,
+    188
+   ],
+   "ms": [
+    4470,
+    165,
+    340,
+    200,
+    1025
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    16
+   ]
+  },
+  {
+   "id": "lower_contact_5",
+   "at": [
+    41,
+    202
+   ],
+   "ms": [
+    4605,
+    165,
+    340,
+    200,
+    890
+   ],
+   "play": "loop",
+   "clock": "lastpost_bay",
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    18
+   ]
+  }
+ ]
+}

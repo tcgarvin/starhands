@@ -1,0 +1,25 @@
+35 5 4
+# A short dip across the lettering. The surrounding bars stay steady.
+p... .p.. .pp. ppp. .... pp.. .p.. .pp. ppp
+p... p.p. p... .p.. .... p.p. p.p. p... .p.
+p... ppp. pp.. .p.. .... pp.. p.p. pp.. .p.
+p... p.p. ..p. .p.. .... p... p.p. ..p. .p.
+ppp. p.p. pp.. .p.. .... p... .p.. pp.. .p.
+
+t... .t.. .bb. bbb. .... tt.. .t.. .tt. ttt
+t... t.t. b... .b.. .... t.t. t.t. t... .t.
+t... ttt. bb.. .b.. .... tt.. t.t. tt.. .t.
+t... t.t. ..b. .b.. .... t... t.t. ..t. .t.
+ttt. t.t. bb.. .b.. .... t... .t.. tt.. .t.
+
+.... .... .tt. ttt. .... pp.. .p.. .pp. ppp
+.... .... t... .t.. .... p.p. p.p. p... .p.
+.... .... tt.. .t.. .... pp.. p.p. pp.. .p.
+.... .... ..t. .t.. .... p... p.p. ..p. .p.
+.... .... tt.. .t.. .... p... .p.. pp.. .p.
+
+.... .... .pp. ppp. .... .... .... .... ...
+.... .... p... .p.. .... .... .... .... ...
+.... .... pp.. .p.. .... .... .... .... ...
+.... .... ..p. .p.. .... .... .... .... ...
+.... .... pp.. .p.. .... .... .... .... ...
