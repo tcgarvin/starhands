@@ -52,7 +52,10 @@ func build() -> void:
 	ship = str(ctx.get("ship", ""))
 	voyage = int(World.ship_at(ship, Game.now()).voyage) if ship != "" else -1
 	var vp := get_viewport_rect().size
-	var top := int(vp.y) - CargoMachine.H
+	machine = CargoMachine.new()
+	machine.max_h = int(vp.y) - MachineFlanks.MIN_ROOM
+	machine.bind(s)
+	var top := int(vp.y) - machine.H
 
 	room = RoomView.new()
 	room.position = Vector2.ZERO
@@ -77,12 +80,10 @@ func build() -> void:
 	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
 	# aboard: the walk to the station, and a tap steps NAV · SHIP · DECK
 	ShiftPicture.attach(self, room, ctx, "cargo", params.get("teleport", false))
-	machine = CargoMachine.new()
 	machine.position = Vector2(floori((vp.x - CargoMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
 	add_child(machine)
 	HelpTap.attach(machine, machine.title, "cargo", int(shift.grade))
-	machine.bind(s)
 	machine.restow = restow
 	machine.turn = {} if restow else World.turnaround(ship, voyage, Game.now())
 	board = machine.board
@@ -93,8 +94,8 @@ func build() -> void:
 	machine.pass_tapped.connect(func(): _say("Hold to bring the next tier up now"))
 
 	note = Label.new()
-	note.position = machine.position + Vector2(CargoMachine.WELL.position) + Vector2(4, 4)
-	note.size = Vector2(CargoMachine.WELL.size.x - 8, 12)
+	note.position = machine.position + Vector2(machine.WELL.position) + Vector2(4, 4)
+	note.size = Vector2(machine.WELL.size.x - 8, 12)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_color", Pal.BONE)
 	note.add_theme_color_override("font_shadow_color", Pal.VOID)

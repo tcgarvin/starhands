@@ -13,9 +13,16 @@ signal pass_held
 signal pass_tapped
 
 const W := 180
-const H := 262
-const WELL := Rect2i(6, 40, 168, 191)
-const BAR := Rect2i(10, 234, 160, 16)
+## The bay takes the machine's whole width but a thin rim (Tim, 16 Dec: use
+## the 180 to the hilt), as big as the phone's height allows (max_h). Under
+## it, one row: the manifest gauge (left) and a lamp per batch (right).
+const RIM := 1
+var H := 262
+var WELL := Rect2i(6, 40, 168, 191)
+var GAUGE := Rect2i(4, 210, 100, 12)
+var BATCHES := Vector2i(110, 213)
+var BAR := Rect2i(10, 234, 160, 16)
+var max_h := 1 << 20       # the tallest the machine may be (set before bind)
 const HOLD_SECS := 0.5
 
 const FACE := "OLIVE"
@@ -45,7 +52,26 @@ func _init() -> void:
 func bind(engine: Hoist) -> void:
 	s = engine
 	board.bind(engine)
-	board.position = Vector2(WELL.position.x + (WELL.size.x - board.width()) / 2, WELL.position.y + 2)
+	var c := (W - 2 - RIM * 2) / maxi(1, engine.w)
+	while c > 16 and _height(c) > max_h:
+		c -= 1
+	board.set_cell(c, RIM)
+	board.position = Vector2((W - board.width()) / 2, 41)
+	var row := 41 + board.height() + 3
+	# batch lamps right-aligned, the gauge takes the rest
+	var lamps := engine.sizes.size() * 9
+	BATCHES = Vector2i(W - 6 - lamps + 2, row + 3)
+	GAUGE = Rect2i(4, row, W - 8 - lamps - 6, 12)
+	WELL = Rect2i(1, 40, W - 2, row + 12 + 3 - 40)
+	BAR = Rect2i(10, WELL.end.y + 3, 160, 16)
+	H = _height(c)
+	custom_minimum_size = Vector2(W, H)
+	size = Vector2(W, H)
+	queue_redraw()
+
+func _height(c: int) -> int:
+	var bay := RIM * 2 + c * ((s.h if s else 10) + 1) + HoistBoard.GAP
+	return 41 + bay + 3 + 12 + 3 + 3 + 16 + 12
 
 func _process(d: float) -> void:
 	if _hold >= 0.0:
@@ -64,8 +90,8 @@ func _draw() -> void:
 	_housing()
 	_nameplate()
 	_tally(Rect2i(8, 23, 164, 13))
-	_gauge(Rect2i(WELL.position.x + 4, WELL.position.y + 6, 9, WELL.size.y - 22))
-	_batches(Vector2i(WELL.end.x - 12, WELL.position.y + 8))
+	_gauge(GAUGE)
+	_batches(BATCHES)
 	_bar()
 	_lip()
 
@@ -98,7 +124,7 @@ func _housing() -> void:
 		_px(p.x, p.y, Pal.MIST)
 		_px(p.x + 1, p.y + 1, Pal.SOOT)
 	# chipped enamel where hands rest, and the lift's hydraulic line
-	for q in [Vector2i(28, BAR.end.y + 2), Vector2i(29, BAR.end.y + 2), Vector2i(97, BAR.end.y + 3), Vector2i(3, 140), Vector2i(W - 4, 90)]:
+	for q in [Vector2i(28, BAR.end.y + 2), Vector2i(29, BAR.end.y + 2), Vector2i(97, BAR.end.y + 3)]:
 		_px(q.x, q.y, _c(SHADE))
 		_px(q.x, q.y + 1, Pal.SOOT)
 	_rect(Rect2i(150, 0, 3, 6), Pal.GUNMETAL)
@@ -153,9 +179,9 @@ func _tally(r: Rect2i) -> void:
 			_px(p.x + 1, p.y + 1, Pal.IVORY)
 			_hline(p.x + 2, p.y + 3, 4, Pal.BRASS)
 
-## Crates still on her manifest this turnaround, as a column: full when
-## she's just in, empty when she can cast off. The notch is the turn from
-## unloading to loading.
+## Crates still on her manifest this turnaround: the count, and a bar that
+## is full when she's just in and empty when she can cast off. The notch is
+## the turn from unloading to loading.
 func _gauge(r: Rect2i) -> void:
 	_inset_box(r, Pal.CHAR, Pal.VOID, Pal.GUNMETAL)
 	var tot := int(turn.get("total", 0))
@@ -163,27 +189,29 @@ func _gauge(r: Rect2i) -> void:
 		return
 	# what this shift has moved shows at once (it's settled when you hand in)
 	var left := maxi(0, int(turn.get("left", 0)) - (s.freed() if s != null else 0))
-	var inner := Rect2i(r.position + Vector2i(1, 1), r.size - Vector2i(2, 2))
-	var hgt := roundi(inner.size.y * float(left) / tot)
-	_rect(Rect2i(inner.position.x, inner.end.y - hgt, inner.size.x, hgt), Pal.OCHRE)
-	for y in range(inner.end.y - hgt, inner.end.y, 3):
-		_hline(inner.position.x, y, inner.size.x, Pal.UMBER)
-	if hgt > 0:
-		_hline(inner.position.x, inner.end.y - hgt, inner.size.x, Pal.SAND)
-	var unload := int(turn.get("unload", 0))
-	var ny := inner.end.y - roundi(inner.size.y * float(tot - unload) / tot)
-	_hline(r.position.x - 2, ny, r.size.x + 4, Pal.CREAM)
 	var f := PixelFont.get_font()
 	var t := str(left)
 	var tw := int(f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
-	draw_string(f, Vector2(r.position.x + (r.size.x - tw) / 2 + 1, r.end.y + 1 + PixelFont.ASCENT), t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MUSTARD)
+	draw_string(f, Vector2(r.position.x + 3, r.position.y + 3 + PixelFont.ASCENT), t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MUSTARD)
+	var inner := Rect2i(r.position.x + tw + 5, r.position.y + 3, r.size.x - tw - 8, r.size.y - 6)
+	_rect(inner, Pal.SOOT)
+	var wid := roundi(inner.size.x * float(left) / tot)
+	_rect(Rect2i(inner.position, Vector2i(wid, inner.size.y)), Pal.OCHRE)
+	for x in range(inner.position.x + 2, inner.position.x + wid, 3):
+		_rect(Rect2i(x, inner.position.y, 1, inner.size.y), Pal.UMBER)
+	if wid > 0:
+		_hline(inner.position.x, inner.position.y, wid, Pal.SAND)
+	# the notch: once the bar drains past it, unloading is done
+	var unload := int(turn.get("unload", 0))
+	var nx := inner.position.x + roundi(inner.size.x * float(tot - unload) / tot)
+	_rect(Rect2i(nx, r.position.y + 1, 1, r.size.y - 2), Pal.CREAM)
 
 ## A lamp per batch down the right of the well: lit once moved.
 func _batches(p: Vector2i) -> void:
 	if s == null:
 		return
 	for i in s.sizes.size():
-		var q := p + Vector2i(0, i * 10)
+		var q := p + Vector2i(i * 9, 0)
 		var c := Pal.GUNMETAL
 		if i < s.batch or s.cleared():
 			c = Pal.GOLD

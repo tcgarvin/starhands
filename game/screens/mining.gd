@@ -49,7 +49,10 @@ func build() -> void:
 	ship = str(ctx.get("ship", "")) if not face else ""
 	voyage = int(World.ship_at(ship, Game.now()).voyage) if ship != "" else -1
 	var vp := get_viewport_rect().size
-	var top := int(vp.y) - MiningMachine.H
+	machine = MiningMachine.new()
+	machine.max_h = int(vp.y) - MachineFlanks.MIN_ROOM
+	machine.bind(s)
+	var top := int(vp.y) - machine.H
 
 	room = RoomView.new()
 	room.position = Vector2.ZERO
@@ -71,12 +74,10 @@ func build() -> void:
 	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
 	# aboard: the walk to the station, and a tap steps NAV · SHIP · DECK
 	ShiftPicture.attach(self, room, {} if face else ctx, "mining", params.get("teleport", false))
-	machine = MiningMachine.new()
 	machine.position = Vector2(floori((vp.x - MiningMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
 	add_child(machine)
 	HelpTap.attach(machine, machine.title, "mining", int(shift.grade))
-	machine.bind(s)
 	machine.face = face
 	machine.trip = {} if face else World.mining(ship, voyage, Game.now())
 	board = machine.board
@@ -87,8 +88,8 @@ func build() -> void:
 	machine.turn_pressed.connect(_turn)
 
 	note = Label.new()
-	note.position = machine.position + Vector2(MiningMachine.LAMPS.position) + Vector2(0, -12)
-	note.size = Vector2(MiningMachine.LAMPS.size.x, 12)
+	note.position = machine.position + Vector2(machine.BOARD_AT) + Vector2(0, machine.board.side - 13)
+	note.size = Vector2(machine.board.side, 12)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_color", Pal.BONE)
 	note.add_theme_color_override("font_shadow_color", Pal.VOID)

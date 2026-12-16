@@ -8,8 +8,10 @@ extends Control
 
 signal tap_requested(cell: int)
 
-const C := BurnArt.CELL
-const RIM := 3
+## Section size and the well's rim: the help book keeps BurnArt's 23 and a
+## 3px rim; the station's board is set bigger (set_cell).
+var C := BurnArt.CELL
+var RIM := 3
 
 var s: Burn
 var enabled := true
@@ -24,6 +26,13 @@ func side_w() -> int:
 
 func side_h() -> int:
 	return RIM * 2 + C * (s.h if s else 7)
+
+func set_cell(c: int, rim: int) -> void:
+	C = c
+	RIM = rim
+	if s:
+		custom_minimum_size = Vector2(side_w(), side_h())
+		size = custom_minimum_size
 
 func bind(engine: Burn) -> void:
 	s = engine
@@ -97,14 +106,14 @@ func _draw() -> void:
 		var hb := int(hot.get(i, 0))
 		if t.k == "E":
 			hb = (1 + int(_clock * 3.0) % 2) if s.port_open() else 0
-		var tex := BurnArt.tile(t.k, int(t.r), hb, int(cool.get(i, 0)), bool(t.bolt))
+		var tex := BurnArt.tile(t.k, int(t.r), hb, int(cool.get(i, 0)), bool(t.bolt), C)
 		if pop:
 			draw_texture_rect(tex, Rect2(p + Vector2i(1, 1), Vector2i(C - 2, C - 2)), false)
 		else:
 			draw_texture(tex, p)
 		if t.crumb:
 			var glow := int(_clock * 2.0) % 2 == 0
-			draw_texture(BurnArt.cell_sprite(glow), p + Vector2i(8, 7))
+			draw_texture(BurnArt.cell_sprite(glow), p + Vector2i((C - 8) / 2 + 1, (C - 10) / 2 + 1))
 		if _fx.has(i):
 			_effect(p, _fx[i])
 	_head()
@@ -154,7 +163,7 @@ func _ring() -> void:
 	var lit := ceili(k * studs)
 	for i in studs:
 		var a := -PI / 2 + TAU * i / studs
-		var q := Vector2i(roundi(p.x + cos(a) * 10.0) - 1, roundi(p.y + sin(a) * 10.0) - 1)
+		var q := Vector2i(roundi(p.x + cos(a) * (C / 2 - 1.0)) - 1, roundi(p.y + sin(a) * (C / 2 - 1.0)) - 1)
 		draw_rect(Rect2(q, Vector2i(2, 2)), (Pal.RED if s.state == "hold" else Pal.CREAM) if i < lit else Pal.SOOT)
 
 func _effect(p: Vector2i, fx: Dictionary) -> void:

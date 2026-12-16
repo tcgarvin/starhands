@@ -9,9 +9,14 @@ extends Control
 signal boost_pressed
 
 const W := 180
-const H := 241
-const BOARD_POS := Vector2i(6, 40)
-const BAR := Rect2i(10, 211, 160, 16)
+## The conduit takes the machine's whole width but a thin rim (Tim, 16 Dec:
+## use the 180 to the hilt), as big as the phone's height allows (max_h).
+const RIM := 1
+var H := 241
+var BOARD_POS := Vector2i(6, 40)
+var BAR := Rect2i(10, 211, 160, 16)
+var dy := 0                  # how far the bar deck sits below its old place
+var max_h := 1 << 20         # the tallest the machine may be (set before bind)
 
 # the enamel: mustard, ochre shadow, lemon light, parchment wear
 const FACE := "MUSTARD"
@@ -38,6 +43,25 @@ func _init() -> void:
 	board = BurnBoard.new()
 	board.position = Vector2(BOARD_POS)
 	add_child(board)
+
+## Lay the machine out round its conduit (after board.bind: it needs the size).
+func bind(engine: Burn) -> void:
+	board.bind(engine)
+	var c := (W - 2 - RIM * 2) / maxi(engine.w, 1)
+	while c > BurnArt.CELL and _height(RIM * 2 + c * engine.h) > max_h:
+		c -= 1
+	board.set_cell(c, RIM)
+	BOARD_POS = Vector2i((W - board.side_w()) / 2, 40)
+	board.position = Vector2(BOARD_POS)
+	dy = BOARD_POS.y + board.side_h() + 1 - 208
+	BAR = Rect2i(10, 211 + dy, 160, 16)
+	H = _height(board.side_h())
+	custom_minimum_size = Vector2(W, H)
+	size = Vector2(W, H)
+	queue_redraw()
+
+func _height(sh: int) -> int:
+	return 40 + sh + 1 + 33
 
 func _process(d: float) -> void:
 	if bar_kick > 0.0:
@@ -73,17 +97,17 @@ func _housing() -> void:
 	# decks: instruments, conduit, boost bar
 	_hline(3, 38, W - 6, _c(SHADE))
 	_hline(3, 39, W - 6, _c(LIGHT))
-	_hline(3, 208, W - 6, _c(SHADE))
-	_hline(3, 209, W - 6, _c(LIGHT))
+	_hline(3, 208 + dy, W - 6, _c(SHADE))
+	_hline(3, 209 + dy, W - 6, _c(LIGHT))
 	for p in [Vector2i(5, 5), Vector2i(W - 7, 5), Vector2i(5, 32), Vector2i(W - 7, 32),
-			Vector2i(4, 211), Vector2i(W - 6, 211), Vector2i(4, 223), Vector2i(W - 6, 223)]:
+			Vector2i(4, 211 + dy), Vector2i(W - 6, 211 + dy), Vector2i(4, 223 + dy), Vector2i(W - 6, 223 + dy)]:
 		_screw(p)
 	# heat: the enamel is scorched brown round the conduit well and chipped
 	# where hands rest on the bar
-	for x in range(BOARD_POS.x - 2, BOARD_POS.x + 170, 7):
+	for x in range(maxi(3, BOARD_POS.x - 2), mini(W - 3, BOARD_POS.x + board.side_w() + 3), 7):
 		_px(x, BOARD_POS.y - 2, _c(SHADE))
-		_px(x + 3, BOARD_POS.y + 169, _c(SHADE))
-	for c in [Vector2i(30, 228), Vector2i(31, 228), Vector2i(90, 228), Vector2i(148, 228), Vector2i(149, 228),
+		_px(x + 3, BOARD_POS.y + board.side_h() + 2 if board.s else 169, _c(SHADE))
+	for c in [Vector2i(30, 228 + dy), Vector2i(31, 228 + dy), Vector2i(90, 228 + dy), Vector2i(148, 228 + dy), Vector2i(149, 228 + dy),
 			Vector2i(3, 100), Vector2i(3, 101), Vector2i(3, 170), Vector2i(W - 4, 60)]:
 		_px(c.x, c.y, _c(DEEP))
 		_px(c.x, c.y + 1, Pal.SOOT)

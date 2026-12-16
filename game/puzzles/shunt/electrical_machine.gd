@@ -7,9 +7,15 @@ extends Control
 ## housing and instruments are code-drawn; the parts are sprites.
 
 const W := 180
-const H := 256
-const BOARD_POS := Vector2i(9, 40)
-const TRAY := Rect2i(75, 208, 30, 30)
+## The board takes the machine's whole width but a thin lip (Tim, 16 Dec:
+## use the 180 to the hilt): 6 cells of up to 29px, as big as the phone's
+## height allows (fit). The tray deck below follows the board down by dy.
+const CELL_MAX := (W - 4) / 6
+const RIM := 1
+var H := 256
+var BOARD_POS := Vector2i(9, 40)
+var TRAY := Rect2i(75, 208, 30, 30)
+var dy := 0                   # how far the tray deck sits below its old place
 
 var board: ShuntBoard
 var title := "ELECTRICAL"
@@ -30,6 +36,28 @@ func _init() -> void:
 	board = ShuntBoard.new()
 	board.position = Vector2(BOARD_POS)
 	add_child(board)
+	fit(1 << 20)
+
+## Size the board's cells: the widest that fits 180, smaller only when the
+## machine would be taller than max_h.
+func fit(max_h: int) -> void:
+	var c := CELL_MAX
+	while c > ShuntArt.CELL and _height(c) > max_h:
+		c -= 1
+	board.set_cell(c, RIM)
+	var side := board.side_w()
+	BOARD_POS = Vector2i((W - side) / 2, 40)
+	board.position = Vector2(BOARD_POS)
+	board.size = Vector2(side, side)
+	dy = BOARD_POS.y + side - 202
+	TRAY = Rect2i(75, 208 + dy, 30, 30)
+	H = _height(c)
+	custom_minimum_size = Vector2(W, H)
+	size = Vector2(W, H)
+	queue_redraw()
+
+func _height(c: int) -> int:
+	return 40 + RIM * 2 + c * 6 + 54
 
 func _process(d: float) -> void:
 	if board._drag.get("axis", "") != "":
@@ -43,7 +71,7 @@ func _draw() -> void:
 	_nameplate()
 	_gauge(Rect2i(8, 23, 81, 13), "CHARGE", float(charge) / maxf(1.0, charge_max), Pal.PETROL, Pal.CYAN, Pal.BONE, 20)
 	_gauge(Rect2i(91, 23, 81, 13), "CLOCK", clock, Pal.RUST, Pal.ORANGE, Pal.CREAM, 12)
-	_well(Rect2i(BOARD_POS.x - 1, BOARD_POS.y - 1, ShuntBoard.SIDE + 2, ShuntBoard.SIDE + 2))
+	_well(Rect2i(BOARD_POS.x - 1, BOARD_POS.y - 1, board.side_w() + 2, board.side_h() + 2))
 	_tray()
 	_counter()
 	_lip()
@@ -71,15 +99,15 @@ func _housing() -> void:
 	# a seam between the instrument deck and the board deck
 	_hline(3, 38, W - 6, Pal.OXIDE)
 	_hline(3, 39, W - 6, Pal.SEAFOAM)
-	_hline(3, 204, W - 6, Pal.OXIDE)
-	_hline(3, 205, W - 6, Pal.SEAFOAM)
+	_hline(3, 204 + dy, W - 6, Pal.OXIDE)
+	_hline(3, 205 + dy, W - 6, Pal.SEAFOAM)
 	# screws in the corners of each deck
 	for p in [Vector2i(5, 5), Vector2i(W - 7, 5), Vector2i(5, 32), Vector2i(W - 7, 32),
-			Vector2i(4, 208), Vector2i(W - 6, 208), Vector2i(4, 236), Vector2i(W - 6, 236)]:
+			Vector2i(4, 208 + dy), Vector2i(W - 6, 208 + dy), Vector2i(4, 236 + dy), Vector2i(W - 6, 236 + dy)]:
 		_screw(p)
 	# wear where hands go: chipped paint around the tray and the left edge
-	for c in [Vector2i(70, 206), Vector2i(71, 206), Vector2i(108, 241), Vector2i(109, 241), Vector2i(110, 241),
-			Vector2i(3, 120), Vector2i(3, 121), Vector2i(3, 150), Vector2i(66, 239), Vector2i(115, 207)]:
+	for c in [Vector2i(70, 206 + dy), Vector2i(71, 206 + dy), Vector2i(108, 241 + dy), Vector2i(109, 241 + dy), Vector2i(110, 241 + dy),
+			Vector2i(3, 120), Vector2i(3, 121), Vector2i(3, 150), Vector2i(66, 239 + dy), Vector2i(115, 207 + dy)]:
 		_px(c.x, c.y, Pal.GUNMETAL)
 		_px(c.x, c.y + 1, Pal.SOOT)
 	# the copper feed coming down from the room above into the housing

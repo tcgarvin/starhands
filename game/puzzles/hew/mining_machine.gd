@@ -12,11 +12,16 @@ extends Control
 signal turn_pressed(dir: int)
 
 const W := 180
-const H := 262
-const WELL := Rect2i(6, 40, 168, 176)
-const BOARD_AT := Vector2i(24, 44)
-const LAMPS := Rect2i(24, 194, 144, 12)
-const BAR := Rect2i(10, 222, 160, 26)
+## The rock takes the machine's whole width but a thin lip (Tim, 16 Dec:
+## use the 180 to the hilt), as big as the phone's height allows (max_h).
+## Under it, one row: her hold's gauge (left) and the clock lamps.
+var H := 262
+var WELL := Rect2i(6, 40, 168, 176)
+var BOARD_AT := Vector2i(24, 44)
+var GAUGE := Rect2i(4, 194, 40, 12)
+var LAMPS := Rect2i(46, 194, 130, 12)
+var BAR := Rect2i(10, 222, 160, 26)
+var max_h := 1 << 20       # the tallest the machine may be (set before bind)
 const N_LAMPS := 12
 
 const FACE := "CHESTNUT"
@@ -44,8 +49,26 @@ func _init() -> void:
 
 func bind(engine: Hew) -> void:
 	s = engine
+	var c := (W - 4) / Hew.W
+	while c > HewBoard.CELL and _height(c) > max_h:
+		c -= 1
+	board.cell = c
+	board.side = c * Hew.W
 	board.bind(engine)
+	BOARD_AT = Vector2i((W - board.side) / 2, 43)
 	board.position = Vector2(BOARD_AT)
+	var row := BOARD_AT.y + board.side + 3
+	GAUGE = Rect2i(4, row, 40, 12)
+	LAMPS = Rect2i(46, row, W - 50, 12)
+	WELL = Rect2i(1, 40, W - 2, row + 12 + 3 - 40)
+	BAR = Rect2i(10, WELL.end.y + 6, 160, 26)
+	H = _height(c)
+	custom_minimum_size = Vector2(W, H)
+	size = Vector2(W, H)
+	queue_redraw()
+
+func _height(c: int) -> int:
+	return 43 + c * Hew.W + 3 + 12 + 3 + 6 + 26 + 14
 
 func _process(d: float) -> void:
 	_flash = maxf(0.0, _flash - d)
@@ -58,7 +81,7 @@ func _draw() -> void:
 	_housing()
 	_nameplate()
 	_hopper(Rect2i(8, 23, 164, 13))
-	_gauge(Rect2i(WELL.position.x + 4, WELL.position.y + 6, 9, WELL.size.y - 22))
+	_gauge(GAUGE)
 	_jaws()
 	_clock()
 	_bar()
@@ -97,7 +120,7 @@ func _housing() -> void:
 		_rect(Rect2i(p, Vector2i(2, 2)), Pal.GUNMETAL)
 		_px(p.x, p.y, Pal.MIST)
 		_px(p.x + 1, p.y + 1, Pal.SOOT)
-	for q in [Vector2i(28, BAR.end.y + 2), Vector2i(97, BAR.end.y + 3), Vector2i(3, 140), Vector2i(W - 4, 90)]:
+	for q in [Vector2i(28, BAR.end.y + 2), Vector2i(97, BAR.end.y + 3)]:
 		_px(q.x, q.y, _c(SHADE))
 		_px(q.x, q.y + 1, Pal.SOOT)
 
@@ -160,31 +183,32 @@ func _hopper(r: Rect2i) -> void:
 		if got:
 			_px(p.x + 1, p.y + 1, Pal.PEACH)
 
-## Scoops still to cut on this trip, as a column: full when she reaches the
-## field, empty when she can head home.
+## Scoops still to cut on this trip: the count, and a bar that is full when
+## she reaches the field and empty when she can head home.
 func _gauge(r: Rect2i) -> void:
 	_inset_box(r, Pal.CHAR, Pal.VOID, Pal.GUNMETAL)
 	var tot := int(trip.get("total", 0))
 	if tot <= 0 or face:
 		return
 	var left := maxi(0, int(trip.get("left", 0)) - roundi((s.scoops() if s != null else 0) * float(trip.get("mult", 1.0))))
-	var inner := Rect2i(r.position + Vector2i(1, 1), r.size - Vector2i(2, 2))
-	var hgt := roundi(inner.size.y * float(left) / tot)
-	_rect(Rect2i(inner.position.x, inner.end.y - hgt, inner.size.x, hgt), Pal.RUST)
-	for y in range(inner.end.y - hgt, inner.end.y, 3):
-		_hline(inner.position.x, y, inner.size.x, Pal.MAHOGANY)
-	if hgt > 0:
-		_hline(inner.position.x, inner.end.y - hgt, inner.size.x, Pal.PEACH)
 	var f := PixelFont.get_font()
 	var t := str(left)
 	var tw := int(f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
-	draw_string(f, Vector2(r.position.x + (r.size.x - tw) / 2 + 1, r.end.y + 1 + PixelFont.ASCENT), t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MUSTARD)
+	draw_string(f, Vector2(r.position.x + 3, r.position.y + 3 + PixelFont.ASCENT), t, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MUSTARD)
+	var inner := Rect2i(r.position.x + tw + 5, r.position.y + 3, r.size.x - tw - 8, r.size.y - 6)
+	_rect(inner, Pal.SOOT)
+	var wid := roundi(inner.size.x * float(left) / tot)
+	_rect(Rect2i(inner.position, Vector2i(wid, inner.size.y)), Pal.RUST)
+	for x in range(inner.position.x + 2, inner.position.x + wid, 3):
+		_rect(Rect2i(x, inner.position.y, 1, inner.size.y), Pal.MAHOGANY)
+	if wid > 0:
+		_hline(inner.position.x, inner.position.y, wid, Pal.PEACH)
 
 ## The grapple's jaws at the rock's corners.
 func _jaws() -> void:
-	var b := Rect2i(BOARD_AT, Vector2i(HewBoard.SIZE, HewBoard.SIZE))
-	for c in [[b.position.x - 3, b.position.y - 3, 1, 1], [b.end.x - 4, b.position.y - 3, -1, 1],
-			[b.position.x - 3, b.end.y - 4, 1, -1], [b.end.x - 4, b.end.y - 4, -1, -1]]:
+	var b := Rect2i(BOARD_AT, Vector2i(board.side, board.side))
+	for c in [[b.position.x - 2, b.position.y - 2, 1, 1], [b.end.x - 5, b.position.y - 2, -1, 1],
+			[b.position.x - 2, b.end.y - 5, 1, -1], [b.end.x - 5, b.end.y - 5, -1, -1]]:
 		var x: int = c[0]
 		var y: int = c[1]
 		var sx: int = c[2]

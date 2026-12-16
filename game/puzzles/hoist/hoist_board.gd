@@ -14,7 +14,7 @@ signal refused(why: String)
 ## follow the board, not the engine, so words match what you see).
 signal played(e: Dictionary)
 
-const RIM := 3
+var RIM := 3                 # the bay's rim (the station's is thin: set_cell)
 const GAP := 5               # between the hold floor and the waiting tier
 const SLOP := 3.0
 
@@ -67,6 +67,14 @@ func _sync() -> void:
 	for b in s.bars:
 		_view[int(b.id)] = {"x": float(b.x), "y": float(b.y), "len": int(b.len), "k": int(b.k)}
 	_next_view = s.next.map(func(u): return u.duplicate())
+
+## The station's bay: bigger cells and a thin rim (CargoMachine.bind).
+func set_cell(c: int, rim: int) -> void:
+	cell = c
+	RIM = rim
+	if s:
+		custom_minimum_size = Vector2(width(), height())
+		size = custom_minimum_size
 
 func width() -> int:
 	return RIM * 2 + cell * (s.w if s else 8)

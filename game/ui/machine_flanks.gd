@@ -3,6 +3,10 @@ extends Control
 ## The wall a station machine is built into: enamel panels either side of
 ## it, seams and screws, bleeding off the phone's edges and corners.
 
+## The least height a station screen leaves for the room above its machine
+## (with the duty bar): machines shrink their cells before they eat into it.
+const MIN_ROOM := 56
+
 ## The wall's paint: shadow, face and light (green enamel by default; the
 ## Engine's wall is mustard).
 var shade := Pal.OXIDE

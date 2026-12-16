@@ -9,9 +9,14 @@ extends Control
 signal lock_pressed
 
 const W := 180
-const H := 241
-const WELL := Rect2i(6, 40, 168, 168)
-const BAR := Rect2i(10, 211, 160, 16)
+## The scope takes the machine's whole width but a thin lip (Tim, 16 Dec:
+## use the 180 to the hilt), as big as the phone's height allows (max_h).
+const RIM := 1
+var H := 241
+var WELL := Rect2i(6, 40, 168, 168)
+var BAR := Rect2i(10, 211, 160, 16)
+var dy := 0                # how far the bar deck sits below its old place
+var max_h := 1 << 20       # the tallest the machine may be (set before bind)
 
 # the enamel: steel blue, deep-sea shadow, frost light, ice wear
 const FACE := "GLASS"
@@ -39,8 +44,24 @@ func _init() -> void:
 func bind(engine: Sweep) -> void:
 	s = engine
 	board.bind(engine)
-	var off: int = (WELL.size.x - board.side()) / 2
-	board.position = Vector2(WELL.position + Vector2i(off, off))
+	var n := engine.w
+	var floor_c := board.cell
+	var c := (W - 4 - RIM * 2) / n
+	while c > floor_c and _height(RIM * 2 + c * n) > max_h:
+		c -= 1
+	board.set_cell(c, RIM)
+	var sd := board.side()
+	board.position = Vector2((W - sd) / 2, 41)
+	WELL = Rect2i(int(board.position.x) - 1, 40, sd + 2, sd + 2)
+	dy = WELL.end.y - 208
+	BAR = Rect2i(10, 211 + dy, 160, 16)
+	H = _height(sd)
+	custom_minimum_size = Vector2(W, H)
+	size = Vector2(W, H)
+	queue_redraw()
+
+func _height(sd: int) -> int:
+	return 40 + sd + 2 + 33
 
 func _process(d: float) -> void:
 	if bar_kick > 0.0:
@@ -75,8 +96,8 @@ func _housing() -> void:
 	_rect(Rect2i(W - 3, 3, 2, H - 3), _c(SHADE))
 	_hline(3, 38, W - 6, _c(SHADE))
 	_hline(3, 39, W - 6, _c(LIGHT))
-	_hline(3, 208, W - 6, _c(SHADE))
-	_hline(3, 209, W - 6, _c(LIGHT))
+	_hline(3, 208 + dy, W - 6, _c(SHADE))
+	_hline(3, 209 + dy, W - 6, _c(LIGHT))
 	# the scope's bezel: a round-cornered soot well
 	_rect(WELL, Pal.SOOT)
 	for k in 2:
@@ -96,10 +117,10 @@ func _housing() -> void:
 		var t := dir / maxf(absf(dir.x), absf(dir.y)) * (WELL.size.x / 2.0 - 1.0)
 		_px(int(c.x + t.x), int(c.y + t.y), Pal.LEAF if k % 3 else Pal.MINT)
 	for p in [Vector2i(5, 5), Vector2i(W - 7, 5), Vector2i(5, 32), Vector2i(W - 7, 32),
-			Vector2i(4, 211), Vector2i(W - 6, 211), Vector2i(4, 223), Vector2i(W - 6, 223)]:
+			Vector2i(4, 211 + dy), Vector2i(W - 6, 211 + dy), Vector2i(4, 223 + dy), Vector2i(W - 6, 223 + dy)]:
 		_screw(p)
 	# wear: chipped enamel where hands rest on the bar, a scuffed corner
-	for q in [Vector2i(30, 228), Vector2i(31, 228), Vector2i(90, 229), Vector2i(148, 228),
+	for q in [Vector2i(30, 228 + dy), Vector2i(31, 228 + dy), Vector2i(90, 229 + dy), Vector2i(148, 228 + dy),
 			Vector2i(3, 120), Vector2i(3, 121), Vector2i(W - 4, 70)]:
 		_px(q.x, q.y, _c(DEEP))
 		_px(q.x, q.y + 1, Pal.SOOT)

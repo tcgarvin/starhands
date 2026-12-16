@@ -8,7 +8,7 @@ extends Control
 
 signal mark_requested(cell: int)
 
-const RIM := 3
+var RIM := 3                # the scope glass round the sectors
 const HOLD := 0.38
 
 # reading colours, Minesweeper's order on the Spacehands palette
@@ -43,6 +43,13 @@ func bind(engine: Sweep) -> void:
 	for c in s.fresh:
 		_fx[c] = {"kind": "fresh", "t": 0.0}
 	queue_redraw()
+
+## The station's scope: bigger sectors and a thin rim (HelmMachine.bind).
+func set_cell(c: int, rim: int) -> void:
+	cell = c
+	RIM = rim
+	custom_minimum_size = Vector2(side(), side())
+	size = custom_minimum_size
 
 func cell_pos(i: int) -> Vector2i:
 	return Vector2i(RIM + (i % s.w) * cell, RIM + (i / s.w) * cell)

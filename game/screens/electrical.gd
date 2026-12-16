@@ -29,7 +29,9 @@ func build() -> void:
 		return
 	s = Shunt.create(int(shift.seed), int(shift.grade))
 	var vp := get_viewport_rect().size
-	var top := int(vp.y) - ElectricalMachine.H
+	machine = ElectricalMachine.new()
+	machine.fit(int(vp.y) - MachineFlanks.MIN_ROOM)
+	var top := int(vp.y) - machine.H
 
 	# the room the machine is in, filling whatever height the phone gives us
 	room = RoomView.new()
@@ -54,7 +56,6 @@ func build() -> void:
 	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
 	# aboard: the walk to the station, and a tap steps NAV · SHIP · DECK
 	ShiftPicture.attach(self, room, ctx, "electrical", params.get("teleport", false))
-	machine = ElectricalMachine.new()
 	machine.position = Vector2(floori((vp.x - ElectricalMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
 	machine.charge_max = Shunt.CFG.max_pushes
@@ -92,7 +93,7 @@ func _demo_drag(m: Dictionary) -> void:
 	var tw := create_tween()
 	tw.tween_method(func(a: float):
 		board._drag.amt = a * m.dir
-		board.queue_redraw(), 0.0, ShuntArt.CELL * 0.6, 0.35)
+		board.queue_redraw(), 0.0, board.C * 0.6, 0.35)
 	tw.tween_callback(func():
 		board._drag = {}
 		if board.push(m, 0.6) != null:

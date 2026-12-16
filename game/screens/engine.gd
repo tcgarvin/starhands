@@ -36,7 +36,10 @@ func build() -> void:
 		return
 	s = Burn.create(int(shift.seed), int(shift.grade))
 	var vp := get_viewport_rect().size
-	var top := int(vp.y) - EngineMachine.H
+	machine = EngineMachine.new()
+	machine.max_h = int(vp.y) - MachineFlanks.MIN_ROOM
+	machine.bind(s)
+	var top := int(vp.y) - machine.H
 
 	room = RoomView.new()
 	room.position = Vector2.ZERO
@@ -67,20 +70,18 @@ func build() -> void:
 	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
 	# aboard: the walk to the station, and a tap steps NAV · SHIP · DECK
 	ShiftPicture.attach(self, room, ctx, "engine", params.get("teleport", false))
-	machine = EngineMachine.new()
 	machine.position = Vector2(floori((vp.x - EngineMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
 	machine.breakers_max = s.breakers
 	add_child(machine)
 	HelpTap.attach(machine, machine.title, "engine", int(shift.grade))
 	board = machine.board
-	board.bind(s)
 	board.tap_requested.connect(_tap)
 	machine.boost_pressed.connect(_boost)
 
 	note = Label.new()
-	note.position = machine.position + Vector2(EngineMachine.BOARD_POS) + Vector2(3, 151)
-	note.size = Vector2(160, 12)
+	note.position = machine.position + Vector2(machine.BOARD_POS) + Vector2(3, machine.board.side_h() - 16)
+	note.size = Vector2(machine.board.side_w() - 6, 12)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_color", Pal.BONE)
 	note.add_theme_color_override("font_shadow_color", Pal.VOID)

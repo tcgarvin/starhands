@@ -46,7 +46,10 @@ func build() -> void:
 		var w := World.ship_at(String(ctx.ship), Game.now())
 		prospect = w.state == "docked" and World.is_field(w.at) and World.is_miner(String(ctx.ship))
 	var vp := get_viewport_rect().size
-	var top := int(vp.y) - HelmMachine.H
+	machine = HelmMachine.new()
+	machine.max_h = int(vp.y) - MachineFlanks.MIN_ROOM
+	machine.bind(s)
+	var top := int(vp.y) - machine.H
 
 	room = RoomView.new()
 	room.position = Vector2.ZERO
@@ -75,13 +78,11 @@ func build() -> void:
 	room.caption_top = bar.size.y - Safe.insets(self).top if ctx.get("kind", "") == "aboard" else 0
 	# aboard: the walk to the station, and a tap steps NAV · SHIP · DECK
 	ShiftPicture.attach(self, room, ctx, "helm", params.get("teleport", false))
-	machine = HelmMachine.new()
 	machine.position = Vector2(floori((vp.x - HelmMachine.W) / 2.0), top)
 	machine.grade = int(shift.grade)
 	machine.ore = prospect
 	add_child(machine)
 	HelpTap.attach(machine, machine.title, "helm", int(shift.grade))
-	machine.bind(s)
 	board = machine.board
 	board.ore = prospect
 	board.mark_requested.connect(_mark)
@@ -89,8 +90,8 @@ func build() -> void:
 	bridge.s = s
 
 	note = Label.new()
-	note.position = machine.position + Vector2(HelmMachine.WELL.position) + Vector2(4, HelmMachine.WELL.size.y - 14)
-	note.size = Vector2(HelmMachine.WELL.size.x - 8, 12)
+	note.position = machine.position + Vector2(machine.WELL.position) + Vector2(4, machine.WELL.size.y - 14)
+	note.size = Vector2(machine.WELL.size.x - 8, 12)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_color", Pal.BONE)
 	note.add_theme_color_override("font_shadow_color", Pal.VOID)

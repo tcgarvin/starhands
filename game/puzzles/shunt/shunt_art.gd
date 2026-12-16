@@ -559,8 +559,25 @@ static func tile(c: int, k := "", sc := -1, dim := false) -> ImageTexture:
 
 ## A socket: "dark" (needs power: a cold navy well, no warm colour at all)
 ## or "lit" (fine: the machine's enamel green, for every healthy cell).
-static func socket(state: String) -> ImageTexture:
-	var key := "socket:" + state
+## n is the face's size: SOCK by default; a bigger board stretches the
+## flat middle of the map (its corners and edges stay as drawn).
+static func socket(state: String, n := SOCK) -> ImageTexture:
+	var key := "socket:%s:%d" % [state, n]
 	if not _cache.has(key):
-		_cache[key] = ImageTexture.create_from_image(_paint(SOCKETS[state], SOCK))
+		var img := _paint(SOCKETS[state], SOCK)
+		if n != SOCK:
+			img = _stretch(img, n)
+		_cache[key] = ImageTexture.create_from_image(img)
 	return _cache[key]
+
+## A square map grown to n by repeating its middle row and column.
+static func _stretch(src: Image, n: int) -> Image:
+	var m := src.get_width()
+	var h := m / 2
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		var sy := y if y < h else (m - (n - y) if y >= n - (m - h) else h)
+		for x in n:
+			var sx := x if x < h else (m - (n - x) if x >= n - (m - h) else h)
+			img.set_pixel(x, y, src.get_pixel(sx, sy))
+	return img

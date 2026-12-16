@@ -10,10 +10,12 @@ extends Control
 signal push_requested(move: Dictionary)
 signal playback_done
 
-const C := ShuntArt.CELL
-const I := ShuntArt.INSET
-const RIM := 3                     # iron lip inside the machine's well
-const SIDE := RIM * 2 + C * 6      # 162
+const SIDE := 3 * 2 + ShuntArt.CELL * 6   # 162, the help book's panel
+## Cell pitch and the lip around the cells: the help book's demo panels keep
+## ShuntArt's 26 and a 3px lip; the station's board is set wider (set_cell).
+var C := ShuntArt.CELL
+var I := ShuntArt.INSET
+var RIM := 3
 const COMMIT := 0.35               # of a cell
 const SLOP := 3                    # px before a drag picks its axis
 
@@ -37,6 +39,13 @@ var _in_from := 0.0                # push playback starts this far through
 func _init() -> void:
 	custom_minimum_size = Vector2(SIDE, SIDE)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+
+## Grow the cells (the parts stay their drawn size, centred in them).
+func set_cell(c: int, rim: int) -> void:
+	C = c
+	I = (c - ShuntArt.COMP) / 2
+	RIM = rim
+	custom_minimum_size = Vector2(side_w(), side_h())
 
 func bind(engine: Shunt) -> void:
 	s = engine
@@ -197,7 +206,7 @@ func _draw() -> void:
 	for i in cols() * rows_n():
 		var p := cell_pos(i)
 		# two kinds of cell: needs work (dark) or fine (warm)
-		draw_texture(ShuntArt.socket("dark" if ddark[i] else "lit"), p + Vector2i(1, 1))
+		draw_texture(ShuntArt.socket("dark" if ddark[i] else "lit", C - 2), p + Vector2i(1, 1))
 	# the arc: once it is live, the dead sockets spark at their edges, where a
 	# pop beside them would jump across
 	if _arc_shown():
@@ -248,7 +257,7 @@ func _arc_shown() -> bool:
 ## Little arcs on the rim of a dead socket: a short bright mark at the middle
 ## of each edge, stepping along so the socket looks live with current.
 func _sparks(p: Vector2i, phase: int) -> void:
-	var n := ShuntArt.SOCK
+	var n := C - 2
 	var m := 1 + n / 2                    # edge middle, in the cell
 	var j := (phase % 3) * 3 - 3          # -3, 0, 3: the mark steps along
 	var hot := Pal.CREAM if phase % 2 == 0 else Pal.GOLD
