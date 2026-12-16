@@ -90,7 +90,9 @@ func _draw() -> void:
 			order = "Trade where it pays"
 			foot = "She trades while you're away."
 			if c.state == "port":
-				run = "Waiting for a run that pays"
+				run = "Her purse is too light to sail" if c.broke else "Waiting for a run that pays"
+				if c.broke:
+					foot = "Add funds on SHIP."
 		elif c.state == "port":
 			order = "Stay in port"
 			run = "Trade on SHIP, then set a course."
@@ -109,7 +111,7 @@ func _draw() -> void:
 	y += LINE + 4
 	# the next stops on it
 	var shown := 0
-	for e in ShipInfo.timetable(ship, voyage, ROWS + 2):
+	for e in ([] if mine and World.waiting(ship, voyage, t) else ShipInfo.timetable(ship, voyage, ROWS + 2)):
 		if e.t <= t or shown >= ROWS:
 			continue
 		var c := Pal.MIST if shown == 0 else Pal.HAZE

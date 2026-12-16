@@ -11,7 +11,7 @@ extends Node2D
 ## berth to the other port first, for the dispatch), --no-devbar,
 ## --alert (red alert for the motion layer), --next-sighting (skip to a passing ship), --room=<id> (with --screen=aboard),
 ## --board=<ship id> (which ship --screen=aboard boards), --underway (a third of the way across),
-## --own=<name> [--lane=<port>] [--away=<days>] [--mine] (own a Dray, on an idle route, go aboard),
+## --own=<name> [--lane=<port>] [--away=<days>] [--purse=<CR>] [--mine] (own a Dray, on an idle route, with money, go aboard),
 ## --cargo=<good>:<n>, --sell=<good>, --cast=<port>, --then=<seconds> (captain her, in the order given),
 ## --field (with --screen=helm|mining: join a miner out on her field).
 
@@ -71,6 +71,7 @@ func _ready() -> void:
 	var own := ""
 	var lane := ""
 	var away := 0.0
+	var purse := 0
 	for a in args:
 		if a.begins_with("--own="):
 			own = a.trim_prefix("--own=")
@@ -78,13 +79,15 @@ func _ready() -> void:
 			lane = a.trim_prefix("--lane=")
 		if a.begins_with("--away="):
 			away = float(a.trim_prefix("--away="))
+		if a.begins_with("--purse="):
+			purse = int(a.trim_prefix("--purse="))
 		if a.begins_with("--credits="):
 			Game.dev_credits(int(a.trim_prefix("--credits=")))
 	if own != "":
 		if not Game.has_profile():
 			Game.sign_on("Tester", Crew.default_look())
 		var v := Game.venue()
-		Game.dev_own(own, lane, away)
+		Game.dev_own(own, lane, away, purse)
 		Game.set_venue(v)
 	if "--mine" in args:
 		Game.board_mine()

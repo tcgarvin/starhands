@@ -5,25 +5,29 @@ extends CounterBoard
 ## her bonuses. All of it real (Tim: nothing mocked here, no flags for
 ## now): the hold is the voyage's freight (Economy), the bonuses change pay
 ## (ShipInfo.pay_rate). Data: ShipInfo. Your own ship shows her purse and
-## her last crossings instead of her papers and bonuses, TAKE moves what she's
-## earned to your pocket, and her hold has what you've bought for her, her
+## her last crossings instead of her papers and bonuses, ADD and TAKE move
+## money between your pocket and her purse (PurseSheet), and her hold has what you've bought for her, her
 ## fuel and parts, and the way to the market (TradeSheet).
 
 signal trade
+signal money(adding: bool)
 
 const PLATE := 28
 const RUNS := 4
 
 var _take: PixelButton
+var _add: PixelButton
 var _trade: PixelButton
 
 func _init() -> void:
 	_take = PixelButton.new("TAKE", "primary")
 	_take.visible = false
-	_take.pressed.connect(func():
-		Game.take_purse()
-		refresh())
+	_take.pressed.connect(func(): money.emit(false))
 	add_child(_take)
+	_add = PixelButton.new("ADD", "plain")
+	_add.visible = false
+	_add.pressed.connect(func(): money.emit(true))
+	add_child(_add)
 	_trade = PixelButton.new("TRADE AND SUPPLIES", "primary")
 	_trade.visible = false
 	_trade.pressed.connect(func(): trade.emit())
@@ -37,9 +41,13 @@ func refresh() -> void:
 			_take.disabled = int(Game.books(ship).purse) <= 0
 			_take.position = Vector2(size.x - 40, PLATE + 5)
 			_take.size = Vector2(36, 15)
+			_add.position = Vector2(size.x - 78, PLATE + 5)
+			_add.size = Vector2(36, 15)
+			_add.disabled = Game.credits() <= 0
 			_trade.position = Vector2(0, _height() - 17)
 			_trade.size = Vector2(size.x, 17)
 		_trade.visible = _take.visible
+		_add.visible = _take.visible
 	queue_redraw()
 
 ## What's in her hold: the voyage's freight, or while she's unloading, what
@@ -135,12 +143,12 @@ func _purse(top: float) -> void:
 	var w := size.x
 	var b := Game.books(ship)
 	var y := _well(top, _purse_h(), "PURSE")
-	_text(Fmt.cr(int(b.purse)), 5, y, Pal.GOLD if int(b.purse) >= 0 else Pal.RED)
+	_text(Fmt.cr(int(b.purse)), 5, y, Pal.GOLD if int(b.purse) > 0 else Pal.RED)
 	y += LINE
-	if int(b.purse) < -Economy.CREDIT:
-		_text("In debt: she's stuck in port", 5, y, Pal.RED, w - 46)
+	if Game.command().broke:
+		_text("Too little to sail on", 5, y, Pal.RED, w - 86)
 	else:
-		_text("%d crossing%s so far" % [int(b.trips), "" if int(b.trips) == 1 else "s"], 5, y, Pal.HAZE)
+		_text("%d crossing%s so far" % [int(b.trips), "" if int(b.trips) == 1 else "s"], 5, y, Pal.HAZE, w - 86)
 	y += LINE + 2
 	var log: Array = b.log.slice(-RUNS)
 	log.reverse()

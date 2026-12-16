@@ -295,8 +295,11 @@ static func _seat_station(st: String) -> bool:
 func shift_quote(ship: String, station: String) -> int:
 	if is_mine(ship):
 		return 0    # her purse keeps the whole saving (docs/ownership)
-	return ShiftRules.quote(StationSkill.grade(skill(station)),
+	var n := ShiftRules.quote(StationSkill.grade(skill(station)),
 		ShipInfo.pay_rate(ship, station) if ship != "" else float(RESTOW_PAY), rested())
+	if ship != "" and World.captained(ship):
+		n = mini(n, int(Economy.books(_state.economy, ship).purse))    # no more than she has
+	return n
 
 ## Places to work a station right now, for the station sheet:
 ## {dockside: [...], underway: [...]}. Dockside entries are ships docked at
@@ -383,6 +386,8 @@ func join_underway(ship: String, voyage: int, station := "electrical") -> Dictio
 	var sh: Dictionary = World.SHIPS[ship]
 	if StationSkill.grade(skill(station)) < int(sh.grade):
 		return {"ok": false, "why": "She wants grade %d %s." % [sh.grade, World.STATIONS[station].name]}
+	if not _can_collect(ship):
+		return {"ok": false, "why": "You need %d CR to teleport." % TELEPORT_FARE}
 	var crew := crew_for(ship, voyage)
 	for i in crew.size():
 		if crew[i].station == station and crew[i].robot:
@@ -390,7 +395,7 @@ func join_underway(ship: String, voyage: int, station := "electrical") -> Dictio
 			var key := "%s:%d" % [ship, voyage]
 			_state.berths[key] = i
 			_on_duty(ship, voyage)
-			Economy.pay_hand(_state.economy, ship, TELEPORT_FARE)    # collect
+			_collect(ship)
 			if not _state.has("joined"):
 				_state.joined = {}
 			_state.joined[key] = float(w.progress)
@@ -650,6 +655,12 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	if mine:
 		pay.base = 0
 		pay.bonus = 0
+	elif not restow and World.captained(sh.context.ship):
+		# a hand's ship pays what her purse has
+		_settle_economy()
+		var has := int(Economy.books(_state.economy, sh.context.ship).purse)
+		pay.base = mini(int(pay.base), has)
+		pay.bonus = mini(int(pay.bonus), has - int(pay.base))
 	_state.fatigue.min = ShiftRules.add_play(fatigue, seconds)
 	_state.fatigue.t = now()
 	var before := float(_state.skills.get(sh.station, 1.0))
@@ -1221,7 +1232,8 @@ func buy_ship(ship_name: String) -> Dictionary:
 ## Where your ship stands, for her order and trade screens: {id, voyage,
 ## state: "port"|"loading"|"sea", route (a robot captain has her), at (her
 ## port, or the one she'll dock at next), to, left (seconds to casting off
-## or docking), crates (still to move), purse, cargo, room, hold, fuel,
+## or docking), broke (waiting because her purse can't cover the next
+## crossing), crates (still to move), purse, cargo, room, hold, fuel,
 ## parts (crates in her lockers), locker}. {} without a ship.
 func command() -> Dictionary:
 	var id := my_ship()
@@ -1238,6 +1250,7 @@ func command() -> Dictionary:
 	if docked:
 		state = "port" if World.waiting(id, v, t) else "loading"
 	return {"id": id, "voyage": v, "state": state, "route": not World.held(id), "at": vt.from if docked else vt.to, "to": vt.to,
+		"broke": docked and not World.held(id) and Economy.broke(_state.economy, id, v),
 		"left": int(vt.depart) - t if docked else int(vt.arrive) - t, "crates": int(World.turnaround(id, v, t).left),
 		"purse": int(Economy.books(_state.economy, id).purse), "cargo": h.cargo.duplicate(true),
 		"hold": Economy.hold(id), "room": Economy.hold(id) - Economy.crates_aboard(_state.economy, id),
@@ -1246,7 +1259,7 @@ func command() -> Dictionary:
 ## The lanes out of her port (or the one she's bound for): [{to, secs (robots
 ## alone), fuel, parts (crates it takes), sale (what her cargo would clear
 ## there today), on_to, on_net (the best run on from there today, after fuel
-## and parts), upkeep (that fuel and those parts at today's prices here), trip (a robot captain's round trip today)}].
+## and parts, with the money she'd have), upkeep (that fuel and those parts at today's prices here), trip (a robot captain's round trip today)}].
 func courses() -> Array:
 	var c := command()
 	if c.is_empty():
@@ -1256,11 +1269,13 @@ func courses() -> Array:
 	for p in World.neighbours(c.at):
 		var need := Economy.needs(c.id, c.at, p)
 		var sale := 0
+		var bill := 0
 		for g in c.cargo:
+			bill += int(c.cargo[g].paid)
 			sale += int(Economy.walk(st, p, g, int(c.cargo[g].qty), true).total) - int(c.cargo[g].paid)
 		var on := {"net": -INF}
 		for q in World.neighbours(p):
-			var x := Economy.crossing(st, c.id, p, q)
+			var x := Economy.crossing(st, c.id, p, q, float(int(c.purse) + sale + bill))
 			if float(x.net) > float(on.net):
 				on = {"net": x.net, "to": q}
 		out.append({"on_to": on.to, "on_net": roundi(float(on.net)), "to": p, "secs": roundi(float(World.SHIPS[c.id].pace) * World.lane_length(c.at, p)),
@@ -1399,18 +1414,17 @@ func books(ship: String) -> Dictionary:
 	_settle_economy()
 	return Economy.books(_state.economy, ship).duplicate(true)
 
-## Move your ship's earnings to your own pocket. A purse in the red has
-## nothing to take.
-func take_purse() -> Dictionary:
+## Move up to n credits of your ship's earnings to your own pocket.
+func take_purse(most := 1 << 40) -> Dictionary:
 	var id := my_ship()
 	if id == "":
 		return {"ok": false, "why": "You haven't a ship."}
 	_settle_economy()
 	var b := Economy.books(_state.economy, id)
-	var n := int(b.purse)
+	var n := mini(most, int(b.purse))
 	if n <= 0:
 		return {"ok": false, "why": "Her purse is empty."}
-	b.purse = 0
+	b.purse = int(b.purse) - n
 	b.taken = int(b.get("taken", 0)) + n
 	_add_ledger("From her purse, %s" % World.SHIPS[id].name, n)
 	_commit()
@@ -1431,8 +1445,10 @@ func board_mine() -> Dictionary:
 	if w.state == "transit":
 		return join_underway(id, int(w.voyage))
 	if loc.kind != "port" or loc.port != w.at:
+		if not _can_collect(id):
+			return {"ok": false, "why": "You need %d CR to teleport." % TELEPORT_FARE}
 		_leave_current(t)
-		Economy.pay_hand(_state.economy, id, TELEPORT_FARE)
+		_collect(id)
 		_state.location = {"kind": "port", "port": w.at}
 	return sign_berth(id, int(w.voyage))
 
@@ -1464,8 +1480,19 @@ func _off_duty(ship: String, voyage: int) -> void:
 func _pay_from(ship: String, what: String, n: int, t: int) -> void:
 	if is_mine(ship):
 		return
-	Economy.pay_hand(_state.economy, ship, n)
-	_add_ledger(what, n, t)
+	n = Economy.pay_hand(_state.economy, ship, n)
+	if n > 0:
+		_add_ledger(what, n, t)
+
+## The teleport that brings a hand aboard is on her purse. Your own ship's
+## falls to you when her purse is short. Can it be paid?
+func _can_collect(ship: String) -> bool:
+	return not is_mine(ship) or int(Economy.books(_state.economy, ship).purse) + credits() >= TELEPORT_FARE
+
+func _collect(ship: String) -> void:
+	var paid := Economy.pay_hand(_state.economy, ship, TELEPORT_FARE)
+	if is_mine(ship) and paid < TELEPORT_FARE:
+		_add_ledger("Teleport to the %s" % World.SHIPS[ship].name, paid - TELEPORT_FARE)
 
 ## What a shift saved your ship, in credits: the parts those minutes of
 ## flying would have worn out.
@@ -1499,11 +1526,14 @@ func _see_books() -> void:
 
 ## Dev (--own=NAME --lane=kettle --away=DAYS): own a Dray, on an idle route if
 ## a lane's given, and have been away.
-func dev_own(ship_name: String, to: String, days: float) -> void:
+func dev_own(ship_name: String, to: String, days: float, purse := 0) -> void:
 	if my_ship() == "":
 		dev_place(SHIPYARD)
 		_add_ledger("Dev", World.TUG_PRICE)
 		buy_ship(ship_name)
+		if purse > 0:
+			dev_credits(purse)
+			fund_purse(purse)
 		if to != "":
 			start_route(to)
 	if days > 0.0:
@@ -1585,6 +1615,8 @@ func _bind_fleet() -> void:
 			_state.ships[id].orders = "hold"    # bought before owners captained
 	World.fleet = _state.fleet
 	World.commission(_state.ships)
+	if _state.has("economy"):
+		Economy.pay_up_front(_state.economy)
 
 func _new_state() -> Dictionary:
 	return {"version": SAVE_VERSION, "profile": null, "credits": 0, "ledger": [],

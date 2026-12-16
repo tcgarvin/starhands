@@ -76,7 +76,7 @@ func tick() -> void:
 		else:
 			_go.text = "HAND HER OVER" if to == "" else "START WITH %s" % World.port_name(to).to_upper()
 			_go.disabled = to == ""
-			_note.text = "Round trips at today's prices." + (" He sells what's in her hold first." if not c.cargo.is_empty() else "")
+			_note.text = "Round trips today, with the cargo her purse can buy." + (" He sells what's in her hold first." if not c.cargo.is_empty() else "")
 		return
 	_go.text = "CAST OFF" if to == "" else "CAST OFF FOR %s" % World.port_name(to).to_upper()
 	_go.disabled = to == "" or c.state != "port"

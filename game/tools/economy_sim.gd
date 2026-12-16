@@ -16,7 +16,7 @@ extends SceneTree
 ## share of normal), how far each port and works grew, and what the owned
 ## ships earned, waited and lost.
 
-var opt := {"days": 60, "warm": 30, "ships": 0, "grow": 0, "every": 10, "crews": 0, "seed": 1}
+var opt := {"days": 60, "warm": 30, "ships": 0, "grow": 0, "every": 10, "crews": 0, "seed": 1, "purse": 12000}
 var st := {}
 var rng := RandomNumberGenerator.new()
 var fleet := []
@@ -114,6 +114,7 @@ func _add(t: int, n: int) -> void:
 		World.SHIPS[id] = World.new_dray(id, "hand:sim", "Sim", l[0], l[1], at)
 		World.fleet[id] = {"av": 0, "as": at, "ev": {}, "done": {}}
 		Economy.enroll(st, id, at)
+		Economy.books(st, id).purse = int(opt.purse)
 		fleet.append({"id": id, "born": at, "seen": 0, "wait": 0, "leg": 0, "profit": 0.0, "spent": 0.0})
 
 func _run_to(t: int) -> void:

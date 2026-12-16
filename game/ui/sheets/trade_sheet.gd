@@ -11,6 +11,7 @@ var stores: RowsBoard
 var _btn: Array[PixelButton] = []
 var _sup: Array[PixelButton] = []
 var _note: Label
+var _add: PixelButton
 
 func _init() -> void:
 	title = "TRADE AND SUPPLIES"
@@ -54,6 +55,15 @@ func build_body(a: Rect2) -> void:
 		b.pressed.connect(_supply.bind(["fuel", "parts"][i]))
 		add_child(b)
 		_sup.append(b)
+	y += 20
+	_add = PixelButton.new("ADD FUNDS TO HER PURSE", "plain")
+	_add.position = Vector2(a.position.x, y)
+	_add.size = Vector2(a.size.x, 17)
+	_add.pressed.connect(func():
+		Sheet.open_on(self, PurseSheet.new(true)).closed.connect(func():
+			_note.text = ""
+			tick()))
+	add_child(_add)
 	tick()
 
 func tick() -> void:
@@ -75,14 +85,15 @@ func tick() -> void:
 	market.set_rows(rows)
 	var has: int = int(price[pick].qty) if pick != "" else 0
 	for i in 4:
-		_btn[i].disabled = not open or pick == "" or (int(c.room) <= 0 if i < 2 else has <= 0)
+		_btn[i].disabled = not open or pick == "" or (i < 2 and int(price[pick].buy) > int(c.purse)) or (int(c.room) <= 0 if i < 2 else has <= 0)
 	stores.set_rows([
-		{"title": "Her purse", "right": Fmt.cr(int(c.purse)), "right_colour": Pal.GOLD if int(c.purse) >= 0 else Pal.RED},
+		{"title": "Her purse", "right": Fmt.cr(int(c.purse)), "right_colour": Pal.GOLD if int(c.purse) > 0 else Pal.RED},
 		{"title": "Lockers", "right": "%.1f fuel, %.1f parts of %d" % [c.fuel, c.parts, int(c.locker)], "right_colour": Pal.MIST}])
 	for i in 2:
 		var g: String = ["fuel", "parts"][i]
 		_sup[i].text = "+1 %s · %d CR" % [g.to_upper(), int(price[g].buy)]
-		_sup[i].disabled = not open or float(c[g]) > float(c.locker) - 1.0
+		_sup[i].disabled = not open or float(c[g]) > float(c.locker) - 1.0 or int(price[g].buy) > int(c.purse)
+	_add.disabled = Game.credits() <= 0
 	if _note.text == "" or not open:
 		if c.state == "sea":
 			_note.text = "You can trade when she docks."
@@ -91,18 +102,18 @@ func tick() -> void:
 		elif c.state == "loading":
 			_note.text = "She's casting off. Stay in port on NAV to trade."
 		elif pick != "":
-			_note.text = "Pays today: " + ", ".join(price[pick].ports.map(func(p): return "%s %d" % [World.port_name(p[0]), int(p[1])]))
+			_note.text = "Her purse can't buy a crate of that. Add funds below." if open and int(price[pick].buy) > int(c.purse) and has == 0 else "Pays today: " + ", ".join(price[pick].ports.map(func(p): return "%s %d" % [World.port_name(p[0]), int(p[1])]))
 		else:
-			_note.text = "Pay for cargo when you sell it. Green sells for more one port on."
+			_note.text = "Her purse pays. Green sells for more one port on."
 
 func _deal(i: int) -> void:
 	var r := Game.buy_cargo(pick, 1 if i == 0 else 999) if i < 2 else Game.sell_cargo(pick, 1 if i == 2 else 999)
 	if not r.ok:
 		_note.text = r.why
 	elif i < 2:
-		_note.text = "Bought %d %s for %s, owed when they sell." % [int(r.qty), Economy.good_name(pick).to_lower(), Fmt.cr(int(r.total))]
+		_note.text = "Bought %d %s for %s." % [int(r.qty), Economy.good_name(pick).to_lower(), Fmt.cr(int(r.total))]
 	else:
-		_note.text = "Sold %d %s: %s%s for her purse." % [int(r.qty), Economy.good_name(pick).to_lower(), "+" if int(r.made) >= 0 else "", Fmt.cr(int(r.made))]
+		_note.text = "Sold %d %s for %s, %s%s on what they cost." % [int(r.qty), Economy.good_name(pick).to_lower(), Fmt.cr(int(r.total)), "+" if int(r.made) >= 0 else "", Fmt.cr(int(r.made))]
 	tick()
 
 func _supply(g: String) -> void:

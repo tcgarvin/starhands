@@ -19,7 +19,7 @@ func build_body(a: Rect2) -> void:
 	b.size = Vector2(a.size.x, 38)
 	b.set_rows([
 		{"title": "She's yours, captain.", "colour": Pal.GOLD, "line": "At the dock in %s." % World.port_name(World.ship_at(id, Game.now()).at)},
-		{"text": "She goes nowhere without you.", "colour": Pal.MIST},
+		{"text": "Put money in her purse to trade.", "colour": Pal.MIST},
 	])
 	add_child(b)
 	var go := PixelButton.new("GO ABOARD", "primary")

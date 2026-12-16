@@ -53,7 +53,7 @@ func build_body(a: Rect2) -> void:
 
 func _update() -> void:
 	_sign.disabled = name_edit.text.strip_edges() == "" or not Game.can_buy().ok
-	_note.text = "You'll be her captain."
+	_note.text = "You'll have %s left. She trades best with about 2,000 in her purse, or less if you work her crossings." % Fmt.cr(maxi(0, Game.credits() - World.TUG_PRICE))
 
 func _buy() -> void:
 	var r := Game.buy_ship(name_edit.text)

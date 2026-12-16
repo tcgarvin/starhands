@@ -3,6 +3,7 @@ extends TestCase
 ## (Tim, 16 Dec 2026; docs/ownership).
 
 const T0 := World.EPOCH + 86400 * 3
+const FLOAT := 20000    # what her owner puts in her purse
 
 func _with_dray(a := "brassmoor", b := "kettle") -> Dictionary:
 	World.fleet = {}
@@ -11,6 +12,7 @@ func _with_dray(a := "brassmoor", b := "kettle") -> Dictionary:
 	World.fleet["own1"] = {"av": 0, "as": T0, "ev": {}, "done": {}}
 	var st := Economy.fresh(T0)
 	Economy.enroll(st, "own1", T0)
+	Economy.books(st, "own1").purse = FLOAT
 	return st
 
 func _done() -> void:
@@ -33,7 +35,8 @@ func test_every_ship_keeps_books_that_add_up() -> void:
 	for id in World.SHIPS:
 		var b := Economy.books(st, id)
 		assert_true(int(b.trips) > 3, "%s made crossings" % id)
-		assert_eq(int(b.purse), int(b.sold) - int(b.spent) - int(b.wages) + int(b.covered), "%s: the purse is what's left" % id)
+		var had := FLOAT - int(b.goods) - int(b.fuel) if World.captained(id) else 0    # less the crossing in hand, paid for as she goes
+		assert_eq(int(b.purse), had + int(b.sold) - int(b.spent) - int(b.wages) + int(b.covered), "%s: the purse is what's left" % id)
 		if World.captained(id):
 			assert_eq(int(b.covered), 0, "nobody covers a hand's losses")
 		else:
@@ -112,7 +115,7 @@ func test_a_very_long_absence_is_paid_once() -> void:
 	Economy.advance(st, T0 + 86400 * 200)
 	var c: Dictionary = Economy.books(st, "own1").duplicate()
 	assert_true(int(c.purse) > int(b.purse), "she kept earning")
-	assert_eq(int(c.purse), int(c.sold) - int(c.spent) - int(c.wages), "and it still adds up")
+	assert_eq(int(c.purse), FLOAT + int(c.sold) - int(c.spent) - int(c.wages) - int(c.goods) - int(c.fuel), "and it still adds up")
 	Economy.advance(st, T0 + 86400 * 200)
 	assert_eq(int(Economy.books(st, "own1").purse), int(c.purse), "once")
 	_done()
@@ -152,15 +155,15 @@ func test_buying_her() -> void:
 
 func test_a_month_away_comes_back_to_books_that_add_up() -> void:
 	var g := _svc()
-	g.dev_own("TESS", "cinder", 0.0)
+	g.dev_own("TESS", "cinder", 0.0, FLOAT)
 	g.mark_seen()
 	var had := g.credits()
 	g.advance_time(30 * 86400)
 	var d := g.dispatch()
 	assert_true(int(d.ship.trips) > 40, "the dispatch counts her crossings")
 	var b := g.books("own1")
-	assert_eq(int(d.ship.net), int(b.purse), "and says what she made")
-	assert_eq(int(b.purse), int(b.sold) - int(b.spent))
+	assert_eq(int(d.ship.net), int(b.sold) - int(b.spent), "and says what she made")
+	_adds_up(g)
 	g.mark_seen()
 	assert_true(g.dispatch().is_empty(), "once")
 	assert_true(int(b.purse) > 0, "a month's trade pays")
@@ -173,7 +176,7 @@ func test_a_month_away_comes_back_to_books_that_add_up() -> void:
 
 func test_a_save_brings_her_back() -> void:
 	var g := _svc()
-	g.dev_own("TESS", "cinder", 3.0)
+	g.dev_own("TESS", "cinder", 3.0, FLOAT)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(g._state))
 	var before := World.voyage_times("own1", World.voyage_at("own1", g.now()))
 	World.commission({})
@@ -186,11 +189,11 @@ func test_a_save_brings_her_back() -> void:
 
 func test_working_your_own_ship_pays_her_not_you() -> void:
 	var g := _svc()
-	g.dev_own("TESS", "", 0.0)
+	g.dev_own("TESS", "", 0.0, FLOAT)
 	g.dev_place("kettle")
 	var had := g.credits()
 	assert_true(g.board_mine().ok, "aboard from another port")
-	assert_eq(int(g.books("own1").purse), -GameService.TELEPORT_FARE, "on her purse")
+	assert_eq(int(g.books("own1").purse), FLOAT - GameService.TELEPORT_FARE, "on her purse")
 	assert_eq(g.location().ship, "own1")
 	assert_eq(g.shift_quote("own1", "engine"), 0)
 	assert_eq(g.berth_station(), "electrical")
@@ -214,7 +217,7 @@ func test_working_your_own_ship_pays_her_not_you() -> void:
 ## and every credit is accounted for.
 func test_two_hands_one_ship() -> void:
 	var g := _svc()
-	g.dev_own("TESS", "cinder", 0.0)
+	g.dev_own("TESS", "cinder", 0.0, FLOAT)
 	g.hand = "hand:2"    # someone else now
 	assert_true(not g.is_mine("own1"))
 	var had := g.credits()
@@ -230,7 +233,7 @@ func test_two_hands_one_ship() -> void:
 	assert_eq(g.credits(), had + pay, "the hand is paid")
 	var b := g.books("own1")
 	assert_eq(int(b.wages), pay, "by her purse")
-	assert_eq(int(b.purse), int(b.sold) - int(b.spent) - pay, "and nowhere else")
+	assert_eq(int(b.purse), FLOAT - int(b.goods) - int(b.fuel) - pay, "and nowhere else")
 	g.free()
 	_done()
 
@@ -238,13 +241,17 @@ func test_two_hands_one_ship() -> void:
 
 func _captain() -> GameService:
 	var g := _svc()
-	g.dev_own("TESS", "", 0.0)
+	g.dev_own("TESS", "", 0.0, FLOAT)
 	g.board_mine()
 	return g
 
 func _adds_up(g: GameService) -> void:
 	var b := g.books("own1")
-	assert_eq(int(b.purse), int(b.sold) - int(b.spent) - int(b.wages) - int(b.get("taken", 0)), "her books add up")
+	var hold := 0
+	for x in Economy.aboard(g._state.economy, "own1").cargo.values():
+		hold += int(x.paid)
+	assert_eq(int(b.purse), int(b.sold) - int(b.spent) - int(b.wages) - int(b.get("taken", 0)) - int(b.goods) - int(b.fuel) - hold, "her books add up")
+	assert_true(int(b.purse) >= 0)
 
 func test_a_new_ship_waits_for_her_owner() -> void:
 	var g := _captain()
@@ -253,7 +260,7 @@ func test_a_new_ship_waits_for_her_owner() -> void:
 		var c := g.command()
 		assert_eq([c.state, c.at, c.route, int(c.voyage)], ["port", "brassmoor", false, 0], "%d days on she's where you left her" % days)
 	assert_eq(int(g.books("own1").trips), 0)
-	assert_eq(int(g.books("own1").purse), 0, "and it cost nothing")
+	assert_eq(int(g.books("own1").purse), FLOAT, "and it cost nothing")
 	g.free()
 	_done()
 
@@ -269,7 +276,7 @@ func test_trading_a_crossing() -> void:
 	var r := g.buy_cargo(pick.good, 12)
 	assert_true(r.ok)
 	assert_eq(Economy.stock(g._state.economy, "brassmoor", pick.good), stock - int(r.qty), "off the shelf")
-	assert_eq(int(g.command().purse), 0, "on account")
+	assert_eq(int(g.command().purse), FLOAT - int(r.total), "paid for")
 	assert_eq(int(g.command().crates), int(r.qty), "to be loaded")
 	assert_true(g.cast_off(pick.best_at).ok)
 	assert_eq(g.command().state, "loading")
@@ -281,10 +288,10 @@ func test_trading_a_crossing() -> void:
 	g.advance_time(int(g.command().left) + 1)
 	assert_eq([g.command().state, g.command().at], ["port", pick.best_at])
 	assert_true(float(g.command().fuel) < 2.0 and float(g.command().parts) < 2.0, "out of her lockers")
-	assert_eq(int(g.command().purse), 0, "which were paid for")
+	assert_eq(int(g.command().purse), FLOAT - int(r.total), "which were paid for")
 	var s := g.sell_cargo(pick.good, 999)
 	assert_eq(int(s.qty), int(r.qty))
-	assert_eq(int(g.command().purse), int(s.total) - int(r.total), "she keeps the difference")
+	assert_eq(int(g.command().purse), FLOAT + int(s.total) - int(r.total), "the sale goes in her purse")
 	assert_true(int(s.made) > 0, "arbitrage pays")
 	_adds_up(g)
 	g.free()
@@ -298,7 +305,7 @@ func test_supplies() -> void:
 	assert_true(not g.cast_off("kettle").ok, "not without fuel")
 	assert_eq(g.command().state, "port")
 	assert_true(g.buy_supplies("fuel").ok)
-	assert_true(int(g.command().purse) < 0, "from her purse, on her credit")
+	assert_true(int(g.command().purse) < FLOAT, "from her purse")
 	for i in 8:
 		g.buy_supplies("parts")
 	assert_true(float(g.command().parts) <= 5.0, "a locker holds five")
@@ -381,5 +388,62 @@ func test_a_captains_save_comes_back() -> void:
 	g.advance_time(86400)
 	assert_eq(g.command().at, "cinder")
 	assert_true(g.sell_cargo("parts", 10).ok)
+	g.free()
+	_done()
+
+# --- her purse (Tim, 16 Dec: never negative; the owner adds funds as well as takes) --
+
+func test_an_empty_purse_buys_nothing() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0)
+	g.board_mine()
+	assert_eq(int(g.command().purse), 0)
+	assert_true(not g.buy_cargo("crops", 5).ok)
+	assert_true(not g.buy_supplies("fuel").ok)
+	g.dev_credits(1000)
+	var had := g.credits()
+	assert_true(g.fund_purse(200).ok)
+	assert_eq([g.credits(), int(g.command().purse)], [had - 200, 200], "from your pocket to her purse")
+	var r := g.buy_cargo("crops", 30)
+	assert_true(r.ok and int(r.qty) < 30 and int(r.total) <= 200, "as many as it stretches to")
+	assert_true(int(g.command().purse) >= 0)
+	g.fund_purse(1 << 40)
+	assert_eq(g.credits(), 0, "no more than you have")
+	assert_true(not g.fund_purse(10).ok)
+	g.take_purse(50)
+	assert_eq(g.credits(), 50)
+	_adds_up(g)
+	g.free()
+	_done()
+
+func test_a_light_purse_never_goes_under() -> void:
+	for money in [0, 30, 500, 1500]:
+		var st := _with_dray("brassmoor", "cinder")
+		Economy.books(st, "own1").purse = money
+		for h in 24 * 20:
+			Economy.advance(st, T0 + 3600 * (h + 1))
+			var b := Economy.books(st, "own1")
+			if int(b.purse) < 0:
+				assert_true(false, "%d under at hour %d with %d" % [int(b.purse), h, money])
+				break
+		var e := Economy.books(st, "own1")
+		assert_eq(int(e.purse), money + int(e.sold) - int(e.spent) - int(e.goods) - int(e.fuel), "starting on %d" % money)
+		if money == 0:
+			assert_eq(int(e.trips), 0, "she can't sail on nothing")
+	_done()
+
+func test_a_ship_from_before_her_purse_paid() -> void:
+	var g := _captain()
+	g.buy_cargo("parts", 10)
+	# as yesterday's save had it: the crates owed for, and a purse in the red
+	var st: Dictionary = g._state.economy
+	st.books.own1.erase("cash")
+	st.books.own1.purse = -40
+	Economy.pay_up_front(st)
+	assert_eq(int(g.command().purse), 0, "a fresh start")
+	var r := g.sell_cargo("parts", 4)
+	var s := g.sell_cargo("parts", 99)
+	assert_true(int(g.command().purse) < int(r.total) + int(s.total), "the bill comes out of the sale")
+	assert_true(int(g.command().purse) >= 0)
 	g.free()
 	_done()

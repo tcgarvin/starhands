@@ -136,6 +136,7 @@ func build() -> void:
 	papers.ship = _ship
 	papers.voyage = _voyage
 	papers.trade.connect(func(): _sheet(TradeSheet.new()))
+	papers.money.connect(func(adding): _sheet(PurseSheet.new(adding)))
 	v.add_child(papers)
 	papers.refresh()
 	# DECK: every seat, who holds it and how it's running; tap for the station
@@ -206,6 +207,8 @@ func open_sheet(n: String) -> void:
 	var pick := n.trim_prefix(what).trim_prefix(":")    # "trade:parts", "course:kettle"
 	if what == "trade":
 		_sheet(TradeSheet.new())
+	elif what == "purse":
+		_sheet(PurseSheet.new(true))
 	elif what in ["course", "route"]:
 		_order(what)
 	if pick != "":
@@ -426,7 +429,7 @@ func _refresh() -> void:
 	elif t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
 		if World.waiting(_ship, _voyage, t):
-			route.status = "Waiting at %s for a run that pays." % World.port_name(vt.from)
+			route.status = "Waiting: her purse is light." if route.mine and Game.command().broke else "Waiting for a run that pays."
 		route.progress = 0.0
 		ashore.text = "STEP ASHORE"
 	else:
@@ -437,7 +440,7 @@ func _refresh() -> void:
 	if _afar:
 		var loc := Game.location()
 		var here: bool = loc.kind == "port" and w.state == "docked" and w.at == loc.port
-		_aboard_btn.text = "GO ABOARD" if here else "GO ABOARD · %d CR FROM HER PURSE" % Game.TELEPORT_FARE
+		_aboard_btn.text = "GO ABOARD" if here else "GO ABOARD · %d CR%s" % [Game.TELEPORT_FARE, " FROM HER PURSE" if int(Game.books(_ship).purse) >= Game.TELEPORT_FARE else ""]
 	route.queue_redraw()
 	var crew := Game.crew_for(_ship, _voyage)
 	outside.follow(_ship, _voyage, crew)

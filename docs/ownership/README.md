@@ -19,7 +19,7 @@ loads in port, no Cargo seat. Tim said to go ahead with the idle income and losi
   ships only add `on_time` and `backed`. The normal price book counts world ships only, so buying a ship never moves it.
 - **Her robot captain**, on an idle route (`Economy._sails`): docked, she sails if the round trip covers upkeep at today's prices, or if a hand is signed on. Otherwise
   she waits an hour (`fleet[id].wait`), and about one waited hour in six takes the best lane out (`World.reroute`). A waiting ship has no
-  loading to pay anyone for. 1,000 CR in debt, she stays in port.
+  loading to pay anyone for.
 - **Her books** (`Economy.books`): goods, fuel and parts settle when she docks, into her purse. Hands' wages and collect teleports come out of
   it. Working your own ship pays you nothing. TAKE moves the purse to your pocket.
 - **Screens**: the Exchange's Dray strip opens the buying sheet; MY SHIP on the Docks opens NAV, SHIP and DECK from afar; the dispatch slip
@@ -33,15 +33,21 @@ Tim: "When you buy the ship, you just buy the ship... on the ship is where you d
   In "hold" she lies in port (`Economy.HELD`) until `Game.cast_off(port)`, one lane at a time, then waits again where she docks.
 - **NAV** has the orders: SET COURSE, STAY IN PORT while she's still loading, IDLE ROUTE, TAKE COMMAND. At sea, orders wait for the dock.
 - **SHIP** has TRADE AND SUPPLIES. You buy and sell crates at the port's prices (`Economy.buy_cargo`, `sell_cargo`, kept in `economy.holds`).
-  Cargo is on account: the bill is settled when the crates sell, and her purse gets the difference, so an empty purse can still trade.
   Her lockers hold five crates each of fuel and parts (`buy_supplies`, from her purse); a crossing uses them before buying at the dock, and
   she won't cast off short unless the port has none to sell. A new Dray comes with two of each.
+- **Her purse** pays for cargo, supplies, upkeep and hands as they're bought, and never goes below zero (Tim, 16 Dec: "Ship should not be
+  able to have a negative purse. Owner should be able to add funds as well as take to fund voyages"). ADD and TAKE on SHIP open `PurseSheet`.
+  A robot captain keeps back a crossing's fuel and parts plus a tenth (`RESERVE`), spends the rest on cargo, and waits in port when the purse
+  can't cover that. A bill the purse can't meet at the dock is charged as far as it goes. World ships still settle when they dock.
+- **What she needs in it**, over 60 days with robots flying: an idle route earns nothing on 1,000 CR, 385 a day on 2,000 and 400 on 3,000 or
+  more. A captain planning two crossings ahead goes broke on 1,000 and makes 479 a day on 2,000. With shifts that make her four times as
+  fast, 500 is enough.
 - **Loading** is only what you traded, 20 seconds a crate (`fleet[id].pend`, then `load` for the voyage). It starts at once, Cargo shifts
   hurry it, and an empty ship leaves at once.
 - **You stay aboard** when she docks (`GameService._stay_aboard`). Hired hands still go ashore.
 - **An idle route** sells whatever you had aboard and runs as in step 2 until you take command.
 - **Does it pay?** `tools/captain_sim.gd`, 60 days, one ship, robots flying: a captain who picks only the best next crossing makes 40 CR a
-  day; one who plans two crossings ahead 536; looking in every 8 hours 381, once a day 152. An idle route over about the same 60 days makes 400.
+  day; one who plans two crossings ahead about 540; looking in every 8 hours 381, once a day 152. An idle route over about the same 60 days makes 400.
   Shifts that double her speed make it 2,307. So SET COURSE shows the best run on from each port, not just the one there.
 
 `round1/` holds the first version's takes and sim (mail income and world-paid wages, both rejected).

@@ -3,10 +3,10 @@ extends SceneTree
 ## is there at every dock, buys the best load for the best lane out and casts
 ## off at once. `godot --headless --script res://tools/captain_sim.gd -- days=60`
 ## work=N: their shifts make every crossing N times as fast (1: robots alone).
-## hours=N: they only look in every N hours. plan=0: they don't think past
+## purse=N: what they start with. hours=N: they only look in every N hours. plan=0: they don't think past
 ## the next port (1: they weigh the crossing after it too).
 
-var opt := {"days": 60.0, "work": 1.0, "hours": 0.0, "plan": 1.0}
+var opt := {"days": 60.0, "work": 1.0, "hours": 0.0, "plan": 1.0, "purse": 12000.0}
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -20,6 +20,9 @@ func _init() -> void:
 		World.SHIPS.own1.pace = roundi(2160.0 / opt.work)
 	var st := Economy.fresh(t0)
 	Economy.enroll(st, "own1", t0)
+	Economy.books(st, "own1").purse = int(opt.purse)
+	Economy.aboard(st, "own1").fuel = 2000    # as she's sold
+	Economy.aboard(st, "own1").parts = 2000
 	var t := t0
 	var trips := 0
 	var idle := 0
@@ -47,13 +50,13 @@ func _init() -> void:
 		var load := {}
 		var onward := ""
 		for p in ([then] if then != "" else World.neighbours(w.at)):
-			var a := Economy.crossing(st, "own1", w.at, p)
+			var a := Economy.crossing(st, "own1", w.at, p, now - _fares(st, w.at, p))
 			var r: float = a.net / a.secs
 			var next := ""
 			if opt.plan > 0.0 and then == "":
 				r = -INF
 				for q in World.neighbours(p):
-					var b := Economy.crossing(st, "own1", p, q)
+					var b := Economy.crossing(st, "own1", p, q, float(now))
 					if (a.net + b.net) / (a.secs + b.secs) > r:
 						r = (a.net + b.net) / (a.secs + b.secs)
 						next = q
@@ -74,5 +77,10 @@ func _init() -> void:
 		idle = 0
 		then = onward
 	var b := Economy.books(st, "own1")
-	print("%s: %d crossings, purse %d, %d CR a day, %d%% of crossings lose" % [opt, trips, int(b.purse), int(b.purse) / opt.days, 100 * lost / maxi(1, trips)])
+	print("%s: %d crossings, gained %d, %d CR a day, %d%% of crossings lose" % [opt, trips, int(b.purse) - int(opt.purse), (int(b.purse) - opt.purse) / opt.days, 100 * lost / maxi(1, trips)])
 	quit()
+
+## What a captain with nothing in the lockers keeps back for the crossing.
+func _fares(st: Dictionary, a: String, b: String) -> float:
+	var need := Economy.needs("own1", a, b)
+	return Economy.RESERVE * (int(need.fuel) / 1000.0 * Economy.mid(st, a, "fuel") + int(need.parts) / 1000.0 * Economy.mid(st, b, "parts"))
