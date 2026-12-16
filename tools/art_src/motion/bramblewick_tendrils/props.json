@@ -1,0 +1,7 @@
+{"props": [
+  {"id": "wick_42", "at": [41, 104], "play": "loop", "ms": [880, 380, 490, 570, 5680], "clock": "orchard_wicks"},
+  {"id": "wick_183", "at": [182, 113], "play": "loop", "ms": [4640, 380, 490, 570, 1920], "clock": "orchard_wicks"},
+  {"id": "leaf_tip", "at": [106, 65], "play": "loop", "ms": [1780, 550, 930, 630]},
+  {"id": "seed", "at": [164, 104], "play": "now_and_then", "ms": [300, 470, 340], "every": [5, 14], "rest": -1},
+  {"id": "dew", "at": [80, 81], "play": "now_and_then", "ms": [360, 520, 390], "every": [7, 18], "rest": -1}
+]}

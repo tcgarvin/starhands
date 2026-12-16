@@ -1,0 +1,7 @@
+{"props": [
+  {"id": "port_header", "at": [57, 32], "play": "loop", "ms": [1100, 410, 650, 440, 5400], "clock": "door_three"},
+  {"id": "starboard_header", "at": [147, 32], "play": "loop", "ms": [4600, 410, 650, 440, 1900], "clock": "door_three"},
+  {"id": "port_sill", "at": [59, 170], "play": "loop", "ms": [2300, 330, 550, 4820], "clock": "door_three"},
+  {"id": "starboard_sill", "at": [153, 170], "play": "loop", "ms": [5800, 330, 550, 1320], "clock": "door_three"},
+  {"id": "silk", "at": [23, 186], "play": "now_and_then", "ms": [230, 370, 210, 190, 170], "every": [5, 16], "rest": -1}
+]}

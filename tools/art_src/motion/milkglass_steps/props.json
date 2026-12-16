@@ -1,0 +1,7 @@
+{"props": [
+  {"id": "lot_lamp", "at": [45, 77], "play": "loop", "ms": [2500, 390, 630, 480, 9000], "clock": "salt_lights"},
+  {"id": "board_lamp", "at": [149, 77], "play": "loop", "ms": [8100, 390, 630, 480, 3400], "clock": "salt_lights"},
+  {"id": "balance", "at": [165, 183], "play": "now_and_then", "ms": [230, 480, 310, 530, 260], "every": [5, 15], "rest": -1},
+  {"id": "melt_drop", "at": [104, 198], "play": "now_and_then", "ms": [240, 270, 340, 410], "every": [3, 11], "rest": -1},
+  {"id": "bell", "at": [119, 171], "play": "now_and_then", "ms": [240, 280, 310, 320], "every": [7, 19], "rest": -1}
+]}

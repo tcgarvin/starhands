@@ -1,0 +1,140 @@
+{
+ "texture": "bellweather_market.png",
+ "props": [
+  {
+   "id": "west",
+   "at": [
+    46,
+    157
+   ],
+   "play": "loop",
+   "ms": [
+    410,
+    310,
+    245,
+    250,
+    330,
+    490,
+    5165
+   ],
+   "clock": "market_gust",
+   "size": [
+    20,
+    19
+   ],
+   "frames": 7,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "east",
+   "at": [
+    62,
+    160
+   ],
+   "play": "loop",
+   "ms": [
+    3430,
+    310,
+    245,
+    250,
+    330,
+    490,
+    2145
+   ],
+   "clock": "market_gust",
+   "size": [
+    20,
+    19
+   ],
+   "frames": 7,
+   "src": [
+    0,
+    19
+   ]
+  },
+  {
+   "id": "glass",
+   "at": [
+    31,
+    169
+   ],
+   "play": "now_and_then",
+   "ms": [
+    310,
+    710,
+    340
+   ],
+   "every": [
+    6,
+    15
+   ],
+   "rest": -1,
+   "size": [
+    3,
+    4
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    38
+   ]
+  },
+  {
+   "id": "bottles",
+   "at": [
+    156,
+    140
+   ],
+   "play": "loop",
+   "ms": [
+    1650,
+    270,
+    490,
+    350,
+    4440
+   ],
+   "clock": "market_light",
+   "size": [
+    3,
+    3
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    42
+   ]
+  },
+  {
+   "id": "streamer",
+   "at": [
+    103,
+    8
+   ],
+   "play": "now_and_then",
+   "ms": [
+    190,
+    230,
+    380,
+    265,
+    210
+   ],
+   "every": [
+    7,
+    19
+   ],
+   "rest": -1,
+   "size": [
+    8,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    45
+   ]
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{"props": [
+  {"id": "infeed", "at": [80, 187], "play": "loop", "ms": [1800, 310, 380, 280, 6230], "clock": "carousel"},
+  {"id": "middle", "at": [135, 187], "play": "loop", "ms": [2650, 310, 380, 280, 5380], "clock": "carousel"},
+  {"id": "dispatch", "at": [101, 149], "play": "now_and_then", "ms": [170, 300, 190, 210, 130], "every": [4, 13], "rest": -1},
+  {"id": "red_check", "at": [50, 166], "play": "now_and_then", "ms": [260, 490, 270, 310, 260], "every": [5, 16], "rest": -1},
+  {"id": "blue_check", "at": [121, 169], "play": "now_and_then", "ms": [320, 570, 350], "every": [7, 21], "rest": -1}
+]}

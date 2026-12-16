@@ -1,0 +1,131 @@
+{
+ "texture": "bramblewick_swing.png",
+ "props": [
+  {
+   "id": "wick_96",
+   "at": [
+    95,
+    104
+   ],
+   "play": "loop",
+   "ms": [
+    410,
+    380,
+    490,
+    570,
+    6150
+   ],
+   "clock": "orchard_wicks",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "wick_172",
+   "at": [
+    171,
+    97
+   ],
+   "play": "loop",
+   "ms": [
+    2920,
+    380,
+    490,
+    570,
+    3640
+   ],
+   "clock": "orchard_wicks",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "wick_39",
+   "at": [
+    38,
+    161
+   ],
+   "play": "loop",
+   "ms": [
+    5670,
+    380,
+    490,
+    570,
+    890
+   ],
+   "clock": "orchard_wicks",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    8
+   ]
+  },
+  {
+   "id": "swing",
+   "at": [
+    167,
+    165
+   ],
+   "play": "loop",
+   "ms": [
+    1650,
+    970,
+    570,
+    1090,
+    660
+   ],
+   "size": [
+    33,
+    18
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "fringe",
+   "at": [
+    90,
+    170
+   ],
+   "play": "now_and_then",
+   "ms": [
+    350,
+    650,
+    470
+   ],
+   "every": [
+    4,
+    12
+   ],
+   "rest": -1,
+   "size": [
+    6,
+    4
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    30
+   ]
+  }
+ ]
+}

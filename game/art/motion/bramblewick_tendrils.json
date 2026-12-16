@@ -1,0 +1,132 @@
+{
+ "texture": "bramblewick_tendrils.png",
+ "props": [
+  {
+   "id": "wick_42",
+   "at": [
+    41,
+    104
+   ],
+   "play": "loop",
+   "ms": [
+    880,
+    380,
+    490,
+    570,
+    5680
+   ],
+   "clock": "orchard_wicks",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "wick_183",
+   "at": [
+    182,
+    113
+   ],
+   "play": "loop",
+   "ms": [
+    4640,
+    380,
+    490,
+    570,
+    1920
+   ],
+   "clock": "orchard_wicks",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "leaf_tip",
+   "at": [
+    106,
+    65
+   ],
+   "play": "loop",
+   "ms": [
+    1780,
+    550,
+    930,
+    630
+   ],
+   "size": [
+    6,
+    5
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    8
+   ]
+  },
+  {
+   "id": "seed",
+   "at": [
+    164,
+    104
+   ],
+   "play": "now_and_then",
+   "ms": [
+    300,
+    470,
+    340
+   ],
+   "every": [
+    5,
+    14
+   ],
+   "rest": -1,
+   "size": [
+    6,
+    4
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    13
+   ]
+  },
+  {
+   "id": "dew",
+   "at": [
+    80,
+    81
+   ],
+   "play": "now_and_then",
+   "ms": [
+    360,
+    520,
+    390
+   ],
+   "every": [
+    7,
+    18
+   ],
+   "rest": -1,
+   "size": [
+    4,
+    3
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    17
+   ]
+  }
+ ]
+}

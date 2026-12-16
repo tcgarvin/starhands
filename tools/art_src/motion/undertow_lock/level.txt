@@ -1,0 +1,10 @@
+5 3 3
+..LL.
+.gLLg
+.....
+ggggg
+gLLLg
+.ggg.
+..LL.
+.gLLg
+.....

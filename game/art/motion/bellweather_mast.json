@@ -1,0 +1,159 @@
+{
+ "texture": "bellweather_mast.png",
+ "props": [
+  {
+   "id": "head",
+   "at": [
+    169,
+    42
+   ],
+   "play": "loop",
+   "ms": [
+    300,
+    270,
+    490,
+    350,
+    5790
+   ],
+   "clock": "mast_watch",
+   "size": [
+    3,
+    3
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "stay",
+   "at": [
+    169,
+    82
+   ],
+   "play": "loop",
+   "ms": [
+    1550,
+    270,
+    490,
+    350,
+    4540
+   ],
+   "clock": "mast_watch",
+   "size": [
+    3,
+    3
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "collar",
+   "at": [
+    167,
+    150
+   ],
+   "play": "loop",
+   "ms": [
+    2800,
+    270,
+    490,
+    350,
+    3290
+   ],
+   "clock": "mast_watch",
+   "size": [
+    3,
+    3
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    6
+   ]
+  },
+  {
+   "id": "foot",
+   "at": [
+    170,
+    186
+   ],
+   "play": "loop",
+   "ms": [
+    4050,
+    270,
+    490,
+    350,
+    2040
+   ],
+   "clock": "mast_watch",
+   "size": [
+    3,
+    3
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    9
+   ]
+  },
+  {
+   "id": "brake",
+   "at": [
+    93,
+    209
+   ],
+   "play": "loop",
+   "ms": [
+    5300,
+    270,
+    490,
+    350,
+    790
+   ],
+   "clock": "mast_watch",
+   "size": [
+    3,
+    3
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "pennant",
+   "at": [
+    98,
+    7
+   ],
+   "play": "now_and_then",
+   "ms": [
+    190,
+    230,
+    380,
+    265,
+    210
+   ],
+   "every": [
+    5,
+    13
+   ],
+   "rest": -1,
+   "size": [
+    8,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    15
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2974 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a27c89-1f4f-7351-8a88-b7ef93cdc480
+--------
+user
+# Brief for Astra: bring the six new ports' venues to life (16 Dec 2026)
+
+Tim looked at the venues you painted last night for the six new ports and said a lot of what's in
+them looks like it should move, but doesn't. He's right: their ports from space have guide lights,
+but none of the eighteen venue paintings has a motion layer yet. This run does that, the same way
+you did the Brassmoor noodle bar (Tim: "That is awesome"), the docks and the freight exchange.
+
+Read first:
+- `tools/art_src/motion/common_brief.md` (Tim's rules, state keys, tools) and `docs/animation.md`.
+- Precedent: `tools/art_src/motion/brassmoor_noodles/`, `brassmoor_docks/`, `brassmoor_freight/`
+  (brief.md / props.json / astra_out.md).
+- The painting scripts and your own notes for your ports: `tools/art_src/v4/<port>.py`,
+  `tools/art_src/v4/<port>/astra_final*.md`, `docs/art/<port>/README.md`, and each painting's
+  `game/art/rooms/<painting>.json` (its `lanes` are where code walkers stroll and its `windows` are
+  where code draws real passing ships: don't draw people walking the floor or ships in windows,
+  that's already done in code).
+
+Your ports for this run: Milkglass (milkglass_baths, milkglass_steps, milkglass_trench) and Last Post (lastpost_ballroom, lastpost_claim, lastpost_doors).
+
+For each of the three venues of each port (painting keys `<port>_<venue>`, see game/art/rooms/),
+make `tools/art_src/motion/<painting>/` with frames, `props.json` and `astra_out.md`, and build it
+with `python3 tools/art_src/motion/motion.py build <painting>`, fixing every problem it prints.
+
+
+What to animate: look at each painting zoomed in and find what it already suggests should move,
+in that port's own character: flames and lamps that breathe, steam, water, things that sway or
+hang, signs that flicker, screens and gauges, machines that tick over, plants, fabric, birds, fish,
+cables, smoke, a figure's small idle (only if a fixed painted figure, never a walker). Typically
+three to six props per painting: one or two continuous (a slow loop: lamp breathe, water shimmer,
+sway) and a few now_and_then surprises with long holds. Subtle: small travel, long holds, nothing
+brighter than what's painted, every moving pixel hand-placed. Where things of one kind repeat
+(lamps along a rail, lanterns), give them a shared clock with staggered holds so they don't blink
+in unison, as the guide lights do. Price boards and slates must not show changing numbers (real
+prices are drawn by code under the picture).
+
+The ships venue of each port shows our ship painted at its berth: leave the hull alone (it is
+swapped by code for whichever ship you're on); animate the berth around it.
+
+Don't change any painting, key.txt outside your own motion folders, or anything outside the
+folders named above: other artists are working in this repo at the same time. No git.
+
+Check: `tools/art_lint.sh game/art/motion` passes. Then for one or two of your paintings, make a
+review GIF the way docs/animation.md describes (snapshot with
+`godot --path game --resolution 390x844 --write-movie /tmp/<x>/f.png --fixed-fps 60 --quit-after 600 -- --screen=port --at=<port> --venue=<social|ships|trade> --no-save --no-devbar`
+then `python3 tools/art_src/motion/gif.py /tmp/<x> tools/art_src/motion/<painting>/review.gif`), look at
+the frames, and fix anything that reads wrong. Keep your final message short: per painting, what moves.
+
+codex
+I’ll read the motion rules and precedents, then inspect all six paintings and their walker, window, and ship boundaries before placing any pixels.
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; V=tools/art_src/v4; cat $M/common_brief.md docs/animation.md; wc -l $M/brassmoor_{noodles,docks,freight}/{brief.md,props.json,astra_out.md} $V/{milkglass,lastpost}.py' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+# Brief for Astra: the motion layer, sweep of the art
+
+You are the pixel artist. You already brought the Brassmoor noodle bar to life
+(tools/art_src/motion/brassmoor_noodles/: read its brief.md, props.json and astra_out.md first).
+Tim watched it and said "That is awesome. Please continue." Now we do the rest of the art the same
+way. Read docs/animation.md (the agreed rules and data format), docs/art-direction-v3.md and
+docs/art/v4-quality-bar.md.
+
+## Tim's rules (14 Dec 2026)
+
+- Subtle, like the noodle bar, the workshop fan and the background walkers. No hard budget: give each
+  painting what it naturally wants, but never overwhelming. Long holds, small travel, nothing brighter
+  than what's painted.
+- Declarative: everything you do is frames plus props.json data. Nothing needs new code.
+- State: props can react to state with "when". Red alert is not special, just a state; each painting
+  decides whether it has anything that reacts (a storage closet with no alarm lamp ignores it).
+  Props that should pulse together across rooms share a "clock" name (use "alert" for alert lamps).
+  Reflected red light only if it's cheap (a few pixels), not whole-room tints.
+- Every moving pixel is hand-placed by you.
+
+## State keys available
+
+| key | where | meaning |
+|---|---|---|
+| powered | every painting | true unless the room is dark (only the workshop goes dark: it lights as the Electrical puzzle restores power) |
+| underway | ship deck rooms | true while the ship is flying, false at the dock |
+| alert | ship deck rooms (shared) | red alert |
+
+A prop without "when" always plays. A prop with {"alert": true} only shows in red alert. To make a
+variant (e.g. a console's calm readout vs. its alert readout), use two props at the same spot with
+opposite "when" ({"alert": false} / {"alert": true}). "rest": -1 hides a now_and_then prop between passes.
+
+## Tools
+
+- `python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h` writes
+  `<painting>/<prop>.base.txt` (the painting's pixels as letters) and grows that painting's key.txt.
+- Draw `<painting>/<prop>.txt` ("w h frames", then frames; '.' = painting shows through; where
+  something moving is baked into the painting, paint it back to background in every frame).
+- `<painting>/props.json` as in the noodle bar.
+- `python3 tools/art_src/motion/motion.py build <painting>`: fix every problem it prints.
+- Painting keys: rooms under game/art/rooms (brassmoor_docks, workshop -> workshop_lit.png) and ship
+  rooms as foundry_tug/deck_<room> (game/art/ships/foundry_tug/deck_<room>.png, 216x104; the
+  folder is tools/art_src/motion/foundry_tug/deck_<room>/).
+- To look at a painting, render a zoomed copy (e.g. a small python script using
+  tools/art_src/v3/pix.py read/scale/write into /tmp) and view it.
+
+When done, write astra_out.md in each painting's folder (what moves, timing, states used, what you'd
+like Tim to look at), and keep a short overall summary in your final message.
+# Animation: the motion layer
+
+Agreed with Tim, 14 Dec 2026 (strategy doc: https://claude.ai/artifact/Up6mvLgrsLPDM6qTsKFDAG).
+
+## Rules
+
+- Substantially all art gets gentle motion: DECK rooms, port venues, the SHIP plan, NAV, port exteriors.
+- Subtle by default. The workshop fan and the background walkers are the bar. No hard budget and no
+  reduce-motion switch: if a scene gets too busy, we change it together.
+- Declarative first. A painting's moving parts are data in a sidecar, reacting to state through simple
+  rules. Custom code only where it can't be helped (walkers, which real ships pass a window, live screens
+  like the helm monitor).
+- Every moving pixel is hand-drawn by Astra; code only times, places and chooses.
+- No character equipment animation for now.
+
+## How it works
+
+`game/ui/motion.gd`. A painting's sidecar is `game/art/motion/<painting>.json` (+ its `.png` strip
+atlas), where `<painting>` is the path under `art/rooms` or `art/ships` without the extension
+(`brassmoor_noodles`, `dray/deck_helm`). RoomView loads it for any painting, named or by texture.
+
+Each prop: `id`, `at` (painting pixels), `size`, `frames`, `src` (atlas offset), and behaviour:
+
+| key | meaning |
+|---|---|
+| `play` | `loop`, `pingpong`, or `now_and_then` (one pass somewhere in each `every` slot, else `rest`) |
+| `ms` | frame time, or a list per frame (holds) |
+| `every` | `[min, max]` seconds between passes for `now_and_then` |
+| `when` | `{key: value}` the state must match, e.g. `{"powered": true}`, `{"alert": true}`, `{"mining": true}` |
+| `clock` | a shared clock name: props on it keep in step (alert lamps pulse together, across rooms) |
+| `layer` | `back` (behind people, default) or `front` (over them) |
+| `rest` | frame between passes; `-1` shows nothing |
+
+Variants (a screen off / idle / active) are props at the same spot with different `when`.
+
+State is a plain dictionary: the scene's own facts over the shared `Motion.world`. RoomView sets
+`powered` from its power; screens call `room.set_state(key, value)`. Red alert is just
+`Motion.world.alert = true`: art that has an alarm lamp declares a prop with `when: {alert: true}`; art
+without one ignores it. The clock runs on frame time, so `tools/snapshot.sh` captures real motion.
+
+## Making art for it
+
+`tools/art_src/motion/motion.py`:
+
+1. `crop <painting> <prop> x y w h` writes `<prop>.base.txt`, the painting's pixels as letters (key.txt).
+2. Astra draws `<prop>.txt` (`w h frames`, then the frames; `.` = painting shows through; baked-in
+   motion such as still steam must be painted back to background in every frame) and `props.json`.
+3. `build <painting>` checks and packs into `game/art/motion/`.
+4. Review: `tools/snapshot.sh ... ` then `python3 tools/art_src/motion/gif.py <frames> <out.gif>`; Tim
+   sees a GIF before it ships.
+
+## The custom parts (kept few)
+
+- **Walkers** (`game/ui/specks.gd`): people strolling a painting's lanes, from `World.crowd`.
+- **Passing ships** (`World.sightings_aboard`, `World.sightings_port`): one service, a pure function of
+  galaxy time. Aboard, real crossings with other ships on her lane (overtaking, overtaken, oncoming),
+  sampled per 2-minute window with a draw that's the same for both ships of a pair, so both decks see
+  each other at the same moment (about 3 to 4 an hour). At a port, its real departures and arrivals,
+  sampled. NAV draws them in `ship_view.gd`; a painting's windows (notes `"windows": [{"rect", "sky"}]`,
+  e.g. the Brassmoor docks arch) draw them in `game/ui/traffic.gd`, behind every non-sky pixel. A
+  hull's `far.png` is its distant look in windows (falls back to `nav.png`).
+- **Live screens** such as the helm scope (`bridge_fx.gd`).
+
+Dev: `--next-sighting` skips to just before the next ship passes; `--alert`; `--room=<id>` aboard.
+wc: tools/art_src/motion/brassmoor_docks/brief.md: open: No such file or directory
+wc: tools/art_src/motion/brassmoor_freight/brief.md: open: No such file or directory
+      66 tools/art_src/motion/brassmoor_noodles/brief.md
+      11 tools/art_src/motion/brassmoor_noodles/props.json
+       9 tools/art_src/motion/brassmoor_noodles/astra_out.md
+     134 tools/art_src/motion/brassmoor_docks/props.json
+       9 tools/art_src/motion/brassmoor_docks/astra_out.md
+      76 tools/art_src/motion/brassmoor_freight/props.json
+       7 tools/art_src/motion/brassmoor_freight/astra_out.md
+    1113 tools/art_src/v4/milkglass.py
+    1266 tools/art_src/v4/lastpost.py
+    2691 total
+
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; V=tools/art_src/v4; cat $M/brassmoor_noodles/brief.md $M/brassmoor_{noodles,docks,freight}/astra_out.md; for f in $M/brassmoor_{noodles,docks,freight}/props.json game/art/rooms/{milkglass,lastpost}_*.json; do echo $f; tr -d '"' \\n' <"'$f; echo; done; for f in $V/{milkglass,lastpost}.py; do grep -n '"'"'^def '"' "'$f; done; wc -l $V/{milkglass,lastpost}/astra_final* docs/art/{milkglass,lastpost}/README.md; which godot; python3 -c '"'import PIL'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+# Brief for Astra: bring the Brassmoor noodle bar to life (the motion layer)
+
+You are the pixel artist. Tim wants substantially all of the game's art gently animated,
+and this painting is the first. Every pixel you draw is hand-placed, as with the ship art
+(docs/ship-art-protocol.md). Read docs/art-direction-v3.md (light and palette) and
+docs/art/v4-quality-bar.md first.
+
+The painting is game/art/rooms/brassmoor_noodles.png (216x264, shown 1x then scaled 3x on a
+phone). Look at it closely before drawing.
+
+## Tim's bar for motion
+
+- Subtle. Today's benchmarks are the workshop fan and the tiny people strolling in the
+  background of the port scenes: you notice them, they never pull at you. "We don't want
+  these animations to be overwhelming. They're relatively subtle."
+- But alive: "In the noodle bar, there's steam coming up off of various things. That steam
+  really ought to be animated."
+- Few pixels of travel, restrained contrast, long holds. Nothing brighter than what's
+  already painted. Loops should not read as mechanical repeats where you can help it
+  (steam can use 6 to 8 frames with uneven timing).
+
+## How the motion layer works (game/ui/motion.gd)
+
+Each moving part ("prop") is a strip of equal-size frames laid over the painting at its
+top-left `at`. In a frame, '.' means "the painting shows through"; any letter replaces that
+pixel. So a frame only needs letters where it differs from the painting. IMPORTANT: where the
+painting already has steam baked in, every frame must paint those pixels back to the
+background (otherwise the still steam shows through under the moving steam). Each crop below
+comes with `<prop>.base.txt`: the painting's own pixels there, in letters, as your starting
+point. key.txt maps letters to Spacehands colours; you may add letters (any Spacehands 96 name
+in game/core/palette.gd).
+
+Behaviour per prop, as data (you choose, I may tune):
+- play: "loop" | "pingpong" | "now_and_then" (one pass every so often, then rests on frame `rest`)
+- ms: frame time, or a list per frame (holds)
+- every: [min, max] seconds between passes, for now_and_then
+- layer: "back" (default) or "front" (over the people standing in the room)
+
+## What to draw (write these files in tools/art_src/motion/brassmoor_noodles/)
+
+Crops are at x,y with size w x h in the painting. Keep each prop's frames the same size as its
+crop unless you need less; if you change size or position, say so in props.json `at`.
+
+| prop | crop x,y w x h | idea |
+|---|---|---|
+| pot_steam | 96,144 24x30 | steam curling up off the broth pot in the kitchen; replace the still wisps |
+| bowl_steam | 122,156 16x25 | thin steam off the bowl on the counter |
+| table_steam | 92,190 18x29 | steam off our bowl on the near table (it is in front of everything, near the viewer) |
+| lantern_a, lantern_b, lantern_c | 24,24 / 70,17 / 180,37, each 15x17 | the paper lanterns' warm cores: a candle-like flicker, now and then, each on its own timing |
+| sign_steam | 96,110 26x12 | the three little steam squiggles on the bowl sign: an occasional slow neon cycle |
+| boiler_gauge | 161,163 20x20 | the boiler's pressure gauge needle: a small tremble or slow drift |
+| star | 124,47 9x9 | the morning star in the porthole: an occasional twinkle |
+
+You may drop any of these if they hurt the picture, or add one you think the painting needs
+(say why). Each file: first line "w h frames", then the frames one after another (h rows
+each). Spaces are ignored, so you can group columns in 8s. '#' lines are comments.
+
+Also write props.json:
+{"props": [ {"id": "pot_steam", "at": [96, 144], "play": "loop", "ms": [180, 160, ...]}, ... ]}
+
+## Check your work
+
+Run `python3 tools/art_src/motion/motion.py build brassmoor_noodles`; it reports any row of
+the wrong width or unknown letter and packs game/art/motion/brassmoor_noodles.png. Fix every
+problem it prints. Then write astra_out.md: what you drew, the timing choices, anything you
+left out or added, and what you'd like Tim to look at.
+# Brassmoor noodle bar motion
+
+All nine props are in. I kept the original painting and palette and added no extra props.
+
+Two curls rise from the pot over eight frames (1.735 s). The thin counter wisp takes seven (1.840 s), and the near bowl takes eight (2.100 s). Uneven holds let the bends linger and keep the three loops from moving together. Every frame covers all the baked steam, restoring the surface colours where the curls move away. The near bowl sits on the front layer at the original origin. Its crop is 18 × 30 to include the last steam pixel at (101, 219).
+
+The lanterns dip independently for about half a second, with every settings of [4, 11], [5, 14] and [6, 17] seconds. The sign dims and recovers from left to right over about two seconds [9, 23]. The star briefly lengthens its vertical rays [7, 19]. The gauge tip moves two pixels over a 3.41 s round trip, holding longest at its painted angle.
+
+The atlas built cleanly. I checked composites at 1× and 4× and verified full steam coverage in every frame. Tim, please watch the near wisp at phone scale with crew present. Does it stay legible over the warm floor without drawing your eye away from the people? Also check whether the sign feels quiet enough when a lantern dips at the same time.
+# Brassmoor docks
+
+The 07 hoist now supports the beam through a steel saddle. The painted hook stays fixed in that saddle and the old sway is retired. The saddle draws in front of passing ships. The sky and traffic mask are unchanged. A copper winch rides the near face of the rail with twin lines and a smaller brass hook below it.
+
+The winch, falls, block and strapped crate share `berth_seven`. Each 106.1-second cycle opens with a 10.5-second hold. The winch runs right to the quay, pays out over 7.1 seconds and takes the weight after a 2.4-second pause. At 29.5 seconds the crate lifts 60 pixels. It travels 104 pixels left over 16.8 seconds, clears the mast and drops into the hatch just aft of it. The last 14 rows slip behind the rim over 3.6 seconds. The empty block rises and the winch parks under 07. Rollers feed another crate in from the right before the next lift.
+
+The far trolley still runs its independent 115.4-second round trip on `dock_crane`. The mast beacon, work lamp and weld retain their timings. All props play in every state.
+
+The atlas built cleanly. I checked the paths, pickup, crossing and hatch in composites, including 180- and 195-pixel phone crops. Tim, watch the crossing at 40–57 seconds with live walkers, especially where the far trolley passes behind the winch. On a short phone the beam sits above the crop. Does the line and hook still read clearly as the crate leaves the right edge?
+# Brassmoor freight exchange
+
+The green container now rests on one of two cradles above the price board. The trolley runs behind the clock. A static patch restores the window and rail where the old hoist hung, and a cutout keeps the clock and its hangers in front.
+
+The four moving parts share `freight_crane` and run in every state. The 123-second round trip starts with a 5.2-second hold. The hook takes 2.8 seconds to lower, pauses 1.5 seconds to catch the sling, then lifts the box 15 pixels. The loaded crossing takes 13.2 seconds over 134 pixels. After set-down the trolley returns empty in 10.2 seconds and parks for 11.9 seconds before going back for the box.
+
+The mug steam, ticker and belt scanner keep their original timing and run independently. Tim, watch the first loaded crossing around 27–36 seconds. Does the clock read as being in front of the trolley? On the shortest phone crop, only the lower part of the landed container shows above the board.
+tools/art_src/motion/brassmoor_noodles/props.json
+{"props":[{"id":"pot_steam","at":[96,144],"play":"loop","ms":[240,190,220,260,180,210,235,200]},{"id":"bowl_steam","at":[122,156],"play":"loop","ms":[310,230,260,290,225,280,245]},{"id":"table_steam","at":[92,190],"play":"loop","ms":[280,260,215,300,240,255,320,230],"layer":"front"},{"id":"lantern_a","at":[24,24],"play":"now_and_then","ms":[120,110,145,100,160],"every":[4,11],"rest":0},{"id":"lantern_b","at":[70,17],"play":"now_and_then","ms":[100,140,105,130,175],"every":[5,14],"rest":0},{"id":"lantern_c","at":[180,37],"play":"now_and_then","ms":[120,115,155,95,140,165],"every":[6,17],"rest":0},{"id":"sign_steam","at":[96,110],"play":"now_and_then","ms":[180,300,380,410,360,320],"every":[9,23],"rest":0},{"id":"boiler_gauge","at":[161,163],"play":"pingpong","ms":[1600,460,890]},{"id":"star","at":[124,47],"play":"now_and_then","ms":[150,180,140,240],"every":[7,19],"rest":0}]}
+tools/art_src/motion/brassmoor_docks/props.json
+{"props":[{"id":"rail","at":[16,96]},{"id":"carrier","at":[158,97],"clock":"dock_crane","path":[{"to":[-120,0],"hold":9800},{"to":[0,0],"ms":9200,"hold":900},{"to":[0,0],"ms":1900,"hold":1500},{"to":[0,0],"ms":2350,"hold":700},{"to":[-120,0],"ms":11600,"hold":800},{"to":[-120,0],"ms":2300,"hold":1600},{"to":[-120,0],"ms":1900,"hold":1800},{"to":[0,0],"ms":9200,"hold":14100},{"to":[-120,0],"ms":9200,"hold":900},{"to":[-120,0],"ms":1900,"hold":1500},{"to":[-120,0],"ms":2350,"hold":700},{"to":[0,0],"ms":11600,"hold":800},{"to":[0,0],"ms":2300,"hold":1600},{"to":[0,0],"ms":1900,"hold":1800},{"to":[-120,0],"ms":9200}]},{"id":"line","at":[164,104],"clock":"dock_crane","path":[{"to":[-120,0],"len":1,"hold":9800},{"to":[0,0],"len":1,"ms":9200,"hold":900},{"to":[0,0],"len":8,"ms":1900,"hold":1500},{"to":[0,0],"len":1,"ms":2350,"hold":700},{"to":[-120,0],"len":1,"ms":11600,"hold":800},{"to":[-120,0],"len":8,"ms":2300,"hold":1600},{"to":[-120,0],"len":1,"ms":1900,"hold":1800},{"to":[0,0],"len":1,"ms":9200,"hold":14100},{"to":[-120,0],"len":1,"ms":9200,"hold":900},{"to":[-120,0],"len":8,"ms":1900,"hold":1500},{"to":[-120,0],"len":1,"ms":2350,"hold":700},{"to":[0,0],"len":1,"ms":11600,"hold":800},{"to":[0,0],"len":8,"ms":2300,"hold":1600},{"to":[0,0],"len":1,"ms":1900,"hold":1800},{"to":[-120,0],"len":1,"ms":9200}]},{"id":"grab","at":[162,105],"clock":"dock_crane","path":[{"to":[-120,0],"hold":9800},{"to":[0,0],"ms":9200,"hold":900},{"to":[0,7],"ms":1900,"hold":1500},{"to":[0,0],"ms":2350,"hold":700},{"to":[-120,0],"ms":11600,"hold":800},{"to":[-120,7],"ms":2300,"hold":1600},{"to":[-120,0],"ms":1900,"hold":1800},{"to":[0,0],"ms":9200,"hold":14100},{"to":[-120,0],"ms":9200,"hold":900},{"to":[-120,7],"ms":1900,"hold":1500},{"to":[-120,0],"ms":2350,"hold":700},{"to":[0,0],"ms":11600,"hold":800},{"to":[0,7],"ms":2300,"hold":1600},{"to":[0,0],"ms":1900,"hold":1800},{"to":[-120,0],"ms":9200}]},{"id":"skid","at":[157,109],"clock":"dock_crane","path":[{"to":[0,7],"hold":9800},{"to":[0,7],"ms":9200,"hold":900},{"to":[0,7],"ms":1900,"hold":1500},{"to":[0,0],"ms":2350,"hold":700},{"to":[-120,0],"ms":11600,"hold":800},{"to":[-120,7],"ms":2300,"hold":1600},{"to":[-120,7],"ms":1900,"hold":1800},{"to":[-120,7],"ms":9200,"hold":14100},{"to":[-120,7],"ms":9200,"hold":900},{"to":[-120,7],"ms":1900,"hold":1500},{"to":[-120,0],"ms":2350,"hold":700},{"to":[0,0],"ms":11600,"hold":800},{"to":[0,7],"ms":2300,"hold":1600},{"to":[0,7],"ms":1900,"hold":1800},{"to":[0,7],"ms":9200}]},{"id":"saddle","at":[117,88],"layer":"front"},{"id":"seat","at":[117,96]},{"id":"rollers","at":[179,186]},{"id":"coaming","at":[69,146]},{"id":"winch","at":[74,96],"clock":"berth_seven","path":[{"to":[38,0],"hold":10500},{"to":[104,0],"ms":8200,"hold":1300},{"to":[104,0],"ms":7100,"hold":2400},{"to":[104,0],"ms":8800,"hold":1400},{"to":[0,0],"ms":16800,"hold":1600},{"to":[0,0],"ms":6200,"hold":700},{"to":[0,0],"ms":3600,"hold":2100},{"to":[0,0],"ms":6100,"hold":1300},{"to":[38,0],"ms":5300,"hold":7200},{"to":[38,0],"ms":2100,"hold":500},{"to":[38,0],"ms":100,"hold":3000},{"to":[38,0],"ms":4800,"hold":5000}]},{"id":"falls","at":[81,103],"clock":"berth_seven","path":[{"to":[38,0],"len":9,"hold":10500},{"to":[104,0],"len":9,"ms":8200,"hold":1300},{"to":[104,0],"len":61,"ms":7100,"hold":2400},{"to":[104,0],"len":1,"ms":8800,"hold":1400},{"to":[0,0],"len":1,"ms":16800,"hold":1600},{"to":[0,0],"len":28,"ms":6200,"hold":700},{"to":[0,0],"len":42,"ms":3600,"hold":2100},{"to":[0,0],"len":5,"ms":6100,"hold":1300},{"to":[38,0],"len":5,"ms":5300,"hold":7200},{"to":[38,0],"len":9,"ms":2100,"hold":500},{"to":[38,0],"len":9,"ms":100,"hold":3000},{"to":[38,0],"len":9,"ms":4800,"hold":5000}]},{"id":"consignment","at":[75,112],"clock":"berth_seven","path":[{"to":[104,60],"len":14,"hold":10500},{"to":[104,60],"len":14,"ms":8200,"hold":1300},{"to":[104,60],"len":14,"ms":7100,"hold":2400},{"to":[104,0],"len":14,"ms":8800,"hold":1400},{"to":[0,0],"len":14,"ms":16800,"hold":1600},{"to":[0,27],"len":14,"ms":6200,"hold":700},{"to":[0,41],"len":0,"ms":3600,"hold":2100},{"to":[0,41],"len":0,"ms":6100,"hold":1300},{"to":[0,41],"len":0,"ms":5300,"hold":7200},{"to":[144,60],"len":0,"ms":2100,"hold":500},{"to":[144,60],"len":14,"ms":100,"hold":3000},{"to":[104,60],"len":14,"ms":4800,"hold":5000}]},{"id":"block","at":[79,104],"clock":"berth_seven","path":[{"to":[38,8],"hold":10500},{"to":[104,8],"ms":8200,"hold":1300},{"to":[104,60],"ms":7100,"hold":2400},{"to":[104,0],"ms":8800,"hold":1400},{"to":[0,0],"ms":16800,"hold":1600},{"to":[0,27],"ms":6200,"hold":700},{"to":[0,41],"ms":3600,"hold":2100},{"to":[0,4],"ms":6100,"hold":1300},{"to":[38,4],"ms":5300,"hold":7200},{"to":[38,8],"ms":2100,"hold":500},{"to":[38,8],"ms":100,"hold":3000},{"to":[38,8],"ms":4800,"hold":5000}]},{"id":"beacon","at":[95,128],"play":"loop","ms":[2730,480,310]},{"id":"lamp","at":[177,160],"play":"now_and_then","every":[6,16],"ms":[150,115,145,105,180],"rest":0},{"id":"weld","at":[103,180],"play":"now_and_then","every":[4,12],"ms":[104,100,120,100,140,160],"rest":-1}]}
+tools/art_src/motion/brassmoor_freight/props.json
+{"props":[{"id":"bay","at":[32,27]},{"id":"cradles","at":[26,114]},{"id":"trolley","at":[25,27],"clock":"freight_crane","path":[{"to":[134,0],"hold":5200},{"to":[0,0],"ms":10200,"hold":900},{"to":[0,0],"ms":2800,"hold":1500},{"to":[0,0],"ms":3250,"hold":700},{"to":[134,0],"ms":13200,"hold":800},{"to":[134,0],"ms":3200,"hold":1600},{"to":[134,0],"ms":2800,"hold":1800},{"to":[0,0],"ms":10200,"hold":11900},{"to":[134,0],"ms":10200,"hold":900},{"to":[134,0],"ms":2800,"hold":1500},{"to":[134,0],"ms":3250,"hold":700},{"to":[0,0],"ms":13200,"hold":800},{"to":[0,0],"ms":3200,"hold":1600},{"to":[0,0],"ms":2800,"hold":1800},{"to":[134,0],"ms":10200}]},{"id":"cables","at":[33,64],"clock":"freight_crane","path":[{"to":[134,0],"len":3,"hold":5200},{"to":[0,0],"len":3,"ms":10200,"hold":900},{"to":[0,0],"len":18,"ms":2800,"hold":1500},{"to":[0,0],"len":3,"ms":3250,"hold":700},{"to":[134,0],"len":3,"ms":13200,"hold":800},{"to":[134,0],"len":18,"ms":3200,"hold":1600},{"to":[134,0],"len":3,"ms":2800,"hold":1800},{"to":[0,0],"len":3,"ms":10200,"hold":11900},{"to":[134,0],"len":3,"ms":10200,"hold":900},{"to":[134,0],"len":18,"ms":2800,"hold":1500},{"to":[134,0],"len":3,"ms":3250,"hold":700},{"to":[0,0],"len":3,"ms":13200,"hold":800},{"to":[0,0],"len":18,"ms":3200,"hold":1600},{"to":[0,0],"len":3,"ms":2800,"hold":1800},{"to":[134,0],"len":3,"ms":10200}]},{"id":"block","at":[31,67],"clock":"freight_crane","path":[{"to":[134,0],"hold":5200},{"to":[0,0],"ms":10200,"hold":900},{"to":[0,15],"ms":2800,"hold":1500},{"to":[0,0],"ms":3250,"hold":700},{"to":[134,0],"ms":13200,"hold":800},{"to":[134,15],"ms":3200,"hold":1600},{"to":[134,0],"ms":2800,"hold":1800},{"to":[0,0],"ms":10200,"hold":11900},{"to":[134,0],"ms":10200,"hold":900},{"to":[134,15],"ms":2800,"hold":1500},{"to":[134,0],"ms":3250,"hold":700},{"to":[0,0],"ms":13200,"hold":800},{"to":[0,15],"ms":3200,"hold":1600},{"to":[0,0],"ms":2800,"hold":1800},{"to":[134,0],"ms":10200}]},{"id":"container","at":[27,80],"clock":"freight_crane","path":[{"to":[0,15],"hold":5200},{"to":[0,15],"ms":10200,"hold":900},{"to":[0,15],"ms":2800,"hold":1500},{"to":[0,0],"ms":3250,"hold":700},{"to":[134,0],"ms":13200,"hold":800},{"to":[134,15],"ms":3200,"hold":1600},{"to":[134,15],"ms":2800,"hold":1800},{"to":[134,15],"ms":10200,"hold":11900},{"to":[134,15],"ms":10200,"hold":900},{"to":[134,15],"ms":2800,"hold":1500},{"to":[134,0],"ms":3250,"hold":700},{"to":[0,0],"ms":13200,"hold":800},{"to":[0,15],"ms":3200,"hold":1600},{"to":[0,15],"ms":2800,"hold":1800},{"to":[0,15],"ms":10200}]},{"id":"clock_face","at":[90,27]},{"id":"steam","at":[97,189],"play":"loop","ms":[280,230,260,210,315,250,235]},{"id":"ticker","at":[122,121],"play":"loop","ms":[3150,250,1900,2650,2260]},{"id":"belt","at":[38,182],"play":"now_and_then","every":[3,9],"ms":[130,135,120,140,130,145],"rest":-1}]}
+game/art/rooms/milkglass_baths.json
+{"feet":[[87,230],[27,231],[47,221],[122,221],[165,234]],"crowd":[[1,"idle"],[1,"idle"],[-1,"idle"],[1,"idle"],[-1,"idle"]],"lanes":[]}
+game/art/rooms/milkglass_steps.json
+{"feet":[[46,232],[135,233]],"crowd":[[1,"idle"],[-1,"idle"]],"lanes":[[58,96,99],[120,185,99]]}
+game/art/rooms/milkglass_trench.json
+{"feet":[[111,233],[53,231]],"crowd":[[-1,"idle"],[1,"idle"]],"lanes":[[61,151,76],[56,148,205]],"windows":[{"rect":[0,4,216,51],"sky":["VOID"]}]}
+game/art/rooms/lastpost_ballroom.json
+{"feet":[[87,231],[37,215],[57,220],[119,217],[139,224]],"crowd":[[1,"idle"],[1,"idle"],[-1,"idle"],[1,"idle"],[-1,"idle"]],"lanes":[]}
+game/art/rooms/lastpost_claim.json
+{"feet":[[73,227],[119,230]],"crowd":[[1,"idle"],[-1,"idle"]],"lanes":[[18,96,72],[115,195,72]]}
+game/art/rooms/lastpost_doors.json
+{"feet":[[80,228],[129,231]],"crowd":[[1,"idle"],[-1,"idle"]],"lanes":[[55,79,185],[143,188,185]],"windows":[{"rect":[53,49,110,48],"sky":["VOID"]}]}
+23:def bar(c, x, y, length, keys, vert=False):
+27:def tile(c, x, y, rows):
+34:def typeface(c, x, y, text, key, size=1):
+43:def line(c, pts, key, w=1):
+48:def plate(c, x, y, w, h, keys='vsihm'):
+60:def tint(c, x, y, rx, ry, cold=True):
+67:def salt(c, x, y, w, h, beds='cbbcbSbbSSwwS', face=0):
+89:def deck(c, y, end=240, pitch=32):
+103:def flats(c, horizon, end, comet):
+141:def crawler(c, x, y):
+158:def steam(c, x, y, bends, scale=1):
+175:def pool(c, x, y, w, h, deep):
+200:def towels(c):
+228:def pump(c):
+250:def tea(c):
+287:def baths():
+388:def courser(c):
+458:def ladder(c, x, top, h):
+467:def clamp(c, x, end):
+479:def blocks(c, x, y, count):
+489:def trench():
+598:def crate(c, x, y, w=21, h=16):
+609:def can(c, x, y):
+634:def ticket(c, x, y, n):
+640:def beam_scale(c, x, y):
+656:def lamps(c,x,y):
+671:def prices(c):
+694:def lectern(c):
+748:def steps():
+863:def panes(c, x, y, w, cold=False, dim=False):
+871:def gallery(c, x, y, w, floors, deep=False):
+894:def ice(c, x, y, w, h):
+909:def warm_vent(c, x, y, bends):
+919:def cliff(c):
+973:def slot(c, front, x, y, number):
+1040:def exterior():
+1049:def write_space():
+1066:def docking_review():
+1097:def write_all():
+58:def glaze(source, dest):
+66:def shade(c, x, y, w, h=3):
+71:def side_light(c, top, bottom, pitch, offset, slant):
+84:def dust(c, x, y, w, h, n):
+91:def cornice(c, y):
+101:def starfield(c, bottom):
+108:def wishbone(c, x, y):
+121:def balconies(c, y, levels, sky=True):
+145:def windows(c, top, sill, pitch, offset):
+162:def parquet(c, top, pitch, offset):
+196:def carpet(c, y, centre, width):
+208:def rope(c, left, right, bottom, spans=2):
+222:def lamp(c, x, y):
+234:def cart(c, x, y, w, h):
+244:def table(c, x, y):
+256:def ballroom():
+289:def curtain(c, x, side):
+301:def chandelier(c):
+320:def clock(c, x, y):
+335:def orchestra(c):
+417:def chair(c, x, y):
+427:def drinks(c, x, y):
+444:def closed(c, x):
+475:def davit(c, x, direction, clamp):
+497:def courser(c):
+519:def cradle(c):
+537:def muster(c):
+551:def rings(c, x, y):
+572:def desk(c, x, y, w):
+583:def doors():
+662:def pigeonholes(c):
+682:def board(c):
+709:def hood(c):
+734:def belt(c):
+757:def trunk(c, x, y, w, h, leather, tag=''):
+780:def trolley(c):
+792:def counter(c):
+818:def claim():
+881:def suites(c,x,y,w,lights,style):
+904:def slot_row(c,x,y,n,lights,body):
+912:def funnel(c):
+941:def plating(c):
+987:def promenade(c):
+1047:def berth(c, front, x, y, num):
+1127:def exterior():
+1140:def write_space():
+1158:def docking_review():
+1187:def write_all():
+1201:def review():
+       0 tools/art_src/v4/milkglass/astra_final.md
+       0 tools/art_src/v4/lastpost/astra_final.md
+      14 docs/art/milkglass/README.md
+      14 docs/art/lastpost/README.md
+      28 total
+/opt/homebrew/bin/godot
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; V=tools/art_src/v4; cat $V/{milkglass,lastpost}/astra_final* docs/art/{milkglass,lastpost}/README.md; grep -E '"'"'^#|light|palette'"' docs/{art-direction-v3,art/v4-quality-bar}.md | head -45; grep '"'^def '"' tools/art_src/v3/pix.py; head -85 "'$M/motion.py; cat $M/gif.py|head -35' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Milkglass art
+
+Painted by Astra (Codex), reviewed and wired by Claude, 15 Dec 2026, against the Milkglass column of
+the register (`docs/art/locations.md`, "The six of 15 Dec 2026"). Source: `tools/art_src/v4/milkglass.py`
+(venues, jsons, the exterior grids and PNGs, the docking review); briefs and logs in
+`tools/art_src/v4/milkglass/`; grids `tools/art_src/space/port_milkglass*.txt`.
+
+- Venues: The Baths (social, full), The Trench (ships, mixed, open sky over the slot with the Wishbone), Salt Steps (trade, mixed). Location data `game/data/locations/milkglass.json` (placeholders removed).
+- Port from space, 256x224: bay 21 112, inside 30; berths (34,29) (25,70) (30,154) (17,197). Copied into BAYS/BERTHS in `game/ui/ship_view.gd`.
+- Review: `review.png` (python3 tools/art_src/v4/location_review.py milkglass: every port's same slot,
+  1x and quarter, colour and greyscale), `exteriors.png` (tools/art_src/v4/exterior_review.py milkglass),
+  `docking.png`, and `ingame.png` (both Orchard ports at 180x320).
+
+Guide-light motion: `tools/art_src/motion/port_<id>/` and `_front/` (Astra, 16 Dec).
+# Last Post art
+
+Painted by Astra (Codex), reviewed and wired by Claude, 15 Dec 2026, against the Last Post column of
+the register (`docs/art/locations.md`, "The six of 15 Dec 2026"). Source: `tools/art_src/v4/lastpost.py`
+(venues, jsons, the exterior grids and PNGs, the docking review); briefs and logs in
+`tools/art_src/v4/lastpost/`; grids `tools/art_src/space/port_lastpost*.txt`.
+
+- Venues: The Ballroom (social, full, the mechanical orchestra), The Lifeboat Doors (ships, mixed, door 03 open onto space), Baggage Claim (trade, mixed). Location data `game/data/locations/lastpost.json` (placeholders removed).
+- Port from space, 256x224: bay 22 112, inside 39; berths (27,28) (24,70) (24,154) (28,196). Copied into BAYS/BERTHS in `game/ui/ship_view.gd`.
+- Review: `review.png` (python3 tools/art_src/v4/location_review.py lastpost: every port's same slot,
+  1x and quarter, colour and greyscale), `exteriors.png` (tools/art_src/v4/exterior_review.py lastpost),
+  `docking.png`, and `ingame.png` (both Orchard ports at 180x320).
+
+Guide-light motion: `tools/art_src/motion/port_<id>/` and `_front/` (Astra, 16 Dec).
+docs/art-direction-v3.md:# Spacehands art direction v3: depth
+docs/art-direction-v3.md:13 Dec 2026. Claude and Codex, from Tim's feedback that the game looked "very, very flat": too right-angled, too boxy, characters too small, scenes too short. v3 keeps v2's "inhabited machine" (docs/art-direction-v2.md) and every pixel rule from v1 (one grid, integer scaling, Spacehands 40 only, no alpha, no mixels). It changes how space, light and people are drawn.
+docs/art-direction-v3.md:## 1. Numbers
+docs/art-direction-v3.md:## 2. Space: one-point perspective inside a cutaway
+docs/art-direction-v3.md:- **Walking surfaces are 14–16 px deep** (10 on minor decks), lightening in bands toward the viewer, with plate seams converging on the VP and cross seams spreading apart toward the front.
+docs/art-direction-v3.md:- Objects below eye level show their **top plane** (3–5 px, one step lighter, lit edge) and, where the VP allows, a **side return** 2–3 px (left of the VP you see right sides; right of it, left sides).
+docs/art-direction-v3.md:## 3. Shape: one curve, one diagonal, one overlap per room
+docs/art-direction-v3.md:## 4. Light
+docs/art-direction-v3.md:- **Characters carry their own light**: key from the side they face. They are simply mirrored when they turn (as Starbound does); no per-facing shading. The room's light still wins: in an unlit room every material on a person drops one ramp step, `Pal.darker` (eyes keep their whites) until the power comes back (`SpriteView.dim`).
+docs/art-direction-v3.md:- **Cylinders** get asymmetric bands, never concentric pillow highlights: an elbow reads `RUST COPPER GOLD BRASS RUST`; a rib `HAZE STEEL STEEL SLATE SLATE DUSK NIGHT VOID`.
+docs/art-direction-v3.md:- **People get contact shadows**: RoomView darkens the floor one step in a flattened 10–14×3 patch under each pair of boots, read from the painting so it stays on palette.
+docs/art-direction-v3.md:- Glows (beacons, guide lights) are a core pixel plus 1–2 solid palette rings.
+docs/art-direction-v3.md:### Lit vs needs-work: the shared material treatment
+docs/art-direction-v3.md:| **Lit / healthy** | sits in a warm light pool: the surface around it relit with the `WARM` table, full material ramp on the object, one lit highlight pixel on its upper-left, a CREAM/GOLD contact under it | well SOOT→`UMBER`/`ESPRESSO`, part at its own ramp, highlight CREAM or its lightest step |
+docs/art-direction-v3.md:| **Unlit / needs work** | shifted **down 1–2 ramp steps toward cool** (`Pal.darker`, then `Pal.cooler`; see §12), **no highlight**, no warm contact; silhouette and identity colour kept so it still reads | well NIGHT/VOID, part `Pal.step(n, -2)`: each component stays inside its own ramp (ORANGE→EMBER, CYAN→TEAL, GREEN→PINE, RED→WINE, YELLOW→MUSTARD, BLUE→ABYSS, VIOLET→GRAPE) |
+docs/art-direction-v3.md:## 5. Atmosphere and layers
+docs/art-direction-v3.md:## 6. Crew (game/ui/crew.gd, tools/art_src/v3/chars.py)
+docs/art-direction-v3.md:- Near eye 2×2 (BONE sclera + VOID pupil), far eye 1×2; brows in the hair colour; 2 px mouth; nose a single light pixel on the profile.
+docs/art-direction-v3.md:- Materials are slots with 4-step ramps `[outline, shadow, base, light]` from Spacehands 40: 5 skins, 8 hair colours, 8 cloth colours, 4 trouser colours, fixed boots/belt/metal/lens/trim.
+docs/art-direction-v3.md:## 7. UI frames
+docs/art-direction-v3.md:## 8. Acceptance tests
+docs/art-direction-v3.md:3. **Cropping**: 180×320, 195×422 and 216 wide, dark and lit; faces, hands and boot contact intact; palette lint passes.
+docs/art-direction-v3.md:## 9. Where Codex and Claude differed
+docs/art-direction-v3.md:## 10. Next pass (Codex's final review)
+docs/art-direction-v3.md:v3 "mostly solves" flat and right-angled and solves character size and scene height; lock the crew scale, grid, scene heights and palette. Next, in order:
+docs/art-direction-v3.md:3. **Brassmoor's scale**: bring back a faint, enormous curved silhouette of the station, distant lights and a passing vessel through the tall windows, kept subordinate to the crowd.
+docs/art-direction-v3.md:## 11. Brassmoor's venues (home view)
+docs/art-direction-v3.md:## 12. Palette: Spacehands 96
+docs/art-direction-v3.md:13 Dec 2026. The 40 colours ran out of steps: teal, green and purple had no middles, there was no neutral grey, lamp light looked the same on every material, and crew clothes reused wall colours. Spacehands 96 is **24 material ramps of 4** `[outline, shadow, base, light]`, the Starbound model. The 40 old colours keep their exact values (and their order in `Pal.ALL`), so no existing art changed; 56 colours are new. Swatches, step tables and a 40-vs-96 demo: `docs/art/v3/palette96.png` (drawn by `tools/art_src/v3/palette96.py`).
+docs/art-direction-v3.md:**One source.** `game/core/palette.gd` holds the colours and `RAMPS` (per ramp: its four colours, the colour one step past each end, and a warm and a cool partner ramp). `tools/art_src/v3/ramps.py` reads that same table; the Godot and Python step tables agree on all 96 colours × 4 steps (checked by diffing both), `test_kit.gd` checks the ramps, and art_lint checks against all 96.
+docs/art-direction-v3.md:- `Pal.darker(n)` / `Pal.lighter(n)` / `Pal.step(n, k)`: along the ramp, then into the ramp's below/above colour (VOID is the floor). AO, contact shadows, dim people, unlit Shunt parts.
+docs/art-direction-v3.md:- `Pal.warmer(n)` / `Pal.cooler(n)`: across to the partner ramp at matching lightness, order kept (outline stays outline). Lamp pools and wall washes (`lighter` then `warmer`), window spill and night (`cooler`).
+docs/art-direction-v3.md:**Still strict.** No transparency or blending in art: light, shadow, glow and fades in art are ramp steps. The only exception is a screen-wide fade (scene transitions), done in code over finished frames.
+docs/art-direction-v3.md:**Budgets stay small.** A palette of 96 is a vocabulary, not a licence: a crew member uses about 20 colours, a room about 25–35, an icon 3–6.
+docs/art/v4-quality-bar.md:# Spacehands v4: the quality bar
+docs/art/v4-quality-bar.md:## 0. Measured gap (tools/art_src/v4/metrics.py)
+docs/art/v4-quality-bar.md:`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+docs/art/v4-quality-bar.md:## 1. What makes Starbound read as high-care
+docs/art/v4-quality-bar.md:**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+docs/art/v4-quality-bar.md:**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+docs/art/v4-quality-bar.md:## 2. Where v3 falls short
+docs/art/v4-quality-bar.md:## 3. Spacehands v4 acceptance checklist
+docs/art/v4-quality-bar.md:### Rooms and stations
+docs/art/v4-quality-bar.md:- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+docs/art/v4-quality-bar.md:### Crew
+def read(path):
+def write(path, img):
+def blank(w, h, c=(0, 0, 0, 0)):
+def scale(img, k):
+def paste(dst, src, x, y):
+def crop(img, x, y, w, h):
+def hstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+def vstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+"""The motion layer's art: hand-drawn frames for a painting's moving parts.
+
+Writes no pixels of its own. Astra draws the frames; this crops, checks and packs.
+
+  python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h
+      Writes <painting>/<prop>.base.txt: the painting's pixels there as letters,
+      a starting point to draw frames over, and adds any new colours to key.txt.
+  python3 tools/art_src/motion/motion.py build <painting>
+      Checks every <prop>.txt named in props.json and packs them into
+      game/art/motion/<painting>.png with the sidecar <painting>.json.
+
+<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+
+A frame file starts with "w h frames", then the frames one after another,
+h rows each. '.' is transparent (the painting shows through), spaces are
+ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+
+props.json lists the props in order, each with its file's id and the
+behaviour (game/ui/motion.gd): at, ms, play, every, when, clock, layer, rest.
+Size and frame count come from the frame file.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+sys.path.insert(0, os.path.join(HERE, '..', 'v4'))
+from kit import RGB  # noqa: E402
+import pix  # noqa: E402
+
+LETTERS = 'vndsihmupecatrbgGCBoEfFwWRPqQ' + 'jklxyzADHIJKLMNOSTUVXYZ0123456789@$%&*+=?!<>~^'
+NAME_OF = {v[:3]: k for k, v in RGB.items()}
+
+
+def painting_png(key):
+    for d in ('rooms', 'ships', 'space'):
+        for name in (key, key + '_lit'):   # named rooms: workshop -> workshop_lit
+            p = os.path.join(ROOT, 'game/art', d, name + '.png')
+            if os.path.exists(p):
+                return p
+    sys.exit('no painting %s under game/art/rooms or game/art/ships' % key)
+
+
+def src_dir(key):
+    return os.path.join(HERE, key)
+
+
+def read_key(d):
+    key = {}
+    p = os.path.join(d, 'key.txt')
+    if os.path.exists(p):
+        for line in open(p):
+            line = line.split('#')[0].split()
+            if len(line) == 2:
+                key[line[0]] = line[1]
+    return key
+
+
+def write_key(d, key):
+    with open(os.path.join(d, 'key.txt'), 'w') as f:
+        f.write('# letter  Spacehands colour\n')
+        for k, v in key.items():
+            f.write('%s %s\n' % (k, v))
+
+
+def default_key():
+    from rooms import INK
+    return dict(INK)
+
+
+def crop(key, prop, x, y, w, h):
+    d = src_dir(key)
+    os.makedirs(d, exist_ok=True)
+    k = read_key(d) or default_key()
+    by_name = {v: c for c, v in k.items()}
+    img = pix.read(painting_png(key))
+    rows = []
+    for j in range(y, y + h):
+        r = ''
+        for i in range(x, x + w):
+            px = img[j][i]
+            if px[3] == 0:
+"""Pure-python animated GIF from snapshot frames, for reviewing motion.
+
+  python3 tools/art_src/motion/gif.py <frames_dir> <out.gif> [--every N] [--scale K]
+        [--crop x,y,w,h] [--skip S]
+
+Takes frameNNNNNNNN.png from tools/snapshot.sh (60 fps), keeps every Nth
+(default 4, so 15 fps), scales by K (default 2) and loops forever.
+"""
+import os
+import struct
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'v3'))
+import pix  # noqa: E402
+
+
+def lzw(indices, min_size):
+    clear, end = 1 << min_size, (1 << min_size) + 1
+    size, nxt = min_size + 1, end + 1
+    table = {(i,): i for i in range(clear)}
+    out, bits, nbits = bytearray(), 0, 0
+
+    def emit(code):
+        nonlocal bits, nbits
+        bits |= code << nbits
+        nbits += size
+        while nbits >= 8:
+            out.append(bits & 255)
+            bits >>= 8
+            nbits -= 8
+    emit(clear)
+    cur = ()
+    for px in indices:
+        k = cur + (px,)
+        if k in table:
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; PYTHONPATH=tools/art_src/v3 python3 -B - <<'PY'
+import pix,glob
+for p in ['milkglass','lastpost']:
+ pix.write('/tmp/'+p+'zoom.png',pix.scale(pix.hstack([pix.read(f) for f in sorted(glob.glob('game/art/rooms/'+p+'_*.png'))]),2))
+PY
+sed -n '158,199p;287,387p;489,597p;748,862p' "'$V/milkglass.py | grep -E '"'#|steam|pool|lamp|scale|pump|tea|lectern'
+sed -n '256,880p' "'$V/lastpost.py | grep -E '"'#|lamp\\(|clock\\(|rings\\('" in /Users/timg/code/spacehands
+ succeeded in 443ms:
+def steam(c, x, y, bends, scale=1):
+        a = x+offset*scale
+def pool(c, x, y, w, h, deep):
+    # Four diminishing spillways, flanked by sunken slab seats.
+    pump(c)
+    # Soap, three neatly folded hand towels and an open locker.
+    pool(c, 42, 142, 132, 16, False)
+    pool(c, 18, 171, 180, 37, True)
+    # Two bath caps, one pair of tinted cutter's goggles, towel on the other.
+        steam(c, x, y, bend, -1 if x>110 else 1)
+    # Broken light on the surface, with the cascade reflected below it.
+    tea(c)
+    # The far cut and melt seam get progressively colder in the slot.
+    # Side cheeks are staggered in depth, retaining a long floor of ice.
+    # Beam with two independently traversing saddles.
+    # Ice delivery lines with dogleg and sight glasses.
+    clamp(c, 65, 142)
+    clamp(c, 146, 144)
+    # Inspection seals and scuffs on both saddles.
+    # Coupling, flexible hose and drain valve.
+    steam(c, 32,188,WISP)
+    steam(c, 178,200,CURL,-1)
+    # Capped inlet on the second link to the ledge.
+    # A skate loaded with the last two bags of outgoing post.
+    # Latching post, job card and tether on the near lip.
+    # A cold salt cellar. The public gallery climbs up either side
+    # of a recessed slab bearing the guild's cut-and-drop device.
+    # Receding seating wings and a stair cut between the lots.
+        # Painted lot number on a clay slip face, with a white undercut.
+    lamps(c,57,65)
+    lamps(c,161,65)
+    # A split lid, two unclaimed stubs and an ink bottle.
+    beam_scale(c,148,212)
+    lectern(c)
+    # Auction paddles and a chalk pencil abandoned on the nearest tread.
+# Cliff face. The coordinates are the centreline at the outer end of each
+# trench. Our packet travels further along its rails before coming to rest.
+    clock(c,108,84)
+def clock(c, x, y):
+    # Three risers. Low fan of resonators on the pianola's wind chest.
+    # A piano roll on two axles, cut paper feeds into the tracker.
+    # Snare on a pair of feet, with two articulated beaters and a red bellows.
+    # Violin on a yoke. The bow runs out to a pinned eccentric crank.
+# ----- Launch deck. Only the open hatch admits moving ships.
+    # Telescoping jib, drop block, twin falls, and saddle.
+        words = line.partition('#')[0].split()
+def rings(c, x, y):
+    # Receding stateroom balconies across the launch well.
+    # Specks walk the service deck. The velvet rope is on the public side.
+    rings(c,161,208)
+    lamp(c,25,196)
+# ----- Arrivals and left luggage
+    # Split flaps on individual spindles. A sliver of red on the turning price.
+    # Paired route plates and an illuminated baggage number
+    # The return run disappears behind the rubber curtain on the left.
+    # High-backed hotel truck, one short handle worn bright.
+    # Ticket spindle, curling stubs and a well-used ledger
+    # Service bell
+    # The upper promenade, with a walk behind the sill and above the cubbies.
+    # The old line's winged trunk, in vitreous relief, hung over the gallery.
+    # A case in the act of going through, bending the last two rubber strips.
+# ----- Flank, at NAV scale
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; sed -n '158,175p;228,286p;326,382p;530,570p;640,670p;694,746p' "'$V/milkglass.py; sed -n '"'301,319p;355,416p;600,619p;734,756p;850,869p' "'$V/lastpost.py; sed -n '"'87,105p' "'$M/motion.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+def steam(c, x, y, bends, scale=1):
+    """Alternately split and rejoin the ribbons at the curl."""
+    for i, offset in enumerate(bends):
+        j = y-i
+        a = x+offset*scale
+        if i < len(bends)-3:
+            bar(c, a-1, j, 2+int(i%12 < 5), 'I')
+            if 4 < i < len(bends)-7 and i%13 in range(4, 10):
+                bar(c, a-4, j, 2, 'p')
+        elif i%2:
+            c.p(a, j, 'ICE')
+
+
+CURL = (0,0,-1,-2,-2,-3,-3,-3,-2,-2,-1,0,2,3,4,5,5,5,5,4,4,3,2,0,-2,-3,-4,-4,-4,-3,-2,0,2,4,7)
+WISP = (0,1,2,2,3,3,3,2,1,-1,-2,-4,-5,-5,-5,-4,-3,-2,0,1,1,1,0,-2)
+
+
+def pool(c, x, y, w, h, deep):
+def pump(c):
+    for x in (170, 187):
+        bar(c, x, 88, 71, 'ksifImsk', True)
+        for j in (94, 145):
+            bar(c, x-1, j, 10, 'vhimv')
+    plate(c, 159, 102, 42, 39)
+    plate(c, 162, 105, 24, 31, 'dihmp')
+    bar(c, 165, 108, 18, 'sDDDDDDDDs')
+    tint(c, 174, 113, 15, 9)
+    typeface(c, 167, 110, '42', 'I')
+    tile(c, 176, 110, 'II. I.I .I.')
+    for j in (121, 125, 129):
+        bar(c, 166, j, 15, 'nshp')
+    bar(c, 188, 106, 9, 'nDDDDDDDDDDDDDDDDDDs')
+    for j in (109,113,117,121):
+        bar(c, 190, j, 5, 'fI' if j > 109 else 'gi')
+    tile(c, 189, 128, '.kkkkk. krRPPck kcRRRck .kkkkk.')
+    bar(c, 131, 143, 52, 'nsgfIgsn')
+    for x in (136, 149, 174):
+        bar(c, x, 142, 10, 'dihms', True)
+
+
+def tea(c):
+    # Feet and a slatted bench projecting over the apron.
+    for x in (156,196):
+        bar(c, x, 202, 19, 'ksihmk', True)
+        bar(c, x-2, 219, 11, 'ipk')
+    bar(c, 151, 198, 58, 'kSwwbcbwk')
+    tile(c, 164, 175, """
+    .......kkk.......
+    ......khphk......
+    ..kkkkkkkkkkkkk..
+    .kshmmppppppphsk.
+    .kksssssssssskkk.
+    .kmhiihhhhhhhisk.
+    .kmhihmmmhmphisk.
+    .kmhigDDDDghhisk.
+    .kphigDffDghhisk.
+    .kphigDIfDghhisk.
+    .kphigDffDghhisk.
+    .kmhigDDDDghhisk.
+    .kmhiihhhhhhhisk.
+    .kmpmmmmmmmppmhk.
+    .kkssiiiiiiiiskk.
+    .kcbSSSSSSSSSbck.
+    .kccccccccccccck.
+    ..kkkkkkkkkkkkk..
+    ...kmk.....kmk...
+    ...kmk.....kmk...
+    ...kmk.....kmk...
+    ...kmk.....kmk...
+    ...kkk.....kkk...
+    """)
+    tile(c, 158, 185, '..kkk.. ...h... kkkkkkk kpphhmh kskkkkk .k.....')
+    for x in (155, 185, 195):
+        tile(c, x, 192, 'kcccck.. kwwSSkk. kwwSbksk kwwSbkk. .bSSb... ..kk....')
+    steam(c, 188, 191, WISP[:12])
+
+
+    for a,j,w in ((10,166,18),(11,161,16),(13,157,14)):
+        bar(c,a,j,w,'pmhim')
+        tile(c,a+2,j,'I. hg gh')
+    tile(c,32,144,'..gggggg... .gfIIIIfg.. gfffffffgg. ihppppppmhi .ksiiiiisk.')
+    pool(c, 42, 142, 132, 16, False)
+    pool(c, 18, 171, 180, 37, True)
+    for x, y, h, w in ((91, 115, 31, 34), (68, 158, 18, 16), (132, 158, 18, 16)):
+        bar(c, x-4, y-3, w+8, 'diipwk')
+        rng = random.Random(x)
+        for i in range(w):
+            k = rng.choice('ggffI')
+            bar(c, x+i, y, h, k, True)
+            bar(c, x+i, y, 1, 'IIpf')
+            bar(c, x+i, y+rng.randint(5,h-4), 3, 'I' if k=='f' else 'f', True)
+        for i in range(13):
+            a = x+rng.randrange(-4, w+2)
+            b = y+h+rng.randrange(-1,4)
+            tile(c, a, b, '..I.. .IIIf IIIff')
+        bar(c, x-5, y+h+4, w+10, 'I')
+    # Two bath caps, one pair of tinted cutter's goggles, towel on the other.
+    tile(c, 88, 175, """
+    ....kkkkkk.... ...kRRPPPRk... ..kRRPPRRRRk.. ..krrRRRRrrk..
+    ..kkkkkkkkkk.. ..kIfgkkIfgk.. ..kgDDkkgDDk.. ..cbSSbbSSbc..
+    ...cbSccSbc... ....cbbbcc.... ..gggffgggg... fffIIffggIIIf.
+    """)
+    tile(c, 115, 170, """
+    .....gmmg..... ....gpIIpg.... ...gmpIImhg... ..gppppmmfmg..
+    ..gmmmmffhmg.. ..gphhhhhhhg.. ..kcbbbbbcck.. ..cbSkbSkbc...
+    ..cSSbbSSbc... ...bScSSbc.... ....cbbbc..... ..ggffgggg....
+    ffIIIfgggfIIf.
+    """)
+    for x,y,bend in ((83,146,CURL), (133,145,WISP), (56,184,CURL), (154,184,WISP), (106,166,WISP)):
+        steam(c, x, y, bend, -1 if x>110 else 1)
+    for x in (35, 51):
+        line(c, [(x,212),(x,185),(x+3,182),(x+7,182),(x+10,185),(x+10,196)], 'd', 4)
+        line(c, [(x+1,212),(x+1,185),(x+4,183),(x+7,183),(x+11,185),(x+11,196)], 'm', 2)
+        bar(c, x+1, 187, 21, 'I', True)
+        bar(c, x+8, 197, 8, 'If')
+    # Broken light on the surface, with the cascade reflected below it.
+    for x,y in ((74,188),(133,185),(102,196),(67,201),(125,202),(84,195)):
+        tile(c,x,y,'..IfI....... IIIII...III. ....fII.....')
+    deck(c, 208)
+    tint(c,113,209,32,6)
+    for x in (19,186):
+        bar(c,x,227,19,'mhhhmp')
+        for a in range(x+1,x+18,3):
+            bar(c,a,228,2,'idim',True)
+    for x,y in ((28,212),(58,214),(146,218),(125,230)):
+        tile(c,x,y,'.mpp.hhh. mphpppppp ..h...pm.')
+    for x in (34, 50):
+        tile(c, x, 208, 'dImsd dImsd kmmmk .iii.')
+    c.ell(181,220,30,3,'SHELL')
+    c.ell(181,220,24,1,'BLUSH')
+    tea(c)
+    for x,y in ((71,211),(78,214)):
+        c.ell(x+3,y+7,5,2,'SHELL')
+        tile(c,x,y,'..cc.. .bSPc. cRPRRc crrrRc .cbbc. .bSbc. .cbbc. .cccb.')
+            bar(c,i,j-1,10,'kishmk',True)
+    tint(c, 100, 201, 92, 23)
+    tint(c, 170, 157, 17, 14, False)
+    courser(c)
+    clamp(c, 65, 142)
+    clamp(c, 146, 144)
+    # Inspection seals and scuffs on both saddles.
+    for a,j in ((65,142),(146,144)):
+        tile(c,a-1,j-6,'kksssskk khfffihk khIIImhk kksssskk')
+        for b in (a-4,a+9):
+            tile(c,b,j+1,'ki. ipm .ik')
+    for x in (44,49,54,59):
+        bar(c,x,151,16,'s',True)
+    tile(c,60,128,'GEEE.. EGtEE. EEttEG')
+    # Coupling, flexible hose and drain valve.
+    line(c, [(0,160),(18,160),(25,181),(38,191),(64,191),(71,182),(71,171)],'k',6)
+    line(c, [(0,162),(18,162),(25,183),(38,193),(64,193),(73,183),(73,173)],'g',3)
+    line(c, [(0,163),(18,163),(25,184),(38,194),(64,194),(73,184),(73,174)],'I')
+    plate(c,68,167,12,11)
+    bar(c,70,170,8,'nffI')
+    steam(c, 32,188,WISP)
+    steam(c, 178,200,CURL,-1)
+    deck(c,213)
+    c.ell(36,220,30,3,'SHELL')
+    c.ell(176,226,20,3,'SHELL')
+    c.ell(100,226,9,2,'SHELL')
+    # Capped inlet on the second link to the ledge.
+    line(c,[(216,198),(206,198),(201,218),(190,218)],'k',6)
+    line(c,[(216,200),(207,200),(203,220),(190,220)],'g',3)
+    line(c,[(216,201),(208,201),(204,221),(190,221)],'f')
+    bar(c,0,207,216,'ksihmpSw')
+    blocks(c, 13, 221, 3)
+    blocks(c, 38, 221, 2)
+    tile(c,38,189,'..kkkkkkk.. .kiimmmmik. .khkkkkkhk. .khikkkihk. kkkkkkkkkkk kmhiiihiiik kmhiihhiihk kmhhiihihik kmmmmmmmmmk .kikkkkkik.')
+    bar(c,36,199,15,'kimpk')
+    # A skate loaded with the last two bags of outgoing post.
+    for x in (22,40):
+        tile(c,x,227,'.kkk. khmhk kmimk .kkk.')
+    bar(c,16,223,35,'ksihpk')
+    bar(c,46,204,20,'kimk',True)
+    bar(c,45,203,9,'kshk')
+def beam_scale(c, x, y):
+    plate(c,x+3,y-7,31,8)
+    bar(c,x+13,y-32,26,'kiimpisk',True)
+    bar(c,x+7,y-18,23,'dsipk')
+    for a in (x+1,x+28):
+        line(c,[(a-5,y-11),(a+4,y-28),(a+13,y-11)],'s')
+        bar(c,a-5,y-12,19,'sphik')
+        bar(c,a+2,y-30,6,'kpmk')
+    bar(c,x+2,y-29,33,'ksihpmk')
+    plate(c,x+12,y-34,13,12,'dihmp')
+    tile(c,x+15,y-31,'ssddsss mmmimmh .hhikh. ..hkk.. ..hkh.. ...k...')
+    tile(c,x-1,y-17,'..kk.kk.. .khmkhmk. ksihsihik kpppiimkk kkkkkkkkk')
+    tile(c,x+28,y-17,'....Sbc.. ..SwbSSc. .bSSwwSbb bSwSSSbbc SSSbbbccS')
+    bar(c,x+12,y-5,13,'nDgI')
+
+
+def lamps(c,x,y):
+    for a in (x-9,x+6):
+        bar(c,a,0,y,'dihk',True)
+        for b in (12,y-14):
+            bar(c,a-1,b,6,'kimpk')
+    tint(c,x,y+7,34,32,False)
+    plate(c,x-13,y-5,27,8)
+    bar(c,x-18,y,37,'kimpkk')
+    bar(c,x-15,y+4,31,'cSwBB')
+    bar(c,x-13,y+9,27,'wS')
+    bar(c,x-12,y+6,25,'BBB')
+    for a in (x-16,x+13):
+        bar(c,a,y+2,8,'kihk',True)
+
+
+def lectern(c):
+    c.ell(105,224,31,4,'SHELL')
+    c.ell(105,223,25,2,'BLUSH')
+    # Square salt inlay with the stepped cut mark and a glass melt-drop.
+    plate(c,83,216,46,8)
+    plate(c,87,188,38,30,'ksihp')
+    plate(c,90,191,32,25,'kcbSw')
+    bar(c,93,195,26,'cccccccccccccccccS')
+    for i in range(3):
+        bar(c,96+3*i,209-i*3,20-6*i,'Sw')
+    tile(c,102,196,'...D... ..DgD.. ..DfD.. .DgIfD. DgfIIfD DgfIIfD .DgffD. ..DDD..')
+    for x in (84,122):
+        bar(c,x,186,32,'kihmpik',True)
+        bar(c,x-1,211,9,'ksimhk')
+    bar(c,76,181,60,'kmpwBSSbckimhk')
+    bar(c,82,189,48,'cbSww')
+    # Striker block, gavel, loose bidding sheets and the closing bell.
+    bar(c,79,178,20,'ksipk')
+    line(c,[(87,169),(107,177)],'k',4)
+    line(c,[(87,170),(107,178)],'b',2)
+    tile(c,80,163,"""
+    ....kkkkkkkkk..
+    ...khpppppppmk.
+    ...kihhhhhhhik.
+    ....kcbSSbck...
+    ....kcbSSbck...
+    ....kcbSSbck...
+    ....kcbSSbck...
+    ....kcbSSbck...
+    ...kihhhhhhhik.
+    ...khpppppppmk.
+    ....kkkkkkkkk..
+    """)
+    tile(c,101,181,'iiippppppppppsi ppBBBBBBBBBBpmi .hmppppppppmh.. ...BBBBBBBBBB.. ...pphipihipp.. ....ppppppppp..')
+    tile(c,116,166,"""
+    ......kkk......
+    .....khpmk.....
+    ......ksk......
+    ....kkkkkkk....
+    ...khipppmhk...
+    ..khpmhhhiisk..
+    ..kmpmihhiisk..
+    ..kmpmhhhiisk..
+    ..kmpmhhhiisk..
+    .khpmhhhhhihsk.
+    kmmpppppppmmhsk
+    kkkkkkkkkkkkkkk
+    ......ihi......
+    .kkkkkkkkkkkkk.
+    khimmmmmmpmmmik
+    kkkkkkkkkkkkkkk
+    """)
+
+def chandelier(c):
+    c.wash(108,42,31,23,GLOW)
+    for x in (89,107,125):
+        c.post(x,0,23,'ota')
+    for i in range(-7,8):
+        x = 108+5*i
+        y = 19 if abs(i)>4 else 27 if abs(i)>1 else 36
+        h = 10+((8-abs(i))%3)*5
+        c.post(x-1,18,y+h-18,'epat')
+        c.post(x-1,y+1,h,'tBap' if i%2 else 'pBBt')
+        c.put(x-1,y+h-4,'apB pBa aBp .a. .B.')
+    for x,y,w in ((68,15,81),(82,25,53),(96,34,25)):
+        c.hbar(x,y,w,'otatbo')
+        for i in range(x+2,x+w-2,5):
+            c.put(i,y,'pB ap ot tb')
+    for x,y in ((79,28),(118,42),(98,33)):
+        c.put(x,y,'..a.. ..B.. aBBBa ..B.. ..a..')
+
+
+        c.put(x,136,'bobtbo oetabe obatte oobeoe')
+    c.hbar(97,131,22,'htBtbh')
+    c.fill(99,136,18,9,'a')
+    for x,y in ((100,140),(102,138),(105,142),(106,137),(109,140),(110,141),(114,138)):
+        c.fill(x,y,2,1,'e')
+    c.hbar(96,144,24,'atoh')
+    c.hbar(88,147,40,'tpheBBBatoh')
+    for i in range(18):
+        c.post(90+i*2,149,3 if i%7 in (0,1,3,4,5) else 1,'h')
+        c.put(90+i*2,153,'t')
+    for x in (88,123):
+        c.post(x,155,9,'hatbo')
+    c.hbar(104,161,9,'h')
+    c.put(104,162,'tobeatobt aoo.ato..')
+    for i in range(17):
+        if i%7 not in (2,6):
+            c.post(92+i*2,150,2,'h')
+    c.panel(94,157,28,5,'hecbt')
+    for i in range(4):
+        c.put(98+i*6,158,'ato boe')
+    # Snare on a pair of feet, with two articulated beaters and a red bellows.
+    c.post(73,129,34,'htbo')
+    c.hbar(66,133,19,'aapto')
+    c.put(72,131,'.pae. apbbe .eee.')
+    for i in range(7):
+        c.post(78+i*2,137+i//2,15-i//2,'Rw' if i < 6 else 'ph')
+    c.hbar(75,151,18,'tebo')
+    for x in (67,80):
+        c.post(x,157,8,'hot')
+    c.put(64,146,'''
+..eetaaaaaaaaate.. .taBBBBBBBBBaaaao. etptaataaaaataapoe
+hbttpaaaaaaptttboh hpaptttttttptptboh htwrtrrrrrrtwrtboh
+htwrtrrrrrrtwrtboh htwrtrrrrrrtwrtboh htwrtrrrrrrtwrtboh
+htwrtrrrrrrtwrtboh htwrtrrrrrrtwrtboh hbeobowwwwwtbeobeh
+eptptttttttptpttoe .boobbbbbbbbooboe. ..eeeeeeeeeeeeee..''')
+    for x, u, v in ((65,72,144),(87,77,143)):
+        c.line(x,138,u,v,K['h'],2)
+        c.line(x,138,u,v,K['p'])
+        c.put(x-1,136,'ote tbo eoe')
+        c.put(u-1,v-1,'aa. Bap .po')
+    c.wash(139,143,15,22,DIM)
+    c.wash(139,143,11,18,DIM)
+    # Violin on a yoke. The bow runs out to a pinned eccentric crank.
+    c.fill(130,139,16,20,'h')
+    c.post(138,126,37,'hobbe')
+    c.hbar(133,161,15,'tatbo')
+    c.post(149,141,21,'hti')
+    c.hbar(137,147,16,'ptoe')
+    c.put(131,122,'''
+......otb.... .....eaabe... ....theoe....
+......pto.... .....heoet... ......ato.... ......ato....
+......ato.... ......ato.... ......ato.... ......ato....
+...htpatapce.. ..etpsptsssoe. ..bpstbtbcsco. ..bascbtbcscp.
+..epsebtbecse. ...esobtbose.. ...opsbtbsse.. ..bpstbtbtsoe.
+.etpccbtbccsoe .bpseeptbeecso htpsobpttoccso htpsbbptbbccoe
+htpstppatsscce ebpstboeotssce .bpptboeotsco. ..ebsbobbsce..
+....eeoeee....''')
+    c.line(126,148,153,136,K['h'],2)
+    c.line(126,148,153,136,K['B'])
+    c.put(148,134,'.bbto aptbo obeeo .obe. .btbo ..tbo ...bo ...bo ...to ..pte .apbo .boee')
+
+
+    for x in (45,160):
+        c.post(x,40,130,'hetapbbochge')
+        for y in (49,78,112,146):
+            c.hbar(x-1,y,13,'ptbboe')
+            c.put(x+2,y+2,'ooppppe orPPPRw ewwwwwe')
+    c.panel(41,24,134,24,'hoctb')
+    c.hbar(43,28,130,'ptscocse')
+    for x in (49,139):
+        c.panel(x,29,28,9,'kectp')
+        c.hbar(x+3,32,22,'rRPr')
+        c.hbar(x+8,32,11,'PBP')
+    c.hbar(42,43,132,'ptbceh')
+    c.panel(91,24,34,23,'hetpa')
+    c.text(98,28,'03','e',3)
+    davit(c,69,1,121)
+    davit(c,147,-1,126)
+    cradle(c)
+    # Specks walk the service deck. The velvet rope is on the public side.
+    c.hbar(0,177,W,'eobsoobsptbbboeh')
+    for x in range(8,216,18):
+def belt(c):
+    shade(c,112,198,108,6)
+    c.panel(22,178,175,20,'heoct')
+    c.hbar(26,183,168,'btboc')
+    for x in range(27,190,15):
+        c.panel(x,186,14,9,'eocbt')
+        c.put(x+4,188,'bobobo bobobo bobobo bobobo')
+    # The return run disappears behind the rubber curtain on the left.
+    c.hbar(21,165,180,'etboggggggggggggikkk')
+    for x in range(22,199,6):
+        c.line(x,169,x-3,180,K['k'])
+        c.line(x+1,169,x-2,180,K['i'])
+    c.hbar(17,179,184,'Hpigtobe')
+    for x in range(24,197,15):
+        c.put(x,181,'ggiigg ggpigg')
+    for x in (17,197):
+        c.post(x,168,17,'kgiiHig')
+        c.put(x,166,'..gtbbe. .gHigit. gHikgiig')
+        c.put(x,178,'eHppptb eatstbo eibeigg ekgiggk egiHigk .ggggk.')
+    for x in (80,135,179):
+        c.put(x,187,'....p.... .p..ap... .ap..ap.. ..ap..ap. .ap..ap.. .p..ap... ....p....')
+
+
+    c.hbar(87,33,21,'obe')
+    for x in (90,102):
+        c.post(x,29,12,'boe')
+        c.put(x,34,'apa pbo')
+    c.put(96,33,'oao ope btb')
+    dust(c,9,42,188,29,38)
+    board(c)
+    hood(c)
+    parquet(c,195,32,-4)
+    belt(c)
+    trunk(c,33,173,24,17,'ewrR')
+    trunk(c,64,176,38,23,'ecsp','07')
+    trunk(c,108,173,21,14,'egit')
+    trunk(c,141,175,37,19,'eobt','16')
+    c.put(68,165,'..FFf. .Fmmfl Fmllfl mmllli .iigg.')
+    c.put(168,165,'eaaaae pRPRRa PRRRRa tppppt')
+    # A case in the act of going through, bending the last two rubber strips.
+    for x in (26,33,40):
+        c.post(x,145,10,'kgkkgig')
+        c.line(x,154,x+3,158,K['g'],4)
+                continue
+            name = NAME_OF.get(tuple(px[:3]))
+            if name is None:
+                sys.exit('pixel %d,%d is off palette: %r' % (i, j, px))
+            if name not in by_name:
+                free = [c for c in LETTERS if c not in k]
+                k[free[0]] = name
+                by_name[name] = free[0]
+            r += by_name[name]
+        rows.append(r)
+    write_key(d, k)
+    out = os.path.join(d, prop + '.base.txt')
+    with open(out, 'w') as f:
+        f.write('%d %d 1\n' % (w, h))
+        f.write('# %s at %d,%d in %s\n' % (prop, x, y, key))
+        f.write('\n'.join(rows) + '\n')
+    print(out)
+
+
+
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; V=tools/art_src/v4; head -23 $V/milkglass.py; sed -n '"'380,388p;585,598p' "'$V/milkglass.py; head -60 $V/lastpost.py; sed -n '"'222,234p;709,733p' "'$V/lastpost.py; grep -nE '"'clock|phase' game/ui/motion.gd; ls -d "'$M/{milkglass,lastpost}*' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+"""Milkglass, on the salt sea. Bake with python3 tools/art_src/v4/milkglass.py."""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from v3 import pix
+from v3.canvas import Canvas, RGB, ROOT
+from v4.rooms import OUT
+from v4.venues import TYPE
+
+SPACE = Path(ROOT) / 'tools/art_src/space'
+DOC = Path(ROOT) / 'docs/art/milkglass'
+K = dict(zip('vndsihmpcbSwDgfIBkurRPLCHtEoFAOGZea',
+             ('VOID NIGHT DUSK SLATE STEEL HAZE MIST PALE CLAY BLUSH SHELL IVORY '
+              'DEEPSEA GLASS FROST ICE BONE SOOT GUNMETAL WINE CRIMSON ROSE LIME '
+              'CHARTREUSE RUST COPPER BRASS ORANGE FLARE ENAMEL OXIDE GOLD CREAM SEAFOAM RED').split()))
+
+
+def bar(c, x, y, length, keys, vert=False):
+    for x,y in ((71,211),(78,214)):
+        c.ell(x+3,y+7,5,2,'SHELL')
+        tile(c,x,y,'..cc.. .bSPc. cRPRRc crrrRc .cbbc. .bSbc. .cbbc. .cccb.')
+    for x,y in ((104,216),(92,224),(111,230),(136,212)):
+        tile(c,x,y,'..pm. .mpmp mmpp. .m... ..p.. mmp..')
+    return c
+
+
+def courser(c):
+    typeface(c,168,204,'H2O','I')
+    tile(c,181,204,'ffI ffI .f. .f. ...')
+    for x in range(164,179,5):
+        tile(c,x,216,'kkkk hpms ikks')
+    tile(c,180,215,'kwwwwwSk kbbbSbSk kwwwwwSk kbbSbbSk kwwwwwSk kSwSSSSk .kkkkkk.')
+    for x in (154,178):
+        bar(c,x,225,8,'bp')
+    for x in (73,142):
+        bar(c,x,211,7,'himwk')
+    tile(c,92,220,'.......kkk... ..kk..kmpmk.. .khmkkhkkk... ..kkhphk..... ...khiihkkkk. ..khhkkiimmk. .khmk..kkkk.. .kkk.........')
+    return c
+
+
+def crate(c, x, y, w=21, h=16):
+"""Last Post, permanently at anchor. Bake with python3 tools/art_src/v4/lastpost.py."""
+import json
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from v3 import pix
+from v3.canvas import Canvas, ROOT, RGB
+from v4.rooms import OUT, W
+from v4.venues import TYPE
+
+SRC = Path(ROOT)/'tools/art_src'
+DOC = Path(ROOT)/'docs/art/lastpost'
+K = dict(zip('vndlgkiHeobtcsparwRPhBfFLQJAm', (
+    'VOID NIGHT DUSK SLATE GUNMETAL SOOT IRON PEWTER '
+    'ESPRESSO COCOA BRONZE TAWNY CHESTNUT SIENNA PEACH APRICOT '
+    'CRIMSON WINE RED ROSE SABLE BONE FROST ICE LIME CHARTREUSE FERN ACID MIST').split()))
+
+
+class Liner(Canvas):
+    def fill(self, x, y, w, h, key):
+        self.r(x, y, w, h, K[key])
+
+    def hbar(self, x, y, w, keys):
+        self.bands(x, y, w, [K[k] for k in keys])
+
+    def post(self, x, y, h, keys):
+        self.bands(x, y, h, [K[k] for k in keys], False)
+
+    def put(self, x, y, rows):
+        for j, row in enumerate(rows.split()):
+            for i, k in enumerate(row):
+                if k != '.':
+                    self.p(x+i, y+j, K[k])
+
+    def text(self, x, y, text, key, scale=1):
+        for ch in text:
+            for j, row in enumerate(TYPE[ch]):
+                for i in range(3):
+                    if int(row) & (4 >> i):
+                        self.fill(x+scale*i, y+scale*j, scale, scale, key)
+            x += 4*scale
+
+    def panel(self, x, y, w, h, keys='hetbs'):
+        # Edge, return, face, bevel, polish
+        edge, low, face, high, shine = keys
+        self.fill(x, y, w, h, edge)
+        self.fill(x+1, y+1, w-2, h-2, low)
+        self.fill(x+1, y+1, w-3, h-3, high)
+        self.fill(x+2, y+2, w-4, h-4, face)
+        self.fill(x+1, y+1, max(1, w//4), 1, shine)
+
+    def wash(self, x, y, rx, ry, table):
+        self.ell(x, y, rx, ry, lambda i, j, k: table.get(k))
+
+
+def glaze(source, dest):
+    return {K[a]: K[b] for a, b in zip(source, dest)}
+
+def lamp(c, x, y):
+    # Silk shade, scallop-free box pleats. Spill under the hem.
+    c.wash(x, y-3, 14, 12, GLOW)
+    c.wash(x, y-4, 8, 7, GLOW)
+    c.fill(x-6,y-15,13,8,'e')
+    c.put(x-6,y-16,'''
+......a...... ..wprRRRrrw.. ..RPRRrRrrw.. .wPRRRrRrrrw.
+.RPraRrRrRrw. rPRpapRpRRrrw RppaaaappRRrw aaaaBBBaapppt
+ewt..aBa..pwe ....eatbe.... ....eptbe.... ....eptbe....
+.....pbo..... ....pttbo.... ...atbtbbe... ..tbbooeeeh..''')
+
+
+def cart(c, x, y, w, h):
+def hood(c):
+    c.panel(11,114,97,69,'hebst')
+    c.hbar(8,111,103,'hptbsco')
+    c.fill(20,133,79,44,'k')
+    for x in range(21,99,7):
+        c.post(x,137,32-(x//7)%3,'hgkkkki')
+    for x in (12,94):
+        c.post(x,128,47,'eptbstsoebtbe')
+        c.hbar(x-1,135,15,'patso')
+        c.hbar(x-1,166,15,'ptboe')
+    c.hbar(10,117,99,'atbocsssssscsssssbotbeh')
+    # Paired route plates and an illuminated baggage number
+    for x,name in ((15,'MILKGLASS'),(66,'KETTLE')):
+        c.panel(x,121,39,14,'ohebt')
+        c.text(x+2 if x==15 else x+8,126,name,'a')
+    c.panel(54,118,12,19,'eowpa')
+    c.text(57,122,'2','B',2)
+    c.hbar(26,141,67,'etb')
+    c.wash(59,145,36,14,GLOW)
+    c.wash(59,145,27,8,GLOW)
+    c.hbar(28,141,62,'tpa')
+    c.hbar(39,143,40,'aB')
+    c.put(99,147,'eooobe epppbe eRPRwe errrwe ebbbbe eotobe eooobe')
+
+
+14:##   clock  a shared clock's name: props on the same clock keep in step
+16:##          own phase so nothing blinks in unison
+25:##          move together share a clock.
+86:		var key: String = p.get("clock", "")
+87:		p["_phase"] = 0.0 if key != "" else float(posmod(hash(str(p.get("id", ""))), 10007)) / 10007.0 * 60.0
+89:## Seconds on the shared clock (the same in every view, so a pulse keeps
+91:## clock, so movie snapshots (tools/snapshot.sh) show real motion.
+92:static var _clock := 0.0
+93:static var _clock_frame := -1
+97:	if f != _clock_frame:
+98:		_clock_frame = f
+99:		_clock += d
+100:	return _clock
+103:	return _clock
+119:	var tt := t + float(p._phase)
+149:	var into := fposmod(t + float(p._phase), float(p._path_len))
+zsh:1: no matches found: tools/art_src/motion/milkglass*
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; head -38 tools/art_src/v3/canvas.py; sed -n '118,147p' game/ui/motion.gd; sed -n '256,289p;618,637p' "'$V/lastpost.py; sed -n '"'510,531p' "'$V/milkglass.py; sed -n '"'106,162p' "'$M/motion.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+"""Indexed canvas for the v3 room paintings: every pixel is a Spacehands 40
+colour name, so nothing off-palette can be drawn. Primitives favour the v3
+rules: rounded and chamfered shapes, bands for cylinders, solid light rings.
+"""
+import math
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import pix  # noqa: E402
+from ramps import DARKER, LIGHTER, WARMER, COOLER, RAMPS, RAMP_OF  # noqa: E402,F401  (Spacehands 96 steps)
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+PAL = {k: v for k, v in re.findall(r'const (\w+) := Color\("(\w+)"\)',
+                                     open(os.path.join(ROOT, 'game/core/palette.gd')).read())}
+RGB = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in PAL.items()}
+
+
+class Canvas:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[fill] * w for _ in range(h)]
+        self.clip = None
+
+    # -- basics
+    def p(self, x, y, c):
+        x, y = int(x), int(y)
+        if c is None or not (0 <= x < self.w and 0 <= y < self.h):
+            return
+        if self.clip and not (self.clip[0] <= x < self.clip[2] and self.clip[1] <= y < self.clip[3]):
+            return
+        if callable(c):
+            c = c(x, y, self.a[y][x])
+            if c is None:
+                return
+        assert c in PAL, c
+        self.a[y][x] = c
+		return -1
+	var tt := t + float(p._phase)
+	var len: float = p._len
+	var order: Array = p._order
+	var into := 0.0
+	if p.get("play", "loop") == "now_and_then":
+		# one pass somewhere inside each slot of `every` seconds; the spot in
+		# the slot is fixed per prop and slot, so it needs no saved state
+		var every: Array = p.get("every", [6, 14])
+		var slot := maxf(float(every[1]), len + 0.1)
+		var k := floori(tt / slot)
+		var gap_min := minf(float(every[0]), slot - len)
+		var r := float(posmod(hash("%s:%d" % [p.get("id", ""), k]), 1000)) / 1000.0
+		var start := gap_min + r * (slot - len - gap_min)
+		into = tt - k * slot - start
+		if into < 0.0 or into >= len:
+			return int(p.get("rest", 0))
+	else:
+		into = fposmod(tt, len)
+	var times: Array = p._times
+	for i in order:
+		into -= times[i]
+		if into < 0.0:
+			return i
+	return order[-1]
+
+## Where a prop with a path is at time t: [dx, dy, rows] (rows -1: all).
+func path_at(p: Dictionary, t: float) -> Array:
+	var path: Array = p.get("path", [])
+	if path.is_empty():
+def ballroom():
+    c = Liner(W,264)
+    starfield(c,150)
+    for y, key in ((80,'n'),(93,'d'),(100,'l'),(106,'i'),(110,'H'),(113,'p'),(118,'a')):
+        c.fill(0,y,W,152-y,key)
+    balconies(c,100,3)
+    wishbone(c,126,77)
+    windows(c,29,145,40,-12)
+    cornice(c,7)
+    c.hbar(0,0,W,'eoccsss')
+    for x in range(-12, W, 20):
+        c.panel(x,153,20,15,'octsp')
+    c.hbar(0,164,W,'ptbce')
+    parquet(c,169,40,-12)
+    side_light(c,30,167,40,-12,.12)
+    for x in range(8,W,40):
+        c.wash(x+10,155,15,12,GLOW)
+    for x in (38,178):
+        c.wash(x,152,15,13,DIM)
+    for x, side in ((0,1),(215,-1)):
+        curtain(c,x,side)
+    c.wash(108,28,51,37,DIM)
+    chandelier(c)
+    clock(c,108,84)
+    orchestra(c)
+    for x in (37,179):
+        table(c,x,191)
+    rope(c,58,158,186,3)
+    chair(c,23,221)
+    drinks(c,169,227)
+    return c
+
+
+def curtain(c, x, side):
+    c.hbar(0,177,W,'eobsoobsptbbboeh')
+    for x in range(8,216,18):
+        c.post(x,181,10,'ct')
+    c.hbar(0,184,W,'bt')
+    c.hbar(0,188,W,'tsohe')
+    side_light(c,44,164,54,6,.1)
+    for x in (8,174):
+        c.fill(x,114,34,21,'p')
+        c.text(x+7,117,'02' if x==8 else '04','c',3)
+    muster(c)
+    parquet(c,193,49,12)
+    carpet(c,193,107,39)
+    for x in (7,140):
+        rope(c,x,x+67,210)
+    for j in range(30):
+        radius = 10+j//2
+        c.hbar(125-j//2-radius,163+j,radius*2,'bothc'[j%5])
+        for x in (125-j//2-radius,124-j//2+radius):
+            c.post(x,163+j,1,'apoe')
+    for x in (115,134):
+        a = 0 if left else 216-w
+        bar(c, a, 153, w, 'bSwwmpIfggfgDDgffIffgDg')
+        bar(c, a, 176, w, 'DDggfgDDssgggffffpm')
+    # Beam with two independently traversing saddles.
+    bar(c, 0, 91, 216, 'ksimksssiihpmk')
+    for i in range(1,216,24):
+        bar(c, i, 96, 18, 'dhhd')
+        tile(c, i+19, 94, 'dkd ihh ipp ihi ihp dkd')
+    plate(c, 94, 90, 33, 15)
+    typeface(c, 99, 95, 'SLOT 3', 'I')
+    for x,h in ((24,7),(27,4),(32,6),(185,11),(191,7),(194,4),(202,6)):
+        bar(c,x,159,h,'gfI',True)
+        bar(c,x+1,159+h,2,'I',True)
+    for x in (33,165):
+        tint(c, x+9, 104, 20, 18)
+        bar(c, x, 101, 18, 'dgfIId')
+    # Ice delivery lines with dogleg and sight glasses.
+    for x, j, a in ((0,178,63),(152,185,67)):
+        bar(c,x,j,a,'ndgfIgsk')
+        for i in range(x+5,x+a,21):
+            bar(c,i,j-1,10,'kishmk',True)
+    tint(c, 100, 201, 92, 23)
+def read_frames(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h, n = map(int, lines[0].split()[:3])
+    rows = [l.replace(' ', '').replace('\t', '') for l in lines[1:]]
+    bad = 0
+    if len(rows) != h * n:
+        print('%s: %d rows, expected %d (%d frames of %d)' % (os.path.basename(path), len(rows), h * n, n, h))
+        bad += 1
+    for j, r in enumerate(rows):
+        if len(r) != w:
+            print('%s: frame %d row %d is %d wide, header says %d' % (os.path.basename(path), j // h, j % h + 1, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: frame %d row %d uses %r, not in key.txt' % (os.path.basename(path), j // h, j % h + 1, ch))
+            bad += 1
+    frames = []
+    for f in range(n):
+        fr = []
+        for j in range(h):
+            r = rows[f * h + j] if f * h + j < len(rows) else ''
+            fr.append([RGB[key[c]] if c in key else (0, 0, 0, 0) for c in r.ljust(w, '.')[:w]])
+        frames.append(fr)
+    return w, h, frames, bad
+
+
+def build(key):
+    d = src_dir(key)
+    k = read_key(d)
+    for c, v in k.items():
+        if v not in RGB:
+            print('key.txt: %s %s is not a Spacehands colour' % (c, v))
+    spec = json.load(open(os.path.join(d, 'props.json')))
+    packed = []
+    bad = 0
+    for p in spec['props']:
+        w, h, frames, b = read_frames(os.path.join(d, p['id'] + '.txt'), k)
+        bad += b
+        packed.append((p, w, h, frames))
+    if bad:
+        sys.exit('%d problems; nothing written' % bad)
+    W = max(w * len(fr) for _, w, _, fr in packed)
+    H = sum(h for _, _, h, _ in packed)
+    atlas = pix.blank(W, H)
+    props = []
+    y = 0
+    for p, w, h, frames in packed:
+        for i, fr in enumerate(frames):
+            pix.paste(atlas, fr, i * w, y)
+        q = dict(p)
+        q.update(size=[w, h], frames=len(frames), src=[0, y])
+        props.append(q)
+        y += h
+    out = os.path.join(ROOT, 'game/art/motion', key)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    pix.write(out + '.png', atlas)
+    with open(out + '.json', 'w') as f:
+
+codex
+The strongest cues are the baked-in steam at Milkglass and the mechanical orchestra at Last Post. I’ll restore the background under each moving wisp and give the piano roll, keys, and snare a shared beat.
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; cat >/tmp/astra16.py <<'PY'
+from pathlib import Path
+import json,sys
+sys.path.insert(0,'tools/art_src/v4')
+import milkglass as m,lastpost as l
+from v3 import pix
+root=Path('tools/art_src/motion')
+def start(mod,name):
+ global K,d,props,base
+ K=mod.K.copy()
+ d=root/(mod.__name__+'_'+name)
+ props=[]
+ base=getattr(mod,name)().a
+ img=pix.read('game/art/rooms/'+d.name+'.png')
+ assert all(m.RGB[c]==p for row,line in zip(base,img) for c,p in zip(row,line)),name
+ if __name__=='__main__':d.mkdir(exist_ok=True)
+def show(x,y,w,h):
+ inv={v:k for k,v in K.items()}
+ for j in range(y,y+h):print(j,''.join(inv.get(c,'?') for c in base[j][x:x+w]))
+PY
+PYTHONPATH=/tmp python3 -B - <<'PY'
+from astra16 import *
+for a,b,boxes in [(m,'baths',[(91,115,34,31),(68,158,16,18),(132,158,16,18)]),(m,'steps',[(163,181,7,6),(45,69,25,7)]),(m,'trench',[(31,101,22,6)]),(l,'ballroom',[(64,136,25,12),(99,136,18,9)]),(l,'claim',[(41,157,18,16),(112,159,18,14)]),(l,'doors',[(52,32,22,4),(57,170,25,4),(22,185,7,4)])]:
+ start(a,b)
+ for box in boxes:show(*box)
+PY" in /Users/timg/code/spacehands
+ exited 1 in 43ms:
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+  File "/tmp/astra16.py", line 14, in start
+    assert all(m.RGB[c]==p for row,line in zip(base,img) for c,p in zip(row,line)),name
+AssertionError: baths
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; sed -i '' 's/assert all(m.RGB\\[c\\]==p for row,line in zip(base,img) for c,p in zip(row,line)),name/print(d.name,img[0][0],m.RGB[base[0][0]],sum(tuple(m.RGB[c])"'!=tuple(p) for row,line in zip(base,img) for c,p in zip(row,line)))/'"' /tmp/astra16.py
+cat >/tmp/show16.py <<'PY'
+from astra16 import *
+for a,b,boxes in [(m,'baths',[(91,115,34,31),(68,158,16,18),(132,158,16,18)]),(m,'steps',[(163,181,7,6),(45,69,25,7)]),(m,'trench',[(31,101,22,6)]),(l,'ballroom',[(64,136,25,12),(99,136,18,9)]),(l,'claim',[(41,157,18,16),(112,159,18,14)]),(l,'doors',[(52,32,22,4),(57,170,25,4),(22,185,7,4)])]:
+ start(a,b)
+ for box in boxes:show(*box)
+PY
+python3 -B /tmp/show16.py" in /Users/timg/code/spacehands
+ succeeded in 644ms:
+milkglass_baths (28, 39, 75, 255) (28, 39, 75, 255) 7538
+115 IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+116 IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+117 pppppppppppppppppppppppppppppppppp
+118 ffffffffffffffffffffffffffffffffff
+119 gggfffgfgfgfIfIfIggfgggfIgfffIffIf
+120 gggfffgfgfgfIfIfIggfgggfIgfffIffIf
+121 gggfffgfgfgfIfIfIggfgggfIgfffIffIf
+122 gggfffgfgIgfIfIfIggfgggfIgfffIffIf
+123 gggfffgfgIgfIfIfIggfgggfIgfffIffIf
+124 gggfffgfgIgfIfIfIggfgggfIgffIIffIf
+125 gggfffgfgfgfIfIfIggfgggIIgffIIffIf
+126 gggfffgfffgfIfIfIggfgggIfgffIIffff
+127 gggffIgfffgfIfIfIggfgggIfgfffIffff
+128 gggffIgfffgfIfIfIggffggffgfffIffff
+129 gggffIgfgfgfIfIfIggffggfIgfffIffIf
+130 gggfffgfgfgfIfIfIfgffggfIgfffIffIf
+131 gggfffgfgfgfIfffIfgfgggfIgfffIffIf
+132 ggffffgfgfgfIIffIfffggffIgfffIffIf
+133 ggffffgfgfgfIIfffgffggffIgIffIffIf
+134 ggfIIfgfgfgfIIIffgffggffIgIffIfIII
+135 gggIIfgIgfgfIfIffggfgggfIgIffIfIII
+136 gggIIfgIgfgfIfIfIggfgfgfIgfIfIfIII
+137 gggfffgIgfgfIfIfIggIgfgfIffIfIffIf
+138 fggfffgfgfgfIfIfIggIgfgfIffIffffIf
+139 fggfffffgfgfIfIfIggIgggfIfffffffIf
+140 fggfffffgfgfffIIIggfgggfIgffffffIf
+141 gfgfffffgfffffIIIggfgggfIgfffIIfIf
+142 gfgfffgfgffIffIIIggfgggfIgfffIIfIf
+143 gfgfffgfgffIIIIfIggfgggfIgfffIIfIf
+144 gggfffgfgfgIIfIfIggfgggfIgfffIffIf
+145 gggfffgfgfgfIfIfIggfIggfIgfffIffIf
+158 IIIIIIIIIIIIIIII
+159 IIIIIIIIIIIIIIII
+160 pppppppppppppppp
+161 ffffffffffffffff
+162 fgIffffIgffgggIf
+163 fgIffffIgfIggfIf
+164 fgIfffffgIIggfIf
+165 fgIfffIfgIIggfIf
+166 fgffffIfgIfgfgIf
+167 fgffffIIgffgfgIf
+168 fgffIffIgffgfgIf
+169 fgIfIffIgffgggff
+170 fgIIIffIgffgggff
+171 IgIIfIfIfffgggfI
+172 IfIIfIfIffffggII
+173 IfIffIfIffffggII
+174 ffIffffIgfffggIf
+175 fIIffffIgffgggIf
+158 IIIIIIIIIIIIIIII
+159 IIIIIIIIIIIIIIII
+160 pppppppppppppppp
+161 ffffffffffffffff
+162 ffgfIgffIgIIfIgI
+163 fIfffgffIgIIfIgf
+164 fIfIfgffIgIIfIff
+165 IIfIfgfIIgIIfIff
+166 IfgIIgIIIgIIfIfI
+167 IfgfIgIIIgIIfIgI
+168 ffgfIgIfIgIIffgI
+169 ffgfIgfffgIIIfgI
+170 ffgfIfffffIIIfgI
+171 ffgfIfffffffIIgI
+172 ffgfIfffIffffIgI
+173 ffgfIgffIgfffIgI
+174 ffgfIgffIgIIfIgI
+175 ffgfIgffIIIIfIgI
+milkglass_steps (154, 74, 74, 255) (154, 74, 74, 255) 23351
+181 ssddsss
+182 mmmimmh
+183 hhhikhh
+184 hhhkkhh
+185 hhhkhhh
+186 hhhkhhh
+69 ccccccccccccccccccccccccc
+70 SSSSSSSSSSSSSSSSSSSSSSSSS
+71 BBBBBBBBBBBBBBBBBBBBBBBBB
+72 BBBBBBBBBBBBBBBBBBBBBBBBB
+73 BBBBBBBBBBBBBBBBBBBBBBBBB
+74 wwwwwwwwwwwwwwwwwwwwwwwww
+75 SSSSSSSSSSSSSSSSSSSSSSSSS
+milkglass_trench (9, 12, 33, 255) (9, 12, 33, 255) 6566
+101 mmddddddddddddddddddmm
+102 IIggggggggggggggggggII
+103 IIffffffffffffffffffII
+104 kkIIIIIIIIIIIIIIIIIIkk
+105 ffIIIIIIIIIIIIIIIIIIff
+106 ffddddddddddddddddddww
+lastpost_ballroom (75, 41, 53, 255) (75, 41, 53, 255) 4600
+136 otettttttttttttttttttgote
+137 tbooooooooooooRwRwooontbo
+138 eoetttttthtbokRwRwRwRweoe
+139 bhphssssshtboeRwRwRwRphhh
+140 sshphpppphtboeRwRwppphhwR
+141 ooohpphbbhtboeRwRphhhhRwR
+142 eeeehhphehtbaappphhwRwRwR
+143 tttttthaahtbBaphhhRwRwRwR
+144 sbbssssBaptbopowRwRwRwRwR
+145 aaaaaaaapotboaRwRwRwRwRwR
+146 aaeetaaaaaaaaateRwRwRwRwR
+147 ataBBBBBBBBBaaaaowRwRwRwR
+136 aaaaaaaaaaaaaaaaaa
+137 aaaaaaaeeaaaaaaaaa
+138 aaaeeaaaaaaaaaaeea
+139 aaaaaaaaaaaaaaaaaa
+140 aeeaaaaaaaeeaaaaaa
+141 aaaaaaaaaaaeeaaaaa
+142 aaaaaaeeaaaaaaaaaa
+143 aaaaaaaaaaaaaaaaaa
+144 aaaaaaaaaaaaaaaaaa
+lastpost_claim (154, 99, 64, 255) (154, 99, 64, 255) 4906
+157 gggggRRebtottpbhig
+158 ggggggrebtobowehig
+159 rgggggrebtoowwehgk
+160 wgggggweppewwwehgk
+161 eeggggeatpbewwehgk
+162 RRtethRtbooRwwehgk
+163 rrbooerotootwwehgk
+164 rrrrrrrebtoowwehgk
+165 rrrrrrrebtpopwehee
+166 rrrrrrrebtaaawehtt
+167 rrrrrrrebaBBapehbb
+168 rrrrrrrebaooapehoo
+169 rrrrrrrebaBBapehgk
+170 rrrrrrrebpaatwehgk
+171 wwwwwwwebtoptbohki
+172 hhhhhhhhhhhhhhhhki
+159 hhhhhhhhhhhhhhhhho
+160 bbtottttebtottpbho
+161 ebtoiiiiebtobogeht
+162 ebtoiiiiebtooggehb
+163 eppebeoteppegggehb
+164 atpbaaptatpbeggehb
+165 tbootethtbootggehe
+166 otoobooeotootggeht
+167 ebtoiiiiebtooggehb
+168 ebtoiiiiebtpopgeho
+169 ebtoiiiiebtaaagehg
+170 ebtoiiiiebaBBapehg
+171 obtoggggebaooapohk
+172 hhhhhhhhhhaBBaphhk
+lastpost_doors (85, 91, 105, 255) (85, 91, 105, 255) 4984
+32 rrrrrPPPPPPPPPPPrrrrrr
+33 RRRRRBBBBBBBBBBBRRRRRR
+34 PPPPPPPPPPPPPPPPPPPPPP
+35 rrrrrrrrrrrrrrrrrrrrrr
+170 gRPPPRggokkkkkkggigigokkg
+171 ewrrrweikggggggkhiikikgke
+172 kkkkkkkgttttttttgggggtttt
+173 HHHHHHHHHHHHHHHHHHHHHHHHp
+185 papRpRR
+186 aaaappR
+187 aBBBaap
+188 eeaBaee
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; sed -n '1097,1113p' "'$V/milkglass.py; sed -n '"'1187,1201p' "'$V/lastpost.py; sed -i '"'' '/print(d.name/c\\ inv={v:k for k,v in m.RGB.items()}; base[:]=[[inv[p] for p in row] for row in img]' /tmp/astra16.py
+python3 -B /tmp/show16.py | tail -85; ls "'$V/{milkglass,lastpost}' in /Users/timg/code/spacehands
+ succeeded in 648ms:
+def write_all():
+    DOC.mkdir(parents=True, exist_ok=True)
+    for name,(paint,feet,crowd,lanes) in VENUES.items():
+        c = paint()
+        c.r(0,240,216,24,'BLUSH')
+        c.hl(0,240,216,'PALE')
+        c.save(OUT/(name+'.png'))
+        meta = dict(feet=feet,crowd=crowd,lanes=lanes)
+        if name in WINDOWS:
+            meta['windows'] = WINDOWS[name]
+        (OUT/(name+'.json')).write_text(json.dumps(meta)+'\n')
+    write_space()
+    docking_review()
+
+
+if __name__ == '__main__':
+    write_all()
+def write_all():
+    for name,(paint,feet,crowd,lanes) in VENUES.items():
+        c = paint()
+        c.fill(0,240,W,24,'s')
+        c.hbar(0,240,W,'t')
+        c.save(OUT/(name+'.png'))
+        meta = dict(feet=feet,crowd=crowd,lanes=lanes)
+        if name in WINDOWS:
+            meta['windows'] = WINDOWS[name]
+        (OUT/(name+'.json')).write_text(json.dumps(meta))
+    write_space()
+    docking_review()
+
+
+def review():
+sed: 1: "/print(d.name/c\ inv={v ...": extra characters after \ at the end of c command
+182 mmmimmh
+183 hhhikhh
+184 hhhkkhh
+185 hhhkhhh
+186 hhhkhhh
+69 ccccccccccccccccccccccccc
+70 SSSSSSSSSSSSSSSSSSSSSSSSS
+71 BBBBBBBBBBBBBBBBBBBBBBBBB
+72 BBBBBBBBBBBBBBBBBBBBBBBBB
+73 BBBBBBBBBBBBBBBBBBBBBBBBB
+74 wwwwwwwwwwwwwwwwwwwwwwwww
+75 SSSSSSSSSSSSSSSSSSSSSSSSS
+milkglass_trench (9, 12, 33, 255) (9, 12, 33, 255) 6566
+101 mmddddddddddddddddddmm
+102 IIggggggggggggggggggII
+103 IIffffffffffffffffffII
+104 kkIIIIIIIIIIIIIIIIIIkk
+105 ffIIIIIIIIIIIIIIIIIIff
+106 ffddddddddddddddddddww
+lastpost_ballroom (75, 41, 53, 255) (75, 41, 53, 255) 4600
+136 otettttttttttttttttttgote
+137 tbooooooooooooRwRwooontbo
+138 eoetttttthtbokRwRwRwRweoe
+139 bhphssssshtboeRwRwRwRphhh
+140 sshphpppphtboeRwRwppphhwR
+141 ooohpphbbhtboeRwRphhhhRwR
+142 eeeehhphehtbaappphhwRwRwR
+143 tttttthaahtbBaphhhRwRwRwR
+144 sbbssssBaptbopowRwRwRwRwR
+145 aaaaaaaapotboaRwRwRwRwRwR
+146 aaeetaaaaaaaaateRwRwRwRwR
+147 ataBBBBBBBBBaaaaowRwRwRwR
+136 aaaaaaaaaaaaaaaaaa
+137 aaaaaaaeeaaaaaaaaa
+138 aaaeeaaaaaaaaaaeea
+139 aaaaaaaaaaaaaaaaaa
+140 aeeaaaaaaaeeaaaaaa
+141 aaaaaaaaaaaeeaaaaa
+142 aaaaaaeeaaaaaaaaaa
+143 aaaaaaaaaaaaaaaaaa
+144 aaaaaaaaaaaaaaaaaa
+lastpost_claim (154, 99, 64, 255) (154, 99, 64, 255) 4906
+157 gggggRRebtottpbhig
+158 ggggggrebtobowehig
+159 rgggggrebtoowwehgk
+160 wgggggweppewwwehgk
+161 eeggggeatpbewwehgk
+162 RRtethRtbooRwwehgk
+163 rrbooerotootwwehgk
+164 rrrrrrrebtoowwehgk
+165 rrrrrrrebtpopwehee
+166 rrrrrrrebtaaawehtt
+167 rrrrrrrebaBBapehbb
+168 rrrrrrrebaooapehoo
+169 rrrrrrrebaBBapehgk
+170 rrrrrrrebpaatwehgk
+171 wwwwwwwebtoptbohki
+172 hhhhhhhhhhhhhhhhki
+159 hhhhhhhhhhhhhhhhho
+160 bbtottttebtottpbho
+161 ebtoiiiiebtobogeht
+162 ebtoiiiiebtooggehb
+163 eppebeoteppegggehb
+164 atpbaaptatpbeggehb
+165 tbootethtbootggehe
+166 otoobooeotootggeht
+167 ebtoiiiiebtooggehb
+168 ebtoiiiiebtpopgeho
+169 ebtoiiiiebtaaagehg
+170 ebtoiiiiebaBBapehg
+171 obtoggggebaooapohk
+172 hhhhhhhhhhaBBaphhk
+lastpost_doors (85, 91, 105, 255) (85, 91, 105, 255) 4984
+32 rrrrrPPPPPPPPPPPrrrrrr
+33 RRRRRBBBBBBBBBBBRRRRRR
+34 PPPPPPPPPPPPPPPPPPPPPP
+35 rrrrrrrrrrrrrrrrrrrrrr
+170 gRPPPRggokkkkkkggigigokkg
+171 ewrrrweikggggggkhiikikgke
+172 kkkkkkkgttttttttgggggtttt
+173 HHHHHHHHHHHHHHHHHHHHHHHHp
+185 papRpRR
+186 aaaappR
+187 aBBBaap
+188 eeaBaee
+tools/art_src/v4/lastpost:
+astra.log
+astra_final.md
+ballroom.png
+brief.md
+brief_full.md
+claim.png
+doors.png
+refs.png
+review.png
+ships.png
+
+tools/art_src/v4/milkglass:
+astra.log
+astra_final.md
+baths.png
+brief.md
+brief_full.md
+milkglass_baths.png
+milkglass_baths_crop.png
+milkglass_steps.png
+milkglass_steps_crop.png
+milkglass_trench.png
+milkglass_trench_crop.png
+phones.png
+previous.png
+ships.png
+steps.png
+test.png
+trench.png
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; sed -i '' 's/ print(d.name.*/ inv={v:k for k,v in m.RGB.items()}; base[:]=[[inv[p] for p in row] for row in img]/' /tmp/astra16.py; python3 -B /tmp/show16.py | tail -80; grep -n 'def save' -A6 tools/art_src/v3/canvas.py; grep -n 'VENUES =' -A8 "'$V/milkglass.py' in /Users/timg/code/spacehands
+ succeeded in 648ms:
+183 hhhikhh
+184 hhhkkhh
+185 hhhkhhh
+186 hhhkhhh
+69 hiiiiiiiiiiiiiiiiiiiiiiis
+70 kkkkkkkkkkkkkkkkkkkkkkkkk
+71 iiiiiiiiiiiiiiiiiiiiiiiii
+72 mmmmmmmmmmmmmmmmmmmmmmmmm
+73 ppppppppppppppppppppppppp
+74 ccccccccccccccccccccccccc
+75 bbbbbbbbbbbbbbbbbbbbbbbbb
+101 mmddddddddddddddddddmm
+102 IIggggggggggggggggggII
+103 IIffffffffffffffffffII
+104 kkIIIIIIIIIIIIIIIIIIkk
+105 ffIIIIIIIIIIIIIIIIIIff
+106 ffddddddddddddddddddww
+136 otettttttttttttttttttgote
+137 tbooooooooooooRwRwooontbo
+138 eoetttttthtbokRwRwRwRweoe
+139 bhphssssshtboeRwRwRwRphhh
+140 sshphpppphtboeRwRwppphhwR
+141 ooohpphbbhtboeRwRphhhhRwR
+142 eeeehhphehtbaappphhwRwRwR
+143 tttttthaahtbBaphhhRwRwRwR
+144 sbbssssBaptbopowRwRwRwRwR
+145 aaaaaaaapotboaRwRwRwRwRwR
+146 aaeetaaaaaaaaateRwRwRwRwR
+147 ataBBBBBBBBBaaaaowRwRwRwR
+136 aaaaaaaaaaaaaaaaaa
+137 aaaaaaaeeaaaaaaaaa
+138 aaaeeaaaaaaaaaaeea
+139 aaaaaaaaaaaaaaaaaa
+140 aeeaaaaaaaeeaaaaaa
+141 aaaaaaaaaaaeeaaaaa
+142 aaaaaaeeaaaaaaaaaa
+143 aaaaaaaaaaaaaaaaaa
+144 aaaaaaaaaaaaaaaaaa
+157 gggggRRebtottpbhig
+158 ggggggrebtobowehig
+159 rgggggrebtoowwehgk
+160 wgggggweppewwwehgk
+161 eeggggeatpbewwehgk
+162 RRtethRtbooRwwehgk
+163 rrbooerotootwwehgk
+164 rrrrrrrebtoowwehgk
+165 rrrrrrrebtpopwehee
+166 rrrrrrrebtaaawehtt
+167 rrrrrrrebaBBapehbb
+168 rrrrrrrebaooapehoo
+169 rrrrrrrebaBBapehgk
+170 rrrrrrrebpaatwehgk
+171 wwwwwwwebtoptbohki
+172 hhhhhhhhhhhhhhhhki
+159 hhhhhhhhhhhhhhhhho
+160 bbtottttebtottpbho
+161 ebtoiiiiebtobogeht
+162 ebtoiiiiebtooggehb
+163 eppebeoteppegggehb
+164 atpbaaptatpbeggehb
+165 tbootethtbootggehe
+166 otoobooeotootggeht
+167 ebtoiiiiebtooggehb
+168 ebtoiiiiebtpopgeho
+169 ebtoiiiiebtaaagehg
+170 ebtoiiiiebaBBapehg
+171 obtoggggebaooapohk
+172 hhhhhhhhhhaBBaphhk
+32 rrrrrPPPPPPPPPPPrrrrrr
+33 RRRRRBBBBBBBBBBBRRRRRR
+34 PPPPPPPPPPPPPPPPPPPPPP
+35 rrrrrrrrrrrrrrrrrrrrrr
+170 gRPPPRggokkkkkkggigigokkg
+171 ewrrrweikggggggkhiikikgke
+172 kkkkkkkgttttttttgggggtttt
+173 HHHHHHHHHHHHHHHHHHHHHHHHp
+185 papRpRR
+186 aaaappR
+187 aBBBaap
+188 eeaBaee
+148:    def save(self, path):
+149-        pix.write(path, self.img())
+150-
+151-
+152-# Frozen relight tables the v3 paintings (Spacehands 40) were made with; keep
+153-# them so re-running rooms.py/venues.py gives the same pictures. New art uses
+154-# the generated Spacehands 96 tables above: DARKER, LIGHTER, WARMER, COOLER.
+1087:VENUES = {
+1088-    'milkglass_baths': (baths, [[87,230],[12,181],[42,228],[122,221],[165,234]],
+1089-                        [[1,'idle'],[1,'idle'],[-1,'idle'],[1,'idle'],[-1,'idle']], []),
+1090-    'milkglass_trench': (trench, [[111,233],[53,231]], [[-1,'idle'],[1,'idle']],
+1091-                         [[61,151,76],[75,148,205]]),
+1092-    'milkglass_steps': (steps, [[46,232],[135,233]], [[1,'idle'],[-1,'idle']],
+1093-                        [[57,73,98],[98,119,98],[146,177,85]]),
+1094-}
+1095-
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; PYTHONPATH=/tmp python3 -B - <<'PY'
+import astra16 as a
+for n in ['baths','trench','steps']:
+ a.start(a.m,n);o=getattr(a.m,n)().a
+ for x,y in ([(83,146),(133,145),(56,184),(154,184),(106,166),(188,191)] if n=='baths' else [(32,188),(178,200)] if n=='trench' else []):
+  print(x,y,sum(a.base[j][i]"'!=o[j][i] for i in range(x-10,x+11) for j in range(y-34,y+1)))
+ if n=='"'steps':a.show(43,72,29,17);a.show(102,196,7,8)
+ if n=='baths':a.show(91,115,34,31)
+PY
+rg -l 'milkglass_baths' tools/art_src -g '*.py'" in /Users/timg/code/spacehands
+ succeeded in 413ms:
+83 146 0
+133 145 0
+56 184 0
+154 184 0
+106 166 0
+188 191 102
+115 IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+116 IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+117 pppppppppppppppppppppppppppppppppp
+118 ffffffffffffffffffffffffffffffffff
+119 gggfffgfgfgfIfIfIggfgggfIgfffIffIf
+120 gggfffgfgfgfIfIfIggfgggfIgfffIffIf
+121 gggfffgfgfgfIfIfIggfgggfIgfffIffIf
+122 gggfffgfgIgfIfIfIggfgggfIgfffIffIf
+123 gggfffgfgIgfIfIfIggfgggfIgfffIffIf
+124 gggfffgfgIgfIfIfIggfgggfIgffIIffIf
+125 gggfffgfgfgfIfIfIggfgggIIgffIIffIf
+126 gggfffgfffgfIfIfIggfgggIfgffIIffff
+127 gggffIgfffgfIfIfIggfgggIfgfffIffff
+128 gggffIgfffgfIfIfIggffggffgfffIffff
+129 gggffIgfgfgfIfIfIggffggfIgfffIffIf
+130 gggfffgfgfgfIfIfIfgffggfIgfffIffIf
+131 gggfffgfgfgfIfffIfgfgggfIgfffIffIf
+132 ggffffgfgfgfIIffIfffggffIgfffIffIf
+133 ggffffgfgfgfIIfffgffggffIgIffIffIf
+134 ggfIIfgfgfgfIIIffgffggffIgIffIfIII
+135 gggIIfgIgfgfIfIffggfgggfIgIffIfIII
+136 gggIIfgIgfgfIfIfIggfgfgfIgfIfIfIII
+137 gggfffgIgfgfIfIfIggIgfgfIffIfIffIf
+138 fggfffgfgfgfIfIfIggIgfgfIffIffffIf
+139 fggfffffgfgfIfIfIggIgggfIfffffffIf
+140 fggfffffgfgfffIIIggfgggfIgffffffIf
+141 gfgfffffgfffffIIIggfgggfIgfffIIfIf
+142 gfgfffgfgffIffIIIggfgggfIgfffIIfIf
+143 gfgfffgfgffIIIIfIggfgggfIgfffIIfIf
+144 gggfffgfgfgIIfIfIggfgggfIgfffIffIf
+145 gggfffgfgfgfIfIfIggfIggfIgfffIffIf
+32 188 36
+178 200 10
+72 hkmmmmmmmmmmmmmmmmmmmmmmmmmki
+73 hkpppppppppppppppppppppppppki
+74 hkcccccccccccccccccccccccccki
+75 hkbbbbbbbbbbbbbbbbbbbbbbbbbki
+76 hkwwwwwwwwwwwwwwwwwwwwwwwwwki
+77 hkBBBBBBBBBBBBBBBBBBBBBBBBBki
+78 hkBBBBBBBBBBBBBBBBBBBBBBBBBki
+79 hkbbbbbbbbbbbbbbbbbbbbbbbbbki
+80 bbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+81 bbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+82 kkkkksihkSSSSSSSSSSSSSSSSSSSS
+83 cccccsihckbbbbbbbbbbbbbbbbbbb
+84 wwwwwnmiwkbbbbbbbbbbbbbbbbbbb
+85 cccccsihckbbbbbbbbbbbbbbbbbbb
+86 bbbbbsihckSSSSSSSSSSSSSSSSSSS
+87 bbbbbsihckwwwwwwwwwwwwwwwwwww
+88 ccccbsihckwwwwwwwwwwwwwwwwwww
+196 cccDccc
+197 ccDgDcc
+198 ccDfDcc
+199 cDgIfDc
+200 DgfIIfD
+201 DgfIIfD
+202 cDgffDc
+203 SSDDDSS
+tools/art_src/v4/milkglass.py
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; PYTHONPATH=/tmp python3 -B - <<'PY'
+import astra16 as a
+for n in ['baths','trench','steps']:
+ a.start(a.m,n);o=getattr(a.m,n)().a
+ if n=='steps':a.show(145,74,30,6);continue
+ old=a.m.steam;a.m.steam=lambda *args:None;clean=getattr(a.m,n)().a;a.m.steam=old
+ print([(i,j) for j in range(110,201) for i in range(216) if clean[j][i]"'!=o[j][i] and a.base[j][i]!=o[j][i]][:40])
+ if n=='"'baths':a.show(182,178,15,14)
+ else:a.show(24,165,16,24);a.show(171,167,16,34)
+PY" in /Users/timg/code/spacehands
+ succeeded in 421ms:
+[]
+178 ffffIIbbbbbbbbb
+179 gggggIIpppppppp
+180 ggIggIIwwwwwwww
+181 fffffIIwwwwwwww
+182 gggggIIIBBBBBBB
+183 ggggggIIccccccc
+184 fffffffIIwwwwww
+185 gggggggIIIbbbbb
+186 gggggggIIIccccc
+187 gfffffffIIIbbbb
+188 gggggggIIIbbbbb
+189 gggggggIIIISSSS
+190 ggffffIIIIIwwww
+191 ffgggIIIgIIbbbb
+[]
+165 kkDDDDIDDDDDDvkh
+166 kkDDDDDDDDDDDvkh
+167 kkgggggggIgggvkh
+168 kkkfffffIIfffvkh
+169 kkkfffffIIfffvvv
+170 kkkIIIIIIIIIIvvv
+171 kkkkfIIffffffddd
+172 kkkkIIIffffffiii
+173 gkkIIIgggggggsss
+174 gkIIIDDDDDDDDDDD
+175 gkIIIggggggggvvv
+176 ggIIIDDDDDDDDvvv
+177 ggkIIkmkDDDDDvvv
+178 ggkkkIIknnnnnnnn
+179 gggppkIIdddddddd
+180 IggkkppkIIgggggg
+181 IggkkkppfIIfffff
+182 IgggkkkppIIIIIII
+183 gIggkkkppkIIgggg
+184 kIgggkkkkkIIIggg
+185 kgIggggkkIIIkkkk
+186 gkgIIgggkIIIkkDD
+187 ggkggIggIIIkkkkg
+188 gggkkgIIIIgkkkkk
+167 nnnIncidbksmkpgg
+168 nnnnncidbksmkvff
+169 nnnnncIIiksmkvff
+170 nnnnvsdnIIsmkvII
+171 dddddddddIImksff
+172 iiiiiiiiikIIIiff
+173 ssssssssskIIIpgg
+174 DDDDDDDDnnIIInDD
+175 vvvvvsdniIIIiigg
+176 vvvvvsdnIIIhhhDD
+177 vvvvvsIIkkkkkkDD
+178 vppvIIdniksmkigg
+179 ppvIIsdniksmkpgg
+180 pvIIvsdniksmkvff
+181 pvIIvsdniksmkvgg
+182 vIIvvsdniksmkvDD
+183 vIIvvsdniksmksDD
+184 vIIIvsdkishmkiss
+185 nIIInnnkishmknnn
+186 ddIIIddkishmkddd
+187 gggIIIgkishmkggg
+188 ffffIIIkishmkfff
+189 IIIIIIIIgshmkIII
+190 gggggggIIgffkggg
+191 gggggppkIIffkggg
+192 kkkkkppkIIffkkkk
+193 dddddgppgIIfkdpp
+194 dddddgppgIIfkdff
+195 dddddgppgIIfkggg
+196 dDDDDfgDIIIfkggg
+197 ddddddddddnnnnnn
+198 ffffffffffffgggg
+199 DDDDDDDDDDDDDDdd
+200 gggggggggggggggD
+74 kihkccccccccccccccccccccccccck
+75 kihkbbbbbbbbbbbbbbbbbbbbbbbbbk
+76 kihkwwwwwwwwwwwwwwwwwwwwwwwwwk
+77 kihkBBBBBBBBBBBBBBBBBBBBBBBBBk
+78 kihkBBBBBBBBBBBBBBBBBBBBBBBBBk
+79 kihkbbbbbbbbbbbbbbbbbbbbbbbbbk
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; cat >>/tmp/astra16.py <<'PY'
+def prop(name,x,y,frames,ms,every=None,clock=None):
+ # sparse hand lettering: (local x,y,rows)
+ maps=[]
+ for patches in frames:
+  a={}
+  for i,j,rows in patches:
+   for r,row in enumerate(rows.split()):
+    for t,c in enumerate(row):
+     if c"'!='"'.':a[i+t,j+r]=c
+  maps.append(a)
+ points=set().union(*maps)
+ w=max(i for i,j in points)+1;h=max(j for i,j in points)+1
+ assert min(min(pt) for pt in points)>=0 and len(ms)==len(frames)
+ s=f'{w} {h} {len(frames)}\\n'
+ for a in maps:
+  s+='\\n'+'\\n'.join(''.join(a.get((i,j),'.') for i in range(w)) for j in range(h))+'\\n'
+ (d/(name+'.txt')).write_text(s)
+ p=dict(id=name,at=[x,y],play='loop',ms=ms)
+ if every:p.update(play='now_and_then',every=every,rest=-1)
+ if clock:p.update(clock=clock)
+ props.append(p)
+def finish(note):
+ (d/'props.json').write_text('{\"props\": [\\n  '+',\\n  '.join(map(json.dumps,props))+'\\n]}\\n')
+ (d/'key.txt').write_text(''.join(f'{k} {v}\\n' for k,v in K.items()))
+ (d/'astra_out.md').write_text('# '+d.name.replace('_',' ').title()+'\\n\\n'+note+'\\n\\nAll props play in every state on the back layer.\\n')
+if __name__"'!='"'__main__':sys.exit() if False else None
+PY
+sed -i '' '"'$d'"' /tmp/astra16.py
+cat >>/tmp/astra16.py <<'PY'
+start(l,'ballroom')
+roll=['aaaaaaaeeaaaaaaaaa','aaaeeaaaaaaaaaaeea','aaaaaaaaaaaaaaaaaa','aeeaaaaaaaeeaaaaaa','aaaaaaaaaaaeeaaaaa','aaaaaaeeaaaaaaaaaa','aaaaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaaaa']
+beat='lastpost_waltz'
+prop('tracker',99,137,[[(0,0,' '.join(roll[i:]+roll[:i]))] for i in [0,1,2,3,4,5,6,7]],[540,480,510,550,490,510,540,580],clock=beat)
+prop('ivories',91,150,[[],[(6,0,'a a t'),(16,0,'a p t')],[(20,0,'a a t')],[],[(2,0,'a p t'),(12,0,'a p t')],[],[(14,0,'a a t')],[(28,0,'a a t'),(6,0,'a p t')],[]],[540,330,150,510,360,680,510,340,780],clock=beat)
+hit=[(0,0,'sshs... ssp hhh'.replace(' ','')+' bbhph.. eeehphe tttthph sbbssha aaaaaBa .....po')]
+# pivot at 65,138
+hit=[(0,0,'sshssss ssphhss bbhphbb eeehphe tttthph sbbsshaa aaaaaaBap ......apo')]
+lift=[(0,0,'ssphpps ssshhppa aaaaaBap eeee..po tttttthht sbbssssht aaaaaaaht')]
+prop('snare',66,139,[[],hit,[],hit,[]],[1470,120,1390,130,1090],clock=beat)
+for name,x,y,delay in [('west_prism',79,28,1900),('low_prism',118,42,5200),('inner_prism',98,33,9700)]:
+ prop(name,x,y,[[],[(2,1,'a . a')],[(1,1,'.p. a.a .a.')],[(2,3,'a')],[]],[delay,240,380,310,13070-delay],clock='liner_glass')
+finish('The tracker feeds a strip of punched paper upward in 4.2 seconds. The keys pick out chords and the left beater taps twice on the same clock. Three cut-glass glints soften in turn over 14 seconds.\\n\\nTim, watch the short rests between chords and the contact at the snare rim.')
+PY
+python3 -B /tmp/astra16.py; python3 -B "'$M/motion.py build lastpost_ballroom; cat $M/lastpost_ballroom/snare.txt; ls game/.godot/imported/lastpost_ballroom*' in /Users/timg/code/spacehands
+ succeeded in 183ms:
+/Users/timg/code/spacehands/game/art/motion/lastpost_ballroom.png  261x31, 6 props
+9 8 5
+
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+
+sshssss..
+ssphhss..
+bbhphbb..
+eeehphe..
+tttthph..
+sbbsshaa.
+aaaaaaBap
+......apo
+
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+
+sshssss..
+ssphhss..
+bbhphbb..
+eeehphe..
+tttthph..
+sbbsshaa.
+aaaaaaBap
+......apo
+
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+game/.godot/imported/lastpost_ballroom.png-f7162703d026c354dce07f73ef1e2d38.ctex
+game/.godot/imported/lastpost_ballroom.png-f7162703d026c354dce07f73ef1e2d38.md5
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; sed -n '40,71p' game/ui/motion.gd; grep -nE 'glob|frame|scale' "'$M/gif.py; sed -n '"'148,175p' "'$M/motion.py; ls game/art/motion/lastpost*; which ffmpeg' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+var _shown := {}         # prop index -> frame drawn last tick (-1: nothing)
+var _shown_at := {}      # prop index -> [dx, dy, rows] for props on a path
+
+## The motion for a painting, by its name (brassmoor_noodles, workshop), or
+## null when it has none.
+static func for_painting(name: String) -> Motion:
+	var p := DIR % (name + ".json")
+	if name == "" or not FileAccess.file_exists(p):
+		return null
+	var j = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (j is Dictionary):
+		push_warning("motion: %s is not a JSON object" % p)
+		return null
+	var m := Motion.new()
+	m.load_data(j)
+	return m
+
+func load_data(j: Dictionary) -> void:
+	var tp: String = j.get("texture", "")
+	if tp != "":
+		if not tp.begins_with("res://"):
+			tp = DIR % tp
+		if ResourceLoader.exists(tp):
+			texture = load(tp)
+	props = j.get("props", [])
+	for p in props:
+		var ms = p.get("ms", 150)
+		var n := int(p.get("frames", 1))
+		var times: Array = []
+		for i in n:
+			times.append(float(ms[i % ms.size()] if ms is Array else ms) / 1000.0)
+		p["_times"] = times
+1:"""Pure-python animated GIF from snapshot frames, for reviewing motion.
+3:  python3 tools/art_src/motion/gif.py <frames_dir> <out.gif> [--every N] [--scale K]
+6:Takes frameNNNNNNNN.png from tools/snapshot.sh (60 fps), keeps every Nth
+7:(default 4, so 15 fps), scales by K (default 2) and loops forever.
+57:def write_gif(path, frames, delay_cs):
+58:    h, w = len(frames[0]), len(frames[0][0])
+60:    for f in frames:
+78:    for f in frames:
+79:        # only the rectangle that changed since the last frame (static scenes stay tiny)
+89:            # stretch the previous frame's delay instead of repeating it
+113:        elif a[i] == '--scale':
+120:    names = sorted(n for n in os.listdir(src) if n.startswith('frame') and n.endswith('.png'))[skip::every]
+121:    frames = []
+126:        frames.append(pix.scale(img, k) if k > 1 else img)
+127:    write_gif(out, frames, max(2, round(100 * every / 60)))
+128:    print('%s: %d frames' % (out, len(frames)))
+    H = sum(h for _, _, h, _ in packed)
+    atlas = pix.blank(W, H)
+    props = []
+    y = 0
+    for p, w, h, frames in packed:
+        for i, fr in enumerate(frames):
+            pix.paste(atlas, fr, i * w, y)
+        q = dict(p)
+        q.update(size=[w, h], frames=len(frames), src=[0, y])
+        props.append(q)
+        y += h
+    out = os.path.join(ROOT, 'game/art/motion', key)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    pix.write(out + '.png', atlas)
+    with open(out + '.json', 'w') as f:
+        json.dump(dict(texture=key + '.png', props=props), f, indent=1)
+        f.write('\n')
+    print('%s.png  %dx%d, %d props' % (out, W, H, len(props)))
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['crop'] and len(a) == 7:
+        crop(a[1], a[2], *map(int, a[3:]))
+    elif a[:1] == ['build'] and len(a) == 2:
+        build(a[1])
+    else:
+        sys.exit(__doc__)
+game/art/motion/lastpost_ballroom.json
+game/art/motion/lastpost_ballroom.png
+ffmpeg not found
+
+codex
+Some details in the shipped PNGs differ from the painting scripts, including the height of the Salt Steps lamps. I’m placing frames against the shipped pixels and using the scripts to recover hidden backgrounds where they match. I’ll run the Godot review in a temporary copy to keep import files out of the shared workspace.
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; du -sh game game/.godot; sed -n '108,128p' "'$M/gif.py; head -20 tools/art_lint.sh; sed -n '"'757,780p' "'$V/lastpost.py; sed -n '"'636,658p' "'$V/lastpost.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+5.4M	game
+1.8M	game/.godot
+    every, k, cropr, skip = 4, 2, None, 0
+    i = 2
+    while i < len(a):
+        if a[i] == '--every':
+            every = int(a[i + 1])
+        elif a[i] == '--scale':
+            k = int(a[i + 1])
+        elif a[i] == '--crop':
+            cropr = list(map(int, a[i + 1].split(',')))
+        elif a[i] == '--skip':
+            skip = int(a[i + 1])
+        i += 2
+    names = sorted(n for n in os.listdir(src) if n.startswith('frame') and n.endswith('.png'))[skip::every]
+    frames = []
+    for n in names:
+        img = pix.read(os.path.join(src, n))
+        if cropr:
+            img = pix.crop(img, *cropr)
+        frames.append(pix.scale(img, k) if k > 1 else img)
+    write_gif(out, frames, max(2, round(100 * every / 60)))
+    print('%s: %d frames' % (out, len(frames)))
+#!/usr/bin/env bash
+# Check PNGs against the palette: every opaque pixel must be a palette colour,
+# and alpha must be fully on or fully off.
+# Usage: tools/art_lint.sh [png or dir ...]   (default: game/art and build/snapshots)
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+ARGS=("$@")
+[ ${#ARGS[@]} -eq 0 ] && ARGS=("$GAME/art" "$BUILD/snapshots")
+FILES=()
+for a in "${ARGS[@]}"; do
+  if [ -d "$a" ]; then a="$(cd "$a" && pwd)"; while IFS= read -r f; do FILES+=("$f"); done < <(find "$a" -name '*.png'); 
+  elif [ -f "$a" ]; then FILES+=("$(cd "$(dirname "$a")" && pwd)/$(basename "$a")"); fi
+done
+[ ${#FILES[@]} -eq 0 ] && { echo "art_lint: no PNGs"; exit 0; }
+exec "$GODOT" --headless --path "$GAME" --script res://tools/art_lint.gd -- "${FILES[@]}"
+def trunk(c, x, y, w, h, leather, tag=''):
+    """Hand grips, corner caps, piano hinge, two buckles and a dangling claim check."""
+    dark,low,face,lit = leather
+    c.hbar(x-1,y,w+5,'kg')
+    y -= h
+    c.put(x+w//2-5,y-4,'..hhhhhh.. .hpttttbh. .tboeeoob. bto....otb')
+    c.panel(x,y,w,h,'h'+low+face+lit+'a')
+    c.hbar(x+1,y+4,w-2,low+dark+lit)
+    c.post(x+w-4,y+1,h-2,low+low+dark)
+    for i in (x+4,x+w-9):
+        c.post(i,y+1,h-2,dark+'bto')
+        c.put(i,y+4,'eppe atpb tboo otoo')
+    c.put(x+w//2-2,y+4,'beot aapt teth booe')
+    for i in (x+1,x+w-5):
+        c.put(i,y+1,'ttpb bo.. o...')
+        c.put(i,y+h-4,'b... to.. ptbo')
+    if tag:
+        c.fill(x+w//2-5,y+h-8,10,6,'a')
+        c.text(x+w//2-4,y+h-8,tag,'o')
+    else:
+        c.put(x+w-7,y+7,'..t.. ..o.. .pop. .aaa. aBBap aooap aBBap paat.')
+
+
+def trolley(c):
+            c.post(x,163+j,1,'apoe')
+    for x in (115,134):
+        c.post(x,156,11,'hto')
+        c.put(x-1,155,'eptoe trRrp ewrwe')
+    for x,u in ((115,84),(134,134)):
+        c.line(x,157,u,174,K['e'],3)
+        c.line(x,157,u,174,K['R'],2)
+    c.hbar(79,188,56,'tboe')
+    for x in (82,132):
+        c.post(x,174,18,'hato')
+        c.put(x-1,171,'eptte trRrp pPBRt .rwre .eoe.')
+    shade(c,179,216,22)
+    rings(c,161,208)
+    desk(c,7,227,50)
+    lamp(c,25,196)
+    c.put(35,186,'''
+...hiiiih... ..pHmHHmog.. .paBBBBBBto. .tBtttaBBto. .tBBBBBBBto.
+.tBooobbBto. .tBtttBBato. .tBoobBBato. .taaaaaaato. .oooooooogh.''')
+    dust(c,32,92,15,18,5)
+    dust(c,170,90,13,20,4)
+    c.line(44,194,48,187,K['e'])
+    c.put(47,187,'Ba ap')
+    return c
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; sed -i '' 's/sshssss ssphhss bbhphbb eeehphe tttthph sbbsshaa aaaaaaBap ......apo/phsssss hphssss bhphhbb eehphhe ttthhph sbbsshaa aaaaaaBap aaaaaa.po/' /tmp/astra16.py
+cat >>/tmp/astra16.py <<'PY'
+start(m,'baths')
+def vapour(scene,spec):
+ old=m.steam
+ original=scene().a
+ m.steam=lambda *args:None
+ clean=scene().a
+ m.steam=old
+ inv={v:k for k,v in K.items()}
+ # drawn displacements by row from foot to tip, 2 neutral
+ A='22223333333221111111222333333322211'
+ B='22222233333333221111111222233333332'
+ C='22221112223333333322211111122223333'
+ D='22211111112222333333332221111112222'
+ E='22222111111122222233333333222211111'
+ F='22233322211111111222223333333222221'
+ for name,x,y,h,sign,times in spec:
+  layers=[]
+  for pose in [A,B,C,D,E,F]:
+   patch=[]
+   for r in range(h):
+    j=y-r
+    dx=(int(pose[r])-2)*sign
+    for i in range(x-10,x+11):
+     if original[j][i]"'!=clean[j][i]:
+      assert base[j][i]==original[j][i]
+      patch.append((i-x+11,h-1-r,inv[clean[j][i]]))
+    for i in range(x-10,x+11):
+     if original[j][i]!=clean[j][i]:
+      patch.append((i-x+11+dx,h-1-r,inv[original[j][i]]))
+   layers.append(patch)
+  prop(name,x-11,y-h+1,layers,times)
+vapour(m.baths,[('"'upper_curl',83,146,35,1,[330,310,350,390,300,370]),('upper_mist',133,145,24,-1,[370,420,330,350,310,410]),('ladder_mist',56,184,35,1,[430,340,360,420,380,400]),('pool_mist',154,184,24,-1,[320,380,390,350,310,330]),('middle_mist',106,166,24,1,[340,300,370,310,330,360]),('cup',188,191,12,1,[270,250,290,330,280,300])])
+# vertical highlights on three curtains
+def streak(i,j):return (i,j,'I I I')
+prop('spillways',73,119,[[streak(23,0),streak(46,10),streak(0,45),streak(62,48)],[streak(23,4),streak(46,14),streak(0,48),streak(62,51)],[streak(23,8),streak(46,18),streak(0,51),streak(62,43)],[streak(23,12),streak(46,22),streak(0,43),streak(62,45)],[streak(23,16),streak(46,0),streak(0,46),streak(62,48)],[streak(23,20),streak(46,4),streak(0,49),streak(62,51)],[streak(23,24),streak(46,7),streak(0,52),streak(62,43)]],[170,180,160,190,165,180,170])
+prop('reflection',74,188,[[(0,1,'f....I')],[(0,1,'ff...II..ff'),(4,2,'g..I')],[(2,1,'f..III..ff.I')],[(4,1,'f......I')]],[290,360,320,440],[3,10])
+finish('Five steam ribbons lean over the pools. The sixth rises from the cup. Each has its own 1.72–2.33 second cadence and the ladder stays in front. Three spillways carry short highlights down in 1.215 seconds. A broken reflection stretches beside the goggles in 3–10 second intervals.\\n\\nTim, check the contrast where the middle curl crosses the falling water.')
+start(m,'trench')
+vapour(m.trench,[('drain',32,188,24,1,[330,310,340,380,300,370]),('return',178,200,35,-1,[420,380,410,390,340,360])])
+for x,delay,name in [(33,1400,'west_worklight'),(165,5400,'east_worklight')]:
+ prop(name,x,104,[[],[(0,1,'fff............fff')],[(0,0,'ff..............ff ffffff......ffffff')],[(0,1,'ffff..........ffff')],[]],[delay,330,550,430,7690-delay],clock='trench_lights')
+prop('sight_glass',70,171,[[(0,0,'g g')],[(2,0,'gg fg')],[(4,0,'gg gf')],[(6,0,'gg fg')]],[210,180,180,230],[4,13])
+finish('The drain and return vent in 2.03 and 2.30 seconds. Both beam lamps soften at the ends four seconds apart on a nine-second clock. A bubble crosses the coupling glass every 4–13 seconds.\\n\\nTim, check the vapour over the hose and the clearance under the lamps when the ship changes.')
+PY
+python3 -B /tmp/astra16.py; for p in milkglass_{trench,baths} lastpost_ballroom;do python3 -B "'$M/motion.py build $p;done; mkdir -p /tmp/astram16/baths; cp -R game /tmp/astram16/' in /Users/timg/code/spacehands
+ succeeded in 865ms:
+/Users/timg/code/spacehands/game/art/motion/milkglass_trench.png  108x61, 5 props
+/Users/timg/code/spacehands/game/art/motion/milkglass_baths.png  441x209, 8 props
+/Users/timg/code/spacehands/game/art/motion/lastpost_ballroom.png  261x31, 6 props
+
+exec
+/bin/zsh -lc 'cd /tmp/astram16 && godot --headless --path game --import >import.log 2>&1 && godot --path game --resolution 390x844 --write-movie /tmp/astram16/baths/frame.png --fixed-fps 60 --quit-after 600 -- --screen=port --at=milkglass --venue=social --no-save --no-devbar >movie.log 2>&1; tail movie.log' in /Users/timg/code/spacehands
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; sed '/"'^start(l,/,$d'"' /tmp/astra16.py >/tmp/look16.py; cat >> /tmp/look16.py <<'PY'
+start(l,'claim')
+show(77,186,16,9);show(99,147,6,7);show(120,166,10,8);show(49,163,10,10)
+start(l,'doors')
+show(145,165,19,7);show(45,110,12,6);show(160,110,12,6)
+start(m,'steps')
+show(116,166,15,14)
+PY
+python3 -B /tmp/look16.py; tail /tmp/astram16/{import,movie}.log; ls /tmp/astram16/baths |tail" in /Users/timg/code/spacehands
+ succeeded in 415ms:
+186 eeeeeeeeeeeeeeee
+187 bbbbbbbpecetttbb
+188 obobpccapoebccbo
+189 obobapcoapebccbo
+190 oboboapoeapbccbo
+191 obobapcoapebccbo
+192 ccccpccapoebcccc
+193 ooooooopeoeooooo
+194 eeeeeeeeeoeeeeee
+147 eooobe
+148 epppbe
+149 eRPRwe
+150 errrwe
+151 ebbbbe
+152 eotobe
+153 hhhobe
+166 otootggeht
+167 ebtooggehb
+168 ebtpopgeho
+169 ebtaaagehg
+170 ebaBBapehg
+171 ebaooapohk
+172 hhaBBaphhk
+173 kkpaatkkkk
+163 tootwwehgk
+164 btoowwehgk
+165 btpopwehee
+166 btaaawehtt
+167 baBBapehbb
+168 baooapehoo
+169 baBBapehgk
+170 bpaatwehgk
+171 btoptbohki
+172 hhhhhhhhki
+165 gkiiooooooooooooooo
+166 gkggggggggggggggggg
+167 gkkkkkkkkkkkkkkkkkk
+168 gkggggggggggggggggg
+169 kkkkkigiiiiigkkkkki
+170 kkkkkggRPPPRgkkkkkg
+171 kkgggkewrrrwegggggk
+110 hetaaseatsbs
+111 hetaaseatsbs
+112 ppaaaaeatsbs
+113 tttttteatsbs
+114 bbobaaeatPRR
+115 bborPPeaRRrr
+110 sbstpsheshge
+111 sbstpsheshge
+112 sbstpsheaaaa
+113 sbstpshetttt
+114 sbstpsheesss
+115 sbstpshewsss
+166 BBBBBbkkkbhhhhh
+167 pppppkhpmkbphhh
+168 bbbSSckskSbSppw
+169 cccckkkkkkkSSSp
+170 ccckhipppmhkSSS
+171 SSkhpmhhhiiskbb
+172 wwkmpmihhiiskww
+173 BBkmpmhhhiiskih
+174 ppkmpmhhhiiskih
+175 bkhpmhhhhhihskh
+176 kmmpppppppmmhsk
+177 kkkkkkkkkkkkkkk
+178 SSSSSbihiSSSSih
+179 wkkkkkkkkkkkkkh
+==> /tmp/astram16/import.log <==
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (8 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+
+==> /tmp/astram16/movie.log <==
+2026-12-15 20:51:13.304 godot[70150:4122927] _LSModifyNotification(result->notificationID, keyCount, codesToSet, 0, NULL, NULL, NULL) returned error -50 on line 282 in NotificationTracker *createTrackerForMask(KeyMask, id, CFTypeRef)
+2026-12-15 20:51:13.351 godot[70150:4122928] Connection Invalid error for service com.apple.hiservices-xpcservice.
+2026-12-15 20:51:13.351 godot[70150:4122927] Error received in message reply handler: Connection invalid
+
+exec
+/bin/zsh -lc 'godot --path game --resolution 390x844 --write-movie /tmp/astram16/baths/frame.png --fixed-fps 60 --quit-after 600 -- --screen=port --at=milkglass --venue=social --no-save --no-devbar' in /tmp/astram16
+2026-12-16T01:51:24.764570Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-16T01:51:24.765120Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+codex
+The Baths, Trench, and Ballroom built cleanly. Godot’s window service stalled during capture, and the approval request for display access failed. I’ll check the capture again and prepare a fallback GIF from the built atlas and timing data.
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; tail /tmp/astram16/movie.log; ls /tmp/astram16/baths|wc -l; sed -n '1,85p' tools/snapshot.sh; sed -n '1,35p' tools/env.sh; sed -n '1,80p' "'$M/milkglass_baths/cup.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+2026-12-15 20:51:13.304 godot[70150:4122927] _LSModifyNotification(result->notificationID, keyCount, codesToSet, 0, NULL, NULL, NULL) returned error -50 on line 282 in NotificationTracker *createTrackerForMask(KeyMask, id, CFTypeRef)
+2026-12-15 20:51:13.351 godot[70150:4122928] Connection Invalid error for service com.apple.hiservices-xpcservice.
+2026-12-15 20:51:13.351 godot[70150:4122927] Error received in message reply handler: Connection invalid
+       0
+#!/usr/bin/env bash
+# Render N frames of a scene on the desktop and save PNGs.
+# Usage: tools/snapshot.sh [scene=res://main.tscn] [frames=60] [outdir=build/snapshots] [-- user args]
+# Example: tools/snapshot.sh res://main.tscn 10 build/snapshots/kit -- --screen=kit --no-save
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+SCENE="${1:-res://main.tscn}"; FRAMES="${2:-60}"; OUT="${3:-$BUILD/snapshots}"
+shift $(( $# < 3 ? $# : 3 ))
+[ "${1:-}" = "--" ] && shift
+USER_ARGS=("$@")
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"   # Godot runs from game/, so the path must be absolute
+find "$OUT" -maxdepth 1 -name 'frame*.png' -delete
+# Godot can abort on exit after a movie run; the frames are already written.
+"$GODOT" --path "$GAME" --write-movie "$OUT/frame.png" --fixed-fps 60 --quit-after "$FRAMES" "$SCENE" ${USER_ARGS[@]+-- "${USER_ARGS[@]}"} >/dev/null 2>&1 || true
+ls "$OUT" | tail -1 | sed "s#^#$OUT/#"
+# Shared settings for the dev-loop scripts.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
+GAME="$ROOT/game"
+BUILD="$ROOT/build"
+BUNDLE_ID="com.tcgarvin.spacehands"
+IPHONE_UDID="${IPHONE_UDID:-00008110-001174912EDA201E}"
+MAC_DEST_ID="${MAC_DEST_ID:-00008132-001C69220221801C}"  # "My Mac (Designed for iPhone)" from xcodebuild -showdestinations
+17 12 6
+
+.......I.........
+.................
+..........gI.....
+.................
+.................
+..............bI.
+..............cI.
+...............bI
+............I....
+............II...
+...........III...
+..........III....
+
+.......gI........
+.................
+..........gI.....
+.................
+.................
+..............bI.
+..............I..
+...............I.
+............I....
+............II...
+...........III...
+..........III....
+
+.......gI........
+.................
+..........I......
+.................
+.................
+.............Ib..
+.............Ic..
+..............Ib.
+............I....
+............II...
+...........III...
+..........III....
+
+.......I.........
+.................
+.........Ig......
+.................
+.................
+.............Ib..
+.............Ic..
+..............Ib.
+...........Ig....
+............II...
+...........III...
+..........III....
+
+......Ig.........
+.................
+.........Ig......
+.................
+.................
+.............Ib..
+.............Ic..
+...............I.
+............I....
+............II...
+...........III...
+..........III....
+
+......Ig.........
+.................
+.........Ig......
+.................
+.................
+..............I..
+..............cI.
+...............bI
+............gI...
+............II...
+...........III...
+..........III....
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; grep -n '"'^func'"' game/ui/motion.gd; sed -n '104,120p' game/ui/motion.gd; tail /tmp/astram16/movie.log; ls /tmp/astram16/baths|wc -l; cat /tmp/look16.py|tail -9" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+57:func load_data(j: Dictionary) -> void:
+105:func active(p: Dictionary) -> bool:
+116:func frame_at(p: Dictionary, t: float) -> int:
+145:func path_at(p: Dictionary, t: float) -> Array:
+173:func tick(t := -1.0) -> bool:
+187:func draw(ci: CanvasItem, o: Vector2i, layer := "back") -> void:
+214:func has_layer(layer: String) -> bool:
+
+func active(p: Dictionary) -> bool:
+	var w: Dictionary = p.get("when", {})
+	for k in w:
+		var v = state.get(k, world.get(k, null))
+		if v == null:
+			v = false
+		if str(v) != str(w[k]):
+			return false
+	return true
+
+## Which frame a prop shows at time t (-1: nothing).
+func frame_at(p: Dictionary, t: float) -> int:
+	if not active(p):
+		return -1
+	var tt := t + float(p._phase)
+	var len: float = p._len
+2026-12-15 20:51:13.304 godot[70150:4122927] _LSModifyNotification(result->notificationID, keyCount, codesToSet, 0, NULL, NULL, NULL) returned error -50 on line 282 in NotificationTracker *createTrackerForMask(KeyMask, id, CFTypeRef)
+2026-12-15 20:51:13.351 godot[70150:4122928] Connection Invalid error for service com.apple.hiservices-xpcservice.
+2026-12-15 20:51:13.351 godot[70150:4122927] Error received in message reply handler: Connection invalid
+       0
+ (d/'props.json').write_text('{"props": [\n  '+',\n  '.join(map(json.dumps,props))+'\n]}\n')
+ (d/'key.txt').write_text(''.join(f'{k} {v}\n' for k,v in K.items()))
+ (d/'astra_out.md').write_text('# '+d.name.replace('_',' ').title()+'\n\n'+note+'\n\nAll props play in every state on the back layer.\n')
+start(l,'claim')
+show(77,186,16,9);show(99,147,6,7);show(120,166,10,8);show(49,163,10,10)
+start(l,'doors')
+show(145,165,19,7);show(45,110,12,6);show(160,110,12,6)
+start(m,'steps')
+show(116,166,15,14)
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; cat >/tmp/astram16/review.gd <<'GD'
+extends SceneTree
+func _initialize():
+ for key in [\"milkglass_baths\",\"lastpost_ballroom\"]:
+  var m = Motion.for_painting(key)
+  var bg = Image.load_from_file(\"res://art/rooms/\"+key+\".png\")
+  var strip = Image.load_from_file(\"res://art/motion/\"+key+\".png\")
+  bg.convert(Image.FORMAT_RGBA8)
+  strip.convert(Image.FORMAT_RGBA8)
+  for f in 600:
+   var img=bg.duplicate()
+   for p in m.props:
+    var n=m.frame_at(p,f/60.0)
+    if n<0: continue
+    var rect=Rect2i(int(p.src[0]+n*p.size[0]),int(p.src[1]),int(p.size[0]),int(p.size[1]))
+    img.blend_rect(strip,rect,Vector2i(p.at[0],p.at[1]))
+   img.save_png(\"/tmp/astram16/\"+key+\"/frame%08d.png\"%f)
+ quit()
+GD
+mkdir -p /tmp/astram16/{milkglass_baths,lastpost_ballroom}
+godot --headless --path /tmp/astram16/game --script /tmp/astram16/review.gd 2>&1 |head -15; ls /tmp/astram16/milkglass_baths|wc -l" in /Users/timg/code/spacehands
+ succeeded in 1036ms:
+ERROR: Failed to open 'user://logs/godot2026-12-15T20.51.57.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+WARNING: Loaded resource as image file, this will not work on export: 'res://art/rooms/milkglass_baths.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2894)
+     GDScript backtrace (most recent call first):
+         [0] _initialize (/tmp/astram16/review.gd:5)
+WARNING: Loaded resource as image file, this will not work on export: 'res://art/motion/milkglass_baths.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2894)
+     GDScript backtrace (most recent call first):
+     600
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; ls /tmp/astram16/lastpost_ballroom|wc -l; cat >/tmp/astram16/check.py <<'PY'
+import pix
+def frames(k,box,ns):
+ return pix.hstack([pix.crop(pix.read('/tmp/astram16/'+k+'/frame%08d.png'%n),*box) for n in ns],2)
+pix.write('/tmp/astram16/detail.png',pix.vstack([pix.scale(frames('milkglass_baths',(45,110,152,88),[0,25,50,75]),2),pix.scale(frames('lastpost_ballroom',(62,133,60,24),[80,90,99,115]),5)]))
+PY
+PYTHONPATH=tools/art_src/v3 python3 -B /tmp/astram16/check.py" in /Users/timg/code/spacehands
+ exited 1 in 172ms:
+       0
+Traceback (most recent call last):
+  File "/tmp/astram16/check.py", line 4, in <module>
+    pix.write('/tmp/astram16/detail.png',pix.vstack([pix.scale(frames('milkglass_baths',(45,110,152,88),[0,25,50,75]),2),pix.scale(frames('lastpost_ballroom',(62,133,60,24),[80,90,99,115]),5)]))
+  File "/tmp/astram16/check.py", line 3, in frames
+    return pix.hstack([pix.crop(pix.read('/tmp/astram16/'+k+'/frame%08d.png'%n),*box) for n in ns],2)
+  File "/tmp/astram16/check.py", line 3, in <listcomp>
+    return pix.hstack([pix.crop(pix.read('/tmp/astram16/'+k+'/frame%08d.png'%n),*box) for n in ns],2)
+  File "/Users/timg/code/spacehands/tools/art_src/v3/pix.py", line 11, in read
+    b = open(path, 'rb').read()
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/astram16/lastpost_ballroom/frame00000080.png'
+
+2026-12-16T01:52:04.955361Z ERROR codex_core::tools::router: error=unable to locate image at `/tmp/astram16/detail.png`: No such file or directory (os error 2)
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; V=tools/art_src/v4; godot --headless --path /tmp/astram16/game --script /tmp/astram16/review.gd >/tmp/astram16/check.log 2>&1; PYTHONPATH=tools/art_src/v3 python3 -B /tmp/astram16/check.py' in /Users/timg/code/spacehands
+ succeeded in 3175ms:
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; cat >>/tmp/astra16.py <<'PY'
+start(m,'steps')
+for x,name,hold in [(45,'lot_lamp',2500),(149,'board_lamp',8100)]:
+ prop(name,x,77,[[],[(0,1,'www...................www')],[(0,0,'ww.....................ww wwwwwww...........wwwwwww')],[(0,1,'wwwww...............wwwww')],[]],[hold,390,630,480,11500-hold],clock='salt_lights')
+prop('balance',165,183,[[(1,1,'kh')],[(1,0,'kh kh')],[(1,1,'kh')],[],[(1,1,'hk')]],[230,480,310,530,260],[5,15])
+prop('melt_drop',104,198,[[(0,0,'I')],[(0,1,'If')],[(0,2,'If')],[(0,3,'fIf .I')]],[240,270,340,410],[3,11])
+prop('bell',119,171,[[(1,0,'m p')],[(1,0,'mp mp mp')],[(1,1,'mp mp mp')],[(2,3,'p p')]],[240,280,310,320],[7,19])
+finish('The two suspended lights soften from the edges on a 13-second clock, 5.6 seconds apart. The balance needle settles every 5–15 seconds. A glint runs through the glass melt-drop every 3–11 seconds and another catches the closing bell every 7–19. The lots and price board stay fixed.\\n\\nTim, watch for the tiny tilt above the pans.')
+start(l,'doors')
+for name,x,delay in [('port_header',57,1100),('starboard_header',147,4600)]:
+ prop(name,x,32,[[],[(0,1,'PP.......PP')],[(0,0,'RR.......RR PPPP...PPPP')],[(0,1,'PPP.....PPP')],[]],[delay,410,650,440,6500-delay],clock='door_three')
+for name,x,delay in [('port_sill',59,2300),('starboard_sill',153,5800)]:
+ prop(name,x,170,[[],[(0,0,'R.R')],[(0,0,'RRR')],[]],[delay,330,550,7120-delay],clock='door_three')
+prop('silk',23,186,[[(1,1,'a.a')],[(0,0,'p..p .aaa ..a')],[(1,1,'aa')],[],[(1,1,'a.a')]],[230,370,210,190,170],[5,16])
+finish('Door 03 has an eight-second cycle. Each red header softens first, followed 1.2 seconds later by its sill marker. The desk shade dips once with a short after-flicker every 5–16 seconds. No pixels in the hatch or on the ship.\\n\\nTim, check that the red lights still feel like steady berth lights.')
+start(l,'claim')
+for x,name,hold in [(80,'infeed',1800),(135,'middle',2650),(179,'outfeed',3500)]:
+ prop(name,x,187,[[],[(1,1,'t a. .a a. t')],[(4,0,'t ta .ta ..ta .ta ta t')],[(4,0,'t .t ..t ...t ..t .t t')],[]],[hold,310,380,280,8030-hold],clock='carousel')
+prop('dispatch',101,149,[[(0,0,'RrR')],[(0,0,'rrr')],[(0,0,'RRR')],[],[(0,0,'.R')]],[170,300,190,210,130],[4,13])
+# loose ends on claim checks
+prop('red_check',50,166,[[(0,1,'btaBBap btaooap btaBBap btpaat')],[(0,0,'bt.aaa btaBBap btaooap btaBBap btpaat')],[(0,1,'btaBBap btaooap btaBBap btpaat')],[],[(0,3,'aBBape paatww')]],[260,490,270,310,260],[5,16])
+prop('blue_check',121,169,[[(0,2,'btaooap btaBBap kkpaat')],[(0,1,'btaBBap btaooap btaBBap kkpaat')],[(0,2,'btaooap btaBBap kkpaat')]],[320,570,350],[7,21])
+finish('The three brass chevrons dim in sequence along the belt every nine seconds. A relay on the hood gives a short double flicker every 4–13 seconds. Loose paper checks on the red and blue cases stir independently every 5–16 and 7–21 seconds. All ticket numbers, route lettering and prices stay fixed.\\n\\nTim, look for the small swing below the buckles while the belt is parked.')
+PY
+python3 -B /tmp/astra16.py; for p in milkglass_{baths,trench,steps} lastpost_{ballroom,claim,doors};do python3 -B "'$M/motion.py build $p;done; tools/art_lint.sh game/art/motion |tail; tail /tmp/astram16/movie.log; ls /tmp/astram16/baths|wc -l' in /Users/timg/code/spacehands
+ succeeded in 1476ms:
+/Users/timg/code/spacehands/game/art/motion/milkglass_baths.png  441x209, 8 props
+/Users/timg/code/spacehands/game/art/motion/milkglass_trench.png  108x61, 5 props
+/Users/timg/code/spacehands/game/art/motion/milkglass_steps.png  125x16, 5 props
+/Users/timg/code/spacehands/game/art/motion/lastpost_ballroom.png  261x31, 6 props
+/Users/timg/code/spacehands/game/art/motion/lastpost_claim.png  40x32, 6 props
+/Users/timg/code/spacehands/game/art/motion/lastpost_doors.png  55x9, 5 props
+ERROR: Failed to open 'user://logs/godot2026-12-15T20.52.54.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+OK   deck_hall.png
+OK   top.png
+OK   deck_bunks.png
+OK   plan.png
+OK   port_brassmoor_front.png
+OK   nav.png
+OK   top.png
+OK   plan.png
+OK   bellweather_bandstand.png
+art_lint: 0 file(s) failed
+2026-12-15 20:51:13.304 godot[70150:4122927] _LSModifyNotification(result->notificationID, keyCount, codesToSet, 0, NULL, NULL, NULL) returned error -50 on line 282 in NotificationTracker *createTrackerForMask(KeyMask, id, CFTypeRef)
+2026-12-15 20:51:13.351 godot[70150:4122928] Connection Invalid error for service com.apple.hiservices-xpcservice.
+2026-12-15 20:51:13.351 godot[70150:4122927] Error received in message reply handler: Connection invalid
+       0
+
+exec
+/bin/zsh -lc "M=tools/art_src/motion; V=tools/art_src/v4; cat >/tmp/astram16/audit.py <<'PY'
+import json,glob,pix
+imgs=[]
+for f in sorted(glob.glob('game/art/motion/lastpost_*.json')+glob.glob('game/art/motion/milkglass_*.json')):
+ bg=pix.read(f.replace('motion','rooms').replace('.json','.png'));s=pix.read(f.replace('.json','.png'))
+ for p in json.load(open(f))['props']:
+  x,y=p['at'];w,h=p['size'];a,b=p['src']; views=[pix.crop(bg,x-3,y-3,w+6,h+6)]
+  diff=[]
+  for i in range(p['frames']):
+   img=pix.crop(bg,x-3,y-3,w+6,h+6)
+   pix.paste(img,pix.crop(s,a+i*w,b,w,h),3,3)
+   diff.append(sum(u"'!=v for r,t in zip(img,views[0]) for u,v in zip(r,t)))
+   views.append(img)
+  print(p['"'id'],diff)
+  if h<=10 and p['id'] not in ['tracker','ivories']:imgs.append(pix.hstack(views,2))
+pix.write('/tmp/astram16/audit.png',pix.scale(pix.vstack(imgs,1),4))
+PY
+PYTHONPATH=tools/art_src/v3 python3 -B /tmp/astram16/audit.py" in /Users/timg/code/spacehands
+ succeeded in 371ms:
+tracker [0, 26, 28, 26, 28, 26, 28, 26]
+ivories [0, 6, 3, 0, 6, 0, 3, 6, 0]
+snare [0, 24, 0, 24, 0]
+west_prism [0, 2, 4, 1, 0]
+low_prism [0, 2, 4, 1, 0]
+inner_prism [0, 2, 4, 1, 0]
+infeed [0, 2, 12, 7, 0]
+middle [0, 2, 12, 7, 0]
+outfeed [0, 5, 12, 7, 0]
+dispatch [3, 3, 2, 0, 0]
+red_check [27, 31, 27, 0, 1]
+blue_check [15, 20, 15]
+port_header [0, 4, 12, 6, 0]
+starboard_header [0, 4, 12, 6, 0]
+port_sill [0, 2, 3, 0]
+starboard_sill [0, 2, 3, 0]
+silk [1, 4, 2, 0, 1]
+upper_curl [55, 58, 41, 60, 47, 37]
+upper_mist [33, 33, 26, 36, 30, 22]
+ladder_mist [58, 60, 48, 60, 56, 40]
+pool_mist [35, 34, 27, 37, 33, 24]
+middle_mist [30, 27, 19, 28, 26, 17]
+cup [7, 5, 5, 7, 6, 9]
+spillways [12, 12, 6, 9, 12, 10, 7]
+reflection [2, 7, 7, 2]
+lot_lamp [0, 6, 18, 10, 0]
+board_lamp [0, 6, 18, 10, 0]
+balance [1, 3, 1, 0, 1]
+melt_drop [1, 2, 2, 2]
+bell [1, 6, 6, 2]
+drain [36, 32, 28, 36, 30, 28]
+return [60, 61, 47, 60, 56, 40]
+west_worklight [0, 6, 16, 8, 0]
+east_worklight [0, 6, 16, 8, 0]
+sight_glass [2, 3, 3, 3]
+
+exec
+/bin/zsh -lc 'godot --path /tmp/astram16/game --resolution 390x844 --write-movie /tmp/astram16/baths/frame.png --fixed-fps 60 --quit-after 600 -- --screen=port --at=milkglass --venue=social --no-save --no-devbar' in /Users/timg/code/spacehands
+2026-12-16T01:53:12.953608Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-16T01:53:12.954029Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+codex
+All six builds and palette lint passed. Frame review caught a belt arrow that would flash through a foreground luggage cart. I’ll remove that animation and tighten the swing of the baggage tags. The two reviews use Godot’s actual motion timing on the paintings, without the live phone UI or crew.
+exec
+/bin/zsh -lc "cat >/tmp/astram16/fix.py <<'PY'
+p='/tmp/astra16.py'
+s=open(p).read().replace(\",(179,'outfeed',3500)\",\"\").replace('three brass chevrons','two visible brass chevrons').replace(\"[(1,1,'kh')],[(1,0,'kh kh')],[(1,1,'kh')],[],[(1,1,'hk')]\",\"[(2,1,'hh')],[(1,0,'kh .h')],[(2,1,'hh')],[],[(1,1,'hk')]\").replace(\"[(1,1,'hk')]\",\"[(2,1,'hh')]\")
+s=s.replace(\"[(0,0,'.R')]\",\"[(0,0,'RrR')]\")
+s=s.replace(\"btaBBap btaooap btaBBap btpaat\",\"baBBap baooap baBBap bpaatw\").replace(\"bt.aaa\",\"btaaaw\").replace(\"aBBape paatww\",\"aBBape paatwe\").replace(\"btaooap btaBBap kkpaat\",\"baooap baBBap kpaatk\").replace(\"btaBBap baooap\",\"baBBap baooap\")
+s=s.replace(\"[(1,1,'t a. .a a. t')]\",\"[(1,1,'t ta .ta ta t')]\")
+s=s.replace(\"[(2,1,'hh')],[(1,0,'kh .h')],[(2,1,'hh')],[],[(2,1,'hh')]\",\"[(2,1,'h')],[(1,0,'kh .h')],[(2,1,'h')],[],[(2,1,'h')]\")
+open(p,'w').write(s)
+PY
+python3 -B /tmp/astram16/fix.py && python3 -B /tmp/astra16.py && for p in milkglass_{baths,trench,steps} lastpost_{ballroom,claim,doors};do python3 -B tools/art_src/motion/motion.py build "'$p || exit;done
+tools/art_lint.sh game/art/motion >/tmp/astram16/lint.log 2>&1 && tail -1 /tmp/astram16/lint.log
+for p in milkglass_baths lastpost_ballroom; do python3 -B tools/art_src/motion/gif.py /tmp/astram16/$p tools/art_src/motion/$p/review.gif; done' in /Users/timg/code/spacehands
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; V=tools/art_src/v4; for p in milkglass_baths lastpost_ballroom; do cmp game/art/motion/$p.png /tmp/astram16/game/art/motion/$p.png && cmp game/art/motion/$p.json /tmp/astram16/game/art/motion/$p.json && printf '"'\\nThe review GIF uses 600 headless Godot samples at 60 fps with Motion.frame_at and the built atlas. It shows the painting alone. The windowed phone capture was unavailable.\\n' >> "'$M/$p/astra_out.md;done
+ls -lh $M/{milkglass_baths,lastpost_ballroom}/review.gif; PYTHONPATH=tools/art_src/v3 python3 -B /tmp/astram16/audit.py|head -12' in /Users/timg/code/spacehands
+ succeeded in 380ms:
+ls: tools/art_src/motion/lastpost_ballroom/review.gif: No such file or directory
+-rw-r--r--@ 1 timg  staff   289K Dec 15 20:53 tools/art_src/motion/milkglass_baths/review.gif
+tracker [0, 26, 28, 26, 28, 26, 28, 26]
+ivories [0, 6, 3, 0, 6, 0, 3, 6, 0]
+snare [0, 24, 0, 24, 0]
+west_prism [0, 2, 4, 1, 0]
+low_prism [0, 2, 4, 1, 0]
+inner_prism [0, 2, 4, 1, 0]
+infeed [0, 8, 12, 7, 0]
+middle [0, 8, 12, 7, 0]
+dispatch [3, 3, 2, 0, 3]
+red_check [20, 24, 20, 0, 0]
+blue_check [1, 1, 1]
+port_header [0, 4, 12, 6, 0]
+
+ succeeded in 35212ms:
+/Users/timg/code/spacehands/game/art/motion/milkglass_baths.png  441x209, 8 props
+/Users/timg/code/spacehands/game/art/motion/milkglass_trench.png  108x61, 5 props
+/Users/timg/code/spacehands/game/art/motion/milkglass_steps.png  125x16, 5 props
+/Users/timg/code/spacehands/game/art/motion/lastpost_ballroom.png  261x31, 6 props
+/Users/timg/code/spacehands/game/art/motion/lastpost_claim.png  40x25, 5 props
+/Users/timg/code/spacehands/game/art/motion/lastpost_doors.png  55x9, 5 props
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1015)
+tools/art_src/motion/milkglass_baths/review.gif: 150 frames
+tools/art_src/motion/lastpost_ballroom/review.gif: 150 frames
+
+exec
+/bin/zsh -lc 'M=tools/art_src/motion; V=tools/art_src/v4; cat >$M/lastpost_claim/blue_check.txt <<'"'EOF'
+7 5 3
+
+.......
+.......
+.......
+btaBBap
+kkpaat.
+
+.......
+btaBBap
+btaooap
+btaBBap
+kkpaat.
+
+.......
+.......
+.......
+btaBBap
+kkpaat.
+EOF
+python3 -B "'$M/motion.py build lastpost_claim; PYTHONPATH=tools/art_src/v3 python3 -B /tmp/astram16/audit.py|grep check; tools/art_lint.sh game/art/motion >/tmp/astram16/lint.log 2>&1 && grep '"'file(s) failed' /tmp/astram16/lint.log; ls -lh "'$M/lastpost_ballroom/review.gif' in /Users/timg/code/spacehands
+ succeeded in 684ms:
+/Users/timg/code/spacehands/game/art/motion/lastpost_claim.png  40x25, 5 props
+red_check [20, 24, 20, 0, 0]
+blue_check [10, 20, 10]
+art_lint: 0 file(s) failed
+-rw-r--r--@ 1 timg  staff    42K Dec 15 20:54 tools/art_src/motion/lastpost_ballroom/review.gif
+
+exec
+/bin/zsh -lc 'kill -TERM 70150' in /Users/timg/code/spacehands
+2026-12-16T01:54:22.728742Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-16T01:54:22.729512Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+codex
+All six venues built cleanly. **34 props, zero palette lint failures.**
+
+| Venue | What moves |
+|---|---|
+| [Milkglass Baths](tools/art_src/motion/milkglass_baths/review.gif) | Steam, spillways, pool reflections |
+| Salt Steps | Hanging lamps, scale needle, glass and bell glints |
+| The Trench | Vent plumes, berth lights, sight-glass bubbles |
+| [Last Post Ballroom](tools/art_src/motion/lastpost_ballroom/review.gif) | Piano roll, keys, snare, chandelier glints |
+| Baggage Claim | Conveyor indicators, dangling tags, dispatch lamp |
+| Lifeboat Doors | Staggered berth lights and desk lamp |
+
+Paintings, ship hulls and prices remain untouched.
+
+The two review GIFs use headless Godot timing. Windowed capture was blocked, so they omit the live crew and UI. The stalled capture process could not be stopped through the sandbox.
+2026-12-16T01:54:29.007288Z ERROR codex_core::session: failed to record rollout items: thread 01a27c89-1f4f-7351-8a88-b7ef93cdc480 not found
+tokens used
+67,844
+All six venues built cleanly. **34 props, zero palette lint failures.**
+
+| Venue | What moves |
+|---|---|
+| [Milkglass Baths](tools/art_src/motion/milkglass_baths/review.gif) | Steam, spillways, pool reflections |
+| Salt Steps | Hanging lamps, scale needle, glass and bell glints |
+| The Trench | Vent plumes, berth lights, sight-glass bubbles |
+| [Last Post Ballroom](tools/art_src/motion/lastpost_ballroom/review.gif) | Piano roll, keys, snare, chandelier glints |
+| Baggage Claim | Conveyor indicators, dangling tags, dispatch lamp |
+| Lifeboat Doors | Staggered berth lights and desk lamp |
+
+Paintings, ship hulls and prices remain untouched.
+
+The two review GIFs use headless Godot timing. Windowed capture was blocked, so they omit the live crew and UI. The stalled capture process could not be stopped through the sandbox.

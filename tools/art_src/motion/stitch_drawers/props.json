@@ -1,0 +1,7 @@
+{"props": [
+  {"id": "roller_158", "at": [158, 96], "play": "loop", "ms": [650, 210, 250, 265, 310, 6515], "clock": "drawer_bank"},
+  {"id": "roller_173", "at": [173, 96], "play": "loop", "ms": [2400, 210, 250, 265, 310, 4765], "clock": "drawer_bank"},
+  {"id": "roller_188", "at": [188, 96], "play": "loop", "ms": [4150, 210, 250, 265, 310, 3015], "clock": "drawer_bank"},
+  {"id": "reader", "at": [175, 188], "play": "now_and_then", "ms": [165, 210, 180, 340, 160], "every": [3, 10], "rest": -1},
+  {"id": "card", "at": [154, 180], "play": "now_and_then", "ms": [280, 830, 420], "every": [6, 15], "rest": -1}
+]}

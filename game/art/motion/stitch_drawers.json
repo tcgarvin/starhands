@@ -1,0 +1,139 @@
+{
+ "texture": "stitch_drawers.png",
+ "props": [
+  {
+   "id": "roller_158",
+   "at": [
+    158,
+    96
+   ],
+   "play": "loop",
+   "ms": [
+    650,
+    210,
+    250,
+    265,
+    310,
+    6515
+   ],
+   "clock": "drawer_bank",
+   "size": [
+    4,
+    3
+   ],
+   "frames": 6,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "roller_173",
+   "at": [
+    173,
+    96
+   ],
+   "play": "loop",
+   "ms": [
+    2400,
+    210,
+    250,
+    265,
+    310,
+    4765
+   ],
+   "clock": "drawer_bank",
+   "size": [
+    4,
+    3
+   ],
+   "frames": 6,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "roller_188",
+   "at": [
+    188,
+    96
+   ],
+   "play": "loop",
+   "ms": [
+    4150,
+    210,
+    250,
+    265,
+    310,
+    3015
+   ],
+   "clock": "drawer_bank",
+   "size": [
+    4,
+    3
+   ],
+   "frames": 6,
+   "src": [
+    0,
+    6
+   ]
+  },
+  {
+   "id": "reader",
+   "at": [
+    175,
+    188
+   ],
+   "play": "now_and_then",
+   "ms": [
+    165,
+    210,
+    180,
+    340,
+    160
+   ],
+   "every": [
+    3,
+    10
+   ],
+   "rest": -1,
+   "size": [
+    2,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    9
+   ]
+  },
+  {
+   "id": "card",
+   "at": [
+    154,
+    180
+   ],
+   "play": "now_and_then",
+   "ms": [
+    280,
+    830,
+    420
+   ],
+   "every": [
+    6,
+    15
+   ],
+   "rest": -1,
+   "size": [
+    14,
+    8
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    11
+   ]
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "texture": "lastpost_claim.png",
+ "props": [
+  {
+   "id": "infeed",
+   "at": [
+    80,
+    187
+   ],
+   "play": "loop",
+   "ms": [
+    1800,
+    310,
+    380,
+    280,
+    6230
+   ],
+   "clock": "carousel",
+   "size": [
+    8,
+    7
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "middle",
+   "at": [
+    135,
+    187
+   ],
+   "play": "loop",
+   "ms": [
+    2650,
+    310,
+    380,
+    280,
+    5380
+   ],
+   "clock": "carousel",
+   "size": [
+    8,
+    7
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    7
+   ]
+  },
+  {
+   "id": "dispatch",
+   "at": [
+    101,
+    149
+   ],
+   "play": "now_and_then",
+   "ms": [
+    170,
+    300,
+    190,
+    210,
+    130
+   ],
+   "every": [
+    4,
+    13
+   ],
+   "rest": -1,
+   "size": [
+    3,
+    1
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    14
+   ]
+  },
+  {
+   "id": "red_check",
+   "at": [
+    50,
+    166
+   ],
+   "play": "now_and_then",
+   "ms": [
+    260,
+    490,
+    270,
+    310,
+    260
+   ],
+   "every": [
+    5,
+    16
+   ],
+   "rest": -1,
+   "size": [
+    6,
+    5
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    15
+   ]
+  },
+  {
+   "id": "blue_check",
+   "at": [
+    121,
+    169
+   ],
+   "play": "now_and_then",
+   "ms": [
+    320,
+    570,
+    350
+   ],
+   "every": [
+    7,
+    21
+   ],
+   "rest": -1,
+   "size": [
+    7,
+    5
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    20
+   ]
+  }
+ ]
+}

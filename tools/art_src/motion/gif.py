@@ -1,10 +1,10 @@
 """Pure-python animated GIF from snapshot frames, for reviewing motion.
 
   python3 tools/art_src/motion/gif.py <frames_dir> <out.gif> [--every N] [--scale K]
-        [--crop x,y,w,h] [--skip S]
+        [--crop x,y,w,h] [--skip S] [--fps F]
 
 Takes frameNNNNNNNN.png from tools/snapshot.sh (60 fps), keeps every Nth
-(default 4, so 15 fps), scales by K (default 2) and loops forever.
+(default 4, so 15 fps; --fps if the snapshot ran at another rate), scales by K (default 2) and loops forever.
 """
 import os
 import struct
@@ -105,7 +105,7 @@ def write_gif(path, frames, delay_cs):
 
 def main(a):
     src, out = a[0], a[1]
-    every, k, cropr, skip = 4, 2, None, 0
+    every, k, cropr, skip, fps = 4, 2, None, 0, 60
     i = 2
     while i < len(a):
         if a[i] == '--every':
@@ -116,6 +116,8 @@ def main(a):
             cropr = list(map(int, a[i + 1].split(',')))
         elif a[i] == '--skip':
             skip = int(a[i + 1])
+        elif a[i] == '--fps':
+            fps = int(a[i + 1])
         i += 2
     names = sorted(n for n in os.listdir(src) if n.startswith('frame') and n.endswith('.png'))[skip::every]
     frames = []
@@ -124,7 +126,7 @@ def main(a):
         if cropr:
             img = pix.crop(img, *cropr)
         frames.append(pix.scale(img, k) if k > 1 else img)
-    write_gif(out, frames, max(2, round(100 * every / 60)))
+    write_gif(out, frames, max(2, round(100 * every / fps)))
     print('%s: %d frames' % (out, len(frames)))
 
 

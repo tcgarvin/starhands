@@ -1,0 +1,133 @@
+{
+ "texture": "milkglass_trench.png",
+ "props": [
+  {
+   "id": "drain",
+   "at": [
+    21,
+    165
+   ],
+   "play": "loop",
+   "ms": [
+    330,
+    310,
+    340,
+    380,
+    300,
+    370
+   ],
+   "size": [
+    17,
+    24
+   ],
+   "frames": 6,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "return",
+   "at": [
+    167,
+    166
+   ],
+   "play": "loop",
+   "ms": [
+    420,
+    380,
+    410,
+    390,
+    340,
+    360
+   ],
+   "size": [
+    18,
+    31
+   ],
+   "frames": 6,
+   "src": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "west_worklight",
+   "at": [
+    33,
+    104
+   ],
+   "play": "loop",
+   "ms": [
+    1400,
+    330,
+    550,
+    430,
+    6290
+   ],
+   "clock": "trench_lights",
+   "size": [
+    18,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    55
+   ]
+  },
+  {
+   "id": "east_worklight",
+   "at": [
+    165,
+    104
+   ],
+   "play": "loop",
+   "ms": [
+    5400,
+    330,
+    550,
+    430,
+    2290
+   ],
+   "clock": "trench_lights",
+   "size": [
+    18,
+    2
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    57
+   ]
+  },
+  {
+   "id": "sight_glass",
+   "at": [
+    70,
+    171
+   ],
+   "play": "now_and_then",
+   "ms": [
+    210,
+    180,
+    180,
+    230
+   ],
+   "every": [
+    4,
+    13
+   ],
+   "rest": -1,
+   "size": [
+    8,
+    2
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    59
+   ]
+  }
+ ]
+}

@@ -1,0 +1,162 @@
+{
+ "texture": "lastpost_ballroom.png",
+ "props": [
+  {
+   "id": "tracker",
+   "at": [
+    99,
+    137
+   ],
+   "play": "loop",
+   "ms": [
+    540,
+    480,
+    510,
+    550,
+    490,
+    510,
+    540,
+    580
+   ],
+   "clock": "lastpost_waltz",
+   "size": [
+    18,
+    8
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "ivories",
+   "at": [
+    91,
+    150
+   ],
+   "play": "loop",
+   "ms": [
+    540,
+    330,
+    150,
+    510,
+    360,
+    680,
+    510,
+    340,
+    780
+   ],
+   "clock": "lastpost_waltz",
+   "size": [
+    29,
+    3
+   ],
+   "frames": 9,
+   "src": [
+    0,
+    8
+   ]
+  },
+  {
+   "id": "snare",
+   "at": [
+    66,
+    139
+   ],
+   "play": "loop",
+   "ms": [
+    1470,
+    120,
+    1390,
+    130,
+    1090
+   ],
+   "clock": "lastpost_waltz",
+   "size": [
+    9,
+    8
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    11
+   ]
+  },
+  {
+   "id": "west_prism",
+   "at": [
+    79,
+    28
+   ],
+   "play": "loop",
+   "ms": [
+    1900,
+    240,
+    380,
+    310,
+    11170
+   ],
+   "clock": "liner_glass",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    19
+   ]
+  },
+  {
+   "id": "low_prism",
+   "at": [
+    118,
+    42
+   ],
+   "play": "loop",
+   "ms": [
+    5200,
+    240,
+    380,
+    310,
+    7870
+   ],
+   "clock": "liner_glass",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    23
+   ]
+  },
+  {
+   "id": "inner_prism",
+   "at": [
+    98,
+    33
+   ],
+   "play": "loop",
+   "ms": [
+    9700,
+    240,
+    380,
+    310,
+    3370
+   ],
+   "clock": "liner_glass",
+   "size": [
+    4,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    27
+   ]
+  }
+ ]
+}
