@@ -23,7 +23,7 @@ func build_body(a: Rect2) -> void:
 	var y := a.position.y
 	market = RowsBoard.new("MARKET")
 	market.position = Vector2(a.position.x, y)
-	market.size = Vector2(a.size.x, 29 + Economy.goods().size() * 20)
+	market.size = Vector2(a.size.x, 29 + Economy.goods().size() * 11)
 	market.row_tapped.connect(func(id):
 		pick = id
 		_note.text = ""
@@ -72,14 +72,15 @@ func tick() -> void:
 	var c := Game.command()
 	var open: bool = c.state == "port" and not c.route
 	market.title = ("%s MARKET" if c.state != "sea" else "AHEAD: %s") % World.port_name(c.at).to_upper()
-	var rows := [{"text": "Hold %d/%d. Crates buy / sell at:" % [int(c.hold) - int(c.room), int(c.hold)], "colour": Pal.HAZE}]
+	var rows := [{"text": "Hold %d/%d · buy/sell" % [int(c.hold) - int(c.room), int(c.hold)], "colour": Pal.HAZE}]
 	var price := {}
 	for m in Game.market():
 		price[m.good] = m
-		var line := "%s pays %d" % [World.port_name(m.best_at), int(m.best)]
+		# one row a good: what's aboard in the middle; tap it for what each port pays
+		var mid := ""
 		if int(m.qty) > 0:
-			line = "%d aboard at %d. Best %d" % [int(m.qty), roundi(float(m.paid) / int(m.qty)), int(m.best)]
-		rows.append({"title": m.name, "right": "%d / %d" % [int(m.buy), int(m.sell)], "line": line, "lamp": true, "id": m.good,
+			mid = "%d aboard @%d" % [int(m.qty), roundi(float(m.paid) / int(m.qty))]
+		rows.append({"title": m.name, "right": "%d/%d" % [int(m.buy), int(m.sell)], "mid": mid, "lamp": true, "id": m.good,
 			"colour": Pal.GOLD if m.good == pick else Pal.BONE,
 			"right_colour": Pal.GREEN if int(m.best) > int(m.buy) else Pal.MIST})
 	market.set_rows(rows)
@@ -104,7 +105,7 @@ func tick() -> void:
 		elif pick != "":
 			_note.text = "Her purse can't buy a crate of that. Add funds below." if open and int(price[pick].buy) > int(c.purse) and has == 0 else "Pays today: " + ", ".join(price[pick].ports.map(func(p): return "%s %d" % [World.port_name(p[0]), int(p[1])]))
 		else:
-			_note.text = "Her purse pays. Green sells for more one port on."
+			_note.text = ""
 
 func _deal(i: int) -> void:
 	var r := Game.buy_cargo(pick, 1 if i == 0 else 999) if i < 2 else Game.sell_cargo(pick, 1 if i == 2 else 999)

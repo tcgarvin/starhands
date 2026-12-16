@@ -5,7 +5,8 @@ extends Control
 ## updates it in place (no child nodes are rebuilt). Rows that don't fit
 ## the board's height are left off, so the counter never scrolls.
 ## Row: {title, line ("" for a one-line row), right, lamp (tappable), dim,
-## id (row_tapped payload), colour}; or {head: "SECTION"}; or {text, colour}
+## id (row_tapped payload), colour, mid (a second column at mid_x, in
+## mid_colour)}; or {head: "SECTION"}; or {text, colour}
 ## for plain wrapped-free text. With `scrolls` set, rows that don't fit are
 ## reached by dragging (or the wheel) instead of left off.
 
@@ -139,8 +140,14 @@ func _row(f: Font, r: Dictionary, x: int, y: int, w: int, rh: int, held: bool) -
 			draw_rect(Rect2(x + w - 3 + i - 2, cy + 2 - i, 1, 1), Pal.BRASS)
 	if right != "":
 		rw = int(f.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
+		if lamp and not dim and rh < LINE * 2:
+			rw += 5   # a one-line row: clear of the chevron
 		draw_string(f, Vector2(x + w - 1 - rw, y + 1 + PixelFont.ASCENT), right, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.STEEL if dim else r.get("right_colour", Pal.GOLD))
-	draw_string(f, Vector2(x + 7, y + 1 + PixelFont.ASCENT), str(r.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 10 - rw, PixelFont.SIZE, Pal.STEEL if dim else r.get("colour", Pal.BONE))
+	var mid := str(r.get("mid", ""))
+	var mx := int(r.get("mid_x", 50))
+	draw_string(f, Vector2(x + 7, y + 1 + PixelFont.ASCENT), str(r.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, (mx - 9) if mid != "" else w - 10 - rw, PixelFont.SIZE, Pal.STEEL if dim else r.get("colour", Pal.BONE))
+	if mid != "":
+		draw_string(f, Vector2(x + mx, y + 1 + PixelFont.ASCENT), mid, HORIZONTAL_ALIGNMENT_LEFT, w - mx - rw - 4, PixelFont.SIZE, Pal.STEEL if dim else r.get("mid_colour", Pal.MIST))
 	var line := str(r.get("line", ""))
 	if line != "":
 		draw_string(f, Vector2(x + 7, y + 1 + LINE + PixelFont.ASCENT), line, HORIZONTAL_ALIGNMENT_LEFT, w - 9, PixelFont.SIZE, Pal.STEEL if dim else Pal.MIST)

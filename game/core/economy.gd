@@ -551,6 +551,18 @@ static func _consumes(port: String, good: String) -> bool:
 			return true
 	return false
 
+## What a port makes and what it wants from elsewhere, as good names in
+## the book's order: {makes: [], wants: []} (the market's one line about the
+## port, Tim 16 Dec: not a line on every good).
+static func makes_wants(port: String) -> Dictionary:
+	var out := {"makes": [], "wants": []}
+	for g in goods():
+		if makes(port, g):
+			out.makes.append(good_name(g).to_lower())
+		elif _consumes(port, g):
+			out.wants.append(good_name(g).to_lower())
+	return out
+
 static func makes(port: String, good: String) -> bool:
 	for w in cfg().ports[port].works:
 		if w.out == good:

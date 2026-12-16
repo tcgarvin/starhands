@@ -38,8 +38,7 @@ static func exchange(port: String, t: int) -> Array:
 	var out := []
 	var e: Dictionary = ex.export
 	if not e.is_empty():
-		out.append({"title": "We export %s" % e.name.to_lower(), "right": "%d CR" % e.buy,
-			"line": "%s here; we buy at %d" % [e.word.capitalize(), e.sell], "right_colour": Pal.GREEN})
+		out.append({"title": "Makes %s" % e.name.to_lower(), "right": "%d CR" % e.buy, "right_colour": Pal.GREEN})
 	var ore := next_ore(port, t)
 	if not ore.is_empty():
 		# Codex: so a hand can see a freighter about to miss its load
@@ -47,8 +46,7 @@ static func exchange(port: String, t: int) -> Array:
 			"right_colour": Pal.HAZE, "line": "%d crates from %s" % [int(World.SHIPS[ore.ship].hold), World.port_name(ore.field)]})
 	var s: Dictionary = ex.short
 	if not s.is_empty():
-		out.append({"title": "Short of %s" % s.name.to_lower(), "right": "%d CR" % s.sell,
-			"line": "%s; from %s" % [s.word.capitalize(), World.port_name(s.from)],
+		out.append({"title": "Wants %s" % s.name.to_lower(), "right": "%d CR" % s.sell,
 			"right_colour": Pal.RED if s.word in ["scarce", "short"] else Pal.GOLD})
 	var n: Dictionary = ex.next
 	if not n.is_empty():
@@ -59,7 +57,7 @@ static func exchange(port: String, t: int) -> Array:
 			"right": Fmt.dur(int(n.depart) - t), "right_colour": Pal.HAZE, "line": ", ".join(bits) + " under contract"})
 	else:
 		out.append({"text": "No freight leaving just now.", "colour": Pal.HAZE})
-	out.append({"title": "All five goods", "line": "Prices, stock, where they come from", "lamp": true, "id": "goods"})
+	out.append({"title": "All goods", "lamp": true, "id": "goods"})
 	return out
 
 ## The next miner home to this port from her field: {ship, arrive, field}, or {}.

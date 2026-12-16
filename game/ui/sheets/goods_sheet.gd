@@ -1,9 +1,10 @@
 class_name GoodsSheet
 extends Sheet
-## The Exchange's goods sheet (docs/economy/README.md): every good at this
-## port with the warehouse's prices, its stock in a word and where it comes
-## from, and the port that pays most for it. Real quotes from stock
-## (Economy), never a drift.
+## The Exchange's goods sheet (docs/economy/README.md): one line on what
+## the port makes and wants, then every good on one row: the port that pays
+## most for it elsewhere and the warehouse's prices, coloured by its stock
+## (Tim, 16 Dec: no stock word or "from" line on every good). Real quotes
+## from stock (Economy), never a drift.
 
 var board: RowsBoard
 
@@ -20,7 +21,13 @@ func build_body(a: Rect2) -> void:
 func tick() -> void:
 	var port: String = Game.location().get("port", "brassmoor")
 	board.title = "%s WAREHOUSE" % World.port_name(port).to_upper()
-	var rows := [{"text": "We sell at / we buy at, per crate", "colour": Pal.HAZE}]
+	var mw := Economy.makes_wants(port)
+	var rows := []
+	if not mw.makes.is_empty():
+		rows.append({"text": "Makes " + ", ".join(mw.makes), "colour": Pal.CREAM})
+	if not mw.wants.is_empty():
+		rows.append({"text": "Wants " + ", ".join(mw.wants), "colour": Pal.CREAM})
+	rows.append({"title": "", "mid": "Best elsewhere", "mid_colour": Pal.HAZE, "right": "Buy/sell", "right_colour": Pal.HAZE})
 	var all := {}
 	for p in World.PORTS:
 		all[p] = Game.quotes(p)
@@ -33,11 +40,7 @@ func tick() -> void:
 			if p != port and int(all[p][i].sell) > best_p:
 				best_p = int(all[p][i].sell)
 				best = p
-		var src := Economy.nearest_source(port, q.good)
-		var from := "made here" if Economy.makes(port, q.good) else "from %s" % World.port_name(src if src != "" else q.from)
-		rows.append({"title": q.name, "right": "%d / %d CR" % [q.buy, q.sell],
+		rows.append({"title": q.name, "right": "%d/%d" % [q.buy, q.sell],
 			"right_colour": Pal.RED if q.word in ["scarce", "short"] else (Pal.GREEN if q.word in ["plenty", "glut"] else Pal.GOLD),
-			"line": "%s, %s" % [q.word.capitalize(), from]})
-		if best != "" and best_p > int(q.sell):
-			rows.append({"text": "  %s pays %d" % [World.port_name(best), best_p], "colour": Pal.MIST})
+			"mid": "%s %d" % [World.port_name(best), best_p] if best != "" and best_p > int(q.sell) else ""})
 	board.set_rows(rows)
