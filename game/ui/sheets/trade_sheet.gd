@@ -60,7 +60,7 @@ func build_body(a: Rect2) -> void:
 	_add.position = Vector2(a.position.x, y)
 	_add.size = Vector2(a.size.x, 17)
 	_add.pressed.connect(func():
-		Sheet.open_on(self, PurseSheet.new(true)).closed.connect(func():
+		Sheet.open_on(self, PurseSheet.new(true, true)).closed.connect(func():
 			_note.text = ""
 			tick()))
 	add_child(_add)

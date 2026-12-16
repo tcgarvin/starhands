@@ -214,7 +214,10 @@ func open_sheet(n: String) -> void:
 	if what == "trade":
 		_sheet(TradeSheet.new())
 	elif what == "purse":
-		_sheet(PurseSheet.new(true))
+		var ps := PurseSheet.new(true)
+		ps.pl = pick == "pl"    # --open=purse:pl
+		_sheet(ps)
+		return
 	elif what in ["course", "idle"]:
 		_order(what)
 	if pick != "":

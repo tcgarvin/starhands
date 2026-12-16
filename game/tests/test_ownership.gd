@@ -254,6 +254,45 @@ func _adds_up(g: GameService) -> void:
 		hold += int(x.paid)
 	assert_eq(int(b.purse), int(b.sold) - int(b.spent) - int(b.wages) - int(b.get("taken", 0)) - int(b.goods) - int(b.fuel) - hold, "her books add up")
 	assert_true(int(b.purse) >= 0)
+	var s := g.statement("own1")
+	assert_eq(int(s.start) + int(s.fund) + int(s.take) + int(s.cash), int(s.purse), "her register adds up")
+	var lines: Array = g.register("own1").lines
+	if not lines.is_empty():
+		assert_eq(int(lines[-1].bal), int(s.purse), "its last line is her purse")
+
+func test_her_register_and_pl() -> void:
+	var g := _captain()
+	var m := g.market().filter(func(x): return int(x.best) > int(x.buy))
+	var pick: Dictionary = m[0]
+	var r := g.buy_cargo(pick.good, 4)
+	g.buy_cargo(pick.good, 2)
+	g.buy_supplies("fuel")
+	var lines: Array = g.register("own1").lines
+	var bought := lines.filter(func(e): return e.k == "cargo")
+	assert_eq(bought.size(), 1, "a crate at a time makes one line")
+	assert_eq(int(bought[0].q), int(r.qty) + 2)
+	assert_true(lines.any(func(e): return e.k == "fuel" and int(e.n) < 0), "her supplies")
+	_adds_up(g)
+	var s := g.statement("own1")
+	assert_true(int(s.cargo) < 0 and int(s.stock) == -int(s.cargo), "cargo aboard isn't a loss")
+	assert_eq(int(s.profit), int(s.fuel), "only the fuel's spent so far")
+	assert_true(g.cast_off(pick.best_at).ok)
+	g.advance_time(3 * 86400)
+	g.sell_cargo(pick.good, 999)
+	_adds_up(g)
+	s = g.statement("own1")
+	assert_true(int(s.sales) > 0 and int(s.stock) == 0, "sold")
+	assert_eq(int(s.profit), int(s.sales) + int(s.cargo) + int(s.fuel) + int(s.parts) + int(s.wages) + int(s.teleport) + int(s.away))
+	g.take_purse(100)
+	assert_eq(int(g.statement("own1").take), -100, "her owner's money isn't profit")
+	assert_eq(int(g.statement("own1").profit), int(s.profit))
+	g.reset_register()
+	s = g.statement("own1")
+	assert_eq([int(s.cash), int(s.profit), g.register("own1").lines.size()], [0, 0, 0], "a reset starts again")
+	assert_eq(int(s.start), int(s.purse))
+	_adds_up(g)
+	g.free()
+	_done()
 
 func test_a_new_ship_waits_for_her_owner() -> void:
 	var g := _captain()

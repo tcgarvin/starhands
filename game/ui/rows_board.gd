@@ -6,7 +6,8 @@ extends Control
 ## the board's height are left off, so the counter never scrolls.
 ## Row: {title, line ("" for a one-line row), right, lamp (tappable), dim,
 ## id (row_tapped payload), colour}; or {head: "SECTION"}; or {text, colour}
-## for plain wrapped-free text.
+## for plain wrapped-free text. With `scrolls` set, rows that don't fit are
+## reached by dragging (or the wheel) instead of left off.
 
 signal row_tapped(id: String)
 
@@ -19,6 +20,11 @@ var note := ""
 var rows: Array = []
 var _shown: Array = []     # [y, h, row]
 var _held := -1
+var scrolls := false
+var scroll := 0.0
+var _press := Vector2.ZERO
+var _from := 0.0
+var _drag := false
 
 func _init(t := "") -> void:
 	title = t
@@ -26,6 +32,24 @@ func _init(t := "") -> void:
 
 func set_rows(r: Array) -> void:
 	rows = r
+	scroll = clampf(scroll, 0.0, _most())
+	queue_redraw()
+
+func _top() -> int:
+	return TOP if title != "" else 3
+
+func _bottom() -> int:
+	return int(size.y) - 4 - (LINE if note != "" else 0)
+
+## How far it can scroll: what's taller than the glass.
+func _most() -> float:
+	var n := 0
+	for r in rows:
+		n += row_h(r)
+	return maxf(0.0, float(n - (_bottom() - _top() - 1)))
+
+func scroll_to(y: float) -> void:
+	scroll = clampf(y, 0.0, _most())
 	queue_redraw()
 
 static func row_h(r: Dictionary) -> int:
@@ -53,14 +77,41 @@ func _draw() -> void:
 	var y := top + 1
 	var bottom := h - 4 - (LINE if note != "" else 0)
 	_shown.clear()
-	for i in rows.size():
-		var r: Dictionary = rows[i]
-		var rh := row_h(r)
-		if y + rh > bottom:
-			break
-		_shown.append([y, rh, r])
-		_row(f, r, 4, y, w - 8, rh, i == _held)
-		y += rh
+	if scrolls:
+		y -= roundi(scroll)
+		for i in rows.size():
+			var r: Dictionary = rows[i]
+			var rh := row_h(r)
+			if y + rh > top and y < bottom:
+				_shown.append([y, rh, r])
+				_row(f, r, 4, y, w - 8, rh, i == _held)
+			y += rh
+		# the frame over what runs past the glass, top and bottom
+		draw_rect(Rect2(0, 0, w, top), Pal.VOID)
+		draw_rect(Rect2(1, 1, w - 2, top - 1), Pal.GUNMETAL)
+		draw_rect(Rect2(1, 1, w - 2, 1), Pal.STEEL)
+		draw_rect(Rect2(2, top - 1, w - 4, 1), Pal.VOID)
+		draw_rect(Rect2(3, bottom, w - 6, h - bottom - 3), Pal.SOOT)
+		draw_rect(Rect2(2, h - 3, w - 4, 1), Pal.VOID)
+		draw_rect(Rect2(1, h - 2, w - 2, 1), Pal.GUNMETAL)
+		draw_rect(Rect2(0, h - 1, w, 1), Pal.VOID)
+		if title != "":
+			draw_string(f, Vector2(5, 3 + PixelFont.ASCENT), title, HORIZONTAL_ALIGNMENT_LEFT, w - 10, PixelFont.SIZE, Pal.GOLD)
+		var most := _most()
+		if most > 0.0:
+			# where you are in it: a brass thumb on the right edge
+			var glass := float(bottom - top)
+			var th := maxf(6.0, glass * glass / (glass + most))
+			draw_rect(Rect2(w - 4, top + roundi((glass - th) * scroll / most), 1, roundi(th)), Pal.BRASS)
+	else:
+		for i in rows.size():
+			var r: Dictionary = rows[i]
+			var rh := row_h(r)
+			if y + rh > bottom:
+				break
+			_shown.append([y, rh, r])
+			_row(f, r, 4, y, w - 8, rh, i == _held)
+			y += rh
 	if note != "":
 		draw_string(f, Vector2(6, h - 4 - LINE + 1 + PixelFont.ASCENT), note, HORIZONTAL_ALIGNMENT_LEFT, w - 12, PixelFont.SIZE, Pal.HAZE)
 
@@ -104,14 +155,28 @@ func _index_at(p: Vector2) -> int:
 	return -1
 
 func _gui_input(e: InputEvent) -> void:
+	if scrolls and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		scroll_to(scroll + (LINE * 2 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -LINE * 2))
+		accept_event()
+		return
+	if scrolls and e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		if _drag or absf(e.position.y - _press.y) > 4.0:
+			_drag = true
+			_held = -1
+			scroll_to(_from - (e.position.y - _press.y))
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
+			_press = e.position
+			_from = scroll
+			_drag = false
 			_held = _index_at(e.position)
 		else:
 			var i := _index_at(e.position)
-			if i >= 0 and i == _held:
+			if i >= 0 and i == _held and not _drag:
 				row_tapped.emit(str(rows[i].get("id", "")))
 			_held = -1
+			_drag = false
 		queue_redraw()
 
 func tap_row(id: String) -> void:

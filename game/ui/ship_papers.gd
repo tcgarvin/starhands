@@ -5,8 +5,9 @@ extends CounterBoard
 ## her bonuses. All of it real (Tim: nothing mocked here, no flags for
 ## now): the hold is the voyage's freight (Economy), the bonuses change pay
 ## (ShipInfo.pay_rate). Data: ShipInfo. Your own ship shows her purse and
-## her last crossings instead of her papers and bonuses, ADD and TAKE move
-## money between your pocket and her purse (PurseSheet), and her hold has what you've bought for her, her
+## her last crossings instead of her papers and bonuses; REGISTER opens her
+## purse (PurseSheet: add and take funds, her register, her P/L), and her
+## hold has what you've bought for her, her
 ## fuel and parts, and the way to the market (TradeSheet).
 
 signal trade
@@ -15,19 +16,14 @@ signal money(adding: bool)
 const PLATE := 28
 const RUNS := 4
 
-var _take: PixelButton
-var _add: PixelButton
+var _purse_btn: PixelButton
 var _trade: PixelButton
 
 func _init() -> void:
-	_take = PixelButton.new("TAKE", "primary")
-	_take.visible = false
-	_take.pressed.connect(func(): money.emit(false))
-	add_child(_take)
-	_add = PixelButton.new("ADD", "plain")
-	_add.visible = false
-	_add.pressed.connect(func(): money.emit(true))
-	add_child(_add)
+	_purse_btn = PixelButton.new("REGISTER", "primary")
+	_purse_btn.visible = false
+	_purse_btn.pressed.connect(func(): money.emit(true))
+	add_child(_purse_btn)
 	_trade = PixelButton.new("TRADE AND SUPPLIES", "primary")
 	_trade.visible = false
 	_trade.pressed.connect(func(): trade.emit())
@@ -36,18 +32,13 @@ func _init() -> void:
 func refresh() -> void:
 	if ship != "":
 		custom_minimum_size = Vector2(0, _height())
-		_take.visible = Game.is_mine(ship)
-		if _take.visible:
-			_take.disabled = int(Game.books(ship).purse) <= 0
-			_take.position = Vector2(size.x - 40, PLATE + 5)
-			_take.size = Vector2(36, 15)
-			_add.position = Vector2(size.x - 78, PLATE + 5)
-			_add.size = Vector2(36, 15)
-			_add.disabled = Game.credits() <= 0
+		_purse_btn.visible = Game.is_mine(ship)
+		if _purse_btn.visible:
+			_purse_btn.position = Vector2(size.x - 56, PLATE + 5)
+			_purse_btn.size = Vector2(52, 15)
 			_trade.position = Vector2(0, _height() - 17)
 			_trade.size = Vector2(size.x, 17)
-		_trade.visible = _take.visible
-		_add.visible = _take.visible
+		_trade.visible = _purse_btn.visible
 	queue_redraw()
 
 ## What's in her hold: the voyage's freight, or while she's unloading, what

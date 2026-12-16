@@ -1470,6 +1470,7 @@ func fund_purse(n: int) -> Dictionary:
 	var b := Economy.books(_state.economy, id)
 	b.purse = int(b.purse) + n
 	b.taken = int(b.get("taken", 0)) - n
+	Economy.note(_state.economy, id, "fund", n, now())
 	_add_ledger("Into her purse, %s" % World.SHIPS[id].name, -n)
 	var c := command()
 	if c.route and c.state == "port":
@@ -1487,6 +1488,25 @@ func books(ship: String) -> Dictionary:
 	_settle_economy()
 	return Economy.books(_state.economy, ship).duplicate(true)
 
+## Your ship's register (Economy.register), a copy.
+func register(ship: String) -> Dictionary:
+	_settle_economy()
+	return Economy.register(_state.economy, ship, now()).duplicate(true)
+
+## Your ship's P/L since her register opened (Economy.statement).
+func statement(ship: String) -> Dictionary:
+	_settle_economy()
+	return Economy.statement(_state.economy, ship, now())
+
+## Start your ship's register again from now.
+func reset_register() -> void:
+	var id := my_ship()
+	if id == "":
+		return
+	_settle_economy()
+	Economy.reset_register(_state.economy, id, now())
+	_commit()
+
 ## Move up to n credits of your ship's earnings to your own pocket.
 func take_purse(most := 1 << 40) -> Dictionary:
 	var id := my_ship()
@@ -1499,6 +1519,7 @@ func take_purse(most := 1 << 40) -> Dictionary:
 		return {"ok": false, "why": "Her purse is empty."}
 	b.purse = int(b.purse) - n
 	b.taken = int(b.get("taken", 0)) + n
+	Economy.note(_state.economy, id, "take", -n, now())
 	_add_ledger("From her purse, %s" % World.SHIPS[id].name, n)
 	_commit()
 	return {"ok": true, "amount": n}
@@ -1563,7 +1584,7 @@ func _can_collect(ship: String) -> bool:
 	return not is_mine(ship) or int(Economy.books(_state.economy, ship).purse) + credits() >= TELEPORT_FARE
 
 func _collect(ship: String) -> void:
-	var paid := Economy.pay_hand(_state.economy, ship, TELEPORT_FARE)
+	var paid := Economy.pay_hand(_state.economy, ship, TELEPORT_FARE, "teleport")
 	if is_mine(ship) and paid < TELEPORT_FARE:
 		_add_ledger("Teleport to the %s" % World.SHIPS[ship].name, paid - TELEPORT_FARE)
 

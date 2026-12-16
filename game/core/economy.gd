@@ -46,6 +46,7 @@ const RESERVE := 1.1               # times a crossing's fuel and parts, kept bac
 const HELD := 86400 * 3650         # a ship lying in port for her owner: till further notice
 const LOCKER := 5                  # crates of fuel, and of parts, her supply lockers hold
 const LOG := 12                    # crossings kept in a ship's books
+const REG := 400                   # lines kept in a ship's register
 
 static var _cfg := {}
 
@@ -394,6 +395,7 @@ static func _skip(st: Dictionary, to: int) -> void:
 				var n := roundi((int(b.sold) - int(b.spent)) / days * (to - int(st.t)) / 86400.0)
 				n = maxi(n, -int(b.purse))
 				b.purse = int(b.purse) + n
+				note(st, id, "away", n, to)
 				b.sold = int(b.sold) + maxi(0, n)
 				b.spent = int(b.spent) + maxi(0, -n)
 	_reset_cursors(st, to)
@@ -641,10 +643,11 @@ static func _pay(b: Dictionary, id: String, n: int) -> int:
 
 ## Hands' wages and collect teleports come out of her purse. Returns what it
 ## could pay.
-static func pay_hand(st: Dictionary, id: String, n: int) -> int:
+static func pay_hand(st: Dictionary, id: String, n: int, k := "wages") -> int:
 	var b := books(st, id)
 	if World.captained(id):
 		n = _pay(b, id, n)
+		note(st, id, k, -n, int(st.t))
 	else:
 		_purse(b, id, -n)
 	b.wages = int(b.wages) + n
@@ -819,7 +822,7 @@ static func _assign(st: Dictionary, id: String, v: int, at: int) -> void:
 		var w := _afford(st, a, g, int(got.load[g]), int(books_.purse) - keep) if World.captained(id) else walk(st, a, g, int(got.load[g]), false)
 		if int(w.qty) <= 0:
 			continue
-		_pay(books_, id, int(w.total))
+		note(st, id, "cargo", -_pay(books_, id, int(w.total)), at, {"g": g, "q": int(w.qty), "p": a})
 		var cid := "C%d" % int(st.next)
 		st.next = int(st.next) + 1
 		st.contracts[cid] = {"id": cid, "from": a, "to": b, "good": g, "qty": int(w.qty), "ship": id, "voyage": v,
@@ -845,7 +848,9 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 	var units := float(cfg().fuel_per_unit) * World.path_length(World.voyage_path(id, v)) * (2 if World.is_miner(id) else 1)
 	var milli := _from_locker(st, id, "fuel", roundi(units * 1000.0))
 	var b := books(st, id)
-	b.fuel = int(b.fuel) + _pay(b, id, roundi(milli / 1000.0 * mid(st, a, "fuel")))
+	var fuel := _pay(b, id, roundi(milli / 1000.0 * mid(st, a, "fuel")))
+	b.fuel = int(b.fuel) + fuel
+	note(st, id, "fuel", -fuel, int(World.voyage_times(id, v).depart), {"p": a})
 	_burn(st, a, "fuel", milli)
 
 ## Take thousandths of a unit off a port's shelf; whole ones leave the stock.
@@ -898,9 +903,12 @@ static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
 	var b := books(st, id)
 	var parts := roundi(worn / 1000.0 * mid(st, vt.to, "parts"))
 	if World.captained(id):
-		b.purse = int(b.purse) + maxi(0, sold - int(b.get("owed", 0)))
+		var got := maxi(0, sold - int(b.get("owed", 0)))
+		b.purse = int(b.purse) + got
 		b.erase("owed")
+		note(st, id, "sale", got, at, {"g": "ore" if World.is_miner(id) else "", "p": vt.to})
 		parts = _pay(b, id, parts)
+		note(st, id, "parts", -parts, at, {"p": vt.to})
 	_burn(st, vt.to, "parts", worn)
 	var spent := int(b.goods) + int(b.fuel) + parts
 	if sold != 0 or spent != 0:    # her owner's own trades are logged as they're made
@@ -965,6 +973,87 @@ static func crates_aboard(st: Dictionary, id: String) -> int:
 		n += int(c[g].qty)
 	return n
 
+# --- her register --------------------------------------------------------------
+# Tim (16 Dec 2026): a running register of every move of her purse, a P/L
+# for her since it was last reset, and a reset, so a captain can see how she
+# makes (or loses) money. Kinds: sale, cargo (bought), refund (cargo money
+# back when she stays), fuel, parts, wages (hands' pay), teleport, away (what
+# her robot captain made while the world was skipped ahead: an estimate),
+# fund and take (her owner's money in and out: not profit or loss).
+
+const PL_KINDS := ["sale", "cargo", "refund", "fuel", "parts", "wages", "teleport", "away"]
+
+## Her register: {since, start (purse then), aboard (cargo aboard then, at
+## cost), lines: [{t, k, n (signed CR), bal (purse after), g, q, p}] newest
+## last, pl: {kind: CR since}}. Opened now if she hasn't one.
+static func register(st: Dictionary, id: String, t := -1) -> Dictionary:
+	var b := books(st, id)
+	if not b.has("reg"):
+		b.reg = {"since": int(st.t) if t < 0 else t, "start": int(b.purse), "aboard": cargo_cost(st, id), "lines": [], "pl": {}}
+	return b.reg
+
+## A move of n CR in or out of her purse (already made), into her register.
+## Like moves close together (a crate at a time) make one line.
+static func note(st: Dictionary, id: String, k: String, n: int, t: int, x := {}) -> void:
+	if n == 0 or not World.captained(id) or not World.SHIPS.has(id):
+		return
+	var fresh_ := not books(st, id).has("reg")
+	var r := register(st, id, t)
+	if fresh_:
+		r.start = int(r.start) - n    # it opened after this move
+	var bal := int(books(st, id).purse)
+	r.pl[k] = int(r.pl.get(k, 0)) + n
+	var lines: Array = r.lines
+	var last: Dictionary = lines[-1] if not lines.is_empty() else {}
+	if not last.is_empty() and last.k == k and t - int(last.t) < 300 and (n > 0) == (int(last.n) > 0) \
+			and last.get("g", "") == x.get("g", "") and last.get("p", "") == x.get("p", ""):
+		last.n = int(last.n) + n
+		last.bal = bal
+		last.t = t
+		if x.has("q"):
+			last.q = int(last.get("q", 0)) + int(x.q)
+		return
+	var e := {"t": t, "k": k, "n": n, "bal": bal}
+	e.merge(x)
+	lines.append(e)
+	while lines.size() > REG:
+		lines.pop_front()
+
+## Start her register again from now: nothing in it, her P/L at zero.
+static func reset_register(st: Dictionary, id: String, t: int) -> void:
+	books(st, id).erase("reg")
+	register(st, id, t)
+
+## What the cargo she carries cost her: her owner's crates, and what her
+## robot captain has bought for this crossing.
+static func cargo_cost(st: Dictionary, id: String) -> int:
+	var n := int(books(st, id).goods)
+	if st.get("holds", {}).has(id):
+		var c: Dictionary = aboard(st, id).cargo
+		for g in c:
+			n += int(c[g].paid)
+	return n
+
+## Her P/L since the register opened: {sales, cargo (net of refunds), fuel,
+## parts, wages, teleport, away, cash (all of those), stock (change in cargo
+## aboard at cost), profit, fund, take, start, purse, since, days}.
+static func statement(st: Dictionary, id: String, t: int) -> Dictionary:
+	var r := register(st, id, t)
+	var pl: Dictionary = r.pl
+	var out := {"sales": int(pl.get("sale", 0)), "cargo": int(pl.get("cargo", 0)) + int(pl.get("refund", 0)),
+		"fuel": int(pl.get("fuel", 0)), "parts": int(pl.get("parts", 0)), "wages": int(pl.get("wages", 0)),
+		"teleport": int(pl.get("teleport", 0)), "away": int(pl.get("away", 0)),
+		"fund": int(pl.get("fund", 0)), "take": int(pl.get("take", 0)),
+		"start": int(r.start), "purse": int(books(st, id).purse), "since": int(r.since),
+		"days": maxf(0.0, float(t - int(r.since)) / 86400.0)}
+	var cash := 0
+	for k in PL_KINDS:
+		cash += int(pl.get(k, 0))
+	out.cash = cash
+	out.stock = cargo_cost(st, id) - int(r.aboard)
+	out.profit = cash + int(out.stock)
+	return out
+
 static func _log(b: Dictionary, e: Dictionary) -> void:
 	b.log.append(e)
 	while b.log.size() > LOG:
@@ -1005,7 +1094,7 @@ static func buy_cargo(st: Dictionary, id: String, port: String, good: String, qt
 	var r := trade(st, port, good, int(w.qty) if int(w.qty) > 0 else n, false)
 	if not r.ok:
 		return r
-	_pay(b, id, int(r.total))
+	note(st, id, "cargo", -_pay(b, id, int(r.total)), t, {"g": good, "q": int(r.qty), "p": port})
 	var c: Dictionary = aboard(st, id).cargo
 	var was: Dictionary = c.get(good, {"qty": 0, "paid": 0})
 	c[good] = {"qty": int(was.qty) + int(r.qty), "paid": int(was.paid) + int(r.total), "owed": int(was.get("owed", 0))}
@@ -1038,6 +1127,7 @@ static func _sold(st: Dictionary, id: String, port: String, good: String, n: int
 	b.sold = int(b.sold) + total
 	b.spent = int(b.spent) + bill
 	b.purse = int(b.purse) + total - owed
+	note(st, id, "sale", total - owed, t, {"g": good, "q": n, "p": port})
 	var last: Dictionary = b.log[-1] if not b.log.is_empty() else {}
 	if last.get("sale", "") == good and last.to == port and t - int(last.t) < CHECK:
 		last.qty = int(last.qty) + n    # more of the same sale
@@ -1070,7 +1160,7 @@ static func buy_supplies(st: Dictionary, id: String, port: String, good: String)
 	st.rows[port][good].took = int(st.rows[port][good].took) + 1000
 	h[good] = int(h[good]) + 1000
 	b.spent = int(b.spent) + int(w.total)
-	_pay(b, id, int(w.total))
+	note(st, id, good, -_pay(b, id, int(w.total)), int(st.t), {"q": 1, "p": port})
 	return {"ok": true, "qty": 1, "total": w.total}
 
 ## What a crossing takes out of her lockers with robots alone (thousandths).
@@ -1129,7 +1219,9 @@ static func stay(st: Dictionary, id: String, v: int, t: int) -> void:
 		st.rows[c.from][c.good].reserved = int(st.rows[c.from][c.good].reserved) - int(c.qty)
 		st.contracts.erase(cid)
 	var b := books(st, id)
-	b.purse = int(b.purse) + maxi(0, int(b.goods) - int(b.get("owed", 0)))    # her money back
+	var back := maxi(0, int(b.goods) - int(b.get("owed", 0)))
+	b.purse = int(b.purse) + back    # her money back
+	note(st, id, "refund", back, t)
 	b.goods = 0
 	b.erase("owed")
 	var ev: Array = rt.get("ev", {}).get(str(v), [])

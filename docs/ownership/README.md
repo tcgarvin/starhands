@@ -39,7 +39,13 @@ Tim: "When you buy the ship, you just buy the ship... on the ship is where you d
   Her lockers hold five crates each of fuel and parts (`buy_supplies`, from her purse); a crossing uses them before buying at the dock, and
   she won't cast off short unless the port has none to sell. A new Dray comes with two of each.
 - **Her purse** pays for cargo, supplies, upkeep and hands as they're bought, and never goes below zero (Tim, 16 Dec: "Ship should not be
-  able to have a negative purse. Owner should be able to add funds as well as take to fund voyages"). ADD and TAKE on SHIP open `PurseSheet`.
+  able to have a negative purse. Owner should be able to add funds as well as take to fund voyages"). REGISTER on SHIP opens `PurseSheet`.
+- **Her register** (Tim, 16 Dec: "a running register of transactions with the purse", to learn how to make a profit): every move of her
+  purse is a line (`Economy.note`: sale, cargo, refund, fuel, parts, wages, teleport, away, fund, take), like moves within five minutes
+  merged, the last 400 kept, with running totals by kind. `Economy.statement` is her P/L since the register opened: sales less cargo,
+  fuel, parts and hands, plus the change in cargo still aboard at cost; owner's money in and out is shown but isn't profit. The purse
+  screen has ADD and TAKE, the register (scrolls), the P/L and RESET REGISTER (tap twice). ADD FUNDS on TRADE AND SUPPLIES and IDLE is a
+  shortcut to the money part alone.
   A robot captain keeps back a crossing's fuel and parts plus a tenth (`RESERVE`), spends the rest on cargo, and waits in port when the purse
   can't cover that. A bill the purse can't meet at the dock is charged as far as it goes. World ships still settle when they dock.
 - **What she needs in it**, over 60 days with robots flying: an idle route earns nothing on 1,000 CR, 385 a day on 2,000 and 400 on 3,000 or

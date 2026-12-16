@@ -75,7 +75,7 @@ func build_body(a: Rect2) -> void:
 	_add = PixelButton.new("ADD FUNDS TO HER PURSE", "plain")
 	_add.position = Vector2(x, y)
 	_add.size = Vector2(a.size.x, 17)
-	_add.pressed.connect(func(): Sheet.open_on(self, PurseSheet.new(true)).closed.connect(_show))
+	_add.pressed.connect(func(): Sheet.open_on(self, PurseSheet.new(true, true)).closed.connect(_show))
 	add_child(_add)
 	_show()
 
