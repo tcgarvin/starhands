@@ -126,8 +126,10 @@ func _draw() -> void:
 		_text(p.text, 11, y, Pal.CREAM, w - 14)
 		y += LINE
 
+## The box grows with her runs (Tim, 16 Dec: no empty rows before the first).
 func _purse_h() -> int:
-	return TITLE + 2 + LINE * (2 + RUNS) + 5
+	var n := mini(RUNS, Game.books(ship).log.size())
+	return TITLE + 2 + LINE * (2 + n) + (5 if n > 0 else 3)
 
 ## Her purse, and what her last crossings made.
 func _purse(top: float) -> void:
@@ -138,6 +140,8 @@ func _purse(top: float) -> void:
 	y += LINE
 	if Game.command().broke:
 		_text("Too little to sail on", 5, y, Pal.RED, w - 86)
+	elif int(b.trips) == 0:
+		_text("No runs yet", 5, y, Pal.HAZE, w - 86)
 	else:
 		_text("%d crossing%s so far" % [int(b.trips), "" if int(b.trips) == 1 else "s"], 5, y, Pal.HAZE, w - 86)
 	y += LINE + 2
@@ -148,8 +152,6 @@ func _purse(top: float) -> void:
 			else "%s to %s" % [World.port_name(e.from), World.port_name(e.to)], 5, y, Pal.MIST, w - 50)
 		_text_r(("+" if int(e.net) >= 0 else "") + Fmt.cr(int(e.net)), w - 5, y, Pal.GREEN if int(e.net) >= 0 else Pal.RED)
 		y += LINE
-	if log.is_empty():
-		_text("Nothing sold yet.", 5, y, Pal.HAZE, w - 10)
 
 ## Her hold: this voyage's freight (Economy contracts). Returns the next y.
 func _hold(top: float) -> float:

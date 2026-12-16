@@ -37,7 +37,7 @@ const OWNERS := {
 const MODELS := {
 	"dray": {"name": "Dray", "family": "Foundry", "role": "light freighter", "size": "medium",
 		"art": "dray", "decks": "dray", "manifest": 60, "unload": 0.5,
-		"perk": {"station": "cargo", "pay": 1.2, "text": "Deep hold: Cargo shifts pay x1.20"},
+		"perk": {"station": "cargo", "pay": 1.2, "text": "Cargo shifts pay x1.20"},
 		"corridor": ["engine", "workshop", "cargo", "bunks", "galley", "hall", "forepeak"],
 		"plan": {
 			"spots": {"engine": [Vector2i(44, 20), Vector2i(44, 32)], "electrical": [Vector2i(62, 14)],
@@ -47,7 +47,7 @@ const MODELS := {
 			"bridge_at": Vector2i(79, 12), "helm_seat": Vector2i(22, 14)}},
 	"courser": {"name": "Courser", "family": "Foundry", "role": "fast packet", "size": "small",
 		"art": "courser", "decks": "dray", "manifest": 30, "unload": 0.5,
-		"perk": {"station": "helm", "pay": 1.2, "text": "Quick runs: Helm shifts pay x1.20"},
+		"perk": {"station": "helm", "pay": 1.2, "text": "Helm shifts pay x1.20"},
 		"corridor": ["engine", "workshop", "cargo", "galley", "hall"],
 		"plan": {
 			"spots": {"engine": [Vector2i(34, 20)], "electrical": [Vector2i(49, 24)], "cargo": [Vector2i(49, 13)]},
@@ -56,7 +56,7 @@ const MODELS := {
 			"bridge_at": Vector2i(54, 8), "helm_seat": Vector2i(24, 10)}},
 	"cob": {"name": "Cob", "family": "Foundry", "role": "ore tender", "size": "medium",
 		"art": "cob", "decks": "dray", "manifest": 20, "unload": 0.5,
-		"perk": {"station": "mining", "pay": 1.2, "text": "Big grip: Mining shifts pay x1.20"},
+		"perk": {"station": "mining", "pay": 1.2, "text": "Mining shifts pay x1.20"},
 		"corridor": ["engine", "workshop", "cargo", "galley", "hall"],
 		"plan": {
 			"spots": {"engine": [Vector2i(29, 27)], "electrical": [Vector2i(48, 37)], "cargo": [Vector2i(49, 14)],

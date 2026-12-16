@@ -1,17 +1,17 @@
 class_name CrewBoard
 extends CounterBoard
 ## DECK's counter: the nitty-gritty (Tim, 14 Dec: "where we see the systems
-## and their statuses and who's manning what"). Her speed against robots
-## alone and a full crew, then one row per seat (a barge has two cargo
+## and their statuses and who's manning what"). Her speed
+## and its trend, then one row per seat (a barge has two cargo
 ## seats, a liner two electrical): the system's icon and name, who holds the
 ## seat (you, a hand by name, or a robot by its tag; everyone, for Cargo), its output as a bar,
 ## the speed that output adds and the room it's worked from. A row IS the
 ## duty seat: tap it to open that station. Systems this hull isn't fitted
-## with are listed dim, so a missing Helm is explained, not hidden.
+## with are left out (Tim, 16 Dec: save room).
 
 signal picked(station: String)
 
-const HEAD := 22
+const HEAD := 12
 const ROW := 18
 
 ## Station -> the room it's worked from, for this hull's plan.
@@ -49,9 +49,7 @@ static func seats(id: String, voy: int) -> Array:
 			out.append({"station": st, "seat": -1, "who": "all", "name": "Everyone", "level": 0.0, "adds": 0.0, "counts": false})
 			continue
 		if not st in sh.slots:
-			# a system this hull isn't fitted with: listed, so it's clear why
-			out.append({"station": st, "seat": -1, "who": "none", "name": "Not fitted", "level": 0.0, "adds": 0.0, "counts": false})
-			continue
+			continue   # a system this hull isn't fitted with
 		for c in crew:
 			if c.station != st:
 				continue
@@ -84,20 +82,12 @@ func _draw() -> void:
 		_stamp([".#.", "###"] if _r.trend > 0 else ["###", ".#."], int(ex) + 2, 6, Pal.GREEN if _r.trend > 0 else Pal.ORANGE)
 		_text("rising" if _r.trend > 0 else "falling", ex + 7, 3, Pal.GREEN if _r.trend > 0 else Pal.ORANGE)
 	_text_r("SYSTEMS", w - 4, 3, Pal.SLATE)
-	_text("robots alone x1   full crew x%d" % roundi(1.0 + ShipStats.CFG.range), 12, 12, Pal.SLATE)
 	var y := float(HEAD)
 	for i in _seats.size():
 		var s: Dictionary = _seats[i]
 		if i % 2 == 0:
 			draw_rect(Rect2(1, y, w - 2, ROW), Pal.NIGHT)
 		var who: String = s.who
-		if who == "none":
-			_stamp(StatusStrip.ICONS[s.station], 3, int(y) + 2, Pal.GUNMETAL)
-			_text(World.STATIONS[s.station].name, 12, y + 1, Pal.SLATE)
-			_text_r("Not fitted", w - 4, y + 1, Pal.SLATE)
-			_text("This hull has no %s seat" % World.STATIONS[s.station].name, 12, y + 9, Pal.GUNMETAL)
-			y += ROW
-			continue
 		var ic := Pal.CREAM if who == "you" else (Pal.GOLD if who == "hand" else Pal.STEEL)
 		var on := Pal.GOLD if who != "robot" else Pal.TEAL
 		# line one: the system, and who's on it

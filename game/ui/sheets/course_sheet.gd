@@ -62,10 +62,10 @@ func tick() -> void:
 	board.set_rows(rows)
 	_go.text = "CAST OFF" if to == "" else "CAST OFF FOR %s" % World.port_name(to).to_upper()
 	_go.disabled = to == "" or c.state != "port"
-	_note.text = "Then: the best run on from there today, after fuel and parts. Times are for robots alone, and your shifts cut them." if not pick.is_empty() or to == "" else ""
+	_note.text = "Then: the best run on from there." if not pick.is_empty() or to == "" else ""
 	if not pick.is_empty():
 		var sells := "Her hold's empty." if c.cargo.is_empty() else "Her cargo clears %s%s there." % ["+" if int(pick.sale) >= 0 else "", Fmt.cr(int(pick.sale))]
-		_note.text = "%s The crossing takes %.1f fuel and %.1f parts (%s), less if you work her.%s" % [sells, pick.fuel, pick.parts, Fmt.cr(int(pick.upkeep)),
+		_note.text = "%s Crossing: %.1f fuel, %.1f parts (%s).%s" % [sells, pick.fuel, pick.parts, Fmt.cr(int(pick.upkeep)),
 			" %d crates to move first." % int(c.crates) if int(c.crates) > 0 else ""]
 	if not pick.is_empty() and _short(c, pick) != "":
 		_note.text = "She's short of %s. Buy it on SHIP, under TRADE AND SUPPLIES." % _short(c, pick)

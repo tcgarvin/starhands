@@ -29,8 +29,22 @@ func _init() -> void:
 		add_child(b)
 	custom_minimum_size = Vector2(0, _height())
 
+## Anyone else's ship: no locked buttons, no footer (Tim, 16 Dec: save room).
 func _height() -> int:
-	return TITLE + 2 + LINE * 2 + 4 + LINE * ROWS + 4 + 13 + 2 + LINE + 4
+	var h := TITLE + 2 + LINE * 2 + 4 + LINE * ROWS + 4
+	return h + 13 + 2 + LINE + 4 if _mine() else h
+
+func _mine() -> bool:
+	return ship != "" and Game.is_mine(ship)
+
+func _ready() -> void:
+	_fit()
+
+## Buttons and height to suit whose ship she is.
+func _fit() -> void:
+	_course.visible = _mine()
+	_hold.visible = _mine()
+	custom_minimum_size = Vector2(0, _height())
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
@@ -46,6 +60,7 @@ func _place() -> void:
 	_label()
 
 func refresh() -> void:
+	_fit()
 	_label()
 	queue_redraw()
 
@@ -81,14 +96,13 @@ func _draw() -> void:
 	var mine := Game.is_mine(ship)
 	var order := "Keep the timetable"
 	var run := "The %s - %s run" % [World.port_name(sh.route[0]), World.port_name(sh.route[1])]
-	var foot := "Orders: her owner or captain only."
+	var foot := ""
 	if sh.has("via"):
 		run = "Express: no stops between"
 	if mine:
 		var c := Game.command()
 		if c.route:
 			order = "Trade where it pays"
-			foot = "IDLE MODE shows what he sees."
 			if c.state == "port":
 				run = "Her purse is too light to sail" if c.broke else "Waiting: no lane pays today"
 				if c.broke:
@@ -96,15 +110,13 @@ func _draw() -> void:
 		elif c.state == "port":
 			order = "Stay in port"
 			run = "Trade on SHIP, then set a course."
-			foot = "Idle starts %s after you leave." % IdleSheet.span(int(sh.idle_after)) if int(sh.idle_after) > 0 else "She stays till you cast off."
+			foot = "Idle starts %s after you leave." % IdleSheet.span(int(sh.idle_after)) if int(sh.idle_after) > 0 else ""
 		elif c.state == "loading":
 			order = "Make for %s" % World.port_name(c.to)
 			run = "%d crates to move first" % int(c.crates) if int(c.crates) > 0 else "Casting off"
-			foot = "Cargo shifts get her away sooner."
 		else:
 			order = "Make for %s" % World.port_name(c.to)
 			run = "Then in port, for your orders"
-			foot = "Set her next course when she docks."
 	_text(order, 11, y, Pal.CREAM)
 	y += LINE
 	_text(run, 11, y, Pal.HAZE, w - 14)
@@ -121,5 +133,5 @@ func _draw() -> void:
 		y += LINE
 		shown += 1
 	# order buttons, then who may use them
-	var by := _height() - LINE - 4
-	_text(foot, 5, by, Pal.SLATE, w - 8)
+	if foot != "":
+		_text(foot, 5, _height() - LINE - 4, Pal.SLATE, w - 8)

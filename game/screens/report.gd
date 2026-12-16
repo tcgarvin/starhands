@@ -128,8 +128,6 @@ class Chit extends Control:
 			# your own ship: no wage, the saving stays in her purse
 			y = _row(f, "Wages", "she's yours", y, w, ink)
 			y = _row(f, "Parts you saved her", "%d CR" % int(r.ship.worth), y, w, ink)
-			_text(f, "And she trades again sooner." if int(r.ship.get("saved", 0)) > 0 else "What she earns is yours.", 7, y + 1, faint)
-			y += 12
 		else:
 			y = _row(f, "Wages", "%d CR" % r.base, y, w, ink)
 			if r.bonus > 0:

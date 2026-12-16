@@ -139,7 +139,7 @@ func _show() -> void:
 			"line": _cargo(l) if l.can else "Needs %s to set out" % Fmt.cr(ceili(l.keep))})
 	board.set_rows(rows)
 	if pick.is_empty():
-		_note.text = "What a round trip clears at today's prices, with %s in her purse. He keeps to a lane while it pays. Tap one for the sums." % Fmt.cr(p.purse)
+		_note.text = "Round trips at today's prices, with %s in her purse." % Fmt.cr(p.purse)
 	elif not pick.can:
 		_note.text = "%s: fuel and parts for the crossing come to %s, with a little kept spare." % [World.port_name(to), Fmt.cr(ceili(pick.keep))]
 	else:
