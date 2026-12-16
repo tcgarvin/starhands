@@ -1,0 +1,10 @@
+11 8 1
+# hook at 98,56 in sunstead_seed
+KKKxIHKLLLj
+KjlDDjKLLLj
+KKjDjHKLLLj
+KKjDjHKjDLj
+KKjDjHjDjLj
+KKKjllljLLj
+KKKKjjjLLLj
+KKKKLLKLLLj

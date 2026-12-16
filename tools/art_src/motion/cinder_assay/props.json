@@ -1,0 +1,6 @@
+{"props":[
+{"id":"fire","at":[34,166],"play":"loop","ms":[260,180,210,290,170,240,320,190]},
+{"id":"spark","at":[36,156],"play":"now_and_then","ms":[170,190,220,250,280,300],"every":[3,9],"rest":-1},
+{"id":"scale","at":[66,126],"play":"loop","ms":[1800,340,430,290,7140],"clock":"cinder_assay"},
+{"id":"rates","at":[153,116],"play":"loop","ms":[6800,340,430,290,2140],"clock":"cinder_assay"}
+]}

@@ -1,0 +1,9 @@
+{"props":[
+{"id":"cage","at":[30,118],"play":"loop","ms":[900,340,430,290,8040],"clock":"cinder_lamproom"},
+{"id":"loft","at":[75,72],"play":"loop","ms":[7400,340,430,290,1540],"clock":"cinder_lamproom"},
+{"id":"shift","at":[159,110],"play":"loop","ms":[4200,340,430,290,4740],"clock":"cinder_lamproom"},
+{"id":"cell1","at":[83,119],"play":"loop","ms":[500,180,410,190,4320],"clock":"cinder_bus"},
+{"id":"cell2","at":[95,119],"play":"loop","ms":[1170,180,410,190,3650],"clock":"cinder_bus"},
+{"id":"cell3","at":[107,119],"play":"loop","ms":[1840,180,410,190,2980],"clock":"cinder_bus"},
+{"id":"dust","at":[90,158],"play":"now_and_then","ms":[330,370,410,320,380,460,370],"every":[3,10],"rest":-1}
+]}

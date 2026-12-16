@@ -1,0 +1,46 @@
+# Brief for Astra: bring the older ports' venues to life (16 Dec 2026)
+
+Tim was at Cinder Cut and saw nothing moving. Earlier tonight you animated all eighteen venues of the
+six new ports (see tools/art_src/motion/milkglass_baths/, stitch_quilt/, undertow_tubes/ for precedent);
+Cinder Cut, Kettle Reach and Sunstead's venues were never done. This run does that, the same way
+you did the Brassmoor noodle bar (Tim: "That is awesome"), the docks and the freight exchange.
+
+Read first:
+- `tools/art_src/motion/common_brief.md` (Tim's rules, state keys, tools) and `docs/animation.md`.
+- Precedent: `tools/art_src/motion/brassmoor_noodles/`, `brassmoor_docks/`, `brassmoor_freight/`
+  (brief.md / props.json / astra_out.md).
+- The painting scripts and your own notes for your ports: `tools/art_src/v4/<port>.py`,
+  `tools/art_src/v4/<port>/astra_final*.md`, `docs/art/<port>/README.md`, and each painting's
+  `game/art/rooms/<painting>.json` (its `lanes` are where code walkers stroll and its `windows` are
+  where code draws real passing ships: don't draw people walking the floor or ships in windows,
+  that's already done in code).
+
+Your ports for this run: Cinder Cut (cinder_lamproom, cinder_mouth, cinder_assay).
+
+For each of the three venues (painting keys `<port>_<venue>`, see game/art/rooms/),
+make `tools/art_src/motion/<painting>/` with frames, `props.json` and `astra_out.md`, and build it
+with `python3 tools/art_src/motion/motion.py build <painting>`, fixing every problem it prints.
+
+
+What to animate: look at each painting zoomed in and find what it already suggests should move,
+in that port's own character: flames and lamps that breathe, steam, water, things that sway or
+hang, signs that flicker, screens and gauges, machines that tick over, plants, fabric, birds, fish,
+cables, smoke, a figure's small idle (only if a fixed painted figure, never a walker). Typically
+three to six props per painting: one or two continuous (a slow loop: lamp breathe, water shimmer,
+sway) and a few now_and_then surprises with long holds. Subtle: small travel, long holds, nothing
+brighter than what's painted, every moving pixel hand-placed. Where things of one kind repeat
+(lamps along a rail, lanterns), give them a shared clock with staggered holds so they don't blink
+in unison, as the guide lights do. Price boards and slates must not show changing numbers (real
+prices are drawn by code under the picture).
+
+The ships venue of each port shows our ship painted at its berth: leave the hull alone (it is
+swapped by code for whichever ship you're on); animate the berth around it.
+
+Don't change any painting, key.txt outside your own motion folders, or anything outside the
+folders named above: other artists are working in this repo at the same time. No git.
+
+Check: `tools/art_lint.sh game/art/motion` passes. Then for one or two of your paintings, make a
+review GIF the way docs/animation.md describes (snapshot with
+`godot --path game --resolution 390x844 --write-movie /tmp/<x>/f.png --fixed-fps 60 --quit-after 600 -- --screen=port --at=<port> --venue=<social|ships|trade> --no-save --no-devbar`
+then `python3 tools/art_src/motion/gif.py /tmp/<x> tools/art_src/motion/<painting>/review.gif`), look at
+the frames, and fix anything that reads wrong. Keep your final message short: per painting, what moves.

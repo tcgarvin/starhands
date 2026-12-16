@@ -1,0 +1,11 @@
+31 9 1
+# heater at 83,203 in kettle_dock
+lllxylllxylllxylllxylllxylllxyl
+kkkxykkkxykkkxykkkxykkkxykkkxyk
+kkkxykkkxykkkxykkkxykkkxykkkxyk
+CCCxyCCCxyCCCxyCCCxyCCCxyCCCxyC
+CCCxyCCCxyCCCxyCCCxyCCCxyCCCxyC
+CCCxyCCCxyCCCxyCCCxyCCCxyCCCxyC
+kkkxykkkxykkkxykkkxykkkxykkkxyk
+kkkxykkkxykkkxykkkxykkkxykkkxyk
+lllxylllxylllxylllxylllxylllxyl

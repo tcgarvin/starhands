@@ -1,0 +1,14 @@
+9 12 1
+# nozzle at 73,226 in sunstead_terrace
+jjzDDDDDD
+zzOOOOOOO
+xxxxxxxxx
+MMMMMMMMM
+MMMMMMMMM
+xxxxxxxxx
+DDDDDDDDD
+OOOOOOOOO
+xxxxxxxxx
+MMMMMMMMM
+MMMMMMMMM
+xxxxxxxxD

@@ -1,0 +1,6 @@
+3 4 1
+# wick at 82,159 in sunstead_table
+BHI
+BHI
+HjI
+HLI

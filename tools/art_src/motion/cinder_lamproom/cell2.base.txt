@@ -1,0 +1,6 @@
+4 4 1
+# cell2 at 95,119 in cinder_lamproom
+wRRw
+WPBR
+wRRw
+vwwv

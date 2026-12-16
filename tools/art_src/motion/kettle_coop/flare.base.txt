@@ -1,0 +1,10 @@
+8 8 1
+# flare at 74,0 in kettle_coop
+vvvvvvvv
+vvvvvvvv
+vvvjvvvv
+vvjkvkvv
+vkjCvjvv
+vjCCkvvv
+vjCjkvvv
+vvjkvvvv

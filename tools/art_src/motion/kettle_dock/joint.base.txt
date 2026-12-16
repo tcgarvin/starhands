@@ -1,0 +1,14 @@
+11 12 1
+# joint at 94,141 in kettle_dock
+vvrrrbrrrvv
+vrbbbCbbbrv
+rbCCCkkCCbr
+bCCCkkxxxCb
+bCCkkxxlxCb
+bCkkxxlxxxb
+CkkxxlxxkkC
+bkxxlxxkkCb
+bCxlxxkkCCb
+bCxxkkkCCCb
+rbCCkkCCCbr
+vrbbbCbbbrv
