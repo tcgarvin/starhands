@@ -89,12 +89,12 @@ const TAG_LETTERS := ["K", "B", "R", "T", "V", "M", "D", "J"]
 const CAPTAIN_NAMES := ["BELL", "HOLT", "WREN", "MAST", "KEEL", "STAY", "GIMBAL", "BOLLARD"]
 
 static func owner(id: String) -> Dictionary:
-	var o: Dictionary = OWNERS.get(World.SHIPS[id].owner, {"name": "Unknown"})
+	var o: Dictionary = OWNERS.get(World.SHIPS[id].owner, {"name": World.SHIPS[id].get("owner_name", "Unknown")})
 	return {"name": o.name, "npc": String(World.SHIPS[id].owner).begins_with("npc:")}
 
-## Her home port: the first port on her route.
+## Her home port: where she was bought, else the first port on her route.
 static func home(id: String) -> String:
-	return World.port_name(World.SHIPS[id].route[0])
+	return World.port_name(World.SHIPS[id].get("home", World.SHIPS[id].route[0]))
 
 static func captain(id: String) -> String:
 	var h := posmod(hash("capt:" + id), 1000)

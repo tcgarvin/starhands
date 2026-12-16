@@ -14,11 +14,14 @@ extends RefCounted
 ## people answer the price at once, and over weeks a port grows or shrinks
 ## with it. Nothing here counts players or their ships.
 ##
-## A world ship loads whatever earns most at the far end, if the gap in price
-## is worth a robot's haul. Freight is held as contracts: reserved at the
-## origin when she docks, loaded when she casts off, sold when she arrives.
-## Each step settles once, by voyage cursor, so replaying the same span in
-## one go or in pieces gives the same state.
+## Every ship trades for herself, the world's and players' alike (Tim, 16 Dec
+## 2026): her captain buys whatever earns most at the far end when she docks,
+## takes it when she casts off, sells it when she arrives, and her purse gets
+## what's left after her parts and fuel (books). A player's captain sails only
+## when the round trip should pay, and looks for a better lane when it won't;
+## a world ship always keeps her timetable, and the world makes good her
+## losses. Each step settles once, by voyage cursor, so replaying the same
+## span in one go or in pieces gives the same state.
 ##
 ## Pure static functions over a state Dictionary that the authority owns
 ## (GameService today, the shard server later). Everything kept is an
@@ -30,14 +33,17 @@ extends RefCounted
 ## took (by ships this hour), ships (a day, smoothed)}}}, works: {port: [{k
 ## (a day, thousandths), busy}]}, acc: {key: int}, contracts: {id: {...}},
 ## next: int, cursor: {ship: {assign, load, deliver}}, tally: {good: {made,
-## used, burned}}}
+## used, burned}}, books: {ship: see books()}}
 
 const TICK := 3600                 # galaxy seconds per settlement
 const PER_DAY := 24                # ticks per galaxy day
-const MAX_CATCHUP := 7 * 86400     # a longer absence replays only the last week
+const MAX_CATCHUP := 35 * 86400    # a longer absence replays only the last five weeks
 const WARMUP := 14 * 86400         # a fresh economy starts two weeks back, so it has settled in
 const KEEP_DELIVERED := 86400      # receipts kept this long
 const LOT := 5                     # crates a captain weighs up at a time
+const CHECK := 3600                # a captain with no run that pays looks again in an hour
+const CREDIT := 1000               # what the Exchange lets a ship owe before it stops her sailing
+const LOG := 12                    # crossings kept in a ship's books
 
 static var _cfg := {}
 
@@ -183,8 +189,8 @@ static func _ship_needs() -> Dictionary:
 	var out := {}
 	for g in goods():
 		out[g] = 0.0
-	for id in World.SHIPS:
-		var sh: Dictionary = World.SHIPS[id]
+	for id in World.WORLD_SHIPS:    # never players' ships: the book is the world's own
+		var sh: Dictionary = World.WORLD_SHIPS[id]
 		var trips := 86400.0 / World.cycle(sh)
 		out.parts += trips * 2.0 * float(cfg().parts_per_hour) * float(sh.leg) / 3600.0
 		out.fuel += trips * 2.0 * float(cfg().fuel_per_unit) * World.route_length(id)
@@ -201,7 +207,7 @@ static func norm(port: String, good: String) -> float:
 static func fresh(t: int) -> Dictionary:
 	var b := book()
 	var st := {"t": t, "k": _tick_at(t), "rows": {}, "works": {}, "acc": {}, "contracts": {}, "next": 1,
-		"cursor": {}, "tally": {}}
+		"cursor": {}, "tally": {}, "books": {}}
 	for p in cfg().ports:
 		st.rows[p] = {}
 		st.works[p] = []
@@ -272,52 +278,66 @@ static func inbound(st: Dictionary, port: String, good: String) -> int:
 ## The earliest time anything is due (a tick or a ship event), for callers
 ## that want to skip work. Invalidated by anything that moves a timetable.
 static func next_due(st: Dictionary) -> int:
-	var best: int = World.EPOCH + (int(st.k) + 2) * TICK
+	var best: int = _next_tick(st)[0]
 	for id in World.SHIPS:
-		var c := _cursor(st, id)
-		best = mini(best, int(World.voyage_times(id, int(c.assign) + 1).dwell_start))
-		best = mini(best, int(World.voyage_times(id, int(c.load) + 1).depart))
-		best = mini(best, int(World.voyage_times(id, int(c.deliver) + 1).arrive))
+		best = mini(best, int(_next(st, id)[0]))
 	return best
 
 # --- stepping -------------------------------------------------------------------
 
-## Settle everything due up to galaxy time t, in time order.
+## What a ship does next: [when, order among things due at once, ship,
+## voyage, step]. She docks and sells (deliver), her captain finds her a load
+## (assign), she casts off (load).
+static func _next(st: Dictionary, id: String) -> Array:
+	var c := _cursor(st, id)
+	if int(c.deliver) < int(c.load):
+		var v := int(c.deliver) + 1
+		return [int(World.voyage_times(id, v).arrive), 0, id, v, "deliver"]
+	if int(c.load) < int(c.assign):
+		var v := int(c.load) + 1
+		return [int(World.voyage_times(id, v).depart), 2, id, v, "load"]
+	var n := int(c.assign) + 1
+	return [int(World.voyage_times(id, n).dwell_start) + World.waited(id, n), 3, id, n, "assign"]
+
+static func _next_tick(st: Dictionary) -> Array:
+	var k := int(st.k) + 1
+	return [World.EPOCH + (k + 1) * TICK, 1, "", k, "tick"]
+
+## Settle everything due up to galaxy time t, in time order. Each ship's next
+## step is worked out from her last, since a captain who waits moves the rest.
 static func advance(st: Dictionary, t: int) -> void:
 	if t <= int(st.t):
 		return
 	if t - int(st.t) > MAX_CATCHUP:
 		_skip(st, t - MAX_CATCHUP)
-	var ev := []
+	var due := [_next_tick(st)]
 	for id in World.SHIPS:
-		var c := _cursor(st, id)
-		for kind in [["deliver", "arrive", 0], ["load", "depart", 2], ["assign", "dwell_start", 3]]:
-			var v := int(c[kind[0]]) + 1
-			while true:
-				var at := int(World.voyage_times(id, v)[kind[1]])
-				if at > t:
-					break
-				ev.append([at, kind[2], id, v, kind[0]])
-				v += 1
-	var k := int(st.k) + 1
-	while World.EPOCH + (k + 1) * TICK <= t:
-		ev.append([World.EPOCH + (k + 1) * TICK, 1, "", k, "tick"])
-		k += 1
-	ev.sort_custom(_before)
-	for e in ev:
+		books(st, id)    # opened now, if she's new to this save
+		due.append(_next(st, id))
+	var later := func(a, b): return _before(b, a)
+	due.sort_custom(later)    # soonest last
+	while int(due[-1][0]) <= t:
+		var e: Array = due.pop_back()
+		var id: String = e[2]
+		var v := int(e[3])
 		match String(e[4]):
 			"tick":
-				_tick(st, int(e[3]))
-				st.k = int(e[3])
+				_tick(st, v)
+				st.k = v
 			"deliver":
-				_deliver(st, e[2], int(e[3]), int(e[0]))
-				st.cursor[e[2]].deliver = int(e[3])
+				_deliver(st, id, v, int(e[0]))
+				st.cursor[id].deliver = v
+				if World.captained(id):
+					World.fold(id, int(e[0]) - 3600)
 			"load":
-				_load(st, e[2], int(e[3]))
-				st.cursor[e[2]].load = int(e[3])
+				_load(st, id, v)
+				st.cursor[id].load = v
 			"assign":
-				_assign(st, e[2], int(e[3]), int(e[0]))
-				st.cursor[e[2]].assign = int(e[3])
+				if _sails(st, id, v, int(e[0])):
+					_assign(st, id, v, int(e[0]))
+					st.cursor[id].assign = v
+		var n := _next_tick(st) if id == "" else _next(st, id)
+		due.insert(due.bsearch_custom(n, later), n)
 	st.t = t
 
 static func _before(a: Array, b: Array) -> bool:
@@ -329,18 +349,26 @@ static func _before(a: Array, b: Array) -> bool:
 		return str(a[2]) < str(b[2])
 	return a[3] < b[3]
 
-## A long absence: finish every voyage in hand (freight is never lost) and
-## pick the clock up at `to`.
+## A very long absence: finish every voyage in hand (freight is never lost)
+## and pick the clock up at `to`. A player's ship is paid for the time skipped
+## at what she has averaged a day, once.
 static func _skip(st: Dictionary, to: int) -> void:
-	for id in st.contracts:
-		var c: Dictionary = st.contracts[id]
-		if c.state == "assigned":
-			st.rows[c.from][c.good].reserved = int(st.rows[c.from][c.good].reserved) - int(c.qty)
-			st.rows[c.from][c.good].stock = int(st.rows[c.from][c.good].stock) - int(c.qty)
-		if c.state != "delivered":
-			st.rows[c.to][c.good].stock = int(st.rows[c.to][c.good].stock) + int(c.qty)
-			c.state = "delivered"
-			c.done = to
+	for id in World.SHIPS:
+		var c := _cursor(st, id)
+		if int(c.load) < int(c.assign):
+			_load(st, id, int(c.assign))
+			c.load = c.assign
+		if int(c.deliver) < int(c.load):
+			_deliver(st, id, int(c.load), to)
+			c.deliver = c.load
+		if World.captained(id):
+			var b := books(st, id)
+			var days := float(int(st.t) - int(b.since)) / 86400.0
+			if days >= 1.0:
+				var n := roundi((int(b.sold) - int(b.spent)) / days * (to - int(st.t)) / 86400.0)
+				b.purse = int(b.purse) + n
+				b.sold = int(b.sold) + maxi(0, n)
+				b.spent = int(b.spent) + maxi(0, -n)
 	_reset_cursors(st, to)
 	st.k = _tick_at(to)
 	st.t = to
@@ -534,7 +562,7 @@ static func best_load(st: Dictionary, a: String, b: String, cap: int, secs: int,
 	return out
 
 ## What a robot ship's upkeep comes to on each crate hauled this far, at the
-## usual load: a world ship won't carry for much less.
+## usual load: the book's markup for distance.
 static func haul_cost(dist: float) -> float:
 	var c := cfg()
 	return _upkeep(book(), dist, dist * float(c.robot_pace)) / (float(c.robot_hold) * float(c.robot_load))
@@ -545,8 +573,84 @@ static func upkeep(st: Dictionary, port: String, dist: float, secs: float) -> fl
 	var c := cfg()
 	return mid(st, port, "parts") * float(c.parts_per_hour) * secs / 3600.0 + mid(st, port, "fuel") * float(c.fuel_per_unit) * dist
 
+# --- her captain, and her books ---------------------------------------------------
+
+## A ship's books: {purse (CR), since, trips (crossings), sold, spent (goods,
+## fuel and parts), wages (hands' pay and teleports), covered (losses the
+## world made good), goods, fuel (the crossing in hand's bills so far), log:
+## [{t, from, to, sold, goods, fuel, parts, net}], newest last}.
+static func books(st: Dictionary, id: String) -> Dictionary:
+	var all: Dictionary = st.get_or_add("books", {})
+	if not all.has(id):
+		all[id] = {"purse": 0, "since": int(st.t), "trips": 0, "sold": 0, "spent": 0, "wages": 0, "covered": 0,
+			"goods": 0, "fuel": 0, "log": []}
+	return all[id]
+
+## Move money in (or out of) a ship's purse. The world covers its own ships.
+static func _purse(b: Dictionary, id: String, n: int) -> void:
+	b.purse = int(b.purse) + n
+	if int(b.purse) < 0 and World.SHIPS[id].get("backed", false):
+		b.covered = int(b.covered) - int(b.purse)
+		b.purse = 0
+
+## Hands' wages and collect teleports come out of her purse.
+static func pay_hand(st: Dictionary, id: String, n: int) -> void:
+	var b := books(st, id)
+	b.wages = int(b.wages) + n
+	_purse(b, id, -n)
+
+## A new ship joins at time t, docked for her voyage 0.
+static func enroll(st: Dictionary, id: String, t: int) -> void:
+	st.cursor[id] = {"assign": -1, "load": -1, "deliver": -1}
+	books(st, id).since = t
+
+## What a crossing costs at today's prices: fuel where she leaves, parts
+## where she docks.
+static func crossing_cost(st: Dictionary, a: String, b: String, secs: float) -> float:
+	var c := cfg()
+	return mid(st, a, "fuel") * float(c.fuel_per_unit) * World.lane_length(a, b) \
+		+ mid(st, b, "parts") * float(c.parts_per_hour) * secs / 3600.0
+
+## What a round trip from a to b should clear at today's prices, and its
+## bills: [profit, cost]. secs: the crossing out, if it isn't robots alone.
+static func round_trip(st: Dictionary, id: String, a: String, b: String, secs := -1) -> Array:
+	var sh: Dictionary = World.SHIPS[id]
+	var robots := roundi(float(sh.pace) * World.lane_length(a, b))
+	var out := robots if secs < 0 else secs
+	var go := best_load(st, a, b, hold(id), out + int(sh.dwell))
+	var back := best_load(st, b, a, hold(id), robots + int(sh.dwell))
+	var cost := crossing_cost(st, a, b, out) + crossing_cost(st, b, a, robots)
+	return [go.sale - go.cost + back.sale - back.cost - cost, cost]
+
+## Does she load for voyage v now? World ships always do. A player's captain
+## does if the round trip should cover her upkeep, or if her owner has come
+## aboard to work her; if not he waits an hour, and about every sixth time
+## looks for a better lane.
+static func _sails(st: Dictionary, id: String, v: int, at: int) -> bool:
+	if not World.captained(id):
+		return true
+	var rt: Dictionary = World.fleet[id]
+	if rt.get("aboard", {}).has(str(v)):
+		return true
+	var vt := World.voyage_times(id, v)
+	if int(books(st, id).purse) >= -CREDIT:
+		if float(round_trip(st, id, vt.from, vt.to, int(vt.arrive) - int(vt.depart))[0]) >= 0.0:
+			return true
+		if posmod(hash("%s:%d" % [id, at / CHECK]), 6) == 0:
+			var best := -INF
+			var pick: String = vt.to
+			for n in World.neighbours(vt.from):
+				var r := round_trip(st, id, vt.from, n)
+				if float(r[0]) / float(r[1]) > best:
+					best = float(r[0]) / float(r[1])
+					pick = n
+			if pick != vt.to:
+				World.reroute(id, v, pick)
+	rt.get_or_add("wait", {})[str(v)] = World.waited(id, v) + CHECK
+	return false
+
 ## A ship has docked for voyage v: her captain fills her hold with whatever
-## earns most where she's bound, as contracts.
+## earns most where she's bound, bought here at today's prices on her account.
 static func _assign(st: Dictionary, id: String, v: int, at: int) -> void:
 	if World.is_miner(id):
 		return    # miners carry their own ore home, not freight
@@ -554,20 +658,20 @@ static func _assign(st: Dictionary, id: String, v: int, at: int) -> void:
 	var a: String = vt.from
 	var b: String = vt.to
 	var sh: Dictionary = World.SHIPS[id]
-	var dist := World.path_length(World.shortest_path(a, b))
-	var got := best_load(st, a, b, hold(id), int(sh.leg) + int(sh.dwell), haul_cost(dist) * float(cfg().carry_for))
+	var got := best_load(st, a, b, hold(id), int(sh.leg) + int(sh.dwell))
 	for g in got.load:
-		var q := int(got.load[g])
+		var w := walk(st, a, g, int(got.load[g]), false)
+		if int(w.qty) <= 0:
+			continue
 		var cid := "C%d" % int(st.next)
 		st.next = int(st.next) + 1
-		st.contracts[cid] = {"id": cid, "from": a, "to": b, "good": g, "qty": q, "ship": id, "voyage": v,
-			"state": "assigned", "t": at, "owner": sh.owner}
-		st.rows[a][g].reserved = int(st.rows[a][g].reserved) + q
+		st.contracts[cid] = {"id": cid, "from": a, "to": b, "good": g, "qty": int(w.qty), "ship": id, "voyage": v,
+			"state": "assigned", "t": at, "owner": sh.owner, "paid": int(w.total)}
+		st.rows[a][g].reserved = int(st.rows[a][g].reserved) + int(w.qty)
+		books(st, id).goods = int(books(st, id).goods) + int(w.total)
 
 ## She casts off: her freight leaves the warehouse, and she takes fuel for
-## the crossing ahead and parts for the hours she's flown since she last did
-## (so a crossing hands made shorter costs her less). A miner does both for
-## the round trip, at her port.
+## the crossing ahead (a miner, for the round trip, at her port).
 static func _load(st: Dictionary, id: String, v: int) -> void:
 	for cid in _ids_for(st, id, v):
 		var c: Dictionary = st.contracts[cid]
@@ -577,16 +681,12 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 		r.reserved = int(r.reserved) - int(c.qty)
 		r.stock = int(r.stock) - int(c.qty)
 		c.state = "loaded"
-	var a: String = World.SHIPS[id].route[posmod(v, 2)]
+	var a: String = World.voyage_times(id, v).from
 	if World.is_field(a):
 		return
-	var legs := 2 if World.is_miner(id) else 1
-	var flown := 0
-	for k in range(v - legs, v):
-		var vt := World.voyage_times(id, k)
-		flown += int(vt.arrive) - int(vt.depart)
-	_burn(st, a, "fuel", roundi(float(cfg().fuel_per_unit) * World.route_length(id) * legs * 1000.0))
-	_burn(st, a, "parts", roundi(float(cfg().parts_per_hour) * flown / 3.6))
+	var units := float(cfg().fuel_per_unit) * World.path_length(World.voyage_path(id, v)) * (2 if World.is_miner(id) else 1)
+	books(st, id).fuel = int(books(st, id).fuel) + roundi(units * mid(st, a, "fuel"))
+	_burn(st, a, "fuel", roundi(units * 1000.0))
 
 ## Take thousandths of a unit off a port's shelf; whole ones leave the stock.
 static func _burn(st: Dictionary, port: String, good: String, milli: int) -> void:
@@ -600,27 +700,30 @@ static func _burn(st: Dictionary, port: String, good: String, milli: int) -> voi
 		r.stock = int(r.stock) - n
 		st.tally[good].burned = int(st.tally[good].burned) + n
 
-## She docks: her freight goes into the destination's stock. A miner home
-## from a field lands her hold of ore: all of it up to the warehouse's
-## target, then less in a straight line to none at capacity (a full shed
-## stops the miners, as it stops a port's works).
+## She docks: she sells her freight at today's prices, replaces the parts the
+## crossing wore out (by the hours really flown, so a crossing hands made
+## shorter costs her less), and closes the crossing in her books. A miner does
+## this home from a field: the shed takes all her ore up to its target, then
+## less in a straight line to none at capacity.
 static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
-	if World.is_miner(id):
-		var vt := World.voyage_times(id, v)
-		if World.is_field(vt.from) and cfg().ports.has(vt.to):
-			# the shed's buyers take less as it fills: full above target, none at capacity
-			var tg := target(st, vt.to, "ore")
-			var cap := capacity(st, vt.to, "ore")
-			var s := stock(st, vt.to, "ore")
-			var n := int(World.SHIPS[id].hold)
-			if s > tg:
-				n = n * maxi(0, cap - s) / maxi(1, cap - tg)
-			n = mini(n, cap - s)
-			if n > 0:
-				st.rows[vt.to].ore.stock = stock(st, vt.to, "ore") + n
-				st.tally.ore.made = int(st.tally.ore.made) + n
-				st.tally.ore["mined"] = int(st.tally.ore.get("mined", 0)) + n
+	var vt := World.voyage_times(id, v)
+	if World.is_field(vt.to):
 		return
+	var sold := 0
+	var flown := int(vt.arrive) - int(vt.depart)
+	if World.is_miner(id):
+		var out := World.voyage_times(id, v - 1)
+		flown += int(out.arrive) - int(out.depart)
+		var tg := target(st, vt.to, "ore")
+		var cap := capacity(st, vt.to, "ore")
+		var s := stock(st, vt.to, "ore")
+		var n := int(World.SHIPS[id].hold)
+		if s > tg:
+			n = n * maxi(0, cap - s) / maxi(1, cap - tg)
+		n = maxi(0, mini(n, cap - s))
+		sold = _sell(st, vt.to, "ore", n)
+		st.tally.ore.made = int(st.tally.ore.made) + n
+		st.tally.ore["mined"] = int(st.tally.ore.get("mined", 0)) + n
 	for cid in _ids_for(st, id, v):
 		var c: Dictionary = st.contracts[cid]
 		if c.state == "delivered":
@@ -628,13 +731,38 @@ static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
 		if c.state == "assigned":    # never loaded (cannot happen in order; kept safe)
 			st.rows[c.from][c.good].reserved = int(st.rows[c.from][c.good].reserved) - int(c.qty)
 			st.rows[c.from][c.good].stock = stock(st, c.from, c.good) - int(c.qty)
-		st.rows[c.to][c.good].stock = stock(st, c.to, c.good) + int(c.qty)
+		sold += _sell(st, c.to, c.good, int(c.qty))
 		c.state = "delivered"
 		c.done = at
+	var worn := float(cfg().parts_per_hour) * flown / 3600.0
+	var parts := roundi(worn * mid(st, vt.to, "parts"))
+	_burn(st, vt.to, "parts", roundi(worn * 1000.0))
+	var b := books(st, id)
+	var spent := int(b.goods) + int(b.fuel) + parts
+	b.log.append({"t": at, "from": vt.from, "to": vt.to, "sold": sold, "goods": int(b.goods), "fuel": int(b.fuel),
+		"parts": parts, "net": sold - spent})
+	while b.log.size() > LOG:
+		b.log.pop_front()
+	b.trips = int(b.trips) + 1
+	b.sold = int(b.sold) + sold
+	b.spent = int(b.spent) + spent
+	b.goods = 0
+	b.fuel = 0
+	_purse(b, id, sold - spent)
 	for cid in st.contracts.keys():
 		var c: Dictionary = st.contracts[cid]
 		if c.state == "delivered" and int(c.get("done", at)) < at - KEEP_DELIVERED:
 			st.contracts.erase(cid)
+
+## A ship's crates go into the warehouse, each at the price it finds. It
+## always takes them (past twice its target, at the lowest price).
+static func _sell(st: Dictionary, port: String, good: String, qty: int) -> int:
+	var a := available(st, port, good)
+	var total := 0.0
+	for i in qty:
+		total += mid(st, port, good, a + i)
+	st.rows[port][good].stock = stock(st, port, good) + qty
+	return floori(total * (1.0 - float(cfg().spread)))
 
 static func _ids_for(st: Dictionary, id: String, v: int) -> Array:
 	var out := []

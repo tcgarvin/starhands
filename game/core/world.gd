@@ -92,6 +92,9 @@ static func route_path(id: String) -> Array:
 
 ## The path of voyage v, in the direction she flies it.
 static func voyage_path(id: String, v: int) -> Array:
+	var old: Dictionary = fleet.get(id, {}).get("done", {}).get(str(v), {})
+	if old.has("from"):
+		return [old.from, old.to]    # before her captain changed lanes
 	var p := route_path(id)
 	if posmod(v, 2) == 1:
 		p.reverse()
@@ -215,7 +218,13 @@ const STATIONS := {
 ## since 14 Dec (later) one of each Foundry model per lane: a quick Courser
 ## (small hold) and a slower Dray (light freighter), so every ship carries
 ## freight. "hull" is her model (ShipInfo.MODELS).
-const SHIPS := {
+##
+## These are the world's own ships. They run the same code as a player's
+## (Tim, 16 Dec 2026: bot ships are idle ships whose owners are NPCs), with
+## two settings a player's ship doesn't have (_world_ships): on_time, she
+## keeps her timetable whether a run pays or not, and backed, the world makes
+## good her losses.
+const WORLD_SHIPS := {
 	# the trunk, Brassmoor - Kettle Reach (10 units)
 	"molly": {"name": "Molly's Folly", "hull": "courser", "owner": "npc:molly", "pace": 960,
 		"route": ["brassmoor", "kettle"], "leg": 9600, "dwell": 900, "phase": 0,
@@ -308,6 +317,39 @@ const SHIPS := {
 		"slots": ["electrical", "mining", "helm", "engine", "mining"], "fare": 6, "pay": 15, "grade": 1},
 }
 
+## Every ship there is: the world's, then the ones hands own.
+static var SHIPS := _world_ships()
+
+static func _world_ships() -> Dictionary:
+	var out := {}
+	for id in WORLD_SHIPS:
+		var sh: Dictionary = WORLD_SHIPS[id].duplicate(true)
+		sh.on_time = true
+		sh.backed = true
+		out[id] = sh
+	return out
+
+## Put hands' ships on the register, beside the world's. The records are the
+## authority's own, shared, not copied (her captain may change her lane).
+static func commission(ships: Dictionary) -> void:
+	SHIPS = _world_ships()
+	for id in ships:
+		var sh: Dictionary = ships[id]
+		for k in ["leg", "dwell", "phase", "pace", "fare", "pay", "grade", "born"]:
+			sh[k] = int(sh.get(k, 0))    # a save's numbers come back as floats
+		SHIPS[id] = sh
+
+## A second-hand Dray for a hand, docked at `port` from t with her first lane
+## to `to`. Her timetable starts at voyage 0, in `fleet`.
+static func new_dray(ship_name: String, owner: String, owner_name: String, port: String, to: String, t: int) -> Dictionary:
+	return {"name": ship_name, "hull": "dray", "owner": owner, "owner_name": owner_name, "pace": 2160,
+		"home": port, "route": [port, to], "leg": roundi(2160 * lane_length(port, to)), "dwell": 1200, "phase": 0, "born": t,
+		"slots": ["electrical", "engine", "helm", "engine"], "fare": 0, "pay": 20, "grade": 1}
+
+## Does her captain decide when she sails? (Not on the world's ships.)
+static func captained(id: String) -> bool:
+	return not SHIPS[id].get("on_time", false)
+
 ## Is this work a ship has for a hand? A flight station needs a seat; Cargo is
 ## everyone's in port, on any ship with crates to move.
 static func has_work(id: String, station: String) -> bool:
@@ -336,7 +378,9 @@ const TUG_PRICE := 7500
 ## timetable. Per ship: {av, as: the voyage the timetable is anchored at and
 ## its dwell start; carry: {"station:seat": boost} left over from the voyage
 ## before it; ev: {voyage: [shift events]}; done: {voyage: times} for worked
-## voyages already folded into the anchor}.
+## voyages already folded into the anchor (from and to as well, if she has
+## changed lanes since); wait: {voyage: seconds her captain has held her in
+## port before loading}; aboard: {voyage: 1} while her owner is signed on}.
 static var fleet := {}
 
 ## The robot-pace dwell before voyage v: at a port, her turnaround (dwell);
@@ -400,9 +444,9 @@ static var _chains := {}
 ## changes, since everything that asks where she is comes here.
 static func chain(id: String) -> Array:
 	var rt: Dictionary = fleet.get(id, {})
-	if rt.is_empty() or (rt.get("ev", {}).is_empty() and rt.get("carry", {}).is_empty()):
+	if rt.is_empty() or (rt.get("ev", {}).is_empty() and rt.get("carry", {}).is_empty() and rt.get("wait", {}).is_empty()):
 		return []
-	var key := rt.hash()
+	var key := hash([rt.hash(), SHIPS[id].leg])
 	if _chains.has(id) and int(_chains[id][0]) == key:
 		return _chains[id][1]
 	var sh: Dictionary = SHIPS[id]
@@ -412,6 +456,9 @@ static func chain(id: String) -> Array:
 	var keys := []
 	for k in rt.get("ev", {}):
 		if int(k) >= v:
+			keys.append(int(k))
+	for k in rt.get("wait", {}):
+		if int(k) >= v and not int(k) in keys:
 			keys.append(int(k))
 	keys.sort()
 	var left: Dictionary = rt.get("carry", {})
@@ -425,7 +472,7 @@ static func chain(id: String) -> Array:
 			ev.append({"t": s, "station": str(k).get_slice(":", 0), "seat": int(str(k).get_slice(":", 1)),
 				"gain": float(left[k]), "carried": true})
 		if not keys.is_empty() and int(keys[0]) == v:
-			ev.append_array(rt.ev[str(v)])
+			ev.append_array(rt.get("ev", {}).get(str(v), []))
 			keys.pop_front()
 		var dep := s + _dwell(id, v, s, ev)
 		var arr := dep + (ShipStats.leg_time(sh, ev, dep, float(sh.leg)) if not ev.is_empty() else int(sh.leg))
@@ -456,7 +503,73 @@ static func _dwell(id: String, voyage: int, ds: int, ev: Array) -> int:
 	var sh: Dictionary = SHIPS[id]
 	if is_field(sh.route[posmod(voyage, 2)]):
 		return int(ceil(float(_mine_walk(id, ds, -1, ev).dep))) - ds
-	return _fold(ds, int(sh.dwell), manifest_size(id), ev, "cargo", "crates")
+	var w := waited(id, voyage)
+	return w + _fold(ds + w, int(sh.dwell), manifest_size(id), ev, "cargo", "crates")
+
+## Seconds her captain has held her in port before loading for a voyage.
+static func waited(id: String, voyage: int) -> int:
+	return int(fleet.get(id, {}).get("wait", {}).get(str(voyage), 0))
+
+## Is she in port for voyage v with nothing doing, waiting for a run that pays?
+static func waiting(id: String, voyage: int, t: int) -> bool:
+	var w := waited(id, voyage)
+	return w > 0 and t < int(voyage_times(id, voyage).dwell_start) + w
+
+## Fold voyages that ended by `before` into her timetable's anchor, so the
+## walk from it stays short. Keeps the last dozen's times, and what boost the
+## last of them left for the next. Stops at one a hand is still signed on for.
+static func fold(id: String, before: int, held := Callable()) -> void:
+	var rt: Dictionary = fleet.get(id, {})
+	if rt.is_empty():
+		return
+	for c in chain(id):
+		var k := str(c.v)
+		if int(c.arrive) > before or rt.get("aboard", {}).has(k) or (held.is_valid() and held.call(k)):
+			break
+		var rec: Dictionary = {"dwell_start": c.dwell_start, "depart": c.depart, "arrive": c.arrive}
+		rt.get_or_add("done", {})[k] = rec
+		rt.av = int(c.v) + 1
+		rt["as"] = c.arrive
+		rt.carry = c.carry.duplicate()
+		rt.get_or_add("ev", {}).erase(k)
+		rt.get("wait", {}).erase(k)
+	_trim(rt)
+
+static func _trim(rt: Dictionary) -> void:
+	var dk: Array = rt.get("done", {}).keys().filter(func(k): return not rt.get("aboard", {}).has(k))
+	dk.sort_custom(func(a, b): return int(a) < int(b))
+	while dk.size() > 12:
+		rt.done.erase(dk.pop_front())
+
+## Her captain takes her off on another lane, from voyage v (she's docked for
+## it). What's behind her is written down as it was; the timetable starts
+## again here.
+static func reroute(id: String, v: int, to: String) -> void:
+	var sh: Dictionary = SHIPS[id]
+	var rt: Dictionary = fleet[id]
+	var vt := voyage_times(id, v)
+	var past := {}
+	for k in range(maxi(0, v - 12), v):
+		var p := voyage_times(id, k)
+		past[str(k)] = {"dwell_start": p.dwell_start, "depart": p.depart, "arrive": p.arrive, "from": p.from, "to": p.to}
+	for k in rt.get("aboard", {}):
+		if int(k) < v and not past.has(k):
+			var p := voyage_times(id, int(k))
+			past[k] = {"dwell_start": p.dwell_start, "depart": p.depart, "arrive": p.arrive, "from": p.from, "to": p.to}
+	var left: Dictionary = rt.get("carry", {}) if int(rt.av) == v else {}
+	for c in chain(id):
+		if int(c.v) == v - 1:
+			left = c.carry.duplicate()
+	for key in ["ev", "wait"]:
+		for k in rt.get(key, {}).keys():
+			if int(k) < v:
+				rt[key].erase(k)
+	rt.done = past
+	rt.carry = left
+	rt.av = v
+	rt["as"] = vt.dwell_start
+	sh.route = [vt.from, to] if posmod(v, 2) == 0 else [to, vt.from]
+	sh.leg = roundi(float(sh.pace) * lane_length(vt.from, to))
 
 static func _fold(ds: int, base: int, total: int, events: Array, station: String, key: String) -> int:
 	if total <= 0:
@@ -483,6 +596,8 @@ static func turnaround(id: String, voyage: int, t: int) -> Dictionary:
 		return {"total": 0, "left": 0, "unload": 0, "phase": "done"}
 	if t >= int(vt.depart):
 		return {"total": m, "left": 0, "unload": unload, "phase": "away"}
+	if waiting(id, voyage, t):
+		return {"total": m, "left": 0, "unload": unload, "phase": "wait"}
 	var per := float(SHIPS[id].dwell) / m
 	var left := clampi(int(ceil(float(int(vt.depart) - maxi(t, int(vt.dwell_start))) / per)), 0, m)
 	var done := m - left
@@ -598,8 +713,9 @@ static func voyage_times(id: String, voyage: int) -> Dictionary:
 			s += _span(sh, v, voyage)
 			var depart := s + dwell_of(sh, voyage)
 			out = {"dwell_start": s, "depart": depart, "arrive": depart + int(sh.leg)}
-	out.from = sh.route[posmod(voyage, 2)]
-	out.to = sh.route[posmod(voyage + 1, 2)]
+	if not out.has("from"):
+		out.from = sh.route[posmod(voyage, 2)]
+		out.to = sh.route[posmod(voyage + 1, 2)]
 	out.via = voyage_path(id, voyage).slice(1, -1)
 	return out
 
@@ -610,6 +726,10 @@ static func voyage_at(id: String, t: int) -> int:
 	var u: int = an[0]
 	var s: int = an[1]
 	if t < s:
+		var done: Dictionary = fleet.get(id, {}).get("done", {})
+		for k in done:
+			if t >= int(done[k].dwell_start) and t < int(done[k].arrive):
+				return int(k)
 		return _robot_at(sh, u, s, t)[0]
 	for c in chain(id):
 		if t < int(c.dwell_start):
@@ -694,6 +814,8 @@ static func port_traffic(port: String, t: int, since: int) -> Array:
 	for id in SHIPS:
 		var w := ship_at(id, t)
 		for v in range(int(w.voyage) - 6, int(w.voyage) + 1):
+			if v < 0 and captained(id):
+				continue    # before she was bought
 			var vt := voyage_times(id, v)
 			if vt.to == port and vt.arrive <= t and vt.arrive >= since:
 				out.append({"t": vt.arrive, "ship": SHIPS[id].name, "what": "Docked from %s" % port_name(vt.from),
@@ -808,6 +930,8 @@ static func sightings_port(port: String, t: int) -> Array:
 	for id in SHIPS:
 		var v := voyage_at(id, t)
 		for vv in [v - 1, v, v + 1]:
+			if vv < 0 and captained(id):
+				continue
 			var vt := voyage_times(id, vv)
 			for ev in [["depart", vt.from, 1, 30.0], ["arrive", vt.to, -1, -30.0]]:
 				if ev[1] != port:

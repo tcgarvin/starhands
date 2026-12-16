@@ -9,7 +9,6 @@
 	"robot_pace": 2160,
 	"robot_hold": 30,
 	"robot_load": 0.6,
-	"carry_for": 0.95,
 	"slack": 1.05,
 	"grow": 0.1,
 	"shrink": 0.04,

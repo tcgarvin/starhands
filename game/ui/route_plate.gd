@@ -8,6 +8,8 @@ var from := ""
 var to := ""
 var status := ""
 var wage := 0
+## Your own ship: she pays you nothing, and the plate says so.
+var mine := false
 var progress := 0.0
 ## An express: the ports she passes without docking, [[name, share of the run]].
 var passes: Array = []
@@ -32,7 +34,7 @@ func _draw() -> void:
 		draw_rect(Rect2(p + Vector2(1, 1), Vector2(1, 1)), Pal.COPPER)
 	var f := PixelFont.get_font()
 	draw_string(HeadingFont.get_font(), Vector2(9, 6 + HeadingFont.ASCENT), ship.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.GOLD)
-	var wt := "%d CR" % wage
+	var wt := "YOURS" if mine else "%d CR" % wage
 	var ww := f.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 	draw_string(f, Vector2(w - 9 - ww, 7 + PixelFont.ASCENT), wt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.CREAM)
 	# the route line, port dots at either end, the ship somewhere between

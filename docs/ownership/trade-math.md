@@ -22,6 +22,7 @@ robots. This version does that. Older versions are in git history.
 7. **Output and use bend with price at once, and grow or shrink over weeks**: at most +10% and -4% a day, on prices smoothed over a day.
    Nothing counts player ships.
 8. NPC freighters fly at the slower pace too, buy the same upkeep, and carry goods only when the gap covers 95% of a robot's haul cost.
+   (In the game since 16 Dec they load by the same rule as a hand's ship, without the 95%.)
 
 ## Results
 `trade_model.py` (ten ports, 13 lanes, works and NPC ships read from the game), `trade_scenarios.py`, `trade_results.txt`, `risk.py`.

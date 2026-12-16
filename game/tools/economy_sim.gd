@@ -93,89 +93,45 @@ func _initialize() -> void:
 			bits.append("%s x%.2f (%.0f a day)" % [Economy.cfg().ports[p].works[i].name, float(st.works[p][i].k) / float(b.works[p][i]), int(st.works[p][i].k) / 1000.0])
 		print("%-12s town x%.2f, %s" % [p, float(st.rows[p].rations.use) / float(b.use[p].rations), ", ".join(bits)])
 	print("\ntally ", JSON.stringify(st.tally))
+	var world := {"trips": 0, "sold": 0, "spent": 0, "covered": 0}
+	for id in World.WORLD_SHIPS:
+		for k in world:
+			world[k] += int(Economy.books(st, id)[k])
+	print("world ships, %d days: %s; net %d CR a ship a day" % [int(opt.warm) + int(opt.days), JSON.stringify(world),
+		(world.sold - world.spent) / World.WORLD_SHIPS.size() / (int(opt.warm) + int(opt.days))])
 	_owned(t0)
 	for id in shifts:
 		print("%s: %d crew shifts over %d field visits" % [id, shifts[id].shifts, shifts[id].visits.size()])
 	quit()
 
-# --- owned ships, as docs/ownership/trade_model.py runs them ------------------
-# A Dray on a two-port run, trading for herself: her captain sails only if the
-# round trip covers her upkeep at today's prices; else she waits an hour, and
-# about twice a day looks for a better lane.
+# --- owned ships: the game's own, each trading for herself ----------------------
 
 func _add(t: int, n: int) -> void:
 	for i in maxi(0, n):
 		var l: Array = World.LANES[fleet.size() % World.LANES.size()]
-		fleet.append({"id": "own%d" % fleet.size(), "at": l[0], "to": l[1], "next": t + rng.randi_range(0, 9000), "born": t,
-			"paid": 0.0, "cost": 0.0, "legs": 0, "profit": 0.0, "spent": 0.0, "wait": 0, "sailed": false})
+		var id := "own%d" % fleet.size()
+		var at := t + rng.randi_range(0, 9000)
+		World.SHIPS[id] = World.new_dray(id, "hand:sim", "Sim", l[0], l[1], at)
+		World.fleet[id] = {"av": 0, "as": at, "ev": {}, "done": {}}
+		Economy.enroll(st, id, at)
+		fleet.append({"id": id, "born": at, "seen": 0, "wait": 0, "leg": 0, "profit": 0.0, "spent": 0.0})
 
 func _run_to(t: int) -> void:
-	while true:
-		var x := {}
-		for s in fleet:
-			if int(s.next) <= t and (x.is_empty() or int(s.next) < int(x.next)):
-				x = s
-		if x.is_empty():
-			break
-		Economy.advance(st, int(x.next))
-		_call(x)
 	Economy.advance(st, t)
-
-func _call(x: Dictionary) -> void:
-	var t := int(x.next)
-	if x.sailed:
-		x.sailed = false
-		var got := 0.0
-		for cid in st.contracts.keys():
-			var c: Dictionary = st.contracts[cid]
-			if c.ship == x.id:
-				st.contracts.erase(cid)
-				got += int(Economy.trade(st, x.at, c.good, int(c.qty), true).total)
-		x.profit += got - float(x.paid) - float(x.cost)
-		x.spent += float(x.cost)
-		x.legs += 1
-		if int(x.legs) % 2 == 0:
-			trips.append({"t": t, "profit": x.profit, "cost": x.spent, "ship": x.id})
-			x.profit = 0.0
-			x.spent = 0.0
-	var pace := float(Economy.cfg().robot_pace)
-	var d := World.lane_length(x.at, x.to)
-	var secs := roundi(pace * d)
-	var go := Economy.best_load(st, x.at, x.to, 30, secs + 1200)
-	var back := Economy.best_load(st, x.to, x.at, 30, secs + 1200)
-	var cost := Economy.upkeep(st, x.at, d, secs)
-	if go.sale - go.cost + back.sale - back.cost < cost + Economy.upkeep(st, x.to, d, secs):
-		x.wait = int(x.wait) + 3600
-		x.next = t + 3600
-		if rng.randf() < 1.0 / 6.0:
-			_look(x)
-		return
-	x.paid = 0.0
-	for g in go.load:
-		var r := Economy.trade(st, x.at, g, int(go.load[g]), false)
-		x.paid += float(r.total)
-		var cid := "X%s%s" % [x.id, g]
-		st.contracts[cid] = {"id": cid, "from": x.at, "to": x.to, "good": g, "qty": int(r.qty), "ship": x.id, "voyage": 0, "state": "loaded"}
-	x.cost = cost
-	Economy._burn(st, x.at, "fuel", roundi(float(Economy.cfg().fuel_per_unit) * d * 1000))
-	Economy._burn(st, x.at, "parts", roundi(float(Economy.cfg().parts_per_hour) * secs / 3.6))
-	x.sailed = true
-	x.next = t + secs + 1200
-	var a: String = x.at
-	x.at = x.to
-	x.to = a
-
-func _look(x: Dictionary) -> void:
-	var best := -INF
-	for n in World.neighbours(x.at):
-		var d := World.lane_length(x.at, n)
-		var secs := roundi(float(Economy.cfg().robot_pace) * d)
-		var go := Economy.best_load(st, x.at, n, 30, secs + 1200)
-		var back := Economy.best_load(st, n, x.at, 30, secs + 1200)
-		var v: float = (go.sale - go.cost + back.sale - back.cost) / (Economy.upkeep(st, x.at, d, secs) + Economy.upkeep(st, n, d, secs))
-		if v > best:
-			best = v
-			x.to = n
+	for x in fleet:
+		var b := Economy.books(st, x.id)
+		var fresh: int = int(b.trips) - int(x.seen)
+		x.seen = int(b.trips)
+		for e in b.log.slice(b.log.size() - mini(fresh, b.log.size())):
+			x.profit += int(e.net)
+			x.spent += int(e.fuel) + int(e.parts)
+			x.leg += 1
+			if int(x.leg) % 2 == 0:
+				trips.append({"t": int(e.t), "profit": x.profit, "cost": x.spent, "ship": x.id})
+				x.profit = 0.0
+				x.spent = 0.0
+		if World.waiting(x.id, World.voyage_at(x.id, t), t):
+			x.wait = int(x.wait) + 3600
 
 func _ship_days(t: int, days: int) -> float:
 	var n := 0.0

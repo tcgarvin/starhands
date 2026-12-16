@@ -1,6 +1,6 @@
 extends TestCase
 ## Locations and venues: the WORK pick, goals, the dispatch, venue
-## persistence, dark slots, the owned-ships mock and prices.
+## persistence, dark slots and prices.
 
 func _svc(path := "") -> GameService:
 	var g: GameService = load("res://autoload/game_service.gd").new()
@@ -168,17 +168,6 @@ func test_every_venue_has_a_painting_and_spots() -> void:
 			assert_true(a.tex != null, "%s %s has a painting" % [port, s])
 			assert_true(not a.feet.is_empty(), "%s %s has somewhere to stand" % [port, s])
 	assert_true(Places.has_art("brassmoor", "ships"), "the real Docks painting is in")
-
-func test_owned_ships_mock() -> void:
-	var g := _svc()
-	assert_eq(g.owned_ships(), [], "real players own nothing yet")
-	g.mock_owner = 1
-	assert_eq(g.owned_ships().size(), 1)
-	g.mock_owner = 4
-	var f := g.owned_ships()
-	assert_eq(f.size(), 4)
-	assert_eq(f.filter(func(s): return s.docked).size(), 2, "two docked")
-	g.free()
 
 func test_exchange_quotes_come_from_stock() -> void:
 	var g: GameService = load("res://autoload/game_service.gd").new()

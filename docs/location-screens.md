@@ -63,10 +63,10 @@ venue has a fixed job and a local name. **There is no overview.**
   All Work. The pick is kept while it stays valid, so it doesn't flicker
   between ships, and it is re-checked on tap. It shows whether you're
   rested, tired or worn out.
-- **My ship / Fleet** line (only if you own ships): "MY SHIP · name ·
-  docked" or "FLEET · 4 ships · 2 docked". It opens a stub sheet.
-  `Game.owned_ships()` is empty for real players. Use `--mock-owner=1|4` to
-  test it.
+- **My ship** line (only if you own one): "SUNNY · Bound for Cinder Cut".
+  It opens her NAV, SHIP and DECK from afar (`screens/aboard.gd`). Use
+  `--own=SUNNY --lane=cinder --away=9` to test it, `--mine` to be aboard,
+  `--screen=afar` to open her views.
 - **ALL WORK** (station strip plus berths and arrivals) and **CHART** (both
   ports, the lane, ships in transit as moving dots from `World.ship_at`,
   ETAs, what's docked where, and you).
@@ -124,6 +124,6 @@ band skin and the base prices of goods. Until a venue's painting exists,
 - `ui/button_band.gd`, `ui/specks.gd`, `ui/work_lever.gd`, `ui/goal_tab.gd`,
   `ui/dispatch_slip.gd`, `ui/rows_board.gd`, `ui/counter_rows.gd`, `ui/sheet.gd`,
   `ui/sheets/*`
-- Dev args: `--venue=`, `--at=kettle`, `--open=goals|allwork|chart|comms|locker|fleet|join`,
-  `--tap-band=<slot>`, `--arrive`, `--mock-owner=1|4`, `--no-devbar`
+- Dev args: `--venue=`, `--at=kettle`, `--open=goals|allwork|chart|comms|locker|buy|fleet|join`,
+  `--tap-band=<slot>`, `--arrive`, `--own=<name>`, `--credits=<n>`, `--no-devbar`
 - Tests: `game/tests/test_venues.gd`

@@ -177,6 +177,10 @@ func move_player(at: Vector2i, act := "idle", face := 1) -> void:
 		_me.facing = face
 	_place()
 
+## A room you're looking in on from afar: you're not in it.
+func hide_player() -> void:
+	_me.visible = false
+
 ## Remove every figure added with add_figure (the player stays).
 func clear_figures() -> void:
 	for e in _extras:
@@ -307,7 +311,7 @@ func _draw_shadows() -> void:
 	var o := _origin()
 	var lit := power >= 1.0 or _dark == _lit
 	var feet := []
-	if _me:
+	if _me and _me.visible:
 		feet.append(foot + Vector2i(_pad(), 0))
 	for e in _extras:
 		if e[0].visible:

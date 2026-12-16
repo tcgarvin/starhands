@@ -66,11 +66,34 @@ func _ready() -> void:
 			open_sheet = a.trim_prefix("--open=")
 		if a.begins_with("--tap-band="):
 			band_tap = a.trim_prefix("--tap-band=")
+	var own := ""
+	var lane := "kettle"
+	var away := 0.0
+	for a in args:
+		if a.begins_with("--own="):
+			own = a.trim_prefix("--own=")
+		if a.begins_with("--lane="):
+			lane = a.trim_prefix("--lane=")
+		if a.begins_with("--away="):
+			away = float(a.trim_prefix("--away="))
+		if a.begins_with("--credits="):
+			Game.dev_credits(int(a.trim_prefix("--credits=")))
+	if own != "":
+		if not Game.has_profile():
+			Game.sign_on("Tester", Crew.default_look())
+		var v := Game.venue()
+		Game.dev_own(own, lane, away)
+		Game.set_venue(v)
+	if "--mine" in args:
+		Game.board_mine()
 	if "--arrive" in args:
 		_board_any_ship()
 		var loc := Game.location()
 		if loc.kind == "ship":
 			Game.advance_time(World.voyage_times(loc.ship, int(loc.voyage)).arrive - Game.now() + 30)
+	if start == "afar":
+		Router.go("aboard", {"afar": Game.my_ship()})
+		return
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()
 	if "--underway" in args and Game.location().kind == "ship":

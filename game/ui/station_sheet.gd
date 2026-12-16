@@ -94,13 +94,13 @@ func _fill(vp: Vector2) -> void:
 		var where := ("In space %s more" % Fmt.dur(w.arrive - t)) if w.state == "transit" else "At the dock"
 		if Game.berth_station() == station:
 			var c := Card.new(sh.name, ["Your berth: %s" % sname, where],
-				"%d CR" % Game.shift_quote(loc.ship, station), Pal.BONE)
+				Game.pay_words(loc.ship, Game.shift_quote(loc.ship, station)), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
 			board.add_child(c)
 			room -= 1
 		elif station in sh.slots:
 			var c := Card.new(sh.name, ["Take her %s seat from the robot" % sname, where],
-				"%d CR" % Game.shift_quote(loc.ship, station), Pal.BONE)
+				Game.pay_words(loc.ship, Game.shift_quote(loc.ship, station)), Pal.BONE)
 			c.pressed.connect(func():
 				if Game.take_seat(station).ok:
 					Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
@@ -118,7 +118,7 @@ func _fill(vp: Vector2) -> void:
 		for d in offers.dockside.slice(0, mini(2, room - 2)):
 			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname,
 				"%d crates to move · sails in %s" % [World.turnaround(d.ship, int(d.voyage), t).left, Fmt.dur(d.left)]],
-				"%d CR" % d.pay, Pal.BONE)
+				Game.pay_words(d.ship, d.pay), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "dockside", "ship": d.ship}))
 			board.add_child(c)
 			room -= 1
@@ -132,7 +132,7 @@ func _fill(vp: Vector2) -> void:
 	elif not offers.dockside.is_empty():
 		_section("AT THE DOCK", Pal.GOLD)
 		for d in offers.dockside.slice(0, mini(2, room - 1)):
-			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname, "Sails in %s" % Fmt.dur(d.left)], "%d CR" % d.pay, Pal.BONE)
+			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname, "Sails in %s" % Fmt.dur(d.left)], Game.pay_words(d.ship, d.pay), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "dockside", "ship": d.ship}))
 			board.add_child(c)
 			room -= 1
@@ -151,7 +151,7 @@ func _fill(vp: Vector2) -> void:
 			# a miner on her field: the Helm multiplies her mining
 			lines = ["Hunting ore at %s" % World.port_name(o.field),
 				"Mining x%.1f · home in %s" % [float(o.mult), Fmt.dur(o.left)]]
-		var c := Card.new(sh.name, lines, "%d CR" % o.pay, Pal.BONE)
+		var c := Card.new(sh.name, lines, Game.pay_words(o.ship, o.pay), Pal.BONE)
 		c.dim = not o.ok
 		c.pressed.connect(_join.bind(o))
 		board.add_child(c)
@@ -172,7 +172,7 @@ func _fill_field(offers: Dictionary, room: int) -> void:
 	for o in shown:
 		var sh: Dictionary = World.SHIPS[o.ship]
 		var c := Card.new(sh.name, ["%s at %s" % [sname, World.port_name(o.field)],
-			"%d scoops to cut · home in %s" % [int(o.scoops), Fmt.dur(o.left)]], "%d CR" % o.pay, Pal.BONE)
+			"%d scoops to cut · home in %s" % [int(o.scoops), Fmt.dur(o.left)]], Game.pay_words(o.ship, o.pay), Pal.BONE)
 		c.dim = not o.ok
 		c.pressed.connect(_join.bind(o))
 		board.add_child(c)

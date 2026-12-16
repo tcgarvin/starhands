@@ -49,11 +49,14 @@ func _draw() -> void:
 	var y := _well(0, size.y, "ORDERS", "CAPT. %s" % ShipInfo.captain(ship))
 	# the standing order
 	_stamp(["#..", "##.", "###", "##.", "#.."], 5, int(y) + 1, Pal.GOLD)
-	_text("Keep the timetable", 11, y, Pal.CREAM)
+	var mine := Game.is_mine(ship)
+	_text("Trade where it pays" if mine else "Keep the timetable", 11, y, Pal.CREAM)
 	y += LINE
 	var run := "The %s - %s run" % [World.port_name(sh.route[0]), World.port_name(sh.route[1])]
 	if sh.has("via"):
 		run = "Express: no stops between"
+	if mine and World.waiting(ship, voyage, t):
+		run = "Waiting for a run that pays"
 	_text(run, 11, y, Pal.HAZE, w - 14)
 	y += LINE + 4
 	# the next stops on it
@@ -69,4 +72,4 @@ func _draw() -> void:
 		shown += 1
 	# order buttons, then who may use them
 	var by := _height() - LINE - 4
-	_text("Orders: her owner or captain only." if not can_order else "Orders go to the captain.", 5, by, Pal.SLATE, w - 8)
+	_text(("She changes lanes when hers won't pay." if mine else "Orders: her owner or captain only.") if not can_order else "Orders go to the captain.", 5, by, Pal.SLATE, w - 8)

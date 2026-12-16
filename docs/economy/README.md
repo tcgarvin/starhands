@@ -358,17 +358,21 @@ warehouse targets and the shortage contracts described above.** The numbers are 
   anywhere else it's that plus a robot Dray's upkeep for the haul at 60% full. Made goods are their inputs plus 25 (rations) or 75 (parts).
   Parts come to 317 to 395. Nothing is typed in by hand, so a new port prices itself.
 - **The price follows stock**: up to 15% either way, from empty to twice the target. A target is ten days of what passes through.
-- **Upkeep is real goods**: a crate of parts per five hours under way and 0.06 fuel per map unit, off the shelf of the port she leaves.
+- **Upkeep is real goods**: a crate of parts per five hours under way and 0.06 fuel per map unit, fuel off the shelf of the port she leaves, parts where she docks.
   No robot pay. Parts go by hours really flown, so hands who shorten a crossing save them.
 - **Ports answer prices**: works and people bend with the price at once, and over weeks grow (at most 10% a day) or shrink (at most 4%),
   never below 40% of where they began. Nothing counts players.
-- **World ships** load what earns most at the far end, if the gap covers 95% of a robot's haul cost.
+- **Every ship trades by the same rules** (16 Dec 2026, Tim: bot ships are idle ships with NPC owners): her captain loads what earns most at
+  the far end, and her books (`Economy.books`) hold a purse, totals and the last dozen crossings. World ships have two settings a hand's ship
+  doesn't: `on_time` (she never waits for a run that pays) and `backed` (the world makes good her losses). The old rule that a world ship
+  carried only what covered 95% of a haul is gone. The miners still dig their cargo instead of buying it.
 - **Pay**: each world ship pays 14 to 26 CR for a good rested grade 1 shift (`pay` in `World.SHIPS`, times her model's bonus), half when
   tired. Fares halved, a teleport ashore is 5 CR, restowing pays 10. The dockside premium is gone.
-- **Check**: `economy_sim.gd` can add owned Drays trading for themselves. Three seeds, 100 days: one ship alone makes 670 to 700 CR a day at
-  39%; 20 ships 390 to 450 at 26 to 29%; 10 growing 3% a day to 187 ships 130 to 160 at 11 to 13%. The design's model said 510 to
-  680, 380 to 450 and about 130.
+- **Check**: `economy_sim.gd` adds owned Drays, the game's own ships and captains. 100 days: one ship alone makes 640 to 675 CR a day at 36 to
+  38% (two seeds); 20 ships 510 to 540 at 33 to 35% (two seeds); 10 growing 3% a day to 187 ships 230 at 21%, 11% of round trips losing and
+  ships waiting 38% of the time (one seed). The design's model said 510 to 680, 380 to 450 and about 130.
 - **Worth knowing**: with only the world's ships flying, towns the ships can't keep fed shrink to the 40% floor, and stock at the biggest
-  producers can swing to nearly four times target. Slower robots also mean fewer ships in port: one is at Brassmoor 30% of the time (48%
+  producers can swing far past target. With only world ships, Brassmoor is out of ore about 85% of the time (its works eat all that two
+  freighters bring), Stitch is often out of fuel, and works boom to eight times their start or more. Slower robots also mean fewer ships in port: one is at Brassmoor 30% of the time (48%
   before).
 - **Saves** are version 5: the hand, money and skills carry over; timetables and warehouses start over.

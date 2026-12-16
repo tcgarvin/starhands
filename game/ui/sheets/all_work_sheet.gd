@@ -38,7 +38,7 @@ func tick() -> void:
 		stations.subs[st] = ("%d ships" % n if n != 1 else "1 ship") if n > 0 else "None now"
 		stations.sub_colours[st] = Pal.GOLD if n > 0 else Pal.HAZE
 		if n > 0:
-			stations.subs2[st] = "~%d CR" % int(sum.stations[st].best_pay)
+			stations.subs2[st] = "~%d CR" % int(sum.stations[st].best_pay) if int(sum.stations[st].best_pay) > 0 else "yours"
 			stations.sub2_colours[st] = Pal.CREAM
 	stations.queue_redraw()
 	board.set_rows(CounterRows.berths_and_arrivals(port, Game.now()))

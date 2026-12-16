@@ -14,7 +14,7 @@ static func berths_and_arrivals(port: String, t: int) -> Array:
 			if cr.robot and World.STATIONS[cr.station].open:
 				open += 1
 		var terms := Game.pay_terms(p.ship)
-		out.append({"title": World.SHIPS[p.ship].name, "right": "%d CR%s" % [p.pay, " flat" if terms.kind == "flat" else ""], "lamp": true,
+		out.append({"title": World.SHIPS[p.ship].name, "right": Game.pay_words(p.ship, int(p.pay)) + (" flat" if terms.kind == "flat" else ""), "lamp": true,
 			"id": "berth:%s:%d" % [p.ship, int(p.voyage)],
 			"line": "To %s, %s, %s" % [World.port_name(p.to), Fmt.dur(p.depart - t), hold_words(p.ship, int(p.voyage))]})
 	if out.is_empty():

@@ -23,15 +23,15 @@ func build_body(a: Rect2) -> void:
 	b.set_rows([
 		{"title": sh.name, "line": "Underway to %s. %s in space" % [World.port_name(pick.to), Fmt.dur(int(pick.left))], "right": ShipInfo.model(pick.ship).name, "right_colour": Pal.HAZE},
 		{"title": "Open berth: %s" % World.STATIONS[pick.station].name, "right": "grade %d" % int(pick.grade), "right_colour": Pal.HAZE, "colour": Pal.MIST},
-		{"title": "Shift ~%d CR, wage ~%d CR" % [int(pick.pay), int(pick.wage)], "colour": Pal.GOLD},
+		{"title": "She's yours: no pay" if Game.is_mine(pick.ship) else "Shift ~%d CR, wage ~%d CR" % [int(pick.pay), int(pick.wage)], "colour": Pal.GOLD},
 	])
 	add_child(b)
-	var go := PixelButton.new("TELEPORT ABOARD · OWNER PAYS", "primary")
+	var go := PixelButton.new("TELEPORT ABOARD · %s" % ("HER PURSE PAYS" if Game.is_mine(pick.ship) else "OWNER PAYS"), "primary")
 	go.position = Vector2(a.position.x, a.position.y + 53)
 	go.size = Vector2(a.size.x, 17)
 	go.pressed.connect(_join)
 	add_child(go)
-	text("Fare for the rest of the leg, paid when she docks.", Vector2(a.position.x + 2, a.position.y + 72), a.size.x, Pal.HAZE)
+	text("Her purse keeps what you save her." if Game.is_mine(pick.ship) else "Fare for the rest of the leg, paid when she docks.", Vector2(a.position.x + 2, a.position.y + 72), a.size.x, Pal.HAZE)
 
 func _join() -> void:
 	if not Game.work_still_good(pick):

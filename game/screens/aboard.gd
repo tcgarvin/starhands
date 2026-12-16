@@ -11,6 +11,10 @@ extends Screen
 ## has its own counter (see _counters): NAV her route and orders, SHIP her
 ## papers and stores, DECK every seat and who's on it, and the log. The fare
 ## is paid when she arrives.
+##
+## Your own ship opens here from any port's Docks too (MY SHIP, params
+## {"afar": ship}): the same three views, without you in them, and GO ABOARD
+## in place of the way off.
 
 var route: RoutePlate
 var nav: NavBoard
@@ -57,14 +61,25 @@ const OFF_RIGHT := 210
 const ROOM_SPOTS := [[Vector2i(72, 91), 1], [Vector2i(118, 91), -1]]
 var _ship := ""
 var _voyage := 0
+## Looking in on your own ship from a port.
+var _afar := false
+var _aboard_btn: PixelButton
+var _note: Label
 var _refresh_t := 0.0
 var _crew_shown := ""
 
 func build() -> void:
 	var loc := Game.location()
-	_ship = loc.ship
-	_voyage = int(loc.voyage)
-	board_ship(_ship, _voyage)
+	_afar = params.get("afar", "") != "" and not (loc.kind == "ship" and loc.ship == params.afar)
+	if _afar:
+		_ship = params.afar
+		_voyage = World.voyage_at(_ship, Game.now())
+		corridor = ShipInfo.model(_ship).corridor
+		decks = String(ShipInfo.model(_ship).decks)
+	else:
+		_ship = loc.ship
+		_voyage = int(loc.voyage)
+		board_ship(_ship, _voyage)
 	var vp := get_viewport_rect().size
 	# the band takes its 15 px from the top of the picture, so the
 	# instruments below keep their room (DECK crops the hull roof)
@@ -127,7 +142,9 @@ func build() -> void:
 	board.voyage = _voyage
 	for st in STATION_ROOM:
 		board.rooms[st] = String(ROOM_NAMES[STATION_ROOM[st]]).capitalize()
-	board.picked.connect(func(st): StationSheet.open_on(self, st))
+	board.picked.connect(func(st):
+		if not _afar:
+			StationSheet.open_on(self, st))
 	v.add_child(board)
 	board.refresh()
 	# DECK: the way off, docked or in flight (Tim, 14 Dec)
@@ -137,6 +154,18 @@ func build() -> void:
 		if Game.leave_ship().ok:
 			Router.go_home())
 	v.add_child(ashore)
+	if _afar:
+		_aboard_btn = PixelButton.new("GO ABOARD", "primary")
+		_aboard_btn.custom_minimum_size = Vector2(0, 17)
+		_aboard_btn.pressed.connect(_go_aboard)
+		v.add_child(_aboard_btn)
+		var back := PixelButton.new("BACK TO PORT", "plain")
+		back.custom_minimum_size = Vector2(0, 15)
+		back.pressed.connect(func(): Router.go_home())
+		v.add_child(back)
+		_note = label("", Pal.HAZE)
+		_note.visible = false
+		v.add_child(_note)
 	log_board = DeparturesBoard.new()
 	log_board.title = "SHIP'S LOG"
 	log_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -144,6 +173,14 @@ func build() -> void:
 	Game.state_changed.connect(_refresh)
 	_refresh()
 	_counters()
+
+func _go_aboard() -> void:
+	var r := Game.board_mine()
+	if r.ok:
+		Router.go("aboard")
+	else:
+		_note.text = r.why
+		_note.visible = true
 
 func _show_view(v: String) -> void:
 	view = v
@@ -172,7 +209,7 @@ func _counters() -> void:
 	nav.visible = view == "nav"
 	papers.visible = view == "ship"
 	board.visible = view == "deck"
-	ashore.visible = view == "deck"
+	ashore.visible = view == "deck" and not _afar
 	log_board.visible = view == "deck"
 	if room:
 		room.caption_top = StatusStrip.H + 1
@@ -187,6 +224,8 @@ func _here() -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--room=") and OS.is_debug_build():
 			return a.trim_prefix("--room=")   # dev: look at one room's painting
+	if _afar:
+		return "cargo" if World.ship_at(_ship, Game.now()).state == "docked" else "workshop"
 	return walk.route[0] if not walk.get("route", []).is_empty() else _your_room()
 
 ## The rooms from a to b, both included: along the corridor, by the hall's
@@ -267,6 +306,10 @@ static func step_walk(d: float, dest: String, work_x := -1.0) -> Dictionary:
 	return {"room": String(r[0]), "x": x, "moving": moving, "dir": int(dir) if dir != 0 else 1}
 
 func _walk(d: float) -> void:
+	if _afar:
+		if view == "deck" and _here() != _room_shown:
+			_make_room()
+		return
 	var st := step_walk(d, _your_room())
 	outside.you_room = _here()
 	if view != "deck":
@@ -297,8 +340,10 @@ func _make_room() -> void:
 	_room_shown = id
 	if room:
 		room.queue_free()
-	var at := Vector2i(roundi(float(walk.get("x", 100.0))), 91)
+	var at := Vector2i(roundi(float(walk.get("x", 100.0))) if not _afar else 100, 91)
 	room = deck_room(self, id, Vector2(get_viewport_rect().size.x, _pic_h), at, Game.profile().get("look", {}))
+	if _afar:
+		room.hide_player()
 	move_child(room, 0)
 	room.caption = ROOM_NAMES.get(id, "")
 	room.caption_plate = true
@@ -312,7 +357,11 @@ func _process(d: float) -> void:
 	if _refresh_t > 0.5:
 		_refresh_t = 0.0
 		var loc := Game.location()
-		if loc.kind != "ship" or loc.ship != _ship:
+		if _afar:
+			if World.voyage_at(_ship, Game.now()) != _voyage:
+				Router.go("aboard", params)   # on to her next crossing
+				return
+		elif loc.kind != "ship" or loc.ship != _ship:
 			Router.go_home()   # arrived and paid off while we watched
 			return
 		_refresh()
@@ -329,15 +378,23 @@ func _refresh() -> void:
 	route.passes = World.path_marks(World.voyage_path(_ship, _voyage)).slice(1, -1).map(
 		func(m): return [World.port_name(m[0]), m[1]])
 	route.wage = Game.fare_due(_ship, _voyage)
+	route.mine = Game.is_mine(_ship)
 	var w := World.ship_at(_ship, t)
 	if t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
+		if World.waiting(_ship, _voyage, t):
+			route.status = "Waiting at %s for a run that pays." % World.port_name(vt.from)
 		route.progress = 0.0
 		ashore.text = "STEP ASHORE"
 	else:
 		route.status = "Underway, %s. ~%s to go." % [Fmt.speed(float(w.speed)), Fmt.dur(vt.arrive - t)]
 		route.progress = float(w.progress)
-		ashore.text = "LEAVE SHIP, TO %s" % World.port_name(Game.leave_to()).to_upper()
+		if not _afar:
+			ashore.text = "LEAVE SHIP, TO %s" % World.port_name(Game.leave_to()).to_upper()
+	if _afar:
+		var loc := Game.location()
+		var here: bool = loc.kind == "port" and w.state == "docked" and w.at == loc.port
+		_aboard_btn.text = "GO ABOARD" if here else "GO ABOARD · %d CR FROM HER PURSE" % Game.TELEPORT_FARE
 	route.queue_redraw()
 	var crew := Game.crew_for(_ship, _voyage)
 	outside.follow(_ship, _voyage, crew)

@@ -98,13 +98,17 @@ func test_normal_prices_are_cost_plus() -> void:
 	assert_eq(roundi(Economy.norm("cinder", "ore")), 55)
 
 ## Three months with only the world's own ships: prices hold within the
-## swing, nothing runs dry for long or jams, ports stay a sensible size, and
-## every crate is accounted for.
+## swing, nothing jams, ports stay a sensible size, and every crate is
+## accounted for. The world's ships can't keep every works in ore, fuel and
+## parts (Brassmoor eats all the ore its two Cinder freighters bring), which
+## is where a hand's ship comes in; but nobody goes hungry. Booms run further
+## than they did when world ships turned down thin loads (16 Dec 2026).
 func test_a_season_of_robots_stays_in_bounds() -> void:
 	_robots()
 	var st := Economy.fresh(T0)
 	var start := _total(st)
 	var at_cap := {}
+	var dry := {}
 	for h in 90 * 4:
 		Economy.advance(st, T0 + (h + 1) * 21600)
 		for p in Economy.cfg().ports:
@@ -112,17 +116,20 @@ func test_a_season_of_robots_stays_in_bounds() -> void:
 				if not (Economy._consumes(p, g) or Economy.makes(p, g)):
 					continue
 				var f := float(Economy.stock(st, p, g)) / Economy.target(st, p, g)
-				if f < 0.1 or f > 4.5:
+				if f < 0.1:
+					dry[p + " " + g] = true
+				if (f < 0.1 and g == "rations") or f > 6.0:
 					fail("%s %s at %.2f of target, day %d" % [p, g, f, h / 4])
 					return
 				if Economy.stock(st, p, g) >= Economy.capacity(st, p, g):
 					at_cap[p + g] = int(at_cap.get(p + g, 0)) + 1
+	assert_true(dry.size() <= 5, "only a few shelves ever ran dry: %s" % [dry.keys()])
 	for k in at_cap:
-		assert_true(at_cap[k] <= 4 * 15, "%s sat full %d quarter-days" % [k, at_cap[k]])
+		assert_true(at_cap[k] <= 4 * 45, "%s sat full %d quarter-days" % [k, at_cap[k]])
 	for p in st.works:
 		for i in st.works[p].size():
 			var x := float(st.works[p][i].k) / float(Economy.book().works[p][i])
-			assert_true(x >= 0.39 and x < 6.0, "%s works at x%.2f" % [p, x])
+			assert_true(x >= 0.39 and x < 10.0, "%s works at x%.2f" % [p, x])
 	assert_eq(_total(st), start + _flows(st), "freight is conserved")
 
 func test_ports_grow_and_shrink_no_faster_than_they_should() -> void:
@@ -155,11 +162,10 @@ func test_upkeep_comes_off_the_shelf_and_a_worked_crossing_costs_less() -> void:
 				ev.append({"t": int(vt.depart) - 5, "station": World.SHIPS[id].slots[i], "seat": i, "gain": 0.8})
 			World.fleet = {id: {"av": v, "as": vt.dwell_start, "ev": {str(v): ev}, "done": {}}}
 		var st := Economy.fresh(T0)
-		var port: String = World.voyage_times(id, v + 1).from
-		var r: Dictionary = st.rows[port].parts
-		Economy._load(st, id, v + 1)
-		took.append(int(r.took))
-		assert_eq(int(st.rows[port].fuel.took), roundi(World.route_length(id) * 60), "fuel by the distance, worked or not")
+		Economy._load(st, id, v)
+		Economy._deliver(st, id, v, int(World.voyage_times(id, v).arrive))
+		took.append(int(st.rows[World.voyage_times(id, v).to].parts.took))
+		assert_eq(int(st.rows[World.voyage_times(id, v).from].fuel.took), roundi(World.route_length(id) * 60), "fuel by the distance, worked or not")
 	assert_eq(took[0], 1600)
 	assert_true(took[1] < took[0] / 5, "hands save parts: %d thousandths against %d" % [took[1], took[0]])
 	World.fleet = {}
@@ -188,14 +194,14 @@ func test_replay_in_pieces_matches_one_go() -> void:
 		Economy.advance(b, t)    # a duplicate settles nothing twice
 	assert_eq(JSON.stringify(a), JSON.stringify(b), "same state whichever way it's stepped")
 
-func test_long_absence_replays_a_week_and_loses_nothing() -> void:
+func test_long_absence_skips_ahead_and_loses_nothing() -> void:
 	_robots()
 	var st := Economy.fresh(T0)
 	Economy.advance(st, T0 + 86400)
 	var before := _total(st) - _flows(st)
-	Economy.advance(st, T0 + 86400 * 30)
+	Economy.advance(st, T0 + 86400 * 60)
 	assert_eq(_total(st) - _flows(st), before, "nothing in a hold is lost over a month away")
-	assert_eq(int(st.t), T0 + 86400 * 30)
+	assert_eq(int(st.t), T0 + 86400 * 60)
 
 func test_ships_carry_what_the_destination_is_short_of() -> void:
 	_robots()

@@ -4,13 +4,31 @@ extends CounterBoard
 ## (owner, captain, home port, seats), what's in her hold this voyage and
 ## her bonuses. All of it real (Tim: nothing mocked here, no flags for
 ## now): the hold is the voyage's freight (Economy), the bonuses change pay
-## (ShipInfo.pay_rate). Data: ShipInfo.
+## (ShipInfo.pay_rate). Data: ShipInfo. Your own ship shows her purse and
+## her last crossings instead of her papers and bonuses, and TAKE moves what
+## she's earned to your pocket.
 
 const PLATE := 28
+const RUNS := 4
+
+var _take: PixelButton
+
+func _init() -> void:
+	_take = PixelButton.new("TAKE", "primary")
+	_take.visible = false
+	_take.pressed.connect(func():
+		Game.take_purse()
+		refresh())
+	add_child(_take)
 
 func refresh() -> void:
 	if ship != "":
 		custom_minimum_size = Vector2(0, _height())
+		_take.visible = Game.is_mine(ship)
+		if _take.visible:
+			_take.disabled = int(Game.books(ship).purse) <= 0
+			_take.position = Vector2(size.x - 40, PLATE + 5)
+			_take.size = Vector2(36, 15)
 	queue_redraw()
 
 ## What's in her hold: the voyage's freight, or while she's unloading, what
@@ -35,6 +53,8 @@ func _hold_rows() -> int:
 	return 1 + maxi(1, _freight().size())
 
 func _height() -> int:
+	if Game.is_mine(ship):
+		return PLATE + 2 + _purse_h() + 2 + (TITLE + 2 + LINE * _hold_rows() + 3)
 	var n_pk: int = ShipInfo.bonuses(ship).size()
 	return PLATE + 2 + (TITLE + 2 + LINE * 4 + 3) + 2 + (TITLE + 2 + LINE * _hold_rows() + 3) + 2 + (TITLE + 2 + LINE * n_pk + 3)
 
@@ -55,6 +75,11 @@ func _draw() -> void:
 	_text("%s · %s" % [ShipInfo.model_name(ship), md.role], 6, 17, Pal.MIST)
 	var y := float(PLATE + 2)
 
+	if Game.is_mine(ship):
+		_purse(y)
+		_hold(y + _purse_h() + 2)
+		return
+
 	# her papers
 	var top := y
 	var h := TITLE + 2 + LINE * 4 + 3
@@ -74,17 +99,54 @@ func _draw() -> void:
 		_text(r[0], 5, y, Pal.HAZE)
 		_text(r[1], 44, y, r[2], w - 48)
 		y += LINE
-	y = top + h + 2
+	y = _hold(top + h + 2)
 
-	# her hold: this voyage's freight (Economy contracts)
+	# bonuses: her owner's pay rate and her model's, both live
+	var pk := ShipInfo.bonuses(ship)
+	top = y
+	h = TITLE + 2 + LINE * pk.size() + 3
+	y = _well(top, h, "BONUSES")
+	for p in pk:
+		var c := Pal.RED if p.bad else Pal.GOLD
+		_stamp([".#.", "###", ".#."], 5, int(y) + 2, c)
+		_text(p.text, 11, y, Pal.CREAM, w - 14)
+		y += LINE
+
+func _purse_h() -> int:
+	return TITLE + 2 + LINE * (2 + RUNS) + 5
+
+## Her purse, and what her last crossings made.
+func _purse(top: float) -> void:
+	var w := size.x
+	var b := Game.books(ship)
+	var y := _well(top, _purse_h(), "PURSE")
+	_text(Fmt.cr(int(b.purse)), 5, y, Pal.GOLD if int(b.purse) >= 0 else Pal.RED)
+	y += LINE
+	if int(b.purse) < -Economy.CREDIT:
+		_text("In debt: she's stuck in port", 5, y, Pal.RED, w - 46)
+	else:
+		_text("%d crossing%s so far" % [int(b.trips), "" if int(b.trips) == 1 else "s"], 5, y, Pal.HAZE)
+	y += LINE + 2
+	var log: Array = b.log.slice(-RUNS)
+	log.reverse()
+	for e in log:
+		_text("%s to %s" % [World.port_name(e.from), World.port_name(e.to)], 5, y, Pal.MIST, w - 50)
+		_text_r(("+" if int(e.net) >= 0 else "") + Fmt.cr(int(e.net)), w - 5, y, Pal.GREEN if int(e.net) >= 0 else Pal.RED)
+		y += LINE
+	if log.is_empty():
+		_text("Her first crossing's still to come.", 5, y, Pal.HAZE, w - 10)
+
+## Her hold: this voyage's freight (Economy contracts). Returns the next y.
+func _hold(top: float) -> float:
+	var w := size.x
+	var y := top
 	var ta := World.turnaround(ship, voyage, Game.now())
 	var fr := _freight()
 	var cap := Economy.hold(ship)
 	var used := 0
 	for f in fr:
 		used += int(f.qty)
-	top = y
-	h = TITLE + 2 + LINE * _hold_rows() + 3
+	var h := TITLE + 2 + LINE * _hold_rows() + 3
 	var vt := World.voyage_times(ship, voyage)
 	var sub := "bound for %s" % World.port_name(vt.to)
 	if String(ta.phase) in ["unload", "load"]:
@@ -110,19 +172,8 @@ func _draw() -> void:
 		_text(line, 11, y, Pal.HAZE, w - 14)
 		y = top + h + 2
 	else:
-		y = _freight_rows(y, fr, used, cap)
-		y = top + h + 2
-
-	# bonuses: her owner's pay rate and her model's, both live
-	var pk := ShipInfo.bonuses(ship)
-	top = y
-	h = TITLE + 2 + LINE * pk.size() + 3
-	y = _well(top, h, "BONUSES")
-	for p in pk:
-		var c := Pal.RED if p.bad else Pal.GOLD
-		_stamp([".#.", "###", ".#."], 5, int(y) + 2, c)
-		_text(p.text, 11, y, Pal.CREAM, w - 14)
-		y += LINE
+		_freight_rows(y, fr, used, cap)
+	return top + h + 2
 
 func _freight_rows(y: float, fr: Array, used: int, cap: int) -> float:
 	var w := size.x

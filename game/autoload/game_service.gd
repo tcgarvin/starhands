@@ -31,14 +31,9 @@ const TELEPORT_FARE := 5    # ashore, port to port (Tim, 15 Dec): a moment's tho
 var save_path := "user://save.json"
 var persist := true
 var _state: Dictionary = {}
-## Dev: --mock-owner=N pretends you own N ships (1 or 4), for the Ships venue.
-var mock_owner := 0
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	for a in args:
-		if a.begins_with("--mock-owner="):
-			mock_owner = int(a.trim_prefix("--mock-owner="))
 	if "--no-save" in args:
 		persist = false
 	if "--fresh" in args or not persist:
@@ -103,6 +98,7 @@ func location() -> Dictionary:
 func settle() -> void:
 	if not has_profile():
 		return
+	_settle_economy()    # first: a captain who waited has moved her arrival
 	var loc: Dictionary = _state.location
 	if loc.kind == "ship":
 		var vt := World.voyage_times(loc.ship, int(loc.voyage))
@@ -112,7 +108,7 @@ func settle() -> void:
 			var key := "%s:%d" % [loc.ship, int(loc.voyage)]
 			var wage := fare_due(loc.ship, int(loc.voyage))
 			_state.get("joined", {}).erase(key)
-			_add_ledger("Berth wage, %s" % World.SHIPS[loc.ship].name, wage, vt.arrive)
+			_pay_from(loc.ship, "Berth wage, %s" % World.SHIPS[loc.ship].name, wage, vt.arrive)
 			_log_ship(loc.ship, int(loc.voyage), "Out at %s. Paid for the run: %d CR." % [World.port_name(vt.to), wage], vt.arrive)
 			var seat = _state.berths.get(key, 0)
 			_state.berths.erase(key)
@@ -126,8 +122,9 @@ func settle() -> void:
 			var key := "%s:%d" % [loc.ship, int(loc.voyage)]
 			var wage := fare_due(loc.ship, int(loc.voyage))
 			_state.get("joined", {}).erase(key)
-			_add_ledger("Berth wage, %s" % sh.name, wage, vt.arrive)
-			_log_ship(loc.ship, int(loc.voyage), "Arrived at %s. Paid off: %d CR." % [World.port_name(vt.to), wage], vt.arrive)
+			_pay_from(loc.ship, "Berth wage, %s" % sh.name, wage, vt.arrive)
+			_log_ship(loc.ship, int(loc.voyage), "Arrived at %s." % World.port_name(vt.to) if is_mine(loc.ship) \
+				else "Arrived at %s. Paid off: %d CR." % [World.port_name(vt.to), wage], vt.arrive)
 			_state.location = {"kind": "port", "port": vt.to}
 			_state["venue"] = "ships"   # you arrive by ship: land at the docks
 			if not _state.has("visited"):
@@ -135,9 +132,9 @@ func settle() -> void:
 			_state.visited[vt.to] = true
 			_check_goals()
 			_state.berths.erase("%s:%d" % [loc.ship, int(loc.voyage)])
+			_off_duty(loc.ship, int(loc.voyage))
 			state_changed.emit()
 	_compact_fleet()
-	_settle_economy()
 
 ## The ports' warehouses and freight, settled up to now. Cheap when nothing
 ## is due (the next due time is cached until a timetable moves).
@@ -179,6 +176,9 @@ func cargo(ship: String, voyage: int) -> Array:
 ## Player owners will set their own terms. {kind: "flat"|"share", owner, who, text}
 func pay_terms(ship: String) -> Dictionary:
 	var owner: String = World.SHIPS[ship].owner
+	if is_mine(ship):
+		return {"kind": "own", "owner": owner, "who": _state.profile.name,
+			"text": "She's yours. No pay; what she earns is yours too."}
 	var who: String = ShipInfo.OWNERS.get(owner, {}).get("name", "her owner")
 	return {"kind": "flat", "owner": owner, "who": who,
 		"text": "%s pays a flat %d CR a crossing. The freight is the owner's." % [who, int(World.SHIPS[ship].fare)]}
@@ -190,20 +190,7 @@ const FLEET_KEEP := 3600
 func _compact_fleet() -> void:
 	var t := now()
 	for id in _state.fleet:
-		var rt: Dictionary = _state.fleet[id]
-		for c in World.chain(id):
-			var k := str(c.v)
-			if int(c.arrive) > t - FLEET_KEEP or _state.berths.has("%s:%s" % [id, k]):
-				break
-			rt.done[k] = {"dwell_start": c.dwell_start, "depart": c.depart, "arrive": c.arrive}
-			rt.av = int(c.v) + 1
-			rt["as"] = c.arrive
-			rt.carry = c.carry.duplicate()
-			rt.ev.erase(k)
-		var dk: Array = rt.done.keys()
-		dk.sort_custom(func(a, b): return int(a) < int(b))
-		while dk.size() > 12:
-			rt.done.erase(dk.pop_front())
+		World.fold(id, t - FLEET_KEEP, func(k): return _state.berths.has("%s:%s" % [id, k]))
 
 # --- the job board ------------------------------------------------------------
 
@@ -267,6 +254,7 @@ func sign_berth(ship: String, voyage: int) -> Dictionary:
 	for i in crew.size():
 		if crew[i].robot and _seat_station(crew[i].station):
 			_state.berths["%s:%d" % [ship, voyage]] = i
+			_on_duty(ship, voyage)
 			_state.location = {"kind": "ship", "ship": ship, "voyage": voyage}
 			_log_ship(ship, voyage, "%s signed on as %s; the robot stood down." % [_state.profile.name, World.STATIONS[crew[i].station].name])
 			_commit()
@@ -282,6 +270,8 @@ static func _seat_station(st: String) -> bool:
 ## What a finished shift at a station on this ship would pay you now: her
 ## owner's pay, your grade and how rested you are. No ship: restowing.
 func shift_quote(ship: String, station: String) -> int:
+	if is_mine(ship):
+		return 0    # her purse keeps the whole saving (docs/ownership)
 	return ShiftRules.quote(StationSkill.grade(skill(station)),
 		ShipInfo.pay_rate(ship, station) if ship != "" else float(RESTOW_PAY), rested())
 
@@ -376,11 +366,13 @@ func join_underway(ship: String, voyage: int, station := "electrical") -> Dictio
 			_leave_current(t)
 			var key := "%s:%d" % [ship, voyage]
 			_state.berths[key] = i
+			_on_duty(ship, voyage)
+			Economy.pay_hand(_state.economy, ship, TELEPORT_FARE)    # collect
 			if not _state.has("joined"):
 				_state.joined = {}
 			_state.joined[key] = float(w.progress)
 			_state.location = {"kind": "ship", "ship": ship, "voyage": voyage}
-			_log_ship(ship, voyage, "%s teleported aboard (on the owner's account) and took %s from the robot." % [_state.profile.name, World.STATIONS[station].name])
+			_log_ship(ship, voyage, "%s teleported aboard (on %s) and took %s from the robot." % [_state.profile.name, "her purse" if is_mine(ship) else "the owner's account", World.STATIONS[station].name])
 			_commit()
 			state_changed.emit()
 			return {"ok": true}
@@ -407,9 +399,10 @@ func _leave_current(t: int) -> void:
 		var sh: Dictionary = World.SHIPS[loc.ship]
 		var wage := fare_due(loc.ship, int(loc.voyage), World.progress_at(loc.ship, int(loc.voyage), t))
 		if wage > 0:
-			_add_ledger("Berth wage (part), %s" % sh.name, wage, t)
+			_pay_from(loc.ship, "Berth wage (part), %s" % sh.name, wage, t)
 		_log_ship(loc.ship, int(loc.voyage), "%s teleported off; the robot took the seat back." % _state.profile.name, t)
 	_state.berths.erase(key)
+	_off_duty(loc.ship, int(loc.voyage))
 	if _state.has("joined"):
 		_state.joined.erase(key)
 
@@ -424,6 +417,7 @@ func leave_berth() -> Dictionary:
 	if World.is_field(w.at):
 		return leave_ship()
 	_state.berths.erase("%s:%d" % [loc.ship, int(loc.voyage)])
+	_off_duty(loc.ship, int(loc.voyage))
 	_state.location = {"kind": "port", "port": w.at}
 	_commit()
 	return {"ok": true}
@@ -485,8 +479,7 @@ func teleport_to(port: String) -> Dictionary:
 	return {"ok": true, "port": port}
 
 ## Who pays a hand's teleport aboard a ship to work her: her owner, like a
-## call collect (Tim, 15 Dec). NPC owners have no purse yet, so nothing is
-## taken from anyone; once players own ships this is where it's charged.
+## call collect (Tim, 15 Dec), out of the ship's purse.
 func teleport_payer(ship: String) -> String:
 	return str(World.SHIPS[ship].get("owner", ""))
 
@@ -630,6 +623,10 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	var restow := bool(sh.get("restow", false))
 	var rate := float(RESTOW_PAY) if restow else ShipInfo.pay_rate(sh.context.ship, sh.station)
 	var pay := ShiftRules.pay(int(sh.grade), o.share, o.cleared, fatigue, rate)
+	var mine := not restow and is_mine(sh.context.ship)
+	if mine:
+		pay.base = 0
+		pay.bonus = 0
 	_state.fatigue.min = ShiftRules.add_play(fatigue, seconds)
 	_state.fatigue.t = now()
 	var before := float(_state.skills.get(sh.station, 1.0))
@@ -645,9 +642,16 @@ func submit_shift(id: String, log: Array, seconds: float) -> Dictionary:
 	var ship_name: String = World.port_name(sh.context.get("port", "")) + " sheds" if sh.context.kind == "warehouse" \
 		else "the Face" if sh.context.kind == "face" else World.SHIPS[sh.context.ship].name
 	var nominal := ("Working the Face, Cinder Cut" if sh.station == "mining" else "Restowing, %s" % ship_name)
-	_add_ledger(nominal if restow else "%s shift, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
-	if pay.bonus > 0:
-		_add_ledger("Rested bonus", pay.bonus)
+	if mine:
+		impact.mine = true
+		impact.worth = _worth(sh.context.ship, impact)
+	else:
+		_add_ledger(nominal if restow else "%s shift, %s" % [World.STATIONS[sh.station].name, ship_name], pay.base)
+		if pay.bonus > 0:
+			_add_ledger("Rested bonus", pay.bonus)
+		if not restow:
+			_settle_economy()
+			Economy.pay_hand(_state.economy, sh.context.ship, int(pay.base) + int(pay.bonus))
 	var what: String = o.what
 	if impact.get("grip", false):
 		what = "found %d of %d seams of ore; her mining is x%.1f" % [int(o.found), int(o.contacts), float(impact.mult_after)]
@@ -1005,9 +1009,12 @@ func goal(id: String) -> Dictionary:
 	var g := {"id": id, "pinned": pinned_goal_id() == id, "progress": 0.0, "title": "", "sub": ""}
 	match id:
 		"tug":
-			g.title = "Save for your tug"
+			g.title = "Save for your own ship"
 			g.progress = float(credits()) / World.TUG_PRICE
 			g.sub = "%s of %s" % [Fmt.cr(credits()).trim_suffix(" CR"), Fmt.cr(World.TUG_PRICE)]
+			if my_ship() != "":
+				g.progress = 1.0
+				g.sub = "You own the %s" % World.SHIPS[my_ship()].name
 		"grade3":
 			var r := skill("electrical")
 			g.title = "Reach Electrical grade 3"
@@ -1063,7 +1070,8 @@ func dispatch() -> Dictionary:
 	var seen := int(_state.get("seen_t", 0))
 	var fresh: Array = _state.ledger.filter(func(e): return int(e.t) > seen)
 	var logs: Array = _state.player_log.filter(func(e): return int(e.t) > seen)
-	if fresh.is_empty() and logs.is_empty():
+	var run := _ship_news()
+	if fresh.is_empty() and logs.is_empty() and run.is_empty():
 		return {}
 	var arrived := false
 	var by := {}
@@ -1087,9 +1095,9 @@ func dispatch() -> Dictionary:
 	var head := "WHILE YOU WERE AWAY"
 	if arrived and loc.kind == "port":
 		head = "ARRIVED · " + World.port_name(loc.port).to_upper()
-	elif items.is_empty() and not logs.is_empty():
+	elif items.is_empty() and not logs.is_empty() and run.is_empty():
 		items.append([logs[-1].text, 0])
-	return {"headline": head, "items": items, "total": total}
+	return {"headline": head, "items": items, "total": total, "ship": run}
 
 ## Help pages this hand has read, per station (Tim, 14 Dec 2026: a modal
 ## only shows for tutorial you haven't read). Keys: "intro" and page heads.
@@ -1108,20 +1116,202 @@ func mark_help_read(station: String, keys: Array) -> void:
 
 func mark_seen() -> void:
 	_state["seen_t"] = now()
+	_see_books()
 	_commit()
 
-## Ships you own. Real players own none yet; --mock-owner=1|4 fakes a fleet.
-## [{id, name, hull, status, docked, at}]
+# --- your ship (docs/ownership) ------------------------------------------------------
+
+## Who the ship register knows this hand as. One hand per game today (the
+## tests put a second one in the same world).
+var hand := "hand:1"
+## Where second-hand Drays are sold, off berth seven.
+const SHIPYARD := "brassmoor"
+
+func is_mine(ship: String) -> bool:
+	return String(World.SHIPS.get(ship, {}).get("owner", "")) == hand
+
+## Your ship's id ("" if you haven't one). One ship a hand, for now.
+func my_ship() -> String:
+	for id in _state.get("ships", {}):
+		if is_mine(id):
+			return id
+	return ""
+
+## Can you buy a Dray here and now? {ok, why}
+func can_buy() -> Dictionary:
+	if not has_profile():
+		return {"ok": false, "why": "Sign on first."}
+	if my_ship() != "":
+		return {"ok": false, "why": "You have a ship."}
+	var loc := location()
+	if loc.kind != "port" or loc.port != SHIPYARD:
+		return {"ok": false, "why": "She's at %s." % World.port_name(SHIPYARD)}
+	if credits() < World.TUG_PRICE:
+		return {"ok": false, "why": "%s to go." % Fmt.cr(World.TUG_PRICE - credits())}
+	return {"ok": true, "why": ""}
+
+## Buy a second-hand Dray, name her and give her captain his first lane.
+func buy_ship(ship_name: String, to: String) -> Dictionary:
+	var ok := can_buy()
+	if not ok.ok:
+		return ok
+	if not World.has_lane(SHIPYARD, to):
+		return {"ok": false, "why": "Pick her a lane."}
+	var n := ship_name.strip_edges().left(16)
+	if n == "":
+		return {"ok": false, "why": "She needs a name."}
+	for id in World.SHIPS:
+		if String(World.SHIPS[id].name).to_lower() == n.to_lower():
+			return {"ok": false, "why": "There's a %s already." % World.SHIPS[id].name}
+	_settle_economy()
+	var t := now()
+	var id := "own1"
+	_state.ships[id] = World.new_dray(n, hand, _state.profile.name, SHIPYARD, to, t)
+	World.commission(_state.ships)
+	_state.fleet[id] = {"av": 0, "as": t, "ev": {}, "done": {}}
+	Economy.enroll(_state.economy, id, t)
+	_timetable_moved()
+	_add_ledger("Bought the %s" % n, -World.TUG_PRICE)
+	_log_player("Bought the %s at %s." % [n, World.port_name(SHIPYARD)])
+	_state["goals_done"] = _state.get("goals_done", {})
+	_state.goals_done["tug"] = t
+	mark_seen()    # no dispatch for what you just did yourself
+	settle()
+	_commit()
+	return {"ok": true, "ship": id}
+
+## What a Dray should clear on a round trip from the shipyard to `to`, at
+## today's prices: CR, after her parts and fuel.
+func lane_outlook(to: String) -> int:
+	_settle_economy()
+	World.SHIPS["_look"] = World.new_dray("", hand, "", SHIPYARD, to, now())
+	var r := Economy.round_trip(_state.economy, "_look", SHIPYARD, to)
+	World.SHIPS.erase("_look")
+	return roundi(float(r[0]))
+
+## A wage as the screens show it: your own ship pays you nothing.
+func pay_words(ship: String, n: int) -> String:
+	return "yours" if is_mine(ship) else "%d CR" % n
+
+## A ship's books (Economy.books), a copy.
+func books(ship: String) -> Dictionary:
+	_settle_economy()
+	return Economy.books(_state.economy, ship).duplicate(true)
+
+## Move your ship's earnings to your own pocket. A purse in the red has
+## nothing to take.
+func take_purse() -> Dictionary:
+	var id := my_ship()
+	if id == "":
+		return {"ok": false, "why": "You haven't a ship."}
+	_settle_economy()
+	var b := Economy.books(_state.economy, id)
+	var n := int(b.purse)
+	if n <= 0:
+		return {"ok": false, "why": "Her purse is empty."}
+	b.purse = 0
+	b.taken = int(b.get("taken", 0)) + n
+	_add_ledger("From her purse, %s" % World.SHIPS[id].name, n)
+	_commit()
+	return {"ok": true, "amount": n}
+
+## Go aboard your own ship, wherever she is: free if you're at her dock, or
+## by teleport on her purse. If she's waiting for a run that pays, her
+## captain stops waiting and loads.
+func board_mine() -> Dictionary:
+	var id := my_ship()
+	if id == "":
+		return {"ok": false, "why": "You haven't a ship."}
+	var loc := location()
+	if loc.kind == "ship" and loc.ship == id:
+		return {"ok": true}
+	var t := now()
+	var w := World.ship_at(id, t)
+	if w.state == "transit":
+		return join_underway(id, int(w.voyage))
+	if loc.kind != "port" or loc.port != w.at:
+		_leave_current(t)
+		Economy.pay_hand(_state.economy, id, TELEPORT_FARE)
+		_state.location = {"kind": "port", "port": w.at}
+	var r := sign_berth(id, int(w.voyage))
+	if r.ok and World.waiting(id, int(w.voyage), t):
+		var ds := int(World.voyage_times(id, int(w.voyage)).dwell_start)
+		_state.fleet[id].wait[str(int(w.voyage))] = maxi(0, t - ds)
+		_timetable_moved()
+		settle()
+		_commit()
+	return r
+
+## Your ship as the Docks shows her: [{id, name, hull, status, docked, at}].
 func owned_ships() -> Array:
-	if mock_owner <= 0:
+	var id := my_ship()
+	if id == "":
 		return []
-	var fleet := [
-		{"id": "own:rattlecan", "name": "Rattlecan", "hull": "dray", "status": "Docked at Brassmoor", "docked": true, "at": "brassmoor"},
-		{"id": "own:sparrow", "name": "Sparrow", "hull": "courser", "status": "Bound for Kettle Reach", "docked": false, "at": ""},
-		{"id": "own:old_meg", "name": "Old Meg", "hull": "dray", "status": "Docked at Kettle Reach", "docked": true, "at": "kettle"},
-		{"id": "own:penny", "name": "Penny", "hull": "courser", "status": "Bound for Brassmoor", "docked": false, "at": ""},
-	]
-	return fleet.slice(0, mini(mock_owner, fleet.size()))
+	var t := now()
+	var w := World.ship_at(id, t)
+	var docked: bool = w.state == "docked"
+	var status := "Bound for %s" % World.port_name(w.to)
+	if docked:
+		status = ("Waiting at %s" if World.waiting(id, int(w.voyage), t) else "Docked at %s") % World.port_name(w.at)
+	return [{"id": id, "name": World.SHIPS[id].name, "hull": World.SHIPS[id].hull, "status": status, "docked": docked, "at": w.at}]
+
+## A hand on a captained ship for a voyage: her captain sails with them
+## aboard, and won't change lanes under them.
+func _on_duty(ship: String, voyage: int) -> void:
+	if World.captained(ship):
+		_state.fleet[ship].get_or_add("aboard", {})[str(voyage)] = 1
+
+func _off_duty(ship: String, voyage: int) -> void:
+	if World.captained(ship):
+		_state.fleet[ship].get("aboard", {}).erase(str(voyage))
+
+## Pay a hand out of a ship's purse into the ledger (nothing, on your own).
+func _pay_from(ship: String, what: String, n: int, t: int) -> void:
+	if is_mine(ship):
+		return
+	Economy.pay_hand(_state.economy, ship, n)
+	_add_ledger(what, n, t)
+
+## What a shift saved your ship, in credits: the parts those minutes of
+## flying would have worn out.
+func _worth(ship: String, impact: Dictionary) -> int:
+	if not impact.get("applied", false) or impact.get("cargo", false):
+		return 0
+	_settle_economy()
+	var port: String = impact.get("to", "brassmoor")
+	return roundi(float(impact.get("saved", 0)) / 3600.0 * float(Economy.cfg().parts_per_hour) * Economy.mid(_state.economy, port, "parts"))
+
+## Her crossings since you last looked: {name, trips, net} or {}.
+func _ship_news() -> Dictionary:
+	var id := my_ship()
+	if id == "":
+		return {}
+	var b := books(id)
+	var s: Dictionary = _state.get("seen_books", {})
+	var n := int(b.trips) - int(s.get("trips", 0))
+	if n <= 0:
+		return {}
+	var sold := int(b.sold) - int(s.get("sold", 0))
+	var spent := int(b.spent) - int(s.get("spent", 0))
+	return {"name": World.SHIPS[id].name, "trips": n, "sold": sold, "spent": spent, "net": sold - spent}
+
+func _see_books() -> void:
+	var id := my_ship()
+	if id != "":
+		var b := books(id)
+		_state["seen_books"] = {"trips": b.trips, "sold": b.sold, "spent": b.spent}
+
+## Dev (--own=NAME --lane=kettle --away=DAYS): own a Dray, and have been away.
+func dev_own(ship_name: String, to: String, days: float) -> void:
+	if my_ship() == "":
+		dev_place(SHIPYARD)
+		_add_ledger("Dev", World.TUG_PRICE)
+		buy_ship(ship_name, to)
+	if days > 0.0:
+		advance_time(roundi(days * 86400))
+
+func dev_credits(n: int) -> void:
+	_add_ledger("Dev", n)
 
 ## Dev: put the hand ashore at a port (--at=kettle).
 func dev_place(port: String) -> void:
@@ -1159,6 +1349,7 @@ func _from_old(old: Dictionary) -> Dictionary:
 	var v4 := int(old.get("version", 0)) == 4
 	st.version = SAVE_VERSION
 	st.fleet = {}
+	st.ships = {}
 	st.berths = {}
 	st.joined = {}
 	st.open_shift = null
@@ -1188,13 +1379,16 @@ func reset() -> void:
 func _bind_fleet() -> void:
 	if not _state.has("fleet"):
 		_state["fleet"] = {}
+	if not _state.has("ships"):
+		_state["ships"] = {}
 	World.fleet = _state.fleet
+	World.commission(_state.ships)
 
 func _new_state() -> Dictionary:
 	return {"version": SAVE_VERSION, "profile": null, "credits": 0, "ledger": [],
 		"clock_offset": 0, "location": {"kind": "port", "port": "brassmoor"},
 		"berths": {}, "skills": {"electrical": 1.0}, "fatigue": {"min": 0.0, "t": 0},
-		"open_shift": null, "shift_seq": 0, "ship_logs": {}, "player_log": [], "fleet": {}}
+		"open_shift": null, "shift_seq": 0, "ship_logs": {}, "player_log": [], "fleet": {}, "ships": {}}
 
 func _add_ledger(what: String, amount: int, t := -1) -> void:
 	_state.credits = int(_state.get("credits", 0)) + amount
