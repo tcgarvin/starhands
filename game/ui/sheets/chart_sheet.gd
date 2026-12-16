@@ -8,9 +8,13 @@ extends Sheet
 ## Orientation: the trunk runs down the page, the Orchard at the top past
 ## Brassmoor, Kettle Reach and the Sound below it; sunward (map -y) is to the
 ## right. Tim (15 Dec 2026), ten ports: "we need to see some scale on that
-## chart". So it's a long map at a fixed scale that you drag up and down,
-## opening centred on you; ALL fits the whole network, and tapping again
-## comes back to you. Region names sit faint between the ports. Expresses
+## chart". So it's a map at a fixed scale, the same both ways (no squeezing
+## it into the phone's width), bigger than the page in both directions: you
+## drag it any way you like, held to the map's bounds plus a margin, and it
+## opens centred on you; ALL fits the whole network, and tapping again comes
+## back to you. Port names sit under their ports, sliding in from the page's
+## edge only while the port is still on it; ports off the sides get a little
+## arrow at that edge, ports past the top or bottom a named one. Region names sit faint between the ports. Expresses
 ## are chevrons; tap a ship for her run (an express lights her whole path:
 ## rings where she docks, diamonds where she passes).
 ##
@@ -35,13 +39,16 @@ class ChartView extends Control:
 	signal port_tapped(port: String)
 
 	const TAP_R := 16          # generous: a fingertip on a 7 px ring
-	const NEAR_S := 10.0       # pixels per map unit, close up (the map is about 500 px long)
+	const NEAR_S := 14.0       # pixels per map unit, close up, both ways (the map is about 770 x 270 px)
 	const INFO_H := 22         # the line for what you tapped, at the bottom
+	const MARGIN := 6.0        # how far past the map's bounds you can drag, in pixels
 	var _stars: Array = []
 	var _s := NEAR_S
-	var _o := Vector2.ZERO     # page position of map (0, 0)
+	var _o := Vector2.ZERO     # page position of map (0, 0); unrounded while dragging, page() rounds
 	var _lo := -23.0           # the map's extent down the page (map x): the Wishbone to the Chimes
 	var _hi := 32.0
+	var _sun := -10.0          # and across it (map y, sunward to the right): Milkglass and the
+	var _dark := 9.0           # Wishbone to the Scree and the Ember Veil's edge, labels included
 	var overview := false
 	var picked := ""           # a ship you tapped
 	var _press := Vector2.ZERO
@@ -65,41 +72,65 @@ class ChartView extends Control:
 		clip_contents = true
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
-		# stars on the map itself (map units), so they scroll with it
-		for i in 700:
-			_stars.append([Vector2(rng.randf_range(_lo - 4.0, _hi + 4.0), rng.randf_range(-14.0, 12.0)), rng.randf() < 0.2])
+		# stars on the map itself (map units), so they scroll with it; the
+		# second half only close up, so the sky's as busy at either zoom
+		for i in 1400:
+			_stars.append([Vector2(rng.randf_range(_lo - 4.0, _hi + 4.0), rng.randf_range(-14.0, 12.0)), rng.randf() < 0.2, i >= 700])
+		var pan := Vector2.ZERO
 		for a in OS.get_cmdline_user_args():
 			if a == "--chart=all":
 				overview = true    # dev: open on the whole map
 			if a.begins_with("--chart-pick="):
 				picked = a.trim_prefix("--chart-pick=")   # dev: a ship tapped
+			if a.begins_with("--chart-pan="):
+				# dev: a drag of dx,dy page pixels after opening (clamped as a real one)
+				var v := a.trim_prefix("--chart-pan=").split(",")
+				if v.size() == 2:
+					pan = Vector2(float(v[0]), float(v[1]))
 		_layout()
 		_centre_on(_you())
+		_pan(pan)
 
 	## Scale and the left-right placement for the current zoom.
 	func _layout() -> void:
 		if overview:
-			_s = maxf(3.0, floorf((size.y - INFO_H - 16.0) / (_hi - _lo)))
+			_s = maxf(3.0, floorf(minf((size.y - INFO_H - 16.0) / (_hi - _lo), (size.x - 16.0) / (_dark - _sun))))
+			# sunward of the map's middle line (y = -1) to the right of centre
+			_o = Vector2(roundf(size.x / 2.0 - 1.0 * _s), roundf(8.0 - _lo * _s))
 		else:
-			_s = minf(NEAR_S, floorf((size.x - 24.0) / 14.0))
-		# sunward of the map's middle line (y = -1) to the right of centre
-		_o.x = roundf(size.x / 2.0 - 1.0 * _s)
-		if overview:
-			_o.y = roundf(8.0 - _lo * _s)
+			_s = NEAR_S
 
 	## Scroll so a map position is in the middle of the page.
 	func _centre_on(m: Vector2) -> void:
 		if overview:
 			return
-		_o.y = roundf((size.y - INFO_H) / 2.0 - m.x * _s)
+		_o = Vector2(size.x / 2.0 + m.y * _s, (size.y - INFO_H) / 2.0 - m.x * _s)
 		_clamp()
 
+	## A drag: the map follows your finger, both ways.
+	func _pan(d: Vector2) -> void:
+		if overview:
+			return
+		_o += d
+		_clamp()
+
+	## Hold the map to its bounds plus MARGIN: no dragging it off into empty
+	## sky. A way it's smaller than the page (never, close up) it's centred.
 	func _clamp() -> void:
 		if overview:
 			return
-		var top := 6.0 - _lo * _s                       # the map's top at the page top
-		var bottom := size.y - INFO_H - 6.0 - _hi * _s  # its bottom at the page bottom
-		_o.y = roundf(clampf(_o.y, bottom, top))
+		var view := Vector2(size.x, size.y - INFO_H)
+		# page x of map y is _o.x - y * _s, so the dark side (+y) is the left edge
+		_o.x = _clamp_axis(_o.x, -_dark * _s, -_sun * _s, view.x)
+		_o.y = _clamp_axis(_o.y, _lo * _s, _hi * _s, view.y)
+
+	## One axis: the map spans [a, b] past the origin; keep it covering [0, n].
+	func _clamp_axis(o: float, a: float, b: float, n: float) -> float:
+		var lo := n - MARGIN - b    # its far end at the page's far edge
+		var hi := MARGIN - a        # its near end at the page's near edge
+		if lo > hi:
+			return (lo + hi) / 2.0
+		return clampf(o, lo, hi)
 
 	## Where you are on the map: your port, or your ship along her path.
 	func _you() -> Vector2:
@@ -128,8 +159,7 @@ class ChartView extends Control:
 		elif e is InputEventMouseMotion and _down:
 			if _drag or e.position.distance_to(_press) > 4.0:
 				_drag = true
-				_o.y += e.relative.y
-				_clamp()
+				_pan(e.relative)
 			accept_event()
 
 	## The corner chip: ALL to see the whole map, YOU to come back.
@@ -167,12 +197,14 @@ class ChartView extends Control:
 
 	## Page position of a map position.
 	func page(m: Vector2) -> Vector2:
-		return (_o + Vector2(-m.y, m.x) * _s).round()
+		return (_o.round() + Vector2(-m.y, m.x) * _s).round()
 
 	func _draw() -> void:
 		var f := PixelFont.get_font()
 		draw_rect(Rect2(Vector2.ZERO, size), Pal.VOID)
 		for st in _stars:
+			if st[2] and overview:
+				continue
 			var p := page(st[0])
 			if p.y >= -1 and p.y < size.y and p.x >= 0 and p.x < size.x:
 				draw_rect(Rect2(p, Vector2.ONE), Pal.STEEL if not st[1] else Pal.MIST)
@@ -250,8 +282,7 @@ class ChartView extends Control:
 		for r in World.REGIONS.values():
 			var p := page(r.at)
 			var nw := hf.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x
-			var x := clampf(p.x - nw / 2.0, 2.0, size.x - nw - 2.0)
-			draw_string(hf, Vector2(roundf(x), p.y + HeadingFont.ASCENT), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.DUSK)
+			draw_string(hf, Vector2(roundf(p.x - nw / 2.0), p.y + HeadingFont.ASCENT), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.DUSK)
 
 	## The landmarks, faint, at their map spots; ones off the page sit at its
 	## edge, on the line from the middle of the page towards them.
@@ -286,7 +317,7 @@ class ChartView extends Control:
 	## you're there).
 	func _port(_f: Font, port: String, loc: Dictionary) -> void:
 		var c := page(World.port_at(port))
-		if c.y < -30 or c.y > size.y + 30:
+		if c.y < -30 or c.y > size.y + 30 or c.x < -80 or c.x > size.x + 80:
 			return
 		var st: Dictionary = PORT_STYLE.get(World.PORTS[port].kind, PORT_STYLE.FRONTIER)
 		var r: int = st.r if not overview else maxi(4, int(st.r) - 3)
@@ -304,7 +335,10 @@ class ChartView extends Control:
 		var f := HeadingFont.get_font() if not overview else PixelFont.get_font()
 		var fs := HeadingFont.SIZE if not overview else PixelFont.SIZE
 		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var nx := clampf(c.x - nw / 2.0, 2.0, size.x - nw - 2.0)
+		# under the port, whole on the page (YOU too) while any of its ring
+		# is; once the ring's off the edge the name goes with it
+		var tw := nw + (3.0 + PixelFont.get_font().get_string_size("YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x if here else 0.0)
+		var nx := clampf(c.x - nw / 2.0, minf(2.0, c.x + r + 2.0), maxf(size.x - tw - 2.0, c.x - r - tw - 2.0))
 		var ny := c.y + r + 2
 		draw_string(f, Vector2(roundf(nx), ny + (HeadingFont.ASCENT if not overview else PixelFont.ASCENT)), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Pal.GOLD if here else Pal.MIST)
 		if here:
@@ -320,11 +354,18 @@ class ChartView extends Control:
 		var up := []
 		var down := []
 		for port in World.PORTS:
-			var y := page(World.port_at(port)).y
+			var p := page(World.port_at(port))
+			var y := p.y
 			if y < 0:
 				up.append([y, port])
 			elif y > size.y - INFO_H:
 				down.append([y, port])
+			elif p.x < -4 or p.x > size.x + 4:
+				# off a side: a little arrowhead at that edge, level with it
+				var ay := clampf(y - 3.0, 16.0, size.y - INFO_H - 18.0)
+				for k in 4:
+					var ax := 4.0 - k if p.x < 0 else size.x - 5.0 + k   # the point at the edge
+					draw_rect(Rect2(ax, ay + k, 1, 7 - 2 * k), Pal.HAZE)
 		up.sort()
 		up.reverse()
 		down.sort()

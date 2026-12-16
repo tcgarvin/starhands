@@ -90,9 +90,11 @@ whole run. Only the ends have a turnaround, cargo work, refuelling, deliveries a
 The Steam (16, 1) now sits at the Sound's inner edge, the Wheel and the Needle stay the compass.
 
 ## The chart
-At this size the chart is the whole sheet, a map you drag up and down at a fixed scale (about 9 px a
-unit, so the map is about 400 px long on a 320 px screen). It opens centred on you; a corner button
-fits the whole network. Region names sit faint in the space between ports. Expresses are chevrons,
+At this size the chart is the whole sheet, a map you drag in any direction at a fixed scale, the same
+both ways (14 px a unit, so about 770 px long and 270 px across against a 172 x 290 px page; nothing is
+squeezed to the phone's width). Dragging is held to the map's bounds plus a few pixels. It opens
+centred on you; a corner button fits the whole network. Port names sit under their ports, kept whole on
+the page while any of the ring is. Region names sit faint in the space between ports. Expresses are chevrons,
 locals dots, you gold. The lists under the map became a line for what you tapped.
 
 ## The art
@@ -123,8 +125,10 @@ venues (allowed for a day or two by the register) and no exterior in NAV.
 - Economy rows for the six (`game/data/economy.json`); contract fees by the whole run.
 - NAV: follows the path and heading; a via port's berth face slides past with PASSING <PORT>. Route plate
   diamonds and "via"; ORDERS lists the passes. LEAVE SHIP from an express goes to the nearest port on her path.
-- Chart: drag, centred on you, ALL/YOU, region names, edge arrows naming the ports beyond, chevrons for
-  expresses, tap a ship for her run. Dev: `--open=chart --chart=all`, `--chart-pick=<ship>`.
+- Chart: drag any way (2D, clamped to the map), centred on you, ALL/YOU, region names, edge arrows naming
+  the ports past the top and bottom (little arrows for ones off the sides), chevrons for expresses, tap a
+  ship for her run. Dev: `--open=chart --chart=all`, `--chart-pick=<ship>`, `--chart-pan=<dx>,<dy>` (a drag
+  in page pixels after opening).
 - Location data for the six with temporary placeholder venues (`game/data/locations/<id>.json`).
 - Art: three threads (Milkglass and Last Post with the Wishbone; Bellweather and Undertow with the Chimes;
   Bramblewick and Stitch).
