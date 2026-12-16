@@ -16,7 +16,7 @@ static func berths_and_arrivals(port: String, t: int) -> Array:
 		var terms := Game.pay_terms(p.ship)
 		out.append({"title": World.SHIPS[p.ship].name, "right": Game.pay_words(p.ship, int(p.pay)) + (" flat" if terms.kind == "flat" else ""), "lamp": true,
 			"id": "berth:%s:%d" % [p.ship, int(p.voyage)],
-			"line": "To %s, %s, %s" % [World.port_name(p.to), Fmt.dur(p.depart - t), hold_words(p.ship, int(p.voyage))]})
+			"line": "To %s, %s" % [World.port_name(p.to), Fmt.dur(p.depart - t)]})
 	if out.is_empty():
 		out.append({"text": "No berths open right now.", "colour": Pal.HAZE})
 	var due := []
@@ -29,15 +29,6 @@ static func berths_and_arrivals(port: String, t: int) -> Array:
 		out.append({"title": World.SHIPS[d[1]].name, "colour": Pal.MIST,
 			"right": "due %s" % Fmt.dur(d[0]), "right_colour": Pal.MIST})
 	return out
-
-## What's in her hold this voyage, short: "18 fuel, 6 rations" or "mail".
-static func hold_words(ship: String, voyage: int) -> String:
-	var bits := []
-	for c in Game.cargo(ship, voyage):
-		bits.append("%d %s" % [int(c.qty), c.good])
-	if bits.is_empty():
-		return "mail" if Economy.hold(ship) <= 0 else "light hold"
-	return ", ".join(bits)
 
 ## The trade counter (docs/economy, "The Exchange screen"): the port's
 ## export, its worst shortage and its next contracted departure, then a row

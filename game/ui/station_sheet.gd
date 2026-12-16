@@ -60,13 +60,12 @@ func _fill(vp: Vector2) -> void:
 	ic.texture = StationArt.icon(station)
 	ic.custom_minimum_size = Vector2(24, 24)
 	head.add_child(ic)
-	var blurb := Label.new()
-	blurb.text = World.STATION_INFO[station].blurb
-	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	blurb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	blurb.custom_minimum_size = Vector2(vp.x - 50, 0)
-	blurb.add_theme_color_override("font_color", Pal.MIST)
-	head.add_child(blurb)
+	# no blurb: the briefing book teaches the station (Tim, 16 Dec: save room)
+	var grade := Label.new()
+	grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	grade.add_theme_color_override("font_color", Pal.CELADON)
+	head.add_child(grade)
 	board.add_child(head)
 	var sname: String = World.STATIONS[station].name
 	if not World.STATIONS[station].open:
@@ -74,7 +73,7 @@ func _fill(vp: Vector2) -> void:
 		_close_button()
 		return
 	var offers := Game.station_offers(station)
-	_section("Your grade: %d.  You're %s." % [offers.grade, Fmt.rested_word(Game.rested())], Pal.CELADON)
+	grade.text = "Your grade: %d · %s" % [offers.grade, Fmt.rested_word(Game.rested())]
 	var room := 5 if vp.y >= 360 else 4
 	var loc := Game.location()
 	var t := Game.now()
@@ -88,18 +87,16 @@ func _fill(vp: Vector2) -> void:
 		_close_button()
 		return
 	if loc.kind == "ship":
-		var w := World.ship_at(loc.ship, t)
 		var sh: Dictionary = World.SHIPS[loc.ship]
 		_section("RIGHT HERE", Pal.GOLD)
-		var where := ("In space %s more" % Fmt.dur(w.arrive - t)) if w.state == "transit" else "At the dock"
 		if Game.berth_station() == station:
-			var c := Card.new(sh.name, ["Your berth: %s" % sname, where],
+			var c := Card.new(sh.name, ["Your berth"],
 				Game.pay_words(loc.ship, Game.shift_quote(loc.ship, station)), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "aboard", "ship": loc.ship}))
 			board.add_child(c)
 			room -= 1
 		elif station in sh.slots:
-			var c := Card.new(sh.name, ["Take her %s seat from the robot" % sname, where],
+			var c := Card.new(sh.name, ["Take her seat from the robot"],
 				Game.pay_words(loc.ship, Game.shift_quote(loc.ship, station)), Pal.BONE)
 			c.pressed.connect(func():
 				if Game.take_seat(station).ok:
@@ -116,23 +113,20 @@ func _fill(vp: Vector2) -> void:
 		# puzzle is always playable), below any ship that needs loading
 		_section("AT THE DOCK", Pal.GOLD)
 		for d in offers.dockside.slice(0, mini(2, room - 2)):
-			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname,
-				"%d crates to move · sails in %s" % [World.turnaround(d.ship, int(d.voyage), t).left, Fmt.dur(d.left)]],
+			var c := Card.new(World.SHIPS[d.ship].name, ["%d crates to move" % World.turnaround(d.ship, int(d.voyage), t).left],
 				Game.pay_words(d.ship, d.pay), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "dockside", "ship": d.ship}))
 			board.add_child(c)
 			room -= 1
-		var shed := Card.new("%s sheds" % World.port_name(loc.port), ["Restow the stacks, any time",
-			"No ship to load · nominal pay"], "%d CR" % Game.shift_quote("", station), Pal.BONE)
+		var shed := Card.new("%s sheds" % World.port_name(loc.port), ["Restow the stacks · nominal pay"], "%d CR" % Game.shift_quote("", station), Pal.BONE)
 		shed.pressed.connect(func(): Router.go_station(station, {"kind": "warehouse", "port": loc.port}))
 		board.add_child(shed)
-		board.note = "Everyone can load. She sails sooner for it."
 		_close_button()
 		return
 	elif not offers.dockside.is_empty():
 		_section("AT THE DOCK", Pal.GOLD)
 		for d in offers.dockside.slice(0, mini(2, room - 1)):
-			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift, %s" % sname, "Sails in %s" % Fmt.dur(d.left)], Game.pay_words(d.ship, d.pay), Pal.BONE)
+			var c := Card.new(World.SHIPS[d.ship].name, ["Dockside shift"], Game.pay_words(d.ship, d.pay), Pal.BONE)
 			c.pressed.connect(func(): Router.go_station(station, {"kind": "dockside", "ship": d.ship}))
 			board.add_child(c)
 			room -= 1
@@ -146,11 +140,11 @@ func _fill(vp: Vector2) -> void:
 		board.note = "No open berths in flight right now."
 	for o in shown:
 		var sh: Dictionary = World.SHIPS[o.ship]
-		var lines := ["Open berth: %s" % sname, "%s in space. Grade %d" % [Fmt.dur(o.left), o.grade]]
+		# the grade she needs, not how long she's been out (Tim, 16 Dec)
+		var lines := ["Open berth · grade %d" % o.grade]
 		if o.has("field"):
 			# a miner on her field: the Helm multiplies her mining
-			lines = ["Hunting ore at %s" % World.port_name(o.field),
-				"Mining x%.1f · home in %s" % [float(o.mult), Fmt.dur(o.left)]]
+			lines = ["Hunting ore at %s · grade %d" % [World.port_name(o.field), o.grade]]
 		var c := Card.new(sh.name, lines, Game.pay_words(o.ship, o.pay), Pal.BONE)
 		c.dim = not o.ok
 		c.pressed.connect(_join.bind(o))
@@ -171,16 +165,15 @@ func _fill_field(offers: Dictionary, room: int) -> void:
 	var shown := ok.slice(0, room - 2) + later.slice(0, maxi(0, mini(1, room - 2 - ok.size())))
 	for o in shown:
 		var sh: Dictionary = World.SHIPS[o.ship]
-		var c := Card.new(sh.name, ["%s at %s" % [sname, World.port_name(o.field)],
-			"%d scoops to cut · home in %s" % [int(o.scoops), Fmt.dur(o.left)]], Game.pay_words(o.ship, o.pay), Pal.BONE)
+		var c := Card.new(sh.name, ["At %s · grade %d" % [World.port_name(o.field), int(o.grade)]], Game.pay_words(o.ship, o.pay), Pal.BONE)
 		c.dim = not o.ok
 		c.pressed.connect(_join.bind(o))
 		board.add_child(c)
-	var f := Card.new("The Face, Cinder Cut", ["Cut sample rock, any time, from anywhere",
-		"No miner to fill · nominal pay"], "%d CR" % Game.shift_quote("", station), Pal.BONE)
+	var f := Card.new("The Face, Cinder Cut", ["Cut sample rock · nominal pay"], "%d CR" % Game.shift_quote("", station), Pal.BONE)
 	f.pressed.connect(func(): Router.go_station(station, {"kind": "face"}))
 	board.add_child(f)
-	board.note = "Ore cut for a miner brings her home sooner." if not shown.is_empty() else "No miner is out on the field right now."
+	if shown.is_empty():
+		board.note = "No miner is out on the field right now."
 	_close_button()
 
 func _section(text: String, c: Color) -> void:

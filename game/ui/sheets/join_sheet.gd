@@ -1,7 +1,7 @@
 class_name JoinSheet
 extends Sheet
-## The terms before you join a ship underway: where she's bound, how long
-## she's in space, the berth asked, shift pay and the berth wage. You
+## The terms before you join a ship underway: where she's bound,
+## the berth asked, shift pay and the berth wage. You
 ## teleport aboard the moment you agree and stand down her robot.
 
 signal joined
@@ -21,7 +21,7 @@ func build_body(a: Rect2) -> void:
 	b.position = a.position
 	b.size = Vector2(a.size.x, 50)
 	b.set_rows([
-		{"title": sh.name, "line": "Underway to %s. %s in space" % [World.port_name(pick.to), Fmt.dur(int(pick.left))], "right": ShipInfo.model(pick.ship).name, "right_colour": Pal.HAZE},
+		{"title": sh.name, "line": "Underway to %s" % World.port_name(pick.to), "right": ShipInfo.model(pick.ship).name, "right_colour": Pal.HAZE},
 		{"title": "Open berth: %s" % World.STATIONS[pick.station].name, "right": "grade %d" % int(pick.grade), "right_colour": Pal.HAZE, "colour": Pal.MIST},
 		{"title": "She's yours: no pay" if Game.is_mine(pick.ship) else "Shift ~%d CR, wage ~%d CR" % [int(pick.pay), int(pick.wage)], "colour": Pal.GOLD},
 	])

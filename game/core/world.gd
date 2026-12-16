@@ -359,15 +359,6 @@ static func has_work(id: String, station: String) -> bool:
 		return manifest_size(id) > 0
 	return station in SHIPS[id].slots
 
-## Stations a hand can work. Electrical (Shunt), Engine (Burn) and Helm (Sweep) have puzzles.
-const STATION_INFO := {
-	"electrical": {"blurb": "Keep the ship's power up: push modules into the panel and match four alike to light the sockets."},
-	"cargo": {"blurb": "Everyone aboard can work the hold in port: unload what she brought, load what she takes. Every gold crate you move is one less for the robots, so she casts off sooner."},
-	"helm": {"blurb": "Plot a course through the drift: read the scanner's sweeps, mark the contacts, lock them in before the next sweep."},
-	"engine": {"blurb": "Keep the drive lit: turn the conduit ahead of the burn, fill the gauge, then run it out the exhaust port."},
-	"mining": {"blurb": "Cut ore from the rock in her grapple: tap a seam of two or more to cut it, the bigger the better. Every scoop you cut is one the robots needn't, so she heads home sooner."},
-}
-
 const NPC_HANDS := ["Oda", "Pip", "Marlow", "Jun", "Tess", "Bram", "Nell", "Kit", "Sola", "Dex",
 	"Rue", "Hob", "Ivy", "Lark", "Moss", "Wren", "Abel", "Cora", "Finn", "Gus"]
 
