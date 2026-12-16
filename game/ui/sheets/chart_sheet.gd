@@ -20,12 +20,24 @@ extends Sheet
 ##
 ## Tap a port for what you can do about it (PortSheet): from a dock, teleport
 ## there for Game.TELEPORT_FARE.
+##
+## A ship's chart (Tim, 16 Dec: "a chart available from the ship that shows
+## the route that the ship is on, if any, or at least its location"): opened
+## from the route plate on NAV with `focus` set. It opens centred on her, her
+## run lit in gold (an idle route end to end; a single crossing she was sent
+## on just that; in port with no course, only where she lies), her mark gold
+## even at a dock, and the bottom line about her until you tap another ship.
 
-func _init() -> void:
+## The ship this chart is about, or "" for the plain chart.
+var focus := ""
+
+func _init(ship := "") -> void:
 	title = "CHART"
+	focus = ship
 
 func build_body(a: Rect2) -> void:
 	var c := ChartView.new()
+	c.focus = focus
 	c.position = a.position
 	c.size = a.size
 	c.port_tapped.connect(open_port)
@@ -51,6 +63,7 @@ class ChartView extends Control:
 	var _dark := 9.0           # Wishbone to the Scree and the Ember Veil's edge, labels included
 	var overview := false
 	var picked := ""           # a ship you tapped
+	var focus := ""            # the ship this chart is about (ChartSheet.focus)
 	var _press := Vector2.ZERO
 	var _drag := false
 	var _down := false
@@ -132,8 +145,11 @@ class ChartView extends Control:
 			return (lo + hi) / 2.0
 		return clampf(o, lo, hi)
 
-	## Where you are on the map: your port, or your ship along her path.
+	## Where you are on the map: your port, or your ship along her path; on
+	## a ship's chart, where she is.
 	func _you() -> Vector2:
+		if focus != "" and World.SHIPS.has(focus):
+			return World.map_pos(focus, Game.now())
 		var loc := Game.location()
 		if loc.kind == "ship" and World.SHIPS.has(loc.ship):
 			return World.map_pos(loc.ship, Game.now())
@@ -182,7 +198,7 @@ class ChartView extends Control:
 		var ship := ""
 		var t := Game.now()
 		for id in World.SHIPS:
-			if World.ship_at(id, t).state != "transit":
+			if World.ship_at(id, t).state != "transit" and id != focus:
 				continue
 			var d := page(World.map_pos(id, t)).distance_to(at)
 			if d < bd - 3.0:
@@ -219,19 +235,26 @@ class ChartView extends Control:
 			var n := int(a.distance_to(b) / 4.0)
 			for i in range(2, n - 1):
 				draw_rect(Rect2(a.lerp(b, float(i) / n).round(), Vector2.ONE), Pal.SLATE)
-		if picked != "":
-			_path_of(picked)
+		var run := focus_path()
+		if not run.is_empty():
+			_path_of(run, Pal.GOLD)
+		if picked != "" and picked != focus:
+			_path_of(World.route_path(picked), Pal.BONE if focus != "" else Pal.GOLD)
 		for port in World.PORTS:
 			_port(f, port, loc)
-		if picked != "":
-			_passes_of(picked)
+		if not run.is_empty():
+			_passes_of(run, Pal.GOLD)
+		if picked != "" and picked != focus:
+			_passes_of(World.route_path(picked), Pal.BONE if focus != "" else Pal.GOLD)
 		# ships in flight, along their paths; expresses are chevrons, yours gold
 		for id in World.SHIPS:
 			var s := World.ship_at(id, t)
 			if s.state != "transit":
+				if id == focus:
+					_docked_mark(f, page(World.port_at(s.at)), loc.kind == "ship" and loc.ship == id)
 				continue
 			var mine: bool = loc.kind == "ship" and loc.ship == id
-			var col := Pal.GOLD if mine else (Pal.BONE if id == picked else Pal.CYAN)
+			var col := Pal.GOLD if mine or id == focus else (Pal.BONE if id == picked else Pal.CYAN)
 			var pt := World.path_point(World.voyage_path(id, int(s.voyage)), float(s.progress))
 			var p := page(pt.at)
 			if World.SHIPS[id].has("via"):
@@ -239,8 +262,8 @@ class ChartView extends Control:
 			else:
 				draw_rect(Rect2(p - Vector2(1, 1), Vector2(4, 4)), Pal.VOID)
 				draw_rect(Rect2(p, Vector2(2, 2)), col)
-			if mine:
-				draw_string(f, p + Vector2(5, -2 + PixelFont.ASCENT - 4), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+			if mine or id == focus:
+				draw_string(f, p + Vector2(5, -2 + PixelFont.ASCENT - 4), "YOU" if mine else String(World.SHIPS[id].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 		_edges()
 		_chip_draw(f)
 		_info(f, t)
@@ -256,25 +279,50 @@ class ChartView extends Control:
 			var q: Vector2 = (p + d * (1 - absi(k)) + side * k).round()
 			draw_rect(Rect2(q, Vector2.ONE), col)
 
-	## A tapped ship's whole run lit up: solid rings where she docks, hollow
-	## diamonds where she passes.
-	func _path_of(id: String) -> void:
-		var path := World.route_path(id)
+	## The run the chart's ship is on, as ports: her whole route while she
+	## keeps one (world ships always, yours under a robot captain), the
+	## crossing she's on if you sent her somewhere, [] in port with no course.
+	func focus_path() -> Array:
+		if focus == "" or not World.SHIPS.has(focus):
+			return []
+		if not World.held(focus):
+			return World.route_path(focus)
+		var s := World.ship_at(focus, Game.now())
+		if s.state == "transit":
+			return World.voyage_path(focus, int(s.voyage))
+		return []
+
+	## A ship's run lit up: a dotted line along it, and (_passes_of) hollow
+	## diamonds where she passes without docking.
+	func _path_of(path: Array, col: Color) -> void:
 		for i in path.size() - 1:
 			var a := page(World.port_at(path[i]))
 			var b := page(World.port_at(path[i + 1]))
 			var n := int(a.distance_to(b) / 2.0)
 			for k in range(1, n):
-				draw_rect(Rect2(a.lerp(b, float(k) / n).round(), Vector2.ONE), Pal.GOLD)
+				draw_rect(Rect2(a.lerp(b, float(k) / n).round(), Vector2.ONE), col)
 
-	func _passes_of(id: String) -> void:
-		var path := World.route_path(id)
+	func _passes_of(path: Array, col: Color) -> void:
 		for i in range(1, path.size() - 1):
 			var c := page(World.port_at(path[i]))
 			for k in range(-10, 11):
 				var j := 10 - absi(k)
-				draw_rect(Rect2(c.x + k, c.y - j, 1, 1), Pal.GOLD)
-				draw_rect(Rect2(c.x + k, c.y + j, 1, 1), Pal.GOLD)
+				draw_rect(Rect2(c.x + k, c.y - j, 1, 1), col)
+				draw_rect(Rect2(c.x + k, c.y + j, 1, 1), col)
+
+	## The chart's ship lying at a dock: gold corner brackets round the port,
+	## and her name over it (YOU if you're aboard).
+	func _docked_mark(f: Font, c: Vector2, you: bool) -> void:
+		var r := 13 if not overview else 8
+		for sx in [-1, 1]:
+			for sy in [-1, 1]:
+				var corner := c + Vector2(sx * r, sy * r)
+				draw_rect(Rect2(corner.x - (3 if sx > 0 else 0), corner.y, 4, 1), Pal.GOLD)
+				draw_rect(Rect2(corner.x, corner.y - (3 if sy > 0 else 0), 1, 4), Pal.GOLD)
+		var txt := "YOU" if you else String(World.SHIPS[focus].name).to_upper()
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		var x := clampf(c.x - tw / 2.0, 2.0, size.x - tw - 2.0)
+		draw_string(f, Vector2(roundf(x), c.y - r - 9 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
 
 	## Region names, faint, in the space between the ports.
 	func _regions() -> void:
@@ -386,7 +434,7 @@ class ChartView extends Control:
 		var r := _chip()
 		draw_rect(r, Pal.VOID)
 		draw_rect(r.grow(-1), Pal.DUSK)
-		var txt := "YOU" if overview else "ALL"
+		var txt := ("SHIP" if focus != "" else "YOU") if overview else "ALL"
 		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 		draw_string(f, Vector2(roundf(r.position.x + (r.size.x - tw) / 2.0), r.position.y + 2 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.MIST)
 
@@ -397,7 +445,22 @@ class ChartView extends Control:
 		draw_rect(Rect2(0, y, size.x, 1), Pal.DUSK)
 		var a := ""
 		var b := ""
-		if picked != "" and World.SHIPS.has(picked):
+		var about := picked if picked != "" else focus
+		if about == focus and focus != "" and World.SHIPS.has(focus):
+			var s := World.ship_at(focus, t)
+			var sh: Dictionary = World.SHIPS[focus]
+			var on_route := not World.held(focus)
+			if s.state == "transit":
+				a = "%s > %s  %s" % [sh.name, World.port_name(s.to), Fmt.dur(int(s.arrive) - t)]
+			else:
+				a = "%s at %s" % [sh.name, World.port_name(s.at)]
+			if on_route:
+				b = "her run: " + " - ".join(World.route_path(focus).map(func(p): return World.port_name(p)))
+			elif s.state == "transit":
+				b = "one crossing, then she waits for orders"
+			else:
+				b = "no course set; drag the map, tap a port"
+		elif picked != "" and World.SHIPS.has(picked):
 			var s := World.ship_at(picked, t)
 			var sh: Dictionary = World.SHIPS[picked]
 			a = "%s > %s  %s" % [sh.name, World.port_name(s.to), Fmt.dur(int(s.arrive) - t)]

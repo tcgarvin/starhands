@@ -2,6 +2,10 @@ class_name RoutePlate
 extends Control
 ## A brass route plate: the ship's name, a line between two ports with a
 ## little ship marker moving along it, the status and the berth wage.
+## Tap it for her chart (a CHART tag in the corner says so): ChartSheet
+## with her as its focus, her run lit, or where she lies.
+
+signal tapped
 
 var ship := ""
 var from := ""
@@ -18,6 +22,26 @@ var idle := false
 
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 50)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+		tapped.emit()
+		accept_event()
+
+## The CHART tag, bottom right inside the brass, and how wide it is.
+func _tag(f: Font, w: int, h: int) -> int:
+	var tw := int(f.get_string_size("CHART", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
+	var r := Rect2(w - 9 - tw - 10, h - 17, tw + 10, 11)
+	draw_rect(r, Pal.BRASS)
+	draw_rect(r.grow(-1), Pal.UMBER)
+	# a little folded map: three panels, the middle one dark
+	var m := r.position + Vector2(3, 3)
+	draw_rect(Rect2(m, Vector2(1, 5)), Pal.CREAM)
+	draw_rect(Rect2(m + Vector2(1, 1), Vector2(1, 5)), Pal.COPPER)
+	draw_rect(Rect2(m + Vector2(2, 0), Vector2(1, 5)), Pal.CREAM)
+	draw_string(f, Vector2(r.position.x + 8, r.position.y + 2 + PixelFont.ASCENT), "CHART", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.CREAM)
+	return int(r.size.x) + 4
 
 func _draw() -> void:
 	var w := int(size.x)
@@ -35,6 +59,7 @@ func _draw() -> void:
 		draw_rect(Rect2(p, Vector2(2, 2)), Pal.CREAM)
 		draw_rect(Rect2(p + Vector2(1, 1), Vector2(1, 1)), Pal.COPPER)
 	var f := PixelFont.get_font()
+	var tag := _tag(f, w, h)
 	draw_string(HeadingFont.get_font(), Vector2(9, 6 + HeadingFont.ASCENT), ship.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.GOLD)
 	var wt := "YOURS" if mine else "%d CR" % wage
 	var ww := f.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
@@ -42,7 +67,7 @@ func _draw() -> void:
 	# the route line, port dots at either end, the ship somewhere between
 	if idle:
 		draw_string(f, Vector2(9, 18 + PixelFont.ASCENT), "In port at %s" % from, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.CREAM)
-		draw_string(f, Vector2(9, 31 + PixelFont.ASCENT), status, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.PALE)
+		draw_string(f, Vector2(9, 31 + PixelFont.ASCENT), status, HORIZONTAL_ALIGNMENT_LEFT, w - 18 - tag, PixelFont.SIZE, Pal.PALE)
 		return
 	var x0 := 12
 	var x1 := w - 12
@@ -72,4 +97,4 @@ func _draw() -> void:
 		if f.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x <= w - 18:
 			line = full
 	draw_string(f, Vector2(9, 25 + PixelFont.ASCENT), line, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.MIST)
-	draw_string(f, Vector2(9, 35 + PixelFont.ASCENT), status, HORIZONTAL_ALIGNMENT_LEFT, w - 18, PixelFont.SIZE, Pal.PALE)
+	draw_string(f, Vector2(9, 35 + PixelFont.ASCENT), status, HORIZONTAL_ALIGNMENT_LEFT, w - 18 - tag, PixelFont.SIZE, Pal.PALE)

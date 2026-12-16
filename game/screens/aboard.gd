@@ -67,6 +67,7 @@ var _aboard_btn: PixelButton
 var _note: Label
 var _refresh_t := 0.0
 var _crew_shown := ""
+var _open_chart := false
 
 func build() -> void:
 	var loc := Game.location()
@@ -114,6 +115,8 @@ func build() -> void:
 			outside.dev_at = a.trim_prefix("--nav=")   # dev: a moment of the voyage
 		if a.begins_with("--layer="):
 			ShipView.layer = int(a.trim_prefix("--layer="))   # dev: SHIP deck
+		if a == "--ship-chart":
+			_open_chart = true    # dev: open her chart, as a tap on the route plate
 	band.current = view
 	band.pick(view)
 	top += ViewBand.H + 1
@@ -125,6 +128,7 @@ func build() -> void:
 	add_child(v)
 	# NAV: where she's bound and her orders
 	route = RoutePlate.new()
+	route.tapped.connect(func(): _sheet(ChartSheet.new(_ship)))
 	v.add_child(route)
 	nav = NavBoard.new()
 	nav.ship = _ship
@@ -176,6 +180,8 @@ func build() -> void:
 	Game.state_changed.connect(_refresh)
 	_refresh()
 	_counters()
+	if _open_chart:
+		_sheet.call_deferred(ChartSheet.new(_ship))
 
 func _go_aboard() -> void:
 	var r := Game.board_mine()
