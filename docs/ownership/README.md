@@ -54,6 +54,8 @@ Tim: "When you buy the ship, you just buy the ship... on the ship is where you d
   fuel, parts and hands, plus the change in cargo still aboard at cost; owner's money in and out is shown but isn't profit. The purse
   screen has ADD and TAKE, the register (scrolls), the P/L and RESET REGISTER (tap twice). ADD FUNDS on TRADE AND SUPPLIES and IDLE is a
   shortcut to the money part alone.
+  The register resets when her robot captain takes her (idle taking effect, or START IDLE NOW: Tim, 17 Dec), so on coming back you see
+  how he did.
   A robot captain keeps back a crossing's fuel and parts plus a tenth (`RESERVE`), spends the rest on cargo, and waits in port when the purse
   can't cover that. A bill the purse can't meet at the dock is charged as far as it goes. World ships still settle when they dock.
 - **What she needs in it**, over 60 days with robots flying: an idle route earns nothing on 1,000 CR, 385 a day on 2,000 and 400 on 3,000 or

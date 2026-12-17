@@ -1462,6 +1462,8 @@ func start_route(to := "") -> Dictionary:
 		return {"ok": false, "why": "There's no lane there."}
 	if c.state == "loading":
 		Economy.stay(_state.economy, c.id, c.voyage, now())
+	if World.SHIPS[c.id].get("orders", "") != "route":
+		Economy.reset_register(_state.economy, c.id, now())    # his run starts a fresh register (Tim, 17 Dec)
 	World.SHIPS[c.id].orders = "route"
 	World.SHIPS[c.id].erase("plan")
 	if c.state != "sea":

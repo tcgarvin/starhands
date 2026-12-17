@@ -371,6 +371,7 @@ static func _skip(st: Dictionary, to: int) -> void:
 		var lying := World.captained(id) and World.held(id)
 		if lying and World.idle_at(id) >= 0 and World.idle_at(id) <= to:
 			World.SHIPS[id].orders = "route"
+			reset_register(st, id, World.idle_at(id))    # his run starts a fresh register (Tim, 17 Dec)
 		if int(c.load) < int(c.assign):
 			_load(st, id, int(c.assign))
 			c.load = c.assign
@@ -1256,6 +1257,8 @@ static func stay(st: Dictionary, id: String, v: int, t: int) -> void:
 ## Her owner's been away long enough: her robot captain has her, from now if
 ## she's lying in port, else when she docks.
 static func _hand_over(st: Dictionary, id: String, t: int) -> void:
+	if World.SHIPS[id].get("orders", "") != "route":
+		reset_register(st, id, t)    # so you can see how he did (Tim, 17 Dec)
 	World.SHIPS[id].orders = "route"
 	World.SHIPS[id].erase("plan")    # he goes his own way
 	var v := int(_cursor(st, id).assign) + 1
