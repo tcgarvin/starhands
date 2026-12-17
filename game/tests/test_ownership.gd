@@ -599,3 +599,21 @@ func test_he_moves_on_from_a_poor_port() -> void:
 		Economy.advance(st, T0 + 86400 * 2)
 		assert_true(World.voyage_at("own1", T0 + 86400 * 2) > 0, "he doesn't sit at %s" % p)
 	_done()
+
+func test_the_charts_prices_sell_her_hold_at_every_port() -> void:
+	var g := _svc()
+	g.dev_credits(World.TUG_PRICE + 3000)
+	g.dev_place("brassmoor")
+	g.buy_ship("TESS")
+	g.fund_purse(3000)
+	assert_eq(g.hold_prices(), {}, "an empty hold shows nothing")
+	assert_true(g.buy_cargo("parts", 4).ok)
+	var hp := g.hold_prices()
+	assert_eq(hp.size(), World.PORTS.size(), "a figure for every port")
+	var paid := int(g.command().cargo.parts.paid)
+	for p in hp:
+		if hp[p].all:
+			assert_eq(int(hp[p].net), int(hp[p].sale) - paid, "%s: the sale less what she paid" % p)
+	assert_true(hp.brassmoor.net < 0, "selling straight back loses the spread")
+	g.free()
+	_done()

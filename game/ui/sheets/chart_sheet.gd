@@ -21,6 +21,13 @@ extends Sheet
 ## Tap a port for what you can do about it (PortSheet): from a dock, teleport
 ## there for Game.TELEPORT_FARE.
 ##
+## PRICES (Tim, 17 Dec: "no easy way to see how much my cargo will sell for
+## at any given port"): a chip beside ALL. The first tap puts under every
+## port what your ship's hold would clear there today, less what it cost her
+## (the best port gold); each tap after shows one good's buy/sell at every
+## port, coloured by stock as on the Goods sheet; past the last good it's off.
+## Today's prices: they move before she gets there, and the bottom line says so.
+##
 ## A ship's chart (Tim, 16 Dec: "a chart available from the ship that shows
 ## the route that the ship is on, if any, or at least its location"): opened
 ## from the route plate on NAV with `focus` set. It opens centred on her, her
@@ -67,6 +74,9 @@ class ChartView extends Control:
 	var _press := Vector2.ZERO
 	var _drag := false
 	var _down := false
+	var prices := ""           # "", "hold", or a good: what PRICES shows
+	var _pr := {}              # port -> {text, colour}, refreshed now and then
+	var _pr_at := -1000000
 
 	const PORT_STYLE := {
 		"HUB": {"r": 10, "ring": "BRASS", "core": "RUST"},
@@ -93,6 +103,8 @@ class ChartView extends Control:
 		for a in OS.get_cmdline_user_args():
 			if a == "--chart=all":
 				overview = true    # dev: open on the whole map
+			if a.begins_with("--chart-prices="):
+				prices = a.trim_prefix("--chart-prices=")   # dev: hold, or a good
 			if a.begins_with("--chart-pick="):
 				picked = a.trim_prefix("--chart-pick=")   # dev: a ship tapped
 			if a.begins_with("--chart-pan="):
@@ -182,11 +194,58 @@ class ChartView extends Control:
 	func _chip() -> Rect2:
 		return Rect2(size.x - 30, 2, 28, 11)
 
+	## PRICES, just left of it.
+	func _price_chip() -> Rect2:
+		return Rect2(size.x - 72, 2, 40, 11)
+
+	## What PRICES steps through: your hold (when there's cargo aboard your
+	## ship), then each good, then off.
+	func _modes() -> Array:
+		return (["hold"] if not Game.hold_prices().is_empty() else []) + Economy.goods()
+
+	func _next_prices() -> void:
+		var m := _modes()
+		var i := m.find(prices)
+		prices = m[0] if prices == "" else (m[i + 1] if i >= 0 and i + 1 < m.size() else "")
+		_pr_at = -1000000
+
+	## The figure under each port, worked out at most once a second.
+	func _price_tags() -> Dictionary:
+		if prices == "":
+			return {}
+		if Time.get_ticks_msec() - _pr_at < 1000:
+			return _pr
+		_pr_at = Time.get_ticks_msec()
+		_pr = {}
+		if prices == "hold":
+			var hp := Game.hold_prices()
+			if hp.is_empty():
+				prices = ""
+				return _pr
+			var best := ""
+			for p in hp:
+				if best == "" or int(hp[p].net) > int(hp[best].net):
+					best = p
+			for p in hp:
+				var n := int(hp[p].net)
+				_pr[p] = {"text": ("+" if n >= 0 else "") + str(n) + ("" if hp[p].all else "*"),
+					"colour": Pal.GOLD if p == best else (Pal.GREEN if n >= 0 else Pal.RED)}
+			return _pr
+		var gi := Economy.goods().find(prices)
+		for p in World.PORTS:
+			var q: Dictionary = Game.quotes(p)[gi]
+			_pr[p] = {"text": "%d/%d" % [int(q.buy), int(q.sell)],
+				"colour": Pal.RED if q.word in ["scarce", "short"] else (Pal.GREEN if q.word in ["plenty", "glut"] else Pal.GOLD)}
+		return _pr
+
 	func _tap(at: Vector2) -> void:
 		if _chip().grow(4).has_point(at):
 			overview = not overview
 			_layout()
 			_centre_on(_you())
+			return
+		if _price_chip().grow_individual(4, 4, 1, 4).has_point(at):
+			_next_prices()
 			return
 		var best := ""
 		var bd := float(TAP_R)
@@ -226,6 +285,7 @@ class ChartView extends Control:
 				draw_rect(Rect2(p, Vector2.ONE), Pal.STEEL if not st[1] else Pal.MIST)
 		var t := Game.now()
 		var loc := Game.location()
+		var tags := _price_tags()
 		_regions()
 		# the lanes: dotted lines of beacons
 		for l in World.LANES:
@@ -240,7 +300,7 @@ class ChartView extends Control:
 		if picked != "" and picked != focus:
 			_path_of(World.route_path(picked), Pal.BONE if focus != "" else Pal.GOLD)
 		for port in World.PORTS:
-			_port(f, port, loc)
+			_port(f, port, loc, tags.get(port, {}))
 		if not run.is_empty():
 			_passes_of(run, Pal.GOLD)
 		if picked != "" and picked != focus:
@@ -335,7 +395,7 @@ class ChartView extends Control:
 
 	## A port: pixel rings in its kind's colours, its name under it (gold if
 	## you're there).
-	func _port(_f: Font, port: String, loc: Dictionary) -> void:
+	func _port(_f: Font, port: String, loc: Dictionary, tag := {}) -> void:
 		var c := page(World.port_at(port))
 		if c.y < -30 or c.y > size.y + 30 or c.x < -80 or c.x > size.x + 80:
 			return
@@ -364,6 +424,15 @@ class ChartView extends Control:
 		if here:
 			var pf := PixelFont.get_font()
 			draw_string(pf, Vector2(roundf(nx + nw + 3), ny + 1 + PixelFont.ASCENT), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+		if not tag.is_empty():
+			# PRICES: the figure under the name, on a dark plate so it reads over lanes
+			var pf := PixelFont.get_font()
+			var txt: String = tag.text
+			var pw := pf.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+			var px := roundf(clampf(c.x - pw / 2.0, 2.0, size.x - pw - 2.0))
+			var py := ny + (HeadingFont.SIZE + 2 if not overview else PixelFont.SIZE + 1)
+			draw_rect(Rect2(px - 2, py - 1, pw + 4, PixelFont.SIZE + 2), Pal.VOID)
+			draw_string(pf, Vector2(px, py + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, tag.colour)
 
 	## Arrows at the top and bottom edges when the map runs on past them,
 	## naming the ports that way (the road continues).
@@ -394,8 +463,10 @@ class ChartView extends Control:
 				continue
 			var txt := World.port_name(e[0][0][1]).to_upper()
 			var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
-			var x := roundf((size.x - tw + 8.0) / 2.0)
-			draw_rect(Rect2(0, e[1], size.x - 34, 10), Pal.VOID)
+			# the top one stays clear of the PRICES and ALL chips
+			var span: float = size.x - (76.0 if e[2] < 0 else 34.0)
+			var x := roundf((span - tw + 8.0) / 2.0)
+			draw_rect(Rect2(0, e[1], span, 10), Pal.VOID)
 			draw_string(f, Vector2(x, e[1] + 1 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.HAZE)
 			# a little arrowhead: the road goes on that way
 			for k in 4:
@@ -403,6 +474,12 @@ class ChartView extends Control:
 				draw_rect(Rect2(x - 9 + k, row, 7 - 2 * k, 1), Pal.HAZE)
 
 	func _chip_draw(f: Font) -> void:
+		var pr := _price_chip()
+		draw_rect(pr, Pal.VOID)
+		draw_rect(pr.grow(-1), Pal.BRASS if prices != "" else Pal.DUSK)
+		var pt := "PRICES" if prices == "" else ("HOLD" if prices == "hold" else Economy.good_name(prices).to_upper())
+		var pw := f.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		draw_string(f, Vector2(roundf(pr.position.x + (pr.size.x - pw) / 2.0), pr.position.y + 2 + PixelFont.ASCENT), pt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.SOOT if prices != "" else Pal.MIST)
 		var r := _chip()
 		draw_rect(r, Pal.VOID)
 		draw_rect(r.grow(-1), Pal.DUSK)
@@ -418,7 +495,18 @@ class ChartView extends Control:
 		var a := ""
 		var b := ""
 		var about := picked if picked != "" else focus
-		if about == focus and focus != "" and World.SHIPS.has(focus):
+		if picked == "" and prices != "":
+			# what the figures are, and that they're today's
+			if prices == "hold":
+				a = "HER HOLD, SOLD AT EACH PORT"
+				b = "less its cost, at today's prices"
+				for v in _pr.values():
+					if String(v.text).ends_with("*"):
+						b = "* not all sells there; today's prices"
+			else:
+				a = "%s: BUY/SELL, TODAY" % Economy.good_name(prices).to_upper()
+				b = "red short, green plenty"
+		elif about == focus and focus != "" and World.SHIPS.has(focus):
 			var s := World.ship_at(focus, t)
 			var sh: Dictionary = World.SHIPS[focus]
 			var on_route := not World.held(focus)

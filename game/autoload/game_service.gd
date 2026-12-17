@@ -1268,6 +1268,31 @@ func command() -> Dictionary:
 		"hold": Economy.hold(id), "room": Economy.hold(id) - Economy.crates_aboard(_state.economy, id),
 		"fuel": int(h.fuel) / 1000.0, "parts": int(h.parts) / 1000.0, "locker": Economy.LOCKER}
 
+## What her hold would clear at every port today, for the chart's PRICES
+## (Tim, 17 Dec): {port: {sale, net (sale less what those crates cost her),
+## all (every crate finds a buyer)}}, walked down each warehouse's curve as
+## a real sale would be. {} with no ship or an empty hold.
+func hold_prices() -> Dictionary:
+	var c := command()
+	if c.is_empty() or c.cargo.is_empty():
+		return {}
+	var st: Dictionary = _state.economy
+	var out := {}
+	for p in World.PORTS:
+		var sale := 0
+		var cost := 0.0
+		var all := true
+		for g in c.cargo:
+			var q := int(c.cargo[g].qty)
+			if q <= 0:
+				continue
+			var w := Economy.walk(st, p, g, q, true)
+			sale += int(w.total)
+			cost += float(c.cargo[g].paid) * float(w.qty) / float(q)
+			all = all and int(w.qty) >= q
+		out[p] = {"sale": sale, "net": sale - roundi(cost), "all": all}
+	return out
+
 ## The lanes out of her port (or the one she's bound for): [{to, secs (robots
 ## alone), fuel, parts (crates it takes), sale (what her cargo would clear
 ## there today), on_to, on_net (the best run on from there today, after fuel
