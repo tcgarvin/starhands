@@ -27,6 +27,6 @@ func build_body(a: Rect2) -> void:
 	go.size = Vector2(a.size.x, 17)
 	go.pressed.connect(func():
 		if Game.board_mine().ok:
-			Aboard.view = "nav"
+			Aboard.view = "ship"
 			Router.go("aboard"))
 	add_child(go)

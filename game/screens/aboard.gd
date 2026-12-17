@@ -12,9 +12,10 @@ extends Screen
 ## papers and stores, DECK every seat and who's on it, and the log. The fare
 ## is paid when she arrives.
 ##
-## Your own ship opens here from any port's Docks too (MY SHIP, params
-## {"afar": ship}): the same three views, without you in them, and GO ABOARD
-## in place of the way off.
+## Tapping your own ship in port boards her at once, on SHIP (Tim, 17 Dec).
+## She opens here from afar (params {"afar": ship}) only when you can't
+## board her: the same three views, without you in them, and GO ABOARD
+## with why not.
 
 var route: RoutePlate
 var nav: NavBoard
@@ -122,9 +123,21 @@ func build() -> void:
 	band.pick(view)
 	top += ViewBand.H + 1
 
+	var bottom := vp.y - maxi(4, Safe.insets(self).bottom)
+	# the way ashore sits at the foot of every view while she's docked
+	# (Tim, 17 Dec); underway it is LEAVE SHIP, on DECK only (14 Dec)
+	ashore = PixelButton.new("GO ASHORE", "ghost")
+	ashore.position = Vector2(4, bottom - 15)
+	ashore.size = Vector2(vp.x - 8, 15)
+	ashore.pressed.connect(func():
+		if Game.leave_ship().ok:
+			Router.go_home())
+	add_child(ashore)
+	if not _afar:
+		bottom -= 18
 	var v := VBoxContainer.new()
 	v.position = Vector2(4, top + 2)
-	v.size = Vector2(vp.x - 8, vp.y - top - maxi(4, Safe.insets(self).bottom))
+	v.size = Vector2(vp.x - 8, bottom - top - 2)
 	v.add_theme_constant_override("separation", 3)
 	add_child(v)
 	# NAV: where she's bound and her orders
@@ -155,13 +168,6 @@ func build() -> void:
 			StationSheet.open_on(self, st))
 	v.add_child(board)
 	board.refresh()
-	# DECK: the way off, docked or in flight (Tim, 14 Dec)
-	ashore = PixelButton.new("STEP ASHORE", "ghost")
-	ashore.custom_minimum_size = Vector2(0, 15)
-	ashore.pressed.connect(func():
-		if Game.leave_ship().ok:
-			Router.go_home())
-	v.add_child(ashore)
 	if _afar:
 		_aboard_btn = PixelButton.new("GO ABOARD", "primary")
 		_aboard_btn.custom_minimum_size = Vector2(0, 17)
@@ -187,7 +193,7 @@ func build() -> void:
 func _go_aboard() -> void:
 	var r := Game.board_mine()
 	if r.ok:
-		view = "nav"
+		view = "ship"
 		Router.go("aboard")
 	else:
 		_note.text = r.why
@@ -255,10 +261,16 @@ func _counters() -> void:
 	nav.visible = view == "nav"
 	papers.visible = view == "ship"
 	board.visible = view == "deck"
-	ashore.visible = view == "deck" and not _afar
+	ashore.visible = not _afar and (view == "deck" or not _underway())
 	log_board.visible = view == "deck"
 	if room:
 		room.caption_top = StatusStrip.H + 1
+
+## No shore to step onto: she's between ports, or lying at a mining field
+## (the way off is LEAVE SHIP, a teleport).
+func _underway() -> bool:
+	var w := World.ship_at(_ship, Game.now())
+	return w.state != "docked" or int(w.voyage) != _voyage or World.is_field(w.at)
 
 func _your_room() -> String:
 	for c in _crew:
@@ -435,18 +447,18 @@ func _refresh() -> void:
 	if route.idle:
 		route.status = "Awaiting your orders."
 		route.progress = 0.0
-		ashore.text = "STEP ASHORE"
 	elif t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
 		if World.waiting(_ship, _voyage, t):
 			route.status = "Waiting: her purse is light." if route.mine and Game.command().broke else "Waiting: no lane pays."
 		route.progress = 0.0
-		ashore.text = "STEP ASHORE"
 	else:
 		route.status = "Underway, %s. ~%s to go." % [Fmt.speed(float(w.speed)), Fmt.dur(vt.arrive - t)]
 		route.progress = float(w.progress)
-		if not _afar:
-			ashore.text = "LEAVE SHIP, TO %s" % World.port_name(Game.leave_to()).to_upper()
+	if not _afar:
+		var off := World.port_name(Game.leave_to()).to_upper()
+		ashore.text = "LEAVE SHIP, TO %s" % off if _underway() else "GO ASHORE · %s" % off
+		ashore.visible = view == "deck" or not _underway()
 	if _afar:
 		var loc := Game.location()
 		var here: bool = loc.kind == "port" and w.state == "docked" and w.at == loc.port

@@ -301,9 +301,15 @@ func _tug_strip(c: int) -> void:
 func _work() -> void:
 	open_sheet("allwork")
 
-## Your ship, from here: her three views (screens/aboard.gd).
+## Your ship, from here: straight aboard her, on SHIP (Tim, 17 Dec). Only
+## if you can't board her (no fare for the teleport) does she open from afar,
+## with why.
 func _my_ship() -> void:
-	Router.go("aboard", {"afar": Game.my_ship()})
+	if Game.board_mine().ok:
+		Aboard.view = "ship"
+		Router.go("aboard")
+	else:
+		Router.go("aboard", {"afar": Game.my_ship()})
 
 func _sign(id: String) -> void:
 	if not id.begins_with("berth:"):
