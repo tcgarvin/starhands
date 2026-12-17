@@ -19,7 +19,7 @@ extends RefCounted
 ##   1     straights on the rim (not the corners), so the burn can run along
 ##         the hull: 12% of rim sections at grade 1, rising to 20% by 17
 ##   every grade: the burn ~1.2% faster (cap 1.15/s), the gauge +0.6, the
-##         wait a little shorter, the trail a section longer every 6 grades
+##         wait (9 s at grade 1, 3.75 s at the floor) a little shorter, the trail a section longer every 6 grades
 ##   breakers: 2 a shift to grade 5, then 1. A tripped breaker forgives a
 ##         dead end (the burn holds in a socket you can aim) but marks the
 ##         shift as a pass, not a cruise, for the rating.
@@ -41,7 +41,7 @@ static func params(grade: int) -> Dictionary:
 		"grade": gr,
 		"speed": minf(1.15, snappedf(0.50 * pow(1.012, gr - 1), 0.001)),
 		"goal": mini(70, 28 + (gr - 1) * 3 / 5),   # less than before the port: the run out is part of the job
-		"lead": maxf(2.5, 6.0 - 0.15 * (gr - 1)),
+		"lead": 1.5 * maxf(2.5, 6.0 - 0.15 * (gr - 1)),   # the opening wait half as fast again (Tim, 17 Dec 2026)
 		"trail": mini(21, 11 + (gr - 1) / 6),   # 7x7 floor: a little shorter than on 7x8
 		"grace": maxf(0.22, 0.45 - 0.01 * (gr - 1)),
 		"w_d": 0.12 if gr >= 2 else 0.0,

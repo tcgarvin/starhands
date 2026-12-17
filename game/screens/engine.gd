@@ -24,6 +24,11 @@ var demo_rng := RandomNumberGenerator.new()
 var demo_next := 0.6
 var arming := false       # the swap key is pressed: the next two taps pick sections
 var pick := -1
+## While a swap is armed the burn holds, up to 2 s for each swap held, for
+## clumsy thumbs (Tim, 17 Dec 2026). The engine never sees the hold: the
+## screen just takes no steps, so the log and its replay are unchanged.
+const SWAP_HOLD := 2.0
+var swap_hold := SWAP_HOLD
 
 func build() -> void:
 	ctx = params.get("context", {"kind": "dockside", "ship": "molly", "station": "engine"})
@@ -137,7 +142,7 @@ func _tap(c: int) -> void:
 	_refresh()
 
 ## The swap key: arm the swap held (taps then pick two sections), or put it
-## away again. The burn doesn't wait while you choose.
+## away again. The burn holds while you choose, up to SWAP_HOLD a swap.
 func _swap_key() -> void:
 	if not started or paused or done or not s.live():
 		return
@@ -201,6 +206,11 @@ func _process(d: float) -> void:
 			note.text = ""
 	if not started or paused or done or s == null:
 		return
+	if arming and swap_hold > 0.0:
+		swap_hold -= d
+		acc = 0.0
+		_refresh()
+		return
 	acc += minf(d, 0.25)
 	var n := int(acc / Burn.STEP)
 	if n > 0:
@@ -215,6 +225,7 @@ func _process(d: float) -> void:
 			elif e.t == "full":
 				_say("Drive's full! Out the exhaust port")
 			elif e.t == "swap_got":
+				swap_hold = SWAP_HOLD
 				_say("Swap held! Tap the swap key")
 		if demo and s.live():
 			_demo_step()
