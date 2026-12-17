@@ -8,15 +8,22 @@ extends SceneTree
 ## courier=1: they never trade, only carry packets from the boards (best fee
 ## an hour, docs/missions); courier=2: they trade, and take a packet too when
 ## one's for the port they're sailing to.
-
-var opt := {"days": 60.0, "work": 1.0, "hours": 0.0, "plan": 1.0, "purse": 12000.0, "courier": 0.0}
+## mine=1: a Cob that only mines (Tim, 17 Dec 2026: a captain working mining
+## shouldn't make more than one working trading): the best run an hour
+## (Economy.digs), full hold, sold at its market; work=N makes her mining N
+## times as fast as well as her crossings. minefill=S: her robots' fill (s).
+var opt := {"days": 60.0, "work": 1.0, "hours": 0.0, "plan": 1.0, "purse": 12000.0, "courier": 0.0, "mine": 0.0, "minefill": 0.0}
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		opt[kv[0]] = float(kv[1])
 	var t0 := World.EPOCH + 86400 * 3
-	World.commission({"own1": World.new_dray("TESS", "hand:1", "SIM", "brassmoor", "kettle", t0)})
+	World.commission({"own1": World.new_ship("cob" if opt.mine > 0.0 else "dray", "TESS", "hand:1", "SIM", "brassmoor", "kettle", t0)})
+	if opt.mine > 0.0:
+		if opt.minefill > 0.0:
+			World.SHIPS.own1.mine = int(opt.minefill)
+		World.SHIPS.own1.mine = roundi(float(World.SHIPS.own1.mine) / maxf(1.0, opt.work))
 	World.SHIPS.own1.orders = "hold"
 	World.fleet = {"own1": {"av": 0, "as": t0, "ev": {}, "done": {}}}
 	if opt.work > 1.0:
@@ -41,6 +48,27 @@ func _init() -> void:
 			if opt.hours > 0.0:    # they look in on the hour they look in
 				var gap := int(opt.hours * 3600)
 				t = t0 + ceili(float(t - t0) / gap) * gap
+			continue
+		if opt.mine > 0.0:
+			if World.is_field(w.at):
+				# she fills her hold, then takes it to the best market from here
+				var full := World.full_at("own1", int(w.voyage))
+				if t < full:
+					t = full
+					continue
+				Economy.cast_off(st, "own1", int(w.voyage), Economy.sell_ore(st, "own1", w.at, int(w.voyage)), t)
+				t = int(World.voyage_times("own1", int(w.voyage)).depart)
+				trips += 1
+				continue
+			for g in Economy.aboard(st, "own1").cargo.keys():
+				Economy.sell_cargo(st, "own1", w.at, g, 999, t)
+			var d := Economy.digs(st, "own1", w.at)
+			if d.is_empty() or float(d[0].rate) <= 0.0:
+				t += 3600
+				continue
+			Economy.cast_off(st, "own1", int(w.voyage), String(d[0].field), t)
+			t = int(World.voyage_times("own1", int(w.voyage)).depart)
+			trips += 1
 			continue
 		for g in Economy.aboard(st, "own1").cargo.keys():
 			Economy.sell_cargo(st, "own1", w.at, g, 999, t)

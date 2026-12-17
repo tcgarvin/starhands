@@ -826,7 +826,7 @@ static func digs(st: Dictionary, id: String, from: String, v := -1) -> Array:
 			var back := World.path_length(World.shortest_path(f, p))
 			var fly := float(sh.pace) * (there + back)
 			var fuel := mid(st, from, "fuel") * float(c.fuel_per_unit) * (there + back)
-			var parts := mid(st, p, "parts") * float(c.parts_per_hour) * (fly + float(c.get("mine_wear", 0.0)) * mine) / 3600.0
+			var parts := mid(st, p, "parts") * (float(c.parts_per_hour) * fly / 3600.0 + float(c.cut_wear) * crates)
 			var sale := float(walk(st, p, "ore", crates, true).total)
 			var secs := fly + mine + float(sh.dwell)
 			var net := sale - fuel - parts
@@ -836,7 +836,7 @@ static func digs(st: Dictionary, id: String, from: String, v := -1) -> Array:
 			var full := World.scoop_secs(id, f) * int(sh.hold) * World.SCOOPS_PER_CRATE
 			var lfly := float(sh.pace) * loop
 			var lcost := mid(st, p, "fuel") * float(c.fuel_per_unit) * loop \
-				+ mid(st, p, "parts") * float(c.parts_per_hour) * (lfly + float(c.get("mine_wear", 0.0)) * full) / 3600.0
+				+ mid(st, p, "parts") * (float(c.parts_per_hour) * lfly / 3600.0 + float(c.cut_wear) * int(sh.hold))
 			var lsale := float(walk(st, p, "ore", int(sh.hold), true).total)
 			out.append({"field": f, "to": p, "crates": crates, "sale": sale, "cost": fuel + parts, "net": net, "secs": secs,
 				"rate": (lsale - lcost) / (lfly + full + float(sh.dwell)) * 3600.0, "lnet": lsale - lcost,
@@ -949,13 +949,20 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 
 ## A hand's ship leaves a field (Tim, 17 Dec 2026: ore sold wherever it's
 ## wanted): every whole crate she cut goes into her hold as her own cargo,
-## at no cost (the cutting was her robots' time and upkeep), for her captain
+## at no cost but the parts her cutters wear (cut_wear a crate), for her captain
 ## to sell at any port; and her lockers give the fuel for the run to it,
 ## what they lack from a tender at the nearest port's price.
 static func _off_field(st: Dictionary, id: String, v: int) -> void:
 	var vt := World.voyage_times(id, v)
 	var n := World.ore_cut(id, v)
 	if n > 0:
+		# every crate cut wears her cutters and grapples (cfg cut_wear: parts a
+		# crate), from her lockers, the rest from a tender at the nearest port's price
+		var worn := _from_locker(st, id, "parts", roundi(float(cfg().cut_wear) * n * 1000.0))
+		var bill := _pay(books(st, id), id, roundi(worn / 1000.0 * mid(st, vt.from, "parts")))
+		books(st, id).spent = int(books(st, id).spent) + bill
+		note(st, id, "parts", -bill, int(vt.depart), {"p": World.field_port(vt.from)})
+		_burn(st, vt.from, "parts", worn)
 		var c: Dictionary = aboard(st, id).cargo
 		var was: Dictionary = c.get("ore", {"qty": 0, "paid": 0})
 		c.ore = {"qty": int(was.qty) + n, "paid": int(was.paid), "owed": int(was.get("owed", 0))}
@@ -1000,11 +1007,6 @@ static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
 	if World.captained(id):
 		flown += int(books(st, id).get("fly", 0))
 		books(st, id).erase("fly")
-		if World.is_field(vt.from):
-			# her robots wear out cutters and grapples while they mine, as they
-			# do her drives in flight (cfg mine_wear: a share of the flying rate)
-			var dug := World.voyage_times(id, v)
-			flown += roundi(float(cfg().get("mine_wear", 0.0)) * mini(int(dug.depart) - int(dug.dwell_start), World.full_at(id, v) - int(dug.dwell_start)))
 	if World.is_miner(id) and not World.captained(id):
 		var out := World.voyage_times(id, v - 1)
 		flown += int(out.arrive) - int(out.depart)

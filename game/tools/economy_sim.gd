@@ -10,7 +10,7 @@ extends SceneTree
 ##   cobs=0      owned Cobs to add on day 0, mining under their robot
 ##               captains (Tim, 17 Dec 2026: idle modes about level)
 ##   mine=0      seconds a Cob's robots take to fill her hold (0: World.COB_MINE)
-##   wear=-1     mining's parts wear, a share of flying's (-1: economy.json's)
+##   wear=-1     crates of parts worn a crate of ore cut (-1: economy.json's cut_wear)
 ##   grow=0      percent more of them every day
 ##   every=10    days between rows of stock against target
 ##   crews=0     Mining shifts an hour aboard each miner on the field (30
@@ -178,7 +178,7 @@ func _add_cobs(t: int, n: int) -> void:
 		if int(opt.mine) > 0:
 			World.SHIPS[id].mine = int(opt.mine)
 		if float(opt.wear) >= 0.0:
-			Economy.cfg().mine_wear = float(opt.wear)
+			Economy.cfg().cut_wear = float(opt.wear)
 		World.fleet[id] = {"av": 0, "as": at, "ev": {}, "done": {}}
 		Economy.enroll(st, id, at)
 		Economy.books(st, id).purse = int(opt.purse)

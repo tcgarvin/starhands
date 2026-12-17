@@ -393,9 +393,10 @@ const YARD := {"dray": TUG_PRICE, "cob": TUG_PRICE}
 
 ## A hand's Cob mines at her robots' pace: seconds to fill her hold on a
 ## field of richness 1 with nobody working her (the world's own miners are
-## quicker, for their 20/20/60 round). Tuned so an idle Cob earns about what
-## an idle Dray does (Tim, 17 Dec: idle modes about level; tools/mining_sim).
-const COB_MINE := 129600
+## quicker, for their 20/20/60 round): 12 h (Tim, 17 Dec: 36 h too long). Her
+## cutters wear parts by the crate (economy.json cut_wear), which keeps an idle
+## Cob earning about what an idle Dray does (idle modes about level; economy_sim cobs=).
+const COB_MINE := 43200
 
 ## A second-hand ship of a yard hull for a hand.
 static func new_ship(hull: String, ship_name: String, owner: String, owner_name: String, port: String, to: String, t: int) -> Dictionary:

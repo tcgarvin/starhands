@@ -114,7 +114,9 @@ func test_leaving_early_takes_what_shes_cut() -> void:
 	g.advance_time(int(World.voyage_times("own1", g.command().voyage).arrive) - g.now() + 60)
 	var k: Array = g.courses().filter(func(x): return x.to == "scree")
 	assert_eq(int(k[0].room), 10 - ore)
-	g.cast_off("scree")
+	# her cutters wore parts for every crate (cut_wear): stock up again
+	assert_true(g.buy_supplies("parts").ok)
+	assert_true(g.cast_off("scree").ok)
 	g.advance_time(int(World.voyage_times("own1", g.command().voyage).arrive) - g.now() + World.COB_MINE)
 	assert_eq(int(g.command().ore), 10 - ore, "the rest of her hold")
 	_adds_up(g)

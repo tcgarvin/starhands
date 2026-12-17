@@ -140,25 +140,37 @@ up from that market. While one pays he mines (sails out, fills her hold, takes t
 market, `Economy.sell_ore`), else he trades like a Dray. IDLE MODE shows the runs first ("Mine The
 Shingle +NNN, 10 ore to Stitch, +NN an hour").
 
-**Pacing.** Ore costs a miner nothing but time and upkeep, so a hold of it is worth far more than a
-trader's margin on one; mining's pace is what levels them. A hand's Cob robots take **36 hours** to
-fill her hold on a field of richness 1 (`World.COB_MINE`; the world's miners keep their 3.6 h).
-`economy_sim.gd -- cobs=N ships=N` prints each kind's CR a day by purse (`mine=` and `wear=` to try
-others). Results (warmed 30 days, 6 Drays and 6 Cobs):
+**Pacing** (retuned 17 Dec: Tim, "36 hours seems too long for mining, for idle"; a captain working
+mining may beat idle but shouldn't beat a captain working trading, and no hard cap). Ore costs a
+miner nothing but time and upkeep, so a hold of it is worth far more than a trader's margin on one.
+A hand's Cob robots fill her hold in **12 hours** on a field of richness 1 (`World.COB_MINE`; the
+world's miners keep their 3.6 h), and her cutters wear **0.09 crates of parts for every crate of ore
+cut** (`economy.json` `cut_wear`), billed when she leaves the field, from her lockers first, the rest
+at the nearest port's price. Wear by the crate, not the hour, so a slow fill doesn't turn into a
+loss (wear by the hour made the fill a cliff). `economy_sim.gd -- cobs=N ships=N` prints each kind's
+CR a day by purse (`mine=` and `wear=` to try others). Results (warmed 30 days, 6 Drays and 6 Cobs,
+40 days, 12 h fill):
 
-| robots fill her hold in | mining wear | idle Cob CR/day | idle Dray CR/day |
-|---|---|---|---|
-| 12 h | none | 785 | 297 |
-| 12 h | half flying's | 157 | 308 |
-| 24 h | none | 457 | 320 |
-| 24 h | half flying's | 0 (never pays; she waits) | 289 |
-| **36 h** | **none** | **313** | **293** |
+| cutter wear a crate | idle Cob CR/day | idle Dray CR/day |
+|---|---|---|
+| none (36 h fill, the first tuning) | 313 | 293 |
+| 0.05 | 525 | 304 |
+| 0.08 | 369 | 298 |
+| **0.09** | **317** | **298** |
+| 0.10 | 259 | 307 |
+| 0.12 | 155 | 307 |
 
-Over 60 days with 12 Cobs: Cobs 317, Drays 427 (the world drifts and trading margins widen late in
-a long run). Wearing parts while mining makes the fill a cliff (a little slower and no run pays), so
-`mine_wear` is 0 and the pace alone sets it. `test_fields.gd` keeps idle mining within 0.6 to 1.6 of
-idle trading. Captained mining is another matter: one keen Hew shift is worth about 2 hours of a
-Cob's robots, so a captain who works her earns well above idle.
+`test_fields.gd` keeps idle mining within 0.6 to 1.6 of idle trading.
+
+Captained, one ship, 30 days (`captain_sim.gd -- mine=1`, against the same captain trading):
+
+| | trading | mining |
+|---|---|---|
+| robots only (`work=1`) | 501 CR/day | 266 CR/day |
+| worked hard, 10x robots' pace (`work=10`) | 9,168 | 6,779 |
+
+So a working mining captain earns well above idle but stays under a working trader. If that ever
+flips, slow what a hand's Hew shift is worth rather than cap it.
 
 ## Not yet
 - Risky fields (the `risk` field is there, nothing reads it), richer and poorer fields (`rich`).
