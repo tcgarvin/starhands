@@ -1257,6 +1257,7 @@ static func stay(st: Dictionary, id: String, v: int, t: int) -> void:
 ## she's lying in port, else when she docks.
 static func _hand_over(st: Dictionary, id: String, t: int) -> void:
 	World.SHIPS[id].orders = "route"
+	World.SHIPS[id].erase("plan")    # he goes his own way
 	var v := int(_cursor(st, id).assign) + 1
 	var ds := int(World.voyage_times(id, v).dwell_start)
 	if ds <= t:

@@ -678,3 +678,27 @@ func test_a_course_longer_than_her_lockers() -> void:
 	_adds_up(g)
 	g.free()
 	_done()
+
+## Stops on the way: she docks there so you can trade, and her plan waits.
+func test_stops_on_a_course() -> void:
+	var g := _captain()
+	for i in 3:
+		g.buy_supplies("fuel")
+		g.buy_supplies("parts")
+	var path := World.shortest_path("brassmoor", "undertow")
+	var stop: String = path[1]
+	assert_true(g.cast_off("undertow", [stop, "lastpost"]).ok, "a port off the course is no stop")
+	assert_eq(g.command().to, stop, "she sails for the stop")
+	assert_eq(g.plan(), ["undertow"], "the rest is her plan")
+	g.advance_time(int(g.command().left) + 1)
+	assert_eq([g.command().state, g.command().at], ["port", stop], "she docks there")
+	assert_true(g.buy_cargo("fuel", 2).ok, "and you can trade")
+	assert_true(g.cast_off("undertow").ok)
+	assert_eq(g.plan(), [], "done with it")
+	for i in 3:
+		if g.command().state != "port":
+			g.advance_time(int(g.command().left) + 1)
+	assert_eq([g.command().state, g.command().at], ["port", "undertow"])
+	_adds_up(g)
+	g.free()
+	_done()

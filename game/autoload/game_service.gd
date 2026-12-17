@@ -1398,11 +1398,19 @@ func _deal(f: Callable) -> Dictionary:
 ## Cast off for any port: one lane away, or the shortest chain of lanes,
 ## passing the ports between without docking. She leaves as soon as the
 ## crates you've traded are moved (Cargo shifts hurry that along), or at once.
-func cast_off(to: String) -> Dictionary:
+## `stops`: ports on the way where she's to dock, so you can trade there
+## (Tim, 17 Dec 2026, a plan or route). She sails for the first; the rest,
+## and `to`, are her plan (plan()), and SET COURSE offers it again when she
+## docks.
+func cast_off(to: String, stops := []) -> Dictionary:
 	var c := command()
 	var why := _not_in_port(c)
-	if why == "" and (to == c.at or World.shortest_path(c.at, to).size() < 2):
+	var path := World.shortest_path(c.at, to) if why == "" else []
+	if why == "" and (to == c.at or path.size() < 2):
 		why = "There's no course there."
+	var plan: Array = path.slice(1, -1).filter(func(p): return p in stops) + [to] if why == "" else []
+	if why == "":
+		to = plan.pop_front()
 	if why == "":
 		var g := Economy.short_of(_state.economy, c.id, c.at, to)
 		if g != "":
@@ -1410,11 +1418,22 @@ func cast_off(to: String) -> Dictionary:
 	if why != "":
 		return {"ok": false, "why": why}
 	Economy.cast_off(_state.economy, c.id, c.voyage, to, now())
+	if plan.is_empty():
+		World.SHIPS[c.id].erase("plan")
+	else:
+		World.SHIPS[c.id].plan = plan
 	var via: Array = World.shortest_path(c.at, to).slice(1, -1)
-	_log_ship(c.id, c.voyage, "%s set her course for %s%s." % [_state.profile.name, World.port_name(to),
-		"" if via.is_empty() else ", by " + ", ".join(via.map(func(p): return World.port_name(p)))])
+	_log_ship(c.id, c.voyage, "%s set her course for %s%s%s." % [_state.profile.name, World.port_name(to),
+		"" if via.is_empty() else ", by " + ", ".join(via.map(func(p): return World.port_name(p))),
+		"" if plan.is_empty() else ", then " + ", ".join(plan.map(func(p): return World.port_name(p)))])
 	_ordered()
 	return {"ok": true}
+
+## Where her captain means her to go after the port she's bound for or lies
+## at: the stops still to make, then the end of the course. [] if none.
+func plan() -> Array:
+	var id := my_ship()
+	return Array(World.SHIPS[id].get("plan", [])) if id != "" else []
 
 ## Take her from her robot captain, or stop her casting off. At sea she docks
 ## first, then waits for you.
@@ -1424,6 +1443,8 @@ func take_command() -> Dictionary:
 		return {"ok": false, "why": "You haven't a ship."}
 	if c.state == "loading" or (c.state == "port" and c.route):
 		Economy.stay(_state.economy, c.id, c.voyage, now())
+	if c.state == "loading":
+		World.SHIPS[c.id].erase("plan")    # she isn't going after all
 	World.SHIPS[c.id].orders = "hold"
 	_ordered()
 	return {"ok": true}
@@ -1442,6 +1463,7 @@ func start_route(to := "") -> Dictionary:
 	if c.state == "loading":
 		Economy.stay(_state.economy, c.id, c.voyage, now())
 	World.SHIPS[c.id].orders = "route"
+	World.SHIPS[c.id].erase("plan")
 	if c.state != "sea":
 		Economy.start_route(_state.economy, c.id, c.voyage, to, now())
 	_ordered()

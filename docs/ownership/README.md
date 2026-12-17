@@ -39,6 +39,9 @@ Tim: "When you buy the ship, you just buy the ship... on the ship is where you d
   the whole chain. SET COURSE lists every port nearest first with its legs and time; CHART plots the pick in gold. On the chart, with her
   lying in port under your orders, tapping a port plots the course there and its sheet has SET HER COURSE HERE. A long course can need more
   than a locker holds: full lockers will do and the rest comes from her purse on the way (`courses()` `extra`, warned when the purse is short).
+  Stops: on a course past the next port, SET COURSE has a chip for each port she'd pass; lit, she docks there so you can trade.
+  `cast_off(to, stops)` sails for the first and keeps the rest as her `plan` (`Game.plan()`); SET COURSE picks it up again where she
+  docks. A robot captain taking over, or STAY IN PORT, drops it.
 - **NAV** has the orders: SET COURSE, STAY IN PORT while she's still loading, IDLE MODE, TAKE COMMAND. At sea, orders wait for the dock.
 - **SHIP** has TRADE AND SUPPLIES. You buy and sell crates at the port's prices (`Economy.buy_cargo`, `sell_cargo`, kept in `economy.holds`).
   Her lockers hold five crates each of fuel and parts (`buy_supplies`, from her purse); a crossing uses them before buying at the dock, and

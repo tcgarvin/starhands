@@ -43,8 +43,10 @@ extends Sheet
 
 ## The ship this chart is about, or "" for the plain chart.
 var focus := ""
-## A course being plotted, as ports (both ends), or [].
+## A course being plotted, as ports (both ends), or []; and the ports on it
+## where she'd stop (CourseSheet's stops).
 var plan: Array = []
+var stops: Array = []
 var view: ChartView
 
 func _init(ship := "") -> void:
@@ -55,6 +57,7 @@ func build_body(a: Rect2) -> void:
 	var c := ChartView.new()
 	c.focus = focus
 	c.plan = plan
+	c.stops = stops
 	view = c
 	c.position = a.position
 	c.size = a.size
@@ -100,6 +103,7 @@ class ChartView extends Control:
 	var picked := ""           # a ship you tapped
 	var focus := ""            # the ship this chart is about (ChartSheet.focus)
 	var plan: Array = []       # a course being plotted (ChartSheet.plan)
+	var stops: Array = []      # and where on it she'd dock (ChartSheet.stops)
 	var _press := Vector2.ZERO
 	var _drag := false
 	var _down := false
@@ -359,14 +363,17 @@ class ChartView extends Control:
 		if not run.is_empty():
 			_passes_of(run, Pal.GOLD)
 		if not plan.is_empty():
-			_passes_of(plan, Pal.GOLD)
-			var end := page(World.port_at(plan[-1]))
-			var r := 13 if not overview else 8    # gold brackets where she'd dock
-			for sx in [-1, 1]:
-				for sy in [-1, 1]:
-					var corner := end + Vector2(sx * r, sy * r)
-					draw_rect(Rect2(corner.x - (3 if sx > 0 else 0), corner.y, 4, 1), Pal.GOLD)
-					draw_rect(Rect2(corner.x, corner.y - (3 if sy > 0 else 0), 1, 4), Pal.GOLD)
+			_passes_of(plan.filter(func(p): return p == plan[0] or p == plan[-1] or not p in stops), Pal.GOLD)
+			for p in plan:
+				if p != plan[-1] and not p in stops:
+					continue
+				var end := page(World.port_at(p))
+				var r := 13 if not overview else 8    # gold brackets where she'd dock
+				for sx in [-1, 1]:
+					for sy in [-1, 1]:
+						var corner := end + Vector2(sx * r, sy * r)
+						draw_rect(Rect2(corner.x - (3 if sx > 0 else 0), corner.y, 4, 1), Pal.GOLD)
+						draw_rect(Rect2(corner.x, corner.y - (3 if sy > 0 else 0), 1, 4), Pal.GOLD)
 		if picked != "" and picked != focus:
 			_passes_of(World.route_path(picked), Pal.BONE if focus != "" else Pal.GOLD)
 		# ships in flight, along their paths; expresses are chevrons, yours gold
@@ -563,7 +570,14 @@ class ChartView extends Control:
 			var secs := float(World.SHIPS[focus].pace) if focus != "" and World.SHIPS.has(focus) else float(Economy.cfg().robot_pace)
 			secs *= World.path_length(plan)
 			a = "COURSE: %s  %s" % [World.port_name(plan[-1]).to_upper(), Fmt.dur(roundi(secs))]
-			b = "direct, one lane" if plan.size() == 2 else "%d legs, passing %s" % [plan.size() - 1, ", ".join(plan.slice(1, -1).map(func(p): return World.port_name(p)))]
+			var mid := plan.slice(1, -1)
+			var at := mid.filter(func(p): return p in stops)
+			var by := mid.filter(func(p): return not p in stops)
+			b = "direct, one lane" if plan.size() == 2 else "%d legs" % (plan.size() - 1)
+			if not at.is_empty():
+				b += ", stopping at " + ", ".join(at.map(func(p): return World.port_name(p)))
+			elif not by.is_empty():
+				b += ", passing " + ", ".join(by.map(func(p): return World.port_name(p)))
 		elif picked == "" and prices != "":
 			# what the figures are, and that they're today's
 			if prices == "hold":
@@ -585,6 +599,8 @@ class ChartView extends Control:
 				a = "%s at %s" % [sh.name, World.port_name(s.at)]
 			if on_route:
 				b = "her run: " + " - ".join(World.route_path(focus).map(func(p): return World.port_name(p)))
+			elif not Array(sh.get("plan", [])).is_empty():
+				b = "then on to " + ", ".join(Array(sh.plan).map(func(p): return World.port_name(p)))
 			elif s.state == "transit" and not Array(s.get("via", [])).is_empty():
 				b = "passing " + ", ".join(Array(s.via).map(func(p): return World.port_name(p))) + "; then she waits"
 			elif s.state == "transit":

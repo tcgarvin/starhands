@@ -11,6 +11,10 @@ extends Sheet
 ## passes the ports between without docking, the way an express does. CHART
 ## shows the course plotted in gold before you commit, and the note warns
 ## when her lockers or her purse won't cover the whole of it.
+##
+## Stops (a plan, or route): on a course past the next port, a chip for each
+## port she'd pass. Lit, she docks there so you can trade, and her plan
+## (Game.plan()) waits: open SET COURSE again there and it's picked for you.
 
 var to := ""
 var board: RowsBoard
@@ -19,11 +23,20 @@ var _chart: PixelButton
 var _note: Label
 var _ks: Array = []
 var _ks_at := -1000000
+var stops: Array = []          # ports on the way she's to dock at
+var _chips: Array = []         # [port, PixelButton]
+var _chip_y := 0.0
+var _a := Rect2()
 
 func _init(pick := "") -> void:
 	title = "SET COURSE"
 	close_text = "BACK"
 	to = pick
+	var plan := Game.plan()
+	var c := Game.command()
+	if to == "" and not plan.is_empty() and not c.is_empty() and c.state == "port" and not c.route:
+		to = plan[-1]    # carry on with her plan
+		stops = plan.slice(0, -1)
 
 func build_body(a: Rect2) -> void:
 	var c := Game.command()
@@ -33,10 +46,16 @@ func build_body(a: Rect2) -> void:
 	var y := a.position.y
 	board = RowsBoard.new("FROM %s" % World.port_name(c.at).to_upper())
 	board.position = Vector2(a.position.x, y)
-	board.size = Vector2(a.size.x, minf(29 + n * 20, a.size.y - 17 - 4 - 48))
+	board.size = Vector2(a.size.x, minf(29 + n * 20, a.size.y - 17 - 4 - 16 - 48))
 	board.scrolls = true
 	board.row_tapped.connect(func(id):
+		if id != to:
+			stops = []
 		to = id
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--course-stop="):
+				stops.append(arg.trim_prefix("--course-stop="))    # dev: a stop lit
+		_make_chips()
 		tick()
 		if "--course-chart" in OS.get_cmdline_user_args():
 			_show_chart.call_deferred())    # dev: the pick plotted on the chart
@@ -52,8 +71,54 @@ func build_body(a: Rect2) -> void:
 	_go.size = Vector2(a.size.x - 41, 17)
 	_go.pressed.connect(_order)
 	add_child(_go)
+	_chip_y = y + 20
+	_a = a
 	_note = text("", Vector2(a.position.x + 2, y + 20), a.size.x - 4, Pal.HAZE)
+	_make_chips()
 	tick()
+
+## A chip for each port the picked course passes: tap to stop there.
+func _make_chips() -> void:
+	for ch in _chips:
+		ch[1].queue_free()
+	_chips = []
+	var k := _pick()
+	var via: Array = k.get("via", [])
+	if via.is_empty() or _note == null:
+		if _note != null:
+			_note.position.y = _chip_y
+		return
+	var w := floorf((_a.size.x - 2.0 * (via.size() - 1)) / via.size())
+	for i in via.size():
+		var p: String = via[i]
+		var b := PixelButton.new(_chip_name(p, w), "plain")
+		b.position = Vector2(_a.position.x + i * (w + 2), _chip_y)
+		b.size = Vector2(w, 13)
+		b.pressed.connect(func():
+			if p in stops:
+				stops.erase(p)
+			else:
+				stops.append(p)
+			tick())
+		add_child(b)
+		_chips.append([p, b])
+	_note.position.y = _chip_y + 16
+
+## A port's name that fits a chip: whole, or its first word.
+static func _chip_name(p: String, w: float) -> String:
+	var n := World.port_name(p).to_upper()
+	var f := PixelFont.get_font()
+	if f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x > w - 4:
+		n = n.get_slice(" ", 0)
+	while n.length() > 3 and f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x > w - 4:
+		n = n.left(n.length() - 1)
+	return n
+
+func _pick() -> Dictionary:
+	for k in _courses():
+		if k.to == to:
+			return k
+	return {}
 
 ## Game.courses(), worked out afresh every few seconds (it prices every port).
 func _courses() -> Array:
@@ -76,6 +141,9 @@ func tick() -> void:
 	var rows := []
 	var pick := {}
 	rows.append({"text": "Aboard: %.1f fuel, %.1f parts" % [c.fuel, c.parts], "colour": Pal.HAZE})
+	var plan := Game.plan()
+	if not plan.is_empty():
+		rows.append({"text": "Her plan: on to " + ", ".join(plan.map(func(p): return World.port_name(p))), "colour": Pal.GOLD})
 	for k in _courses():
 		if k.to == to:
 			pick = k
@@ -90,11 +158,26 @@ func tick() -> void:
 			row.line += ", then %s %s%d" % [World.port_name(k.on_to), "+" if int(k.on_net) >= 0 else "", int(k.on_net)]
 		rows.append(row)
 	board.set_rows(rows)
-	_go.text = "CAST OFF" if to == "" else "CAST OFF FOR %s" % World.port_name(to).to_upper()
+	for ch in _chips:
+		ch[1].variant = "primary" if ch[0] in stops else "plain"
+	var first := to
+	for p in pick.get("via", []):
+		if p in stops:
+			first = p
+			break
+	_go.text = "CAST OFF" if to == "" else "CAST OFF FOR %s" % World.port_name(first).to_upper()
 	_go.disabled = to == "" or c.state != "port" or c.route
 	_chart.disabled = to == ""
 	_note.text = "Pick a port. Past the next one, she passes the ports between without docking."
 	if pick.is_empty():
+		return
+	if first != to:
+		var on := Array(pick.via).filter(func(p): return p in stops) + [to]
+		on.pop_front()
+		_note.text = "She docks at %s for you to trade, then on to %s when you cast off again. Takes %.1f fuel, %.1f parts to there." % [
+			World.port_name(first), ", ".join(on.map(func(p): return World.port_name(p))), _leg(c, first).fuel, _leg(c, first).parts]
+		if _short(c, _leg(c, first)) != "":
+			_note.text = "She's short of %s even for %s. Buy it on SHIP, under TRADE AND SUPPLIES." % [_short(c, _leg(c, first)), World.port_name(first)]
 		return
 	var sells := "Her hold's empty." if c.cargo.is_empty() else "Her cargo clears %s%s there." % ["+" if int(pick.sale) >= 0 else "", Fmt.cr(int(pick.sale))]
 	var course := "" if int(pick.legs) == 1 else "By %s, %s. " % [", ".join(Array(pick.via).map(func(p): return World.port_name(p))), Fmt.dur(int(pick.secs))]
@@ -107,16 +190,24 @@ func tick() -> void:
 	elif int(pick.extra) > 0:
 		_note.text += " Her lockers won't hold it all: about %s more comes out of her purse on the way." % Fmt.cr(int(pick.extra))
 
+## The course to a port, from _courses() (a first stop's own leg).
+func _leg(_c: Dictionary, p: String) -> Dictionary:
+	for k in _courses():
+		if k.to == p:
+			return k
+	return {"fuel": 0.0, "parts": 0.0}
+
 func _show_chart() -> void:
 	if to == "":
 		return
 	var c := Game.command()
 	var s := ChartSheet.new(c.id)
 	s.plan = World.shortest_path(c.at, to)
+	s.stops = stops.duplicate()
 	Sheet.open_on(self, s)
 
 func _order() -> void:
-	var r := Game.cast_off(to)
+	var r := Game.cast_off(to, stops)
 	if r.ok:
 		close_sheet()
 	else:
