@@ -40,7 +40,8 @@ SameGame family, from Claude's Tumble prototype (`knowledge/claude/tumble-*` in 
 - An 8 x 8 rock in the grapple. Tap a **seam** (two or more of one ore touching) to cut it; the rest
   slides to the low side. A seam is worth its size squared.
 - **Turn** the rock (swipe, or the four TURN levers) to make another side the low side: three turns a
-  rock, plus one for every cut of ten or more (five at most).
+  rock, plus one for every cut of ten or more (five at most). A turn is allowed even when nothing
+  would slide (Tim, 17 Dec): you're often setting the low side for the cut you're about to make.
 - The **hopper** is dealt per rock as a share of what the dealer's beam search cut on that same rock
   (so every hopper can be filled), marked in 10 scoops. Every full mark is a scoop, filled or not.
 - The **grapple clock**: each rock is held for `think` seconds (75 s at grade 1, down to 45 s), shown as

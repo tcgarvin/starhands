@@ -118,3 +118,25 @@ func test_mult_caps_at_full_helm() -> void:
 		ev.append({"t": 100 + k, "station": "helm", "seat": World.SHIPS[id].slots.find("helm"), "gain": 0.3, "grip": true})
 	assert_eq(World.mine_mult(id, ev, 1000), 1.0 + World.MINE_HELM)
 	assert_eq(World.mine_mult(id, [], 1000), 1.0)
+
+# Tim (17 Dec 2026): you can set the low side even when nothing would slide.
+func test_a_turn_counts_even_when_nothing_moves() -> void:
+	var s := HewDemos.rock([
+		"........",
+		"........",
+		"........",
+		"........",
+		"........",
+		"........",
+		"........",
+		"00000000"])
+	var tips := s.tips
+	assert_true(s.turn(Hew.UP) != null, "turn to the top")
+	assert_eq(s.down, Hew.UP)
+	var ev = s.turn(Hew.UP)
+	assert_true(ev == null, "already the low side: refused")
+	var t2 = s.turn(Hew.DOWN)
+	assert_true(t2 != null and (t2[0].falls as Array).size() > 0, "back down: the row slides")
+	var full := HewDemos.rock(["00000000", "00000000", "00000000", "00000000", "00000000", "00000000", "00000000", "00000000"])
+	assert_true(full.turn(Hew.LEFT) != null, "a full rock turns though nothing can slide")
+	assert_eq(full.tips, tips - 1, "and it costs a turn")

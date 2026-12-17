@@ -418,15 +418,16 @@ func cut(i: int):
 	_after(ev)
 	return ev
 
-## Turn the rock so dir is the low side. Costs a turn. Null (and free) if
-## nothing would move, or no turns are left.
+## Turn the rock so dir is the low side. Costs a turn, even if nothing
+## slides (Tim, 17 Dec). Null (and free) if no turns are left.
 func turn(dir: int):
 	if over or tips <= 0 or dir == down or dir < 0 or dir > 3:
 		return null
+	# Tim (17 Dec 2026): a turn is allowed even when nothing would slide;
+	# you're setting the low side for the cut you're about to make
 	var nb := b.duplicate()
 	var falls := []
-	if settle(nb, dir, falls) == 0:
-		return null
+	settle(nb, dir, falls)
 	var from := down
 	b = nb
 	down = dir
