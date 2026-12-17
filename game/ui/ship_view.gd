@@ -73,7 +73,6 @@ var dev_at := ""
 const APPROACH := 60.0       # seconds a port is in view at either end
 const DOCKING := 10.0        # seconds of flying into (out of) the bay
 const SHIP_X := 62           # her centre in flight
-const MOORED_X := 84         # her centre half out of the bay, at the dock
 const SPACE := "res://art/space/%s.png"
 
 func _ready() -> void:
@@ -207,7 +206,8 @@ func _left() -> float:
 func _way() -> float:
 	if docked:
 		return 0.0
-	return clampf(minf(_since(), _left()) / DOCKING, 0.0, 1.0)
+	# backing out of the berth she has no way on yet
+	return clampf(minf(_since() - DOCKING, _left()) / DOCKING, 0.0, 1.0)
 
 static func _ease(x: float) -> float:
 	x = clampf(x, 0.0, 1.0)
@@ -225,38 +225,39 @@ func _draw_nav(w: int, h: int) -> void:
 	var mirror := false
 	var since := _since()
 	var left := _left()
+	var lift := 0.0
 	if docked or since < APPROACH:
-		# the port she's leaving, behind her, mirrored so its bay faces her
-		# way. Docked she sits half out of the bay; she slides clear over
-		# DOCKING seconds, then it falls behind.
+		# the port she's leaving (Tim, 17 Dec: never mirrored, so its numbers
+		# and light stay right). Moored she sits nose-in, half in the bay;
+		# casting off she backs out over DOCKING seconds, then the port swings
+		# away as the sky turns onto her course.
 		port = from_port
-		mirror = true
 		var bay := _bay(port)
-		var pw := _pw(port)
-		# at rest she's moored further along, so the port shows; pulling out,
-		# she drifts back to her flying spot while it falls away behind
+		px = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
 		var go := 0.0 if docked else since
-		var e := _ease(go / DOCKING)
-		var mouth := lerpf(MOORED_X, SHIP_X - sw / 2.0 - 4.0, e)
-		sx = lerpf(MOORED_X, SHIP_X, e)
-		px = mouth - (pw - float(bay.x))
+		sx = lerpf(px + float(bay.x), SHIP_X, _ease(go / DOCKING))
 		if go > DOCKING:
-			px -= _ease((go - DOCKING) / (APPROACH - DOCKING)) * (px + pw + 10.0)
+			# swinging off to the right and a little up: the port's art runs
+			# off the top and bottom, so no edge of it ever shows
+			var sw_ := _ease((go - DOCKING) / (APPROACH - DOCKING)) * (w - px + 10.0)
+			px += sw_
+			lift = sw_ * 0.25
 	elif left < APPROACH:
-		# the port she's bound for closes in, then she flies into its bay
+		# the port she's bound for closes in, then she flies into its bay and
+		# stops half in, as she'll sit moored
 		port = to_port
 		var bay := _bay(port)
 		var dock_px: float = SHIP_X + sw / 2.0 + 4.0 - float(bay.x)
 		px = lerpf(w + 10.0, dock_px, _ease((APPROACH - left) / (APPROACH - DOCKING)))
 		if left < DOCKING:
-			sx = lerpf(SHIP_X, dock_px + float(bay.inside) + sw / 2.0, _ease(1.0 - left / DOCKING))
+			sx = lerpf(SHIP_X, dock_px + float(bay.x), _ease(1.0 - left / DOCKING))
 	_draw_via(w, cy)
 	var bob := int(round(sin(_t * 1.3))) * int(_way() > 0.5)
 	var ship_pos := Vector2(int(sx - sw / 2.0), cy - sh / 2 + bob)
 	var pt := _space("port_" + port) if port != "" else null
 	var py := 0
 	if pt:
-		py = cy - int(_bay(port).y)
+		py = cy - int(_bay(port).y) - int(lift)
 		_draw_port(pt, int(px), py, mirror)
 		_draw_berthed(port, int(px), py, pt.get_width(), mirror)
 	_draw_passing(w, cy, -1)
@@ -678,10 +679,9 @@ func _draw_ship(w: int, h: int) -> void:
 
 ## The berth close-up around her in SHIP (Tim, 17 Dec): each port's own
 ## painting of our berth from above, dock_<port> under the hull and
-## dock_<port>_front over it (tools/art_src/space/dock/). Drawn like NAV's
-## port: as painted (berth opening left) while she flies in nose-first,
-## mirrored while she's moored and pulling out. She stays centred; the berth
-## moves. `back` is where her nose stops, `mouth` where the berth opens (the
+## dock_<port>_front over it (tools/art_src/space/dock/). Never mirrored:
+## she flies in nose-first, sits nose-in, and backs out; then the berth
+## swings away off the top. She stays centred; the berth moves. `back` is where her nose stops, `mouth` where the berth opens (the
 ## "# back"/"# mouth" notes); `rig` is how her hull moves in (DOCK_RIGS).
 const DOCKS := {"brassmoor": {"back": 212, "mouth": 48, "rig": "glide"}}
 const DOCK_Y := 88           # her centreline in the painting
@@ -697,34 +697,37 @@ static func _rig_nudge(rig: String, t: float) -> Vector2i:
 
 func _dock_at(base: Texture2D, o: Vector2i) -> Dictionary:
 	var port := ""
-	var mirror := false
-	var off := 0.0
-	if docked or _since() < DOCK_IN:
+	var since := _since()
+	var left := _left()
+	if docked or since < DOCK_IN:
 		port = from_port
-		mirror = true
-		if not docked:
-			off = -pow(_since() / DOCK_IN, 2.0)
-	elif _left() < DOCK_IN:
+	elif left < DOCK_IN:
 		port = to_port
-		off = pow(_left() / DOCK_IN, 2.0)
 	if port == "":
 		return {}
 	var t := _space("dock_" + port)
 	if t == null:
 		return {}
 	var d: Dictionary = DOCKS.get(port, {"back": 212, "mouth": 60, "rig": "glide"})
-	var pw := t.get_width()
+	var span := maxf(1.0, float(d.back) - float(d.mouth))
 	var hw := base.get_width()
 	var c := Vector2(o) + Vector2(hw, base.get_height()) / 2.0
-	# her centre in the painting, nose at the back wall (or, mirrored, stern)
+	# her centre in the painting, nose at the back wall
 	var cx := float(d.back) - hw / 2.0
-	if mirror:
-		cx = pw - cx
-	# far enough to start off the picture's edge, the way she's going
-	var far := size.x / 2.0 + (cx if off > 0.0 else pw - cx) + 8.0
-	var px := c.x - cx + off * far
-	var into := clampf(1.0 - absf(off) * far / maxf(1.0, float(d.back) - float(d.mouth)), 0.0, 1.0)
-	return {"port": port, "mirror": mirror, "at": Vector2i(int(px), int(c.y) - DOCK_Y),
+	var off := 0.0
+	var lift := 0.0
+	if docked:
+		pass
+	elif port == from_port and since < DOCK_IN:
+		# she backs out, then the berth swings away off the top
+		off = _ease(since / DOCKING) * (span + 8.0)
+		if since > DOCKING:
+			lift = _ease((since - DOCKING) / (DOCK_IN - DOCKING)) * (c.y + 96.0)
+	else:
+		# flying in from off the picture's right edge, slowing into the berth
+		off = pow(left / DOCK_IN, 2.0) * (size.x / 2.0 + cx + 8.0)
+	var into := clampf(1.0 - off / span, 0.0, 1.0)
+	return {"port": port, "at": Vector2i(int(c.x - cx + off), int(c.y) - DOCK_Y - int(lift)),
 		"t": into, "nudge": _rig_nudge(d.get("rig", "glide"), into)}
 
 func _draw_dock(d: Dictionary, part: String) -> void:
@@ -738,18 +741,10 @@ func _draw_dock(d: Dictionary, part: String) -> void:
 		m.state["dock_t"] = d.t
 		m.tick()
 	var at: Vector2i = d.at
-	if d.mirror:
-		draw_set_transform(Vector2(at.x + t.get_width(), at.y), 0.0, Vector2(-1, 1))
-		draw_texture(t, Vector2.ZERO)
-		if m:
-			m.draw(self, Vector2i.ZERO)
-			m.draw(self, Vector2i.ZERO, "front")
-		draw_set_transform(Vector2.ZERO)
-	else:
-		draw_texture(t, Vector2(at))
-		if m:
-			m.draw(self, at)
-			m.draw(self, at, "front")
+	draw_texture(t, Vector2(at))
+	if m:
+		m.draw(self, at)
+		m.draw(self, at, "front")
 
 func _figure(at: Vector2i, who: String) -> void:
 	var x := at.x - 2
