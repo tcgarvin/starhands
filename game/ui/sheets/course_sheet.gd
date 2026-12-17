@@ -141,6 +141,9 @@ func tick() -> void:
 	var rows := []
 	var pick := {}
 	rows.append({"text": "Aboard: %.1f fuel, %.1f parts" % [c.fuel, c.parts], "colour": Pal.HAZE})
+	var pk := Game.packet()
+	if not pk.is_empty():
+		rows.append({"text": "Her packet: for %s, due in %s" % [World.port_name(pk.to), Fmt.dur(maxi(0, int(pk.left)))], "colour": Pal.GOLD})
 	var plan := Game.plan()
 	if not plan.is_empty():
 		rows.append({"text": "Her plan: on to " + ", ".join(plan.map(func(p): return World.port_name(p))), "colour": Pal.GOLD})
@@ -154,6 +157,8 @@ func tick() -> void:
 			row.right_colour = Pal.GREEN if n >= 0 else Pal.RED
 		var legs := "" if int(k.legs) == 1 else "%d legs, " % int(k.legs)
 		row.line = "%s%s" % [legs, Fmt.dur(k.secs)]
+		if not pk.is_empty() and k.to == pk.to:
+			row.line += ", packet +%d" % int(pk.fee)
 		if String(k.on_to) != "":
 			row.line += ", then %s %s%d" % [World.port_name(k.on_to), "+" if int(k.on_net) >= 0 else "", int(k.on_net)]
 		rows.append(row)

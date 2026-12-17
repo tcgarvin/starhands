@@ -156,6 +156,8 @@ static func words(e: Dictionary) -> String:
 			return "Teleport aboard"
 		"away":
 			return "While away (estimate)"
+		"mission":
+			return "Packet delivered"
 		"fund":
 			return "You added funds"
 		"take":
@@ -196,6 +198,9 @@ func _statement(id: String) -> Array:
 	out += row.call("Crew wages", int(s.wages))
 	out += row.call("Teleports", int(s.teleport))
 	out += row.call("Running costs", int(s.running), true)
+	if int(s.other) != 0:
+		out.append({"head": "OTHER INCOME"})
+		out += row.call("Missions", int(s.missions), true)
 	var p := int(s.profit)
 	out.append({"head": "RESULT"})
 	out.append({"title": "PROFIT" if p >= 0 else "LOSS", "right": signed(p), "right_colour": Pal.GOLD if p > 0 else Pal.RED if p < 0 else Pal.HAZE})

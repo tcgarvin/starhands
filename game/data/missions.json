@@ -1,0 +1,12 @@
+{
+	"_doc": "docs/missions/README.md. Missions on each port's board. Courier: a sealed packet for another port; the sender pays her fuel and parts there (the shortest way, at the pace she really flew) plus a fee, which is all she earns. The fee is tuned with tools/captain_sim.gd courier=1 so carrying packets alone earns well under trading (Tim, 17 Dec 2026).",
+	"post_every": 14400,
+	"life": 86400,
+	"courier": {
+		"fee_per_unit": 3.5,
+		"fee_least": 15,
+		"max_legs": 3,
+		"due_x": 1.5,
+		"due_plus": 7200
+	}
+}

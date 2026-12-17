@@ -1631,6 +1631,80 @@ func owned_ships() -> Array:
 			else "Docked at %s") % World.port_name(w.at)
 	return [{"id": id, "name": World.SHIPS[id].name, "hull": World.SHIPS[id].hull, "status": status, "docked": docked, "at": w.at}]
 
+# --- missions (docs/missions/README.md) ------------------------------------------
+
+## A port's mission board as you see it (yours by default): Missions.board's
+## entries, each with what it should pay her today if she sails straight
+## there with robots alone (est: {fee, costs, total}) and `why` you can't
+## take it ("" if you can).
+func missions_here(port := "") -> Array:
+	settle()
+	if port == "":
+		port = location().get("port", "")
+	var st: Dictionary = _state.economy
+	var t := now()
+	Missions.tidy(st, t)
+	var why := _why_no_mission(port)
+	var out := []
+	for m in Missions.board(st, port, t):
+		var e: Dictionary = m.duplicate(true)
+		e.est = Missions.pay(st, m, int(m.secs))
+		e.why = why
+		out.append(e)
+	return out
+
+## Why you can't take a mission at this port now ("" if you can).
+func _why_no_mission(port: String) -> String:
+	var c := command()
+	if c.is_empty():
+		return "A packet goes in your own ship. You haven't one yet."
+	if c.at != port or c.state == "sea":
+		return "Your ship isn't in port here."
+	if c.route:
+		return "Her robot captain has her. Take command first."
+	if not Missions.held(_state.economy, c.id).is_empty():
+		return "She carries a packet already. One at a time."
+	return ""
+
+## Take a mission for your ship, lying here under your orders.
+func take_mission(id: String) -> Dictionary:
+	settle()
+	var c := command()
+	var port: String = location().get("port", "")
+	var why := _why_no_mission(port)
+	if why != "":
+		return {"ok": false, "why": why}
+	var r := Missions.take(_state.economy, c.id, id, port, now())
+	if r.ok:
+		_with_her()
+		_log_ship(c.id, int(c.voyage), "Took a packet for %s." % World.port_name(r.mission.to))
+		_commit()
+	return r
+
+## The packet your ship carries: Missions.held's entry plus left (seconds
+## till it's due), est (what it pays if she docks there now: Missions.pay
+## for the time flown so far plus the rest at robots' pace), or {}.
+func packet() -> Dictionary:
+	var id := my_ship()
+	if id == "":
+		return {}
+	var st: Dictionary = _state.economy
+	Missions.tidy(st, now())
+	var m := Missions.held(st, id)
+	if m.is_empty():
+		return {}
+	var e: Dictionary = m.duplicate(true)
+	e.left = int(m.due) - now()
+	e.est = Missions.pay(st, m, int(m.secs))
+	return e
+
+## Packets your ship has delivered or let lapse lately, newest first.
+func missions_done() -> Array:
+	var id := my_ship()
+	var out: Array = Missions.state(_state.economy).done.filter(func(d): return d.ship == id) if _state.has("economy") else []
+	out.reverse()
+	return out
+
 ## A hired hand on a captained ship for a voyage: her captain sails with them
 ## aboard, and won't change lanes under them.
 func _on_duty(ship: String, voyage: int) -> void:

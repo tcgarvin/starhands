@@ -6,7 +6,7 @@ extends Screen
 ## height on every phone that never scrolls.
 ##   Social (Noodle Bar): people here, crews hiring, guilds; Comms, Locker
 ##   Ships (Docks): the WORK lever (opens all the work here), your ship,
-##     berths and arrivals; Chart
+##     berths and arrivals; Chart, Missions (the board)
 ##   Trade (Freight Exchange): the price board, the tug for sale
 ## The painting takes whatever height is left (160 px on 180x320, about
 ## 260 on an iPhone 14). Arriving lands you at Ships; reopening the app
@@ -183,10 +183,7 @@ func _ships_counter() -> void:
 		ship_btn.custom_minimum_size = Vector2(0, 13)
 		ship_btn.pressed.connect(_my_ship)
 		counter.add_child(ship_btn)
-	var chart := PixelButton.new("CHART", "plain")
-	chart.custom_minimum_size = Vector2(0, 15)
-	chart.pressed.connect(func(): open_sheet("chart"))
-	counter.add_child(chart)
+	_two_buttons("CHART", "MISSIONS", func(): open_sheet("chart"), func(): open_sheet("missions"))
 	board = RowsBoard.new("BERTHS & ARRIVALS")
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board.row_tapped.connect(_sign)
@@ -322,7 +319,7 @@ func _sign(id: String) -> void:
 		board.note = r.why
 		board.queue_redraw()
 
-## Open a venue sheet by name: goals, allwork, chart, comms, goods, locker, fleet.
+## Open a venue sheet by name: goals, allwork, chart, missions, comms, goods, locker, fleet.
 ## "chart:<port>" opens the chart with that port's options over it.
 func open_sheet(n: String) -> Sheet:
 	if n.begins_with("chart:"):
@@ -346,6 +343,8 @@ func open_sheet(n: String) -> Sheet:
 			s.closed.connect(func(): Router.go("port", {"venue": venue}))
 		"fleet":
 			s = BoughtSheet.new()
+		"missions":
+			s = MissionsSheet.new()
 		"buy":
 			s = BuySheet.new()
 		"join":

@@ -5,8 +5,11 @@ extends SceneTree
 ## work=N: their shifts make every crossing N times as fast (1: robots alone).
 ## purse=N: what they start with. hours=N: they only look in every N hours. plan=0: they don't think past
 ## the next port (1: they weigh the crossing after it too).
+## courier=1: they never trade, only carry packets from the boards (best fee
+## an hour, docs/missions); courier=2: they trade, and take a packet too when
+## one's for the port they're sailing to.
 
-var opt := {"days": 60.0, "work": 1.0, "hours": 0.0, "plan": 1.0, "purse": 12000.0}
+var opt := {"days": 60.0, "work": 1.0, "hours": 0.0, "plan": 1.0, "purse": 12000.0, "courier": 0.0}
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -45,6 +48,15 @@ func _init() -> void:
 		if trips > 0 and now < was:
 			lost += 1
 		was = now
+		if opt.courier == 1.0:
+			var go := _courier(st, w.at, t)
+			if go == "":
+				t += 3600
+				continue
+			Economy.cast_off(st, "own1", int(w.voyage), go, t)
+			t = int(World.voyage_times("own1", int(w.voyage)).depart)
+			trips += 1
+			continue
 		var best := -INF
 		var to := ""
 		var load := {}
@@ -71,12 +83,20 @@ func _init() -> void:
 			continue    # wait for a better day, but not for ever
 		for g in load:
 			Economy.buy_cargo(st, "own1", w.at, g, int(load[g]), t)
+		if opt.courier == 2.0 and Missions.held(st, "own1").is_empty():
+			for m in Missions.board(st, w.at, t):
+				if m.to == to:
+					Missions.take(st, "own1", m.id, w.at, t)
+					break
 		Economy.cast_off(st, "own1", int(w.voyage), to, t)
 		t = int(World.voyage_times("own1", int(w.voyage)).depart)
 		trips += 1
 		idle = 0
 		then = onward
 	var b := Economy.books(st, "own1")
+	var r := Economy.register(st, "own1")
+	var done: Array = Missions.state(st).done
+	print("missions paid %d CR; of the last %d packets, %d late" % [int(r.pl.get("mission", 0)), done.size(), done.filter(func(d): return d.late).size()])
 	print("%s: %d crossings, gained %d, %d CR a day, %d%% of crossings lose" % [opt, trips, int(b.purse) - int(opt.purse), (int(b.purse) - opt.purse) / opt.days, 100 * lost / maxi(1, trips)])
 	quit()
 
@@ -84,3 +104,18 @@ func _init() -> void:
 func _fares(st: Dictionary, a: String, b: String) -> float:
 	var need := Economy.needs("own1", a, b)
 	return Economy.RESERVE * (int(need.fuel) / 1000.0 * Economy.mid(st, a, "fuel") + int(need.parts) / 1000.0 * Economy.mid(st, b, "parts"))
+
+## A courier's pick at a port: take the mission that pays the best fee an
+## hour (robots' time), and sail for its port. "" if there's none to take.
+func _courier(st: Dictionary, at: String, t: int) -> String:
+	var held := Missions.held(st, "own1")
+	if not held.is_empty():
+		return held.to
+	var best := {}
+	for m in Missions.board(st, at, t):
+		if best.is_empty() or float(m.fee) / float(m.secs) > float(best.fee) / float(best.secs):
+			best = m
+	if best.is_empty():
+		return ""
+	Missions.take(st, "own1", best.id, at, t)
+	return best.to

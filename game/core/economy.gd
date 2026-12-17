@@ -885,6 +885,7 @@ static func _burn(st: Dictionary, port: String, good: String, milli: int) -> voi
 ## less in a straight line to none at capacity.
 static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
 	var vt := World.voyage_times(id, v)
+	Missions.arrived(st, id, vt, at)    # a packet aboard for here is paid for
 	if World.is_field(vt.to):
 		return
 	var sold := 0
@@ -994,7 +995,7 @@ static func crates_aboard(st: Dictionary, id: String) -> int:
 # her robot captain made while the world was skipped ahead: an estimate),
 # fund and take (her owner's money in and out: not profit or loss).
 
-const PL_KINDS := ["sale", "cargo", "refund", "fuel", "parts", "wages", "teleport", "away"]
+const PL_KINDS := ["sale", "cargo", "refund", "fuel", "parts", "wages", "teleport", "away", "mission"]
 
 ## Her register: {since, start (purse then), aboard (cargo aboard then, at
 ## cost), lines: [{t, k, n (signed CR), bal (purse after), g, q, p}] newest
@@ -1051,7 +1052,8 @@ static func cargo_cost(st: Dictionary, id: String) -> int:
 ## money in and out is no part of it): {sales, cogs (what the crates she sold
 ## cost her, as a negative: cargo bought less what's still aboard, plus what
 ## was aboard when it opened), away, margin (sales + cogs + away), fuel, parts,
-## wages, teleport, running (those four), profit, and for the purse: cargo
+## wages, teleport, running (those four), missions, other (other income:
+## missions so far), profit, and for the purse: cargo
 ## (bought, net of refunds), stock (change in cargo aboard at cost), cash,
 ## fund, take, start, purse; since, days}.
 static func statement(st: Dictionary, id: String, t: int) -> Dictionary:
@@ -1060,6 +1062,7 @@ static func statement(st: Dictionary, id: String, t: int) -> Dictionary:
 	var out := {"sales": int(pl.get("sale", 0)), "cargo": int(pl.get("cargo", 0)) + int(pl.get("refund", 0)),
 		"fuel": int(pl.get("fuel", 0)), "parts": int(pl.get("parts", 0)), "wages": int(pl.get("wages", 0)),
 		"teleport": int(pl.get("teleport", 0)), "away": int(pl.get("away", 0)),
+		"missions": int(pl.get("mission", 0)),
 		"fund": int(pl.get("fund", 0)), "take": int(pl.get("take", 0)),
 		"start": int(r.start), "purse": int(books(st, id).purse), "since": int(r.since),
 		"days": maxf(0.0, float(t - int(r.since)) / 86400.0)}
@@ -1071,7 +1074,8 @@ static func statement(st: Dictionary, id: String, t: int) -> Dictionary:
 	out.cogs = int(out.cargo) + int(out.stock)
 	out.margin = int(out.sales) + int(out.cogs) + int(out.away)
 	out.running = int(out.fuel) + int(out.parts) + int(out.wages) + int(out.teleport)
-	out.profit = int(out.margin) + int(out.running)
+	out.other = int(out.missions)    # other income (Tim, 17 Dec: its own section)
+	out.profit = int(out.margin) + int(out.running) + int(out.other)
 	return out
 
 static func _log(b: Dictionary, e: Dictionary) -> void:
