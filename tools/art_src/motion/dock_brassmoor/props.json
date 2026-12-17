@@ -1,0 +1,167 @@
+{
+  "props": [
+    {
+      "id": "lead86_61",
+      "at": [
+        86,
+        61
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead86_113",
+      "at": [
+        86,
+        113
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead122_61",
+      "at": [
+        122,
+        61
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead122_113",
+      "at": [
+        122,
+        113
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead155_61",
+      "at": [
+        155,
+        61
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead155_113",
+      "at": [
+        155,
+        113
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead199_61",
+      "at": [
+        199,
+        61
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead199_113",
+      "at": [
+        199,
+        113
+      ],
+      "play": "loop",
+      "clock": "berth_six",
+      "ms": 160,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "signal",
+      "at": [
+        131,
+        45
+      ],
+      "play": "now_and_then",
+      "every": [
+        6,
+        14
+      ],
+      "ms": [
+        240,
+        180,
+        490,
+        270,
+        180
+      ],
+      "rest": 0,
+      "when": {
+        "docked": true
+      }
+    },
+    {
+      "id": "dolly",
+      "at": [
+        87,
+        120
+      ],
+      "play": "pingpong",
+      "ms": [
+        5200,
+        190,
+        210,
+        2800
+      ],
+      "when": {
+        "docked": true
+      }
+    },
+    {
+      "id": "arc",
+      "at": [
+        137,
+        39
+      ],
+      "play": "now_and_then",
+      "ms": [
+        450,
+        140,
+        110,
+        130
+      ],
+      "rest": 0,
+      "every": [
+        9,
+        19
+      ]
+    }
+  ]
+}

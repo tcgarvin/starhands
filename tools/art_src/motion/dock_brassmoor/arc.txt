@@ -1,0 +1,9 @@
+10 2 4
+..........
+..........
+gGGCCCCGGg
+GCCCCCCCCG
+bgGGGGGGgb
+gGGCCCCGGg
+gGGCCCCGGg
+GCCCCCCCCG

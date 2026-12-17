@@ -1,0 +1,4 @@
+10 2 1
+# arc at 137,39 in dock_brassmoor
+gGGCCCCGGg
+GCCCCCCCCG

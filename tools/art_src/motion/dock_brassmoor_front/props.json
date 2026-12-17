@@ -1,0 +1,40 @@
+{
+  "props": [
+    {
+      "id": "aft_north",
+      "at": [
+        103,
+        59
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "aft_south",
+      "at": [
+        103,
+        91
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "bow_north",
+      "at": [
+        181,
+        59
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "bow_south",
+      "at": [
+        181,
+        94
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    }
+  ]
+}

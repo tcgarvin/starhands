@@ -8,6 +8,9 @@ extends RefCounted
 ## painting at `at` (painting pixels; transparent pixels let the painting
 ## show through). Each prop says, as data:
 ##   play   "loop" | "pingpong" | "now_and_then" (one pass, then rests)
+##          | "scrub": the frame comes from a 0-1 number in the state named
+##          by "by" (e.g. dock_t, how far a ship is into her berth), not
+##          the clock: floor(v * frames), the last frame at 1
 ##   ms     frame time, or a list of times per frame (holds)
 ##   every  [min, max] seconds between passes, for now_and_then
 ##   when   {key: value, ...} state it needs; all must match (no key: always)
@@ -116,6 +119,9 @@ func active(p: Dictionary) -> bool:
 func frame_at(p: Dictionary, t: float) -> int:
 	if not active(p):
 		return -1
+	if p.get("play", "loop") == "scrub":
+		var v := clampf(float(state.get(p.get("by", ""), world.get(p.get("by", ""), 0.0))), 0.0, 1.0)
+		return mini(int(v * int(p.get("frames", 1))), int(p.get("frames", 1)) - 1)
 	var tt := t + float(p._phase)
 	var len: float = p._len
 	var order: Array = p._order

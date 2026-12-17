@@ -1,0 +1,77 @@
+{
+ "texture": "dock_brassmoor_front.png",
+ "props": [
+  {
+   "id": "aft_north",
+   "at": [
+    103,
+    59
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    13,
+    26
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "aft_south",
+   "at": [
+    103,
+    91
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    13,
+    26
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    26
+   ]
+  },
+  {
+   "id": "bow_north",
+   "at": [
+    181,
+    59
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    13,
+    23
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    52
+   ]
+  },
+  {
+   "id": "bow_south",
+   "at": [
+    181,
+    94
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    13,
+    23
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    75
+   ]
+  }
+ ]
+}

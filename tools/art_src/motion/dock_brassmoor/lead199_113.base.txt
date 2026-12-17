@@ -1,0 +1,4 @@
+5 2 1
+# lead199_113 at 199,113 in dock_brassmoor
+bgGgb
+rbbbr

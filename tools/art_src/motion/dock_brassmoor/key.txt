@@ -1,0 +1,18 @@
+# letter  Spacehands colour
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM

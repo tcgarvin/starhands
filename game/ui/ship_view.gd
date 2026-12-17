@@ -632,6 +632,10 @@ func _draw_ship(w: int, h: int) -> void:
 	if base == null:
 		return
 	var o := _origin_for(base)
+	var dock := _dock_at(base, o)
+	if not dock.is_empty():
+		_draw_dock(dock, "")
+		o += Vector2i(dock.nudge)
 	draw_texture(base, Vector2(o))
 	var bm := _motion(RoomView.painting_key(base.resource_path))
 	if bm:
@@ -662,9 +666,90 @@ func _draw_ship(w: int, h: int) -> void:
 				used[st] = k + 1
 				at = o + spots[k % spots.size()] + Vector2i(0, 6 * (k / spots.size()))
 			_figure(at, "you" if c.you else ("robot" if c.robot else "hand"))
+	if not dock.is_empty():
+		_draw_dock(dock, "_front")
 	var f := PixelFont.get_font()
+	if not dock.is_empty():
+		# a dark tab so the label reads over the berth
+		var tw := f.get_string_size(LAYER_NAMES[lay], HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		draw_rect(Rect2(0, h - 12, tw + 7, 12), Pal.VOID)
 	draw_string(f, Vector2(4, h - 4), LAYER_NAMES[lay], HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.STEEL)
 
+
+## The berth close-up around her in SHIP (Tim, 17 Dec): each port's own
+## painting of our berth from above, dock_<port> under the hull and
+## dock_<port>_front over it (tools/art_src/space/dock/). Drawn like NAV's
+## port: as painted (berth opening left) while she flies in nose-first,
+## mirrored while she's moored and pulling out. She stays centred; the berth
+## moves. `back` is where her nose stops, `mouth` where the berth opens (the
+## "# back"/"# mouth" notes); `rig` is how her hull moves in (DOCK_RIGS).
+const DOCKS := {"brassmoor": {"back": 212, "mouth": 48, "rig": "glide"}}
+const DOCK_Y := 88           # her centreline in the painting
+const DOCK_IN := 24.0        # seconds the berth is in view arriving or leaving
+
+## Hull offsets by rig, from how far in she is (0 at the mouth, 1 moored).
+static func _rig_nudge(rig: String, t: float) -> Vector2i:
+	match rig:
+		"settle":
+			# she rides a pixel high until the cradle takes her
+			return Vector2i(0, 0 if t >= 1.0 else -1)
+	return Vector2i.ZERO
+
+func _dock_at(base: Texture2D, o: Vector2i) -> Dictionary:
+	var port := ""
+	var mirror := false
+	var off := 0.0
+	if docked or _since() < DOCK_IN:
+		port = from_port
+		mirror = true
+		if not docked:
+			off = -pow(_since() / DOCK_IN, 2.0)
+	elif _left() < DOCK_IN:
+		port = to_port
+		off = pow(_left() / DOCK_IN, 2.0)
+	if port == "":
+		return {}
+	var t := _space("dock_" + port)
+	if t == null:
+		return {}
+	var d: Dictionary = DOCKS.get(port, {"back": 212, "mouth": 60, "rig": "glide"})
+	var pw := t.get_width()
+	var hw := base.get_width()
+	var c := Vector2(o) + Vector2(hw, base.get_height()) / 2.0
+	# her centre in the painting, nose at the back wall (or, mirrored, stern)
+	var cx := float(d.back) - hw / 2.0
+	if mirror:
+		cx = pw - cx
+	# far enough to start off the picture's edge, the way she's going
+	var far := size.x / 2.0 + (cx if off > 0.0 else pw - cx) + 8.0
+	var px := c.x - cx + off * far
+	var into := clampf(1.0 - absf(off) * far / maxf(1.0, float(d.back) - float(d.mouth)), 0.0, 1.0)
+	return {"port": port, "mirror": mirror, "at": Vector2i(int(px), int(c.y) - DOCK_Y),
+		"t": into, "nudge": _rig_nudge(d.get("rig", "glide"), into)}
+
+func _draw_dock(d: Dictionary, part: String) -> void:
+	var t := _space("dock_%s%s" % [d.port, part])
+	if t == null:
+		return
+	var m := _motion(RoomView.painting_key(t.resource_path))
+	if m:
+		m.state["docked"] = docked
+		m.state["docking"] = not docked and d.t > 0.0
+		m.state["dock_t"] = d.t
+		m.tick()
+	var at: Vector2i = d.at
+	if d.mirror:
+		draw_set_transform(Vector2(at.x + t.get_width(), at.y), 0.0, Vector2(-1, 1))
+		draw_texture(t, Vector2.ZERO)
+		if m:
+			m.draw(self, Vector2i.ZERO)
+			m.draw(self, Vector2i.ZERO, "front")
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_texture(t, Vector2(at))
+		if m:
+			m.draw(self, at)
+			m.draw(self, at, "front")
 
 func _figure(at: Vector2i, who: String) -> void:
 	var x := at.x - 2

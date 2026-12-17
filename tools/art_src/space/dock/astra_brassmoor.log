@@ -1,0 +1,2034 @@
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a281a9-e99d-7380-a14a-5eb820241a3e
+--------
+user
+# Brief for Astra: the berth close-ups (SHIP view, docked)
+
+Tim, 17 Dec 2026: "When we dock with the location ... the nav view has a great visual typically. I
+think we also need a good visual for the ship. So a closer up view of the dock around the ship.
+We'll need a different one for each location, naturally." And: "there's probably some art in
+front of the ship, there's probably some art behind the ship, and that art probably needs to be
+animated, and there needs to be sort of an animation of the ship going into the dock as well ...
+the actual art is unique per location." And: "we may have multiple motion rigs over time.
+Depending on the art, you may decide that we need different motion rigs."
+
+You drew every port from space (`tools/art_src/space/port_<id>.txt`, the 256x224 berth faces NAV
+shows) and the three hulls. Now draw the close-up of ONE berth: ours, the `# bay` berth of that
+NAV exterior, seen from straight above at the SHIP view's scale (about 3x NAV). The ship view
+today draws the hull's top view (`game/art/ships/<hull>/top.png`: dray 144x52, cob 136x56,
+courser 112x40, nose RIGHT) on a plain star field even when she's docked. Your painting goes
+around her: the berth she sits in. It must read as a zoom into that port's NAV berth (same
+structure, same colours, same light), now big enough to see the clamps, the floor, the people.
+
+Read first: `docs/art/locations.md` (your port's column: kind, ramps, shape family, key light,
+outside; NEVER another port's dominants), `docs/art/v4-quality-bar.md`, your port's NAV art
+`tools/art_src/space/preview/port_<id>.png` and its venues (`docs/art/<id>/`), especially its
+ships venue (the docks room): the close-up is the same place from above.
+
+## The picture
+- The SHIP picture is 180 to 216 px wide and 56 to 160 px tall (above a puzzle it's a 56 px
+  strip). It's centred on the ship's centre. So most of the time we see the ship's whole hull and
+  a 20-40 px collar of berth around her; at its tallest, the berth walls above and below.
+- Top-down, the camera looks straight down, as in the hulls' top views. Key light as your port's
+  column says (the hulls are lit from about 10 o'clock; match or justify).
+
+## Canvas and notes
+- `dock_<id>.txt`, exactly **256 wide x 176 tall**, the back layer (everything under the hull).
+- `dock_<id>_front.txt`, same size, only what lies OVER the hull, the rest '.'.
+- Drawn like NAV's port art: the port is on the RIGHT, the berth opens to the LEFT, and a ship
+  coming in flies nose-first (nose right) into it. Moored at the start of a voyage, the game
+  mirrors both layers, exactly as NAV mirrors the port: the berth then opens to the right and
+  she (still pointing right) sits stern-in, ready to fly out. So paint nothing that breaks when
+  mirrored: no lettering (a berth number goes on a motion prop, or is a numeral that reads
+  either way), and lighting that still reads flipped. Say in your notes if mirroring hurts.
+- Her centreline is **y = 88**. Notes at the top of `dock_<id>.txt`:
+  `# back x` (where her nose stops: the berth's inner end), `# mouth x` (where the berth opens),
+  `# rig <name>` (the docking rig, below). Every hull must fit with her nose at `back`: the clear
+  slot is at least 150 long and 60 wide (y 58-118) for the biggest hull; walls, cradles and clamp
+  roots may close in to fit the hull's outline better than a rectangle. Put `back` at about
+  x = 208-216, so the picture, centred on the ship, still has painted berth on the right.
+- '.' in the back layer is open space (the game draws stars there). Use it where your port is
+  open to space; a port that is solid all round (a lock, a cut) fills every pixel.
+- Under her: whatever the berth's floor is (a cradle, water, ice, a root bowl, a mesh). It's
+  mostly hidden by the hull, but the courser (112x40) leaves a lot showing; make it worth seeing.
+
+## Front layer (over the hull)
+Clamps, collars, gantry arms, tendrils, threads, gangways, hoses that reach onto her: what makes
+her look HELD. Keep it light: no more than about 15% of a 144x52 hull, and the middle third of
+the hull's length clear (SHIP's roof-off decks draw crew there). Reach from the walls inward.
+
+## Motion (same format as every other painting)
+Read `tools/art_src/motion/common_brief.md` and `docs/animation.md`. Your two paintings get motion
+keys `dock_<id>` and `dock_<id>_front` (folders `tools/art_src/motion/dock_<id>/` and
+`.../dock_<id>_front/`, made by `motion.py crop`). First export your paintings so `motion.py` can
+find them: `python3 tools/art_src/ships/grid.py tools/art_src/space/dock dock_<id> dock_<id>_front`,
+then copy `tools/art_src/space/dock/preview/dock_<id>_1x.png` to `game/art/space/dock_<id>.png`
+(and the same for `_front`). Give each what it naturally wants: guide lights, a crane or loader
+going about its work, people on the gangway, water, leaves, threads. Subtle, long holds.
+
+New state keys, set by the game in this view:
+| key | meaning |
+|---|---|
+| docked | true while she's moored |
+| docking | true during the 10 s she flies in, or out |
+| dock_t | 0 to 1: how far in she is (0 = clear of the mouth, 1 = moored). Rises arriving, falls leaving |
+
+New play mode **`scrub`**: a prop whose frame is picked by a number in the state, not the clock:
+`"play": "scrub", "by": "dock_t"` shows frame `floor(dock_t * frames)` (the last frame at 1). Use it
+for anything that moves WITH her docking: clamps swinging shut, tendrils closing, a lock flooding
+or draining, the loom closing, a gangway extending. Use `when` for things that only run docked
+(`{"docked": true}`) or only while she's coming in (`{"docking": true}`).
+
+## The rig (how her hull moves in)
+The game moves the hull; the art moves around her. Pick the rig that suits your berth and name it
+in `# rig`:
+- `glide`: she flies in along the centreline from the left and stops with her nose at `back`
+  (default; most berths).
+- `settle`: as glide, then in the last second she drops 2 px "down" into a cradle (the hull's
+  shadow tightens). For cradles, pads, locks.
+If your berth wants a different move (she's lowered, hauled, turned), describe it in your notes
+precisely (frames, pixels, timing) and use the nearest of these for now; we'll add rigs.
+
+## Rules
+- Hand-place every pixel. Your port's ramps, shape family and light ONLY; at a quarter size it
+  must be tellable from every other port's close-up, and must not be a recolour of anyone's.
+- Letters from `tools/art_src/space/dock/key.txt` only (same as `space/key.txt`); DO NOT edit it.
+- Check `python3 tools/art_src/ships/grid.py tools/art_src/space/dock dock_<id> dock_<id>_front`
+  reports ok, then LOOK at the previews, and make yourself a composite with each of the three
+  hulls' `top.png` at her docked spot (nose at `back`, centred on y 88) in a scratch folder under
+  /tmp, at 1x and 4x, and critique it. Check the 56 px strip crop (y 60-116) too.
+- Write ONLY: your two grids, the two exported PNGs in game/art/space, your motion folders and
+  their build output (game/art/motion/dock_<id>*), and notes in `tools/art_src/space/dock/<id>_out.md`
+  (what you drew, back/mouth/rig, motion props and states, what to look at). No other files, no git.
+# Your port: Brassmoor (id `brassmoor`)
+
+This one goes to Tim first, at phone size, to approve the direction for all ten. Make it the
+best thing you've drawn: it sets the bar.
+
+Brassmoor is the hub ring station: dominant NAVY and BRASS, accent PLUM, big curves (the ring,
+round windows, gantry arches), warm lamp pools in a dark hall, busy and crowded. Its NAV art
+(`port_brassmoor.txt`) shows the berths as horseshoe brass gantry collars on the ring's outer
+face, numbered 4-8; ours is berth 6. Its Docks venue (`game/art/rooms/brassmoor_docks.png`) is a
+gantry berth. The close-up is berth 6 from above: the horseshoe collar now big around her, the
+ring's curved face behind (on the right), the gantry arches over her as the front layer, lamp
+pools on the berth deck, dock hands and loaders, the neighbouring collars 5 and 7 just showing
+at the top and bottom edges if the picture is tall. Open space to the left of the mouth.
+
+codex
+I’ll study Brassmoor’s NAV collar and Docks room first, then build berth 6 around the three hulls and check how it reads in the phone strip.
+exec
+/bin/zsh -lc 'export PYTHONDONTWRITEBYTECODE=1; wc -l docs/art/{locations,v4-quality-bar}.md tools/art_src/motion/common_brief.md docs/animation.md; ls docs/art/brassmoor; head -23 docs/art/locations.md; cat tools/art_src/space/dock/key.txt; head -6 tools/art_src/space/port_brassmoor.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+     162 docs/art/locations.md
+      99 docs/art/v4-quality-bar.md
+      48 tools/art_src/motion/common_brief.md
+      64 docs/animation.md
+     373 total
+ls: docs/art/brassmoor: No such file or directory
+# Locations: what makes each one different
+
+14 Dec 2026. Tim: "We really want all these locations to feel different and unique. So that's
+going to mean different themes, different palettes, different types of structures, moons,
+stations, worlds, whatever, all of it." And: no more recoloured copies of Brassmoor (Kettle
+Reach's placeholders today are exactly that; they go).
+
+This is the register. Every location claims its identity here **before** any painting is
+started, and a new location may not reuse what another has claimed. Read it before painting
+any venue, port exterior or sky landmark. The quality bar is still `docs/art/v4-quality-bar.md`;
+this page is only about being different.
+
+## The rules
+
+1. **Its own kind of place.** Each location is a different kind of thing: a ring station, a
+   refinery cluster, a glasshouse ring, a hollowed asteroid, later a moon's surface, a planet's
+   town, a wreck. Never two of the same kind.
+2. **Its own two main ramps.** Each location claims two dominant ramps from Spacehands 96 and
+   one accent. No other location may use those two as dominant, and its accent may not be
+   another location's dominant. Neutrals (NAVY's darks, IRON, VOID) are shared, but at most
+   one location may make a neutral its dominant.
+3. **Its own shape language.** One main shape family per location (big curves; cylinders and
+   domes; long parallel arches; jagged rock and diagonals). Two locations may not share one.
+# letter NAME. Starts from INK in tools/art_src/v4/rooms.py; add letters as needed. "." is transparent.
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+y MUSTARD
+O ORANGE
+M EMBER
+z ICE
+x CHAR
+D DEEPSEA
+T TEAL
+Y CYAN
+j MAUVE
+
+N NEBULA
+I INDIGO
+V VIOLET
+H GRAPE
+U ABYSS
+
+1 PINE
+2 LEAF
+3 GREEN
+4 MINT
+5 OCHRE
+6 LEMON
+7 YELLOW
+8 DUNE
+9 SAND
+0 PARCHMENT
+S SABLE
+J MAHOGANY
+Z MOCHA
+X STONE
++ CHALK
+* PALE
+% FLARE
+& ORCHID
+= LILAC
+~ PETROL
+^ AQUA
+? SKY
+! MOSS
+$ OLIVE
+# 15 Dec 2026: the rest of Spacehands 96, so the six new ports share one key (append only)
+( CLAY
+) BLUSH
+[ SHELL
+] IVORY
+{ APRICOT
+} COCOA
+< BRONZE
+> TAWNY
+@ AMETHYST
+: COBALT
+; PERIWINKLE
+/ LAVENDER
+| ORBIT
+- BLUE
+_ BOG
+` LICHEN
+' FERN
+" ACID
+, LIME
+\ CHARTREUSE
+α BERRY
+β MAGENTA
+γ PINK
+δ BUBBLEGUM
+# bay 13 112
+# inside 36
+# berth 32 32
+# berth 17 72
+# berth 18 152
+# berth 32 192
+
+exec
+/bin/zsh -lc 'export PYTHONDONTWRITEBYTECODE=1; grep -i brassmoor docs/art/locations.md; cat docs/art/v4-quality-bar.md tools/art_src/motion/common_brief.md docs/animation.md; ls game/art/rooms/brass*; ls tools/art_src/motion | head; find tools -name motion.py' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+stations, worlds, whatever, all of it." And: no more recoloured copies of Brassmoor (Kettle
+   slot at two ports must not share a structure: Brassmoor's Docks is a gantry berth, so no one
+| | Brassmoor | Kettle Reach | Sunstead | Cinder Cut |
+| Tallow | Over the trunk, between Brassmoor and Kettle | Ringed gas giant, near enough to grow and shrink | Banded SAND and COCOA, a thin tilted ring |
+| The Wheel | Far, behind Brassmoor | Face-on spiral galaxy (compass) | NEBULA and LAVENDER arms, a bright core |
+# Spacehands v4: the quality bar
+
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+
+References were studied, not copied, and are **not in the repo** (copyright). They live on Tim's Mac in `~/code/spacehands-refs/starbound/` with `sources.txt`: the Steam store screenshots (app 211820), and starbounder.org images of the player ships, the Outpost, the Ark and a station corridor.
+
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+
+| Picture | size | edge% | largest flat | flat>64 |
+|---|---|---|---|---|
+| Starbound Outpost office | 216×216 | 56 | 2584 px (5.5%) | 31 |
+| Starbound Outpost bay | 216×216 | 59 | 968 px (2.1%) | 42 |
+| Starbound Outpost corridor | 216×104 | 65 | 148 px (0.7%) | 8 |
+| v3 workshop | 216×104 | 49 | 1765 px (7.9%) | 75 |
+| v3 Noodle Bar | 216×264 | 29 | 4254 px (7.5%) | 143 |
+| v3 Docks | 216×264 | 27 | 7999 px (14.0%) | 103 |
+| v3 Freight Exchange | 216×264 | 34 | 4095 px (7.2%) | 123 |
+
+**Numeric targets for v4 paintings** (excluding sky/space and glass): edge% **≥ 45** for interiors, largest flat region **≤ 3%** of the picture, flat>64 **≤ 50** per 216×264 painting. These catch "big flat areas", not care itself; the checklist below is the real test.
+
+## 1. What makes Starbound read as high-care
+
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+
+**Edges and depth.** Character contours follow local material colours and sometimes disappear into lit edges. Machines use dark 1 px recesses paired with bright bevels. Architecture uses thicker, nested borders at structural joints. Background panels have much quieter seams. In the tech crop, a sampled bare wall spans roughly 24–36 on a 0–255 greyscale, while the console spans 9–230. Saturated cyan and red belong to functioning equipment.
+
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+
+**Density and material.** A roughly 180 px-wide Outpost office contains about ten recognisable furnishings and fixtures, including paired workstations, seating, plant, drawers and lamps. The ship cutaway adds personal belongings, greenery and mismatched furniture. Doors have tracks, seals, recessed plates and hazard markings. Pipes have collars. Grime accumulates at joints. The hidden bedroom tells a complete story with very few objects.
+
+**Implied life.** Fan blades, illuminated indicators, steam, sleeping marks and a technician holding a tablet suggest movement and ongoing work even in stills.
+
+## 2. Where v3 falls short
+
+| Area | Spacehands v3 |
+|---|---|
+| Crew | Scale is already right. The ten sample figures measure 32–37 px including outlines and headwear. Their shared straight-legged stance, cylindrical sleeves and nearly identical boots make them feel assembled from the same mannequin. |
+| Construction | The 26×46 breaker cabinet approaches the reference's complexity. The 12×8 toolbox, 11×7 vice and 5×7 noodle jars remain diagrammatic. The vice lacks a readable jaw or screw. |
+| Edges | Crew receive an almost continuous generated outline. Props often switch directly from a bright face to the wall. The cabinet, bench and floor occupy insufficiently distinct depths. |
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+| Density | Sixteen evenly spaced jars express less individuality than three different containers beside a stained recipe card. Freight stacks and dock supports repeat similarly. |
+| Texture | The noodle bar contains a 25×25 uninterrupted mauve patch. Counter panels, tug plating and dock walls lack evidence of fastening, repairs or handling. |
+| Life | Walking, blinking, reaching and the fan are good foundations. Most possessions and machinery reveal little about their owners or current activity. |
+
+## 3. Spacehands v4 acceptance checklist
+
+Review at native 1× and nearest-neighbour 4×. Count within the visible 180 px width, excluding UI.
+
+### Rooms and stations
+
+- [ ] **10–16 distinct props** per full workshop, 14–22 per venue. Count identical repeated sets once. Include 2–3 major fixtures (24–56 px), 4–7 medium objects (10–23 px) and 4–8 small belongings (4–9 px), measured along their longest dimension.
+- [ ] Every major machine has ≥5 readable components, a mounting method, a control and a visible connection to the ship.
+- [ ] Four shades per principal material, three on medium props, two on tiny details. Give metal a narrow glint, cloth a broad fold and enamel a chipped edge.
+- [ ] No uninterrupted 16×16 solid patch on working surfaces or machinery. Allow 24×24 on quiet walls. Exempt space, glass and deliberate negative space. Place wear at handles, feet, seams and leaks.
+- [ ] At least three meaningful overlaps, including one furnishing projecting onto the walking plane. Retain 14–16 px deck depth, converging seams and contact shadows.
+- [ ] Keep distant structures within two adjacent value steps, shell predominantly NIGHT–SLATE, raised structure STEEL–HAZE, working props full ramps. Foreground predominantly VOID–DUSK, ≤10% coverage. Check separation in greyscale.
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+
+### Crew
+
+- [ ] Keep **32×40 cells**, anchor (16,39), soles on row 38. Preserve the 30 px body and 12×11 head.
+- [ ] Near eye 2×2, far eye 1×2, 2 px mouth, distinct ear and jaw shadow. Hair has 3–5 directional clusters and ≥3 shades where visible.
+- [ ] Hands occupy 3×3 to 4×4 px with thumb, cuff and shadow. Boots have a separate 1 px sole, projecting toe and heel break.
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+- [ ] Ship ≥10 outfit cuts, 12 hairstyles, 8 skin ramps and 4 distinct body silhouettes. A five-person lineup remains distinguishable as solid silhouettes.
+- [ ] Inspect idle, breathe, four walk poses, reach, press and blink on the PNG sheet. Verify hand contact and planted soles.
+
+**Hard constraints.** Spacehands 96 only, 24 four-step ramps, no alpha blending, no mixels, integer scaling. Aim for 25–35 colours per room and roughly 20 per person. Verify both phone extremes, including the 64 px workshop crop.
+
+## 4. What NOT to take from Starbound
+
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+
+Keep the Puzzle Pirates sociability. A player should recognise their shipmate across the room, see what they were fixing, and suspect who left the noodles on the bench.
+
+## 5. v4 pass: results (13 Dec 2026)
+
+Codex (gpt-6.3-astra) drew everything below; Claude reviewed it against this checklist, and Codex revised it twice (crew: cloth noise and mouths; Docks and Freight: the lattice texture flattened the value hierarchy and lost the sense of scale).
+
+- **Crew v4** (`tools/art_src/v4/chars.py` → `game/art/chars/crew.json`): new faces, hair clusters, hands with thumbs, soled boots, folds, fastenings and collars. Options are appended so saved looks keep their meaning: 8 skin ramps, 14 hair colours, 12 hairstyles, 10 outfit cuts, 16 cloth colours, and 4 body shapes (a new `body` key; the default is the old build). Sheets: `docs/art/v4/crew_sheet.png`, `docs/art/v4/crew_before_after.png`.
+- **Robots** (code name `robot`, `tools/art_src/v4/robot.py`): a Crew look `{"kind": "robot", "variant": n}` with 8 variants in 4 silhouettes and every crew frame. `Crew.robot_look(seat)` is deterministic; `Crew.random_robot(rng)`; works with `RoomView.add_figure`. Preview: `docs/art/v4/robot_workshop.png`.
+- **Backgrounds** (`tools/art_src/v4/rooms.py`, `tools/art_src/v4/venues.py`): workshop (lit, dark, fg and fan), upper deck, hull top and the three Brassmoor venues. Same files, sizes, feet, lanes and contracts. Sheets: `docs/art/v4/rooms_before_after.png`, and in game at 195×422: `docs/art/v4/ingame.png`.
+
+| Painting | edge% | largest flat | flat>64 |
+|---|---|---|---|
+| Workshop | 79 | 1.7% | 48 |
+| Upper deck | 79 | 1.5% | 22 |
+| Noodle Bar | 73 (79 above the band) | band only | 51 |
+| Docks | 50 (55 above the band) | band only | 104 |
+| Freight Exchange | 55 (60 above the band) | band only | 116 |
+
+The venues' largest flat region is the calm button band (y 240–263), which is meant to be flat. The Docks and Freight Exchange deliberately sit near Starbound's 55–65% edge density, with quiet far structure, rather than the first pass's 73–81%. **Lesson:** the metrics are a floor, not a goal. Above about 70%, a big hall turns to noise; value hierarchy and one focal point per scene matter more.
+
+**Not done yet:** lamp spill onto live crew in rooms (needs RoomView code), and robots on the aboard screen (to be wired after the robot-crews change lands).
+# Brief for Astra: the motion layer, sweep of the art
+
+You are the pixel artist. You already brought the Brassmoor noodle bar to life
+(tools/art_src/motion/brassmoor_noodles/: read its brief.md, props.json and astra_out.md first).
+Tim watched it and said "That is awesome. Please continue." Now we do the rest of the art the same
+way. Read docs/animation.md (the agreed rules and data format), docs/art-direction-v3.md and
+docs/art/v4-quality-bar.md.
+
+## Tim's rules (14 Dec 2026)
+
+- Subtle, like the noodle bar, the workshop fan and the background walkers. No hard budget: give each
+  painting what it naturally wants, but never overwhelming. Long holds, small travel, nothing brighter
+  than what's painted.
+- Declarative: everything you do is frames plus props.json data. Nothing needs new code.
+- State: props can react to state with "when". Red alert is not special, just a state; each painting
+  decides whether it has anything that reacts (a storage closet with no alarm lamp ignores it).
+  Props that should pulse together across rooms share a "clock" name (use "alert" for alert lamps).
+  Reflected red light only if it's cheap (a few pixels), not whole-room tints.
+- Every moving pixel is hand-placed by you.
+
+## State keys available
+
+| key | where | meaning |
+|---|---|---|
+| powered | every painting | true unless the room is dark (only the workshop goes dark: it lights as the Electrical puzzle restores power) |
+| underway | ship deck rooms | true while the ship is flying, false at the dock |
+| alert | ship deck rooms (shared) | red alert |
+
+A prop without "when" always plays. A prop with {"alert": true} only shows in red alert. To make a
+variant (e.g. a console's calm readout vs. its alert readout), use two props at the same spot with
+opposite "when" ({"alert": false} / {"alert": true}). "rest": -1 hides a now_and_then prop between passes.
+
+## Tools
+
+- `python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h` writes
+  `<painting>/<prop>.base.txt` (the painting's pixels as letters) and grows that painting's key.txt.
+- Draw `<painting>/<prop>.txt` ("w h frames", then frames; '.' = painting shows through; where
+  something moving is baked into the painting, paint it back to background in every frame).
+- `<painting>/props.json` as in the noodle bar.
+- `python3 tools/art_src/motion/motion.py build <painting>`: fix every problem it prints.
+- Painting keys: rooms under game/art/rooms (brassmoor_docks, workshop -> workshop_lit.png) and ship
+  rooms as foundry_tug/deck_<room> (game/art/ships/foundry_tug/deck_<room>.png, 216x104; the
+  folder is tools/art_src/motion/foundry_tug/deck_<room>/).
+- To look at a painting, render a zoomed copy (e.g. a small python script using
+  tools/art_src/v3/pix.py read/scale/write into /tmp) and view it.
+
+When done, write astra_out.md in each painting's folder (what moves, timing, states used, what you'd
+like Tim to look at), and keep a short overall summary in your final message.
+# Animation: the motion layer
+
+Agreed with Tim, 14 Dec 2026 (strategy doc: https://claude.ai/artifact/Up6mvLgrsLPDM6qTsKFDAG).
+
+## Rules
+
+- Substantially all art gets gentle motion: DECK rooms, port venues, the SHIP plan, NAV, port exteriors.
+- Subtle by default. The workshop fan and the background walkers are the bar. No hard budget and no
+  reduce-motion switch: if a scene gets too busy, we change it together.
+- Declarative first. A painting's moving parts are data in a sidecar, reacting to state through simple
+  rules. Custom code only where it can't be helped (walkers, which real ships pass a window, live screens
+  like the helm monitor).
+- Every moving pixel is hand-drawn by Astra; code only times, places and chooses.
+- No character equipment animation for now.
+
+## How it works
+
+`game/ui/motion.gd`. A painting's sidecar is `game/art/motion/<painting>.json` (+ its `.png` strip
+atlas), where `<painting>` is the path under `art/rooms` or `art/ships` without the extension
+(`brassmoor_noodles`, `dray/deck_helm`). RoomView loads it for any painting, named or by texture.
+
+Each prop: `id`, `at` (painting pixels), `size`, `frames`, `src` (atlas offset), and behaviour:
+
+| key | meaning |
+|---|---|
+| `play` | `loop`, `pingpong`, or `now_and_then` (one pass somewhere in each `every` slot, else `rest`) |
+| `ms` | frame time, or a list per frame (holds) |
+| `every` | `[min, max]` seconds between passes for `now_and_then` |
+| `when` | `{key: value}` the state must match, e.g. `{"powered": true}`, `{"alert": true}`, `{"mining": true}` |
+| `clock` | a shared clock name: props on it keep in step (alert lamps pulse together, across rooms) |
+| `layer` | `back` (behind people, default) or `front` (over them) |
+| `rest` | frame between passes; `-1` shows nothing |
+
+Variants (a screen off / idle / active) are props at the same spot with different `when`.
+
+State is a plain dictionary: the scene's own facts over the shared `Motion.world`. RoomView sets
+`powered` from its power; screens call `room.set_state(key, value)`. Red alert is just
+`Motion.world.alert = true`: art that has an alarm lamp declares a prop with `when: {alert: true}`; art
+without one ignores it. The clock runs on frame time, so `tools/snapshot.sh` captures real motion.
+
+## Making art for it
+
+`tools/art_src/motion/motion.py`:
+
+1. `crop <painting> <prop> x y w h` writes `<prop>.base.txt`, the painting's pixels as letters (key.txt).
+2. Astra draws `<prop>.txt` (`w h frames`, then the frames; `.` = painting shows through; baked-in
+   motion such as still steam must be painted back to background in every frame) and `props.json`.
+3. `build <painting>` checks and packs into `game/art/motion/`.
+4. Review: `tools/snapshot.sh ... ` then `python3 tools/art_src/motion/gif.py <frames> <out.gif>`; Tim
+   sees a GIF before it ships.
+
+## The custom parts (kept few)
+
+- **Walkers** (`game/ui/specks.gd`): people strolling a painting's lanes, from `World.crowd`.
+- **Passing ships** (`World.sightings_aboard`, `World.sightings_port`): one service, a pure function of
+  galaxy time. Aboard, real crossings with other ships on her lane (overtaking, overtaken, oncoming),
+  sampled per 2-minute window with a draw that's the same for both ships of a pair, so both decks see
+  each other at the same moment (about 3 to 4 an hour). At a port, its real departures and arrivals,
+  sampled. NAV draws them in `ship_view.gd`; a painting's windows (notes `"windows": [{"rect", "sky"}]`,
+  e.g. the Brassmoor docks arch) draw them in `game/ui/traffic.gd`, behind every non-sky pixel. A
+  hull's `far.png` is its distant look in windows (falls back to `nav.png`).
+- **Live screens** such as the helm scope (`bridge_fx.gd`).
+
+Dev: `--next-sighting` skips to just before the next ship passes; `--alert`; `--room=<id>` aboard.
+game/art/rooms/brassmoor.json
+game/art/rooms/brassmoor.png
+game/art/rooms/brassmoor.png.import
+game/art/rooms/brassmoor_docks.json
+game/art/rooms/brassmoor_docks.png
+game/art/rooms/brassmoor_docks.png.import
+game/art/rooms/brassmoor_fg.png
+game/art/rooms/brassmoor_fg.png.import
+game/art/rooms/brassmoor_freight.json
+game/art/rooms/brassmoor_freight.png
+game/art/rooms/brassmoor_freight.png.import
+game/art/rooms/brassmoor_noodles.json
+game/art/rooms/brassmoor_noodles.png
+game/art/rooms/brassmoor_noodles.png.import
+astra_alert.log
+astra_alert_out.md
+astra_big_ports.log
+astra_big_ports_out.md
+astra_cargo_hold.log
+astra_cargo_hold_out.md
+astra_cranes.log
+astra_cranes_out.md
+astra_decks.log
+astra_decks_out.md
+tools/art_src/motion/motion.py
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; sed -n '36,49p' docs/art/locations.md; grep -nE 'space|scrub|key|ms' tools/art_src/motion/motion.py; head -12 tools/art_src/motion/brassmoor_noodles/{brief.md,props.json,astra_out.md}; head -15 docs/art-direction-v3.md; python3 -c 'from PIL import Image'; file tools/art_src/space/preview/port_brassmoor*.png; ls tools/art_src/space/dock" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+port's other venues, at 1x and at a quarter size, in colour and greyscale.
+- At a quarter size in colour, can you name the port without reading anything?
+- In greyscale, is its overall value clearly different from the same slot elsewhere?
+- Does it use its port's ramps and shape family, and none of the others' dominants?
+- Does it match its siblings (same port) more than it matches its neighbours (same slot)?
+Record the comparison sheet in `docs/art/<port>/` with the painting.
+
+## The register
+
+| | Brassmoor | Kettle Reach | Sunstead | Cinder Cut |
+|---|---|---|---|---|
+| Kind | Ring station, the hub | Refinery cluster on an ice-collector spar | Glasshouse farm ring | Settlement inside a hollowed asteroid |
+| Dominant ramps | NAVY, BRASS | ENAMEL, FLAME | GREEN, YELLOW | DEEP, ASH |
+| Accent | PLUM | ICE | SAND | RED (and CYAN for cutter arcs only) |
+7:      a starting point to draw frames over, and adds any new colours to key.txt.
+12:<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+16:h rows each. '.' is transparent (the painting shows through), spaces are
+17:ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+20:behaviour (game/ui/motion.gd): at, ms, play, every, when, clock, layer, rest.
+35:NAME_OF = {v[:3]: k for k, v in RGB.items()}
+38:def painting_png(key):
+39:    for d in ('rooms', 'ships', 'space'):
+40:        for name in (key, key + '_lit'):   # named rooms: workshop -> workshop_lit
+44:    sys.exit('no painting %s under game/art/rooms or game/art/ships' % key)
+47:def src_dir(key):
+48:    return os.path.join(HERE, key)
+51:def read_key(d):
+52:    key = {}
+53:    p = os.path.join(d, 'key.txt')
+58:                key[line[0]] = line[1]
+59:    return key
+62:def write_key(d, key):
+63:    with open(os.path.join(d, 'key.txt'), 'w') as f:
+65:        for k, v in key.items():
+69:def default_key():
+70:    from rooms import INK
+74:def crop(key, prop, x, y, w, h):
+75:    d = src_dir(key)
+77:    k = read_key(d) or default_key()
+78:    by_name = {v: c for c, v in k.items()}
+79:    img = pix.read(painting_png(key))
+97:    write_key(d, k)
+101:        f.write('# %s at %d,%d in %s\n' % (prop, x, y, key))
+106:def read_frames(path, key):
+119:        for ch in set(r) - set(key) - {'.'}:
+120:            print('%s: frame %d row %d uses %r, not in key.txt' % (os.path.basename(path), j // h, j % h + 1, ch))
+127:            fr.append([RGB[key[c]] if c in key else (0, 0, 0, 0) for c in r.ljust(w, '.')[:w]])
+132:def build(key):
+133:    d = src_dir(key)
+134:    k = read_key(d)
+135:    for c, v in k.items():
+137:            print('key.txt: %s %s is not a Spacehands colour' % (c, v))
+146:        sys.exit('%d problems; nothing written' % bad)
+159:    out = os.path.join(ROOT, 'game/art/motion', key)
+163:        json.dump(dict(texture=key + '.png', props=props), f, indent=1)
+==> tools/art_src/motion/brassmoor_noodles/brief.md <==
+# Brief for Astra: bring the Brassmoor noodle bar to life (the motion layer)
+
+You are the pixel artist. Tim wants substantially all of the game's art gently animated,
+and this painting is the first. Every pixel you draw is hand-placed, as with the ship art
+(docs/ship-art-protocol.md). Read docs/art-direction-v3.md (light and palette) and
+docs/art/v4-quality-bar.md first.
+
+The painting is game/art/rooms/brassmoor_noodles.png (216x264, shown 1x then scaled 3x on a
+phone). Look at it closely before drawing.
+
+## Tim's bar for motion
+
+
+==> tools/art_src/motion/brassmoor_noodles/props.json <==
+{"props": [
+  {"id":"pot_steam","at":[96,144],"play":"loop","ms":[240,190,220,260,180,210,235,200]},
+  {"id":"bowl_steam","at":[122,156],"play":"loop","ms":[310,230,260,290,225,280,245]},
+  {"id":"table_steam","at":[92,190],"play":"loop","ms":[280,260,215,300,240,255,320,230],"layer":"front"},
+  {"id":"lantern_a","at":[24,24],"play":"now_and_then","ms":[120,110,145,100,160],"every":[4,11],"rest":0},
+  {"id":"lantern_b","at":[70,17],"play":"now_and_then","ms":[100,140,105,130,175],"every":[5,14],"rest":0},
+  {"id":"lantern_c","at":[180,37],"play":"now_and_then","ms":[120,115,155,95,140,165],"every":[6,17],"rest":0},
+  {"id":"sign_steam","at":[96,110],"play":"now_and_then","ms":[180,300,380,410,360,320],"every":[9,23],"rest":0},
+  {"id":"boiler_gauge","at":[161,163],"play":"pingpong","ms":[1600,460,890]},
+  {"id":"star","at":[124,47],"play":"now_and_then","ms":[150,180,140,240],"every":[7,19],"rest":0}
+]}
+
+==> tools/art_src/motion/brassmoor_noodles/astra_out.md <==
+# Brassmoor noodle bar motion
+
+All nine props are in. I kept the original painting and palette and added no extra props.
+
+Two curls rise from the pot over eight frames (1.735 s). The thin counter wisp takes seven (1.840 s), and the near bowl takes eight (2.100 s). Uneven holds let the bends linger and keep the three loops from moving together. Every frame covers all the baked steam, restoring the surface colours where the curls move away. The near bowl sits on the front layer at the original origin. Its crop is 18 × 30 to include the last steam pixel at (101, 219).
+
+The lanterns dip independently for about half a second, with every settings of [4, 11], [5, 14] and [6, 17] seconds. The sign dims and recovers from left to right over about two seconds [9, 23]. The star briefly lengthens its vertical rays [7, 19]. The gauge tip moves two pixels over a 3.41 s round trip, holding longest at its painted angle.
+
+The atlas built cleanly. I checked composites at 1× and 4× and verified full steam coverage in every frame. Tim, please watch the near wisp at phone scale with crew present. Does it stay legible over the warm floor without drawing your eye away from the people? Also check whether the sign feels quiet enough when a lantern dips at the same time.
+# Spacehands art direction v3: depth
+
+13 Dec 2026. Claude and Codex, from Tim's feedback that the game looked "very, very flat": too right-angled, too boxy, characters too small, scenes too short. v3 keeps v2's "inhabited machine" (docs/art-direction-v2.md) and every pixel rule from v1 (one grid, integer scaling, Spacehands 40 only, no alpha, no mixels). It changes how space, light and people are drawn.
+
+**Sentence:** look through the open side of a working ship, and you should be able to imagine stepping onto the deck, walking behind someone, and leaning on the machinery.
+
+Spend the new pixels on **volume, overlap, atmosphere and people**, in that order.
+
+Generators: `tools/art_src/v3/` (`canvas.py` primitives, `rooms.py` paintings, `chars.py` crew). Runtime: `game/ui/crew.gd`, `sprite_view.gd`, `room_view.gd`. Comparison images: `docs/art/v3/`.
+
+## 1. Numbers
+
+| Thing | v2 | v3 |
+|---|---|---|
+| Default scene height (`RoomView.SCENE_H`) | 128 | **176** |
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+tools/art_src/space/preview/port_brassmoor.png:          PNG image data, 2224 x 976, 8-bit/color RGBA, non-interlaced
+tools/art_src/space/preview/port_brassmoor_1x.png:       PNG image data, 256 x 224, 8-bit/color RGBA, non-interlaced
+tools/art_src/space/preview/port_brassmoor_front.png:    PNG image data, 2224 x 976, 8-bit/color RGBA, non-interlaced
+tools/art_src/space/preview/port_brassmoor_front_1x.png: PNG image data, 256 x 224, 8-bit/color RGBA, non-interlaced
+astra_brassmoor.log
+brassmoor_last.md
+brief_brassmoor.md
+brief_brassmoor_full.md
+brief_common.md
+key.txt
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; sed -n '50,55p' docs/art/locations.md; head -38 docs/ship-art-protocol.md; grep '"'^def '"' tools/art_src/v3/pix.py; grep -nE 'preview|write' tools/art_src/ships/grid.py; grep scrub game/ui/motion.gd; ls game/art/ships" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+| Shape family | Big curves: the ring, round windows, gantry arches | Cylinders and domes: pressure tanks, boilers, fat pipes with collars | Long parallel arches: glass vaults, trellis, terraces | Jagged rock and diagonals: shafts, timber and iron bracing, cages |
+| Key light | Warm lamp pools in a dark hall | Firebox glow from below, cold window light from above | Bright white-gold overhead "sun"; the lightest place in the game | The darkest: red work lamps, headlamps, white arc flashes |
+| Crowd | Busy, crowded | A few regulars, unhurried | Farm hands, families, a supper crowd | Shift crews in hard hats, dust on everything |
+| Outside | The great ring curving away, traffic | Ice collectors' sails and drifting ice shards; the Steam | Mirror petals throwing sunlight; the Lamp | No windows: the cut's mouth onto the belt; the Ember Veil |
+| Social | Noodle Bar | Cantina (round, low, around a boiler) | The Long Table (supper under the vines) | The Lamp Room (miners' bar in the old lamp store) |
+| Ships | Docks (gantry berth) | Fuel Dock (hose booms swing out to the hull) | Landing Terrace (pads among planters, open to the vault) | The Mouth (ships cradle on rails just inside the rock) |
+# Ship art protocol: hand-drawn hulls with Astra
+
+Draft, 13 Dec 2026. Tim: the blueprint-generated tug was "too procedural; I'd rather have everything done by hand." This protocol replaces the generated views. Astra (Codex, gpt-6.3-astra) draws every pixel. Claude writes no pixels: Claude keeps the tooling that renders, measures and checks, and reviews each stage against the quality bar (`docs/art/v4-quality-bar.md`).
+
+## The rule
+
+Every view is a hand-placed pixel grid, one character per pixel, in the Spacehands 96 palette. There is no shading code, no generated plating, no noise, and no scaling from another view. When a smaller version is needed (the NAV sprite), Astra redraws it at that size.
+
+## Files
+
+One folder per hull: `art_src/ships/<hull>/`
+
+| File | What it is |
+|---|---|
+| `hull.md` | A short brief: family, size, role, three signature features, paint. Tim or Claude writes it; Astra may push back. |
+| `key.txt` | The letter-to-palette map for this hull. It starts from the shared `INK` map in `tools/art_src/v4/rooms.py`, and Astra may add letters. `.` is transparent. |
+| `top.txt` | Stage 1 |
+| `side.txt` | Stage 2 |
+| `front.txt`, `rear.txt` | Stage 3 |
+| `top_rooms.txt`, `side_rooms.txt` | Stage 4: the room layers |
+| `plan.txt` | Stage 4: the roof-off interior, drawn over the top view's hull |
+| `nav.txt` | Stage 5: the small NAV sprite |
+
+Each grid file has a one-line header (`w h`), then `h` rows of `w` characters. Spaces are ignored, so Astra can break each row into groups of 8 to keep count. The checker reports any row whose width is wrong, with its line number and actual width, and the 4× preview has a numbered ruler.
+
+Orientation is fixed. Fore is to the right in `top` and `side`. `top` has port at the top. `side` shows the port flank. `front` is seen from ahead of the bow, so port is on the viewer's right. `rear` is seen from behind, so port is on the left.
+
+`landmarks.txt` is the one shared list of anchors, a handful per hull: bow tip, the lip of each engine bell, the collar centre, the canopy front. Each anchor has its coordinates in every view it shows in. Grids carry no coordinate tables of their own, because those drift from the art.
+
+## The stages
+
+Revised 14 Dec 2026 (third version), after Tim's reviews. Starting from an engineering plan made a box that ignored the art direction ("if you start with a hard engineering bit, it'll be hard to come up with interesting aesthetics"). So the look comes first, Astra draws all four outside views before anyone talks about rooms, and rooms take whatever shapes the hull gives them.
+
+1. **Astra draws the hull: top, side, front and rear.** All four are hand-drawn and finished in our art direction, starting from a ship definition in the style of `docs/art-direction-v2.md` (hull, machinery, lighting, window, signature, story) and, where one exists, a portrait. The side and top views face right. The views must agree with each other: the same length, beam and height, and each feature in the same place in every view that shows it.
+2. **Claude checks that rooms can work.** Rooms do not have to be squares; everything is hand-drawn. Claude works out a room layout that fits inside the hull as drawn: which rooms, where, their rough shapes, the doors between them, and how each one would read as a side-on DECK painting (its floor, ceiling and windows). This is a review overlay, not art. If rooms can't work, Claude goes back to Astra with the smallest change to the hull that fixes it.
+3. **Tim approves** the four views together with the room layout.
+4. **Claude and Astra make the rooms.** These are the room layers on the top and side views, the roof-off SHIP plan, the DECK room paintings and the NAV sprite, all hand-drawn by Astra and reviewed by Claude.
+
+def read(path):
+def write(path, img):
+def blank(w, h, c=(0, 0, 0, 0)):
+def scale(img, k):
+def paste(dst, src, x, y):
+def crop(img, x, y, w, h):
+def hstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+def vstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+1:"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+8:Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+53:def preview(d, view, key):
+60:    out = os.path.join(d, 'preview')
+90:        w, h, bad = preview(d, v, key)
+##          | "scrub": the frame comes from a 0-1 number in the state named
+	if p.get("play", "loop") == "scrub":
+cob
+courser
+dray
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; sed -n '22,69p' tools/art_src/ships/grid.py; sed -n '136,163p' tools/art_src/motion/motion.py; mkdir -p /tmp/brass6; PYTHONPATH=tools/art_src/v3 python3 - <<'PY'
+import pix
+pix.write('/tmp/brass6/nav.png',pix.crop(pix.read('tools/art_src/space/preview/port_brassmoor.png'),0,335,370,300))
+PY
+head -40 tools/art_src/motion/motion.py" in /Users/timg/code/spacehands
+ succeeded in 1264ms:
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+            print('key.txt:%d: expected "letter NAME"' % n)
+            continue
+        if line[1] not in RGB:
+            print('key.txt:%d: %s is not in Spacehands 96' % (n, line[1]))
+        key[line[0]] = line[1]
+    return key
+
+
+def read_grid(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h = map(int, lines[0].split()[:2])
+    rows, bad = [], 0
+    for n, l in enumerate(lines[1:], 2):
+        r = l.replace(' ', '').replace('\t', '')
+        if len(r) != w:
+            print('%s: row %d (line %d) is %d wide, header says %d' % (os.path.basename(path), len(rows) + 1, n, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: row %d uses %r, which is not in key.txt' % (os.path.basename(path), len(rows) + 1, ch))
+            bad += 1
+        rows.append(r.ljust(w, '.')[:w])
+    if len(rows) != h:
+        print('%s: %d rows, header says %d' % (os.path.basename(path), len(rows), h))
+    return w, h, rows, bad
+
+
+def preview(d, view, key):
+    w, h, rows, bad = read_grid(os.path.join(d, view + '.txt'), key)
+    one = Img(w, h, None)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in key and key[ch] in RGB:
+                one.p(x, y, key[ch])
+    out = os.path.join(d, 'preview')
+    os.makedirs(out, exist_ok=True)
+    one.save(os.path.join(out, view + '_1x.png'))
+    # 4x on a dark ground with a ruler every 8 px, numbered every 16
+    pad = 10
+    big = Img(w + pad * 2, h + pad * 2, 'NIGHT')
+    for x in range(0, w + 1, 8):
+        big.vl(pad + x, 0, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        if v not in RGB:
+            print('key.txt: %s %s is not a Spacehands colour' % (c, v))
+    spec = json.load(open(os.path.join(d, 'props.json')))
+    packed = []
+    bad = 0
+    for p in spec['props']:
+        w, h, frames, b = read_frames(os.path.join(d, p['id'] + '.txt'), k)
+        bad += b
+        packed.append((p, w, h, frames))
+    if bad:
+        sys.exit('%d problems; nothing written' % bad)
+    W = max(w * len(fr) for _, w, _, fr in packed)
+    H = sum(h for _, _, h, _ in packed)
+    atlas = pix.blank(W, H)
+    props = []
+    y = 0
+    for p, w, h, frames in packed:
+        for i, fr in enumerate(frames):
+            pix.paste(atlas, fr, i * w, y)
+        q = dict(p)
+        q.update(size=[w, h], frames=len(frames), src=[0, y])
+        props.append(q)
+        y += h
+    out = os.path.join(ROOT, 'game/art/motion', key)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    pix.write(out + '.png', atlas)
+    with open(out + '.json', 'w') as f:
+        json.dump(dict(texture=key + '.png', props=props), f, indent=1)
+"""The motion layer's art: hand-drawn frames for a painting's moving parts.
+
+Writes no pixels of its own. Astra draws the frames; this crops, checks and packs.
+
+  python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h
+      Writes <painting>/<prop>.base.txt: the painting's pixels there as letters,
+      a starting point to draw frames over, and adds any new colours to key.txt.
+  python3 tools/art_src/motion/motion.py build <painting>
+      Checks every <prop>.txt named in props.json and packs them into
+      game/art/motion/<painting>.png with the sidecar <painting>.json.
+
+<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+
+A frame file starts with "w h frames", then the frames one after another,
+h rows each. '.' is transparent (the painting shows through), spaces are
+ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+
+props.json lists the props in order, each with its file's id and the
+behaviour (game/ui/motion.gd): at, ms, play, every, when, clock, layer, rest.
+Size and frame count come from the frame file.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+sys.path.insert(0, os.path.join(HERE, '..', 'v4'))
+from kit import RGB  # noqa: E402
+import pix  # noqa: E402
+
+LETTERS = 'vndsihmupecatrbgGCBoEfFwWRPqQ' + 'jklxyzADHIJKLMNOSTUVXYZ0123456789@$%&*+=?!<>~^'
+NAME_OF = {v[:3]: k for k, v in RGB.items()}
+
+
+def painting_png(key):
+    for d in ('rooms', 'ships', 'space'):
+        for name in (key, key + '_lit'):   # named rooms: workshop -> workshop_lit
+
+codex
+The NAV close-up shows nested brass bands around a dark opening. I’ll carry those curves into the berth and put the brightest lamp pools near the mouth and nose, where they’ll still show in the 56 px strip. I found the venue art in `game/art/rooms` and used those images for reference.
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; PYTHONPATH=tools/art_src/ships python3 - <<'PY'
+import grid
+print({c:grid.RGB[k] for c,k in grid.read_key('tools/art_src/space/dock').items() if c in 'vndsihmpuecarbgGCj'})
+PY
+head -18 tools/art_src/ships/grid.py; sed -n '69,75p' tools/art_src/motion/motion.py" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+{'v': (9, 12, 33, 255), 'n': (17, 23, 53, 255), 'd': (28, 39, 75, 255), 's': (48, 65, 106, 255), 'i': (77, 96, 134, 255), 'h': (119, 136, 168, 255), 'm': (171, 185, 204, 255), 'u': (64, 32, 57, 255), 'p': (53, 36, 63, 255), 'e': (75, 41, 53, 255), 'c': (133, 67, 51, 255), 'a': (189, 108, 72, 255), 'r': (119, 51, 41, 255), 'b': (184, 86, 39, 255), 'g': (220, 132, 45, 255), 'G': (245, 189, 77, 255), 'C': (255, 227, 154, 255), 'j': (103, 64, 90, 255)}
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def default_key():
+    from rooms import INK
+    return dict(INK)
+
+
+def crop(key, prop, x, y, w, h):
+    d = src_dir(key)
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat >/tmp/brass6/art <<'PY'
+import re
+def blank():return [list('.'*256) for _ in range(176)]
+a=blank()
+def put(x,y,s,flip=False):
+ for j,row in enumerate(s.strip().split()):
+  for i,c in enumerate(re.sub(r'(\\d+)(.)',lambda m:m[2]*int(m[1]),row)):
+   if c"'!='"'.' and 0<=x+i<256 and 0<=y+j<176:a[y+j][x+i]=c
+def pair(x,y,s):
+ put(x,y,s)
+ put(x,176-y-len(s.split()),' '.join(s.split()[::-1]))
+def band(x,y,s):pair(x,y,' '.join(s))
+# distant ring
+rim='vnsidnvrgbrenisdnnsvndddsdnnvndsisndvrbgcrusndnnsidnvn'
+for x,y,h in [(208,0,4),(206,4,5),(204,9,5),(202,14,6),(200,20,6),(198,26,6),(196,32,7),(194,39,8),(192,47,9),(191,56,9),(190,65,11),(189,76,12)]:
+ pair(x,y,' '.join([rim+'24d']*h))
+# radial access bridge
+pair(121,0,'''
+vsi10dsvnddvsihs9dnv8dvsiddnssndnsdv55d
+vsi10dsvnddvsiis9dnv8dvsiddnssndnsdv55s
+vsi10dsvnddvsids9dnv8dvsiddnssndnsdv55n
+vnsv10nsvnddvsiis9dnv8dvsiddnssndnsdv55d
+vs62is40d
+vn62ds40n
+vv65n40v
+vs67s40d
+vi67d40d
+''')
+# adjoining outer lips
+for x,y,s in [(50,0,'vnsibbr10c30r20br15g20b12crdsn'),(58,1,'vnsirbg20b14g20G18g18bcrdsn'),(67,2,'vndsrc15b23g30br15crdsn'),(76,3,'vnds12c45r14edsn'),(86,4,'vnds49d10sn'),(99,5,'vnd30sisdn')]:pair(x,y,s)
+# roof shell, crown to tips
+for y,x,r in [(10,110,152),(11,94,168),(12,84,178),(13,76,186),(14,70,192),(15,65,197),(16,60,201),(17,56,205),(18,53,208),(19,50,211),(20,47,214),(21,44,217),(22,42,219),(23,40,221),(24,38,223),(25,36,225),(26,34,227),(27,33,228),(28,32,229),(29,31,230),(30,30,231),(31,29,232),(32,28,233),(33,28,234),(34,27,235),(35,27,236),(36,26,237),(37,26,238),(38,26,239),(39,26,239),(40,25,240),(41,25,240),(42,25,241),(43,25,241),(44,25,242),(45,25,242),(46,25,243),(47,25,243),(48,25,243),(49,26,244),(50,26,244),(51,27,244),(52,28,244),(53,29,245),(54,30,245),(55,32,245),(56,34,245),(57,37,245),(58,41,245),(59,45,245),(60,49,245),(61,52,245),(62,55,245),(63,58,245),(64,60,245),(65,62,245),(66,63,245),(67,64,245),(68,65,245),(69,66,245),(70,67,245),(71,67,245),(72,68,245),(73,68,245),(74,69,245),(75,69,245),(76,70,245),(77,70,245),(78,70,245),(79,71,245),(80,71,245),(81,71,245),(82,71,245),(83,71,245),(84,71,245),(85,71,245),(86,71,245),(87,71,245)]:
+ pair(x,y,'vnsi'+str(r-x-7)+'dnsv')
+# left sweep
+for y,x,s in [
+(11,110,'40i'),(12,94,'16i40s16i'),(13,84,'10i16s40n16s10i'),(14,76,'8i10s16n40v16n10s8i'),(15,70,'6i8s10n16v40d16v10n8s6i'),
+(16,65,'5i6s8n10v16d40s16d10v8n6s5i'),(17,60,'5i5s6n8v10d16s40i16s10d8v6n5s5i'),
+(18,56,'4i5s5n6v8d10s16i40d16i10s8d6v5n5s4i'),
+(19,53,'3i4s5n5v6d8s10i16d40n16d10i8s6d5v5n4s3i'),
+(20,50,'3i3s4n5v5d6s8i10d16n40r16n10d8i6s5d5v4n3s3i'),
+(21,47,'3i3s3n4v5d5s6i8d10n16r40b16r10n8d6i5s5d4v3n3s3i'),
+(22,44,'3i3s3n3v4d5s5i6d8n10r16g40G16g10r8n6d5i5s4d3v3n3s3i'),
+(23,42,'iisissnnnvvvddds4s5i5d6n8r10g16G40g16G10g8r6n5d5i4s3d3v3n3sii'),
+(24,40,'iisssnnnvvvdddsss4i5d5n6r8g10G16g40b16g10G8g6r5n5d4i3s3d3v3n3sii'),
+(25,38,'iissnnnvvvdddsssii4d5n5r6g8G10g16b40r16b10g8G6g5r5n4d3i3s3d3v3nssii'),
+(26,36,'iissnnvvvdddsssiii3d4n5r5g6G8g10b16r40e16r10b8g6G5g5r4n3d3i3s3d3vnnssii'),
+(27,35,'issnnvvdddsssiii3d3n4r5g5G6g8b10r16e40v16e10r8b6g5G5g4r3n3d3i3s3dvvnnssi'),
+(28,34,'isnnvvddsssiii3d3n3r4g5G5g6b8r10e16v40n16v10e8r6b5g5G4g3r3n3d3i3sddvvnnsi'),
+(29,33,'isnvvddssiis3d3n3r3g4G5g5b6r8e10v16n40s16n10v8e6r5b5g4G3g3r3n3d3issddvvnsi'),
+(30,32,'isnvddssiidd3n3r3g3G4g5b5r6e8v10n16s40d16s10n8v6e5r5b4g3G3g3r3nddiissddvnsi'),
+(31,31,'isnvdsiiiddnn3r3g3G3g4b5r5e6v8n10s16d40n16d10s8n6v5e5r4b3g3G3g3rnnddiissdvnsi'),
+(32,30,'isnvdsiddnnrr3g3G3g3b4r5e5v6n8s10d16n40d16n10d8s6n5v5e4r3b3g3G3grrnnddisdvnsi')]:pair(x,y,s)
+for x,y,s in [(30,33,'snvdsiidnrrggGGG3g3b3r4e5v5n6s8d10n'),(29,34,'isnvdssidnrbgGGGggg3b3r3e4v5n5s6d8n'),(29,35,'isnvdsiidnrbGGGgg3b3r3e3v4n5s5d6n'),(29,36,'snvdsidnrbGGGggbbb3r3e3v3n4s5d5n'),(28,37,'isnvdsidnrbGGggbbrrr3e3v3n3s4d5n'),(28,38,'isnvdsidnrgGGgbbbrrreeevvvnnnsss4n'),(28,39,'snvdsidnrbGGgbbrrreevvvnnnsssnnn'),(28,40,'snvdsidnrgGggbbrreevvnnnsssnnn')]:
+ pair(x,y,s);pair(260-x-len(re.sub(r'(\\d+)(.)',lambda m:m[2]*int(m[1]),s)),y,re.sub(r'(\\d+)(.)',lambda m:m[2]*int(m[1]),s)[::-1])
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat >>/tmp/brass6/art <<'PY'
+# outer cheek and return
+for x,y,h in [(211,41,2),(213,43,2),(215,45,3),(217,48,3),(219,51,4),(220,55,4),(221,59,6),(222,65,7),(223,72,16)]:
+ pair(x,y,' '.join(['nsidnvurbgGgbrevnsiidnvnd']*h))
+# pavement 
+pair(70,40,'''
+149n
+149s
+149i
+149d
+149n
+149d
+149d
+149s
+149d
+149d
+149d
+149n
+149v
+149s
+149d
+149n
+149v
+149n
+149s
+149d
+149n
+149n
+149d
+149n
+149n
+149d
+149n
+149n
+149n
+149n
+149d
+149v
+149n
+149d
+149d
+149n
+149n
+149n
+149n
+149n
+149n
+149n
+149d
+149n
+149v
+149d
+149n
+149v
+''')
+# bow recess
+for x,y,h in [(195,51,1),(199,52,1),(202,53,1),(205,54,1),(208,55,1),(210,56,1),(211,57,1),(212,58,2),(213,60,2),(214,62,3),(215,65,4),(216,69,6),(217,75,13)]:
+ pair(x,y,' '.join(['ndsivrcgbendsin']*h))
+# approach deck soffit
+pair(43,49,'''
+vndd30d
+vndd30n
+vndd30v
+vndd30s
+vndd30d
+vndd30n
+vndd30v
+vndd30n
+vndd30s
+vndd30d
+..vndd28n
+......vnd24n
+.........vnd21d
+............vnd18n
+...............vnd15n
+.................vnd13d
+...................vnd11n
+....................vnd10n
+.....................vnd9n
+......................vsid7n
+.......................vsid6d
+........................vsid5v
+.........................vsid4n
+.........................vsid4d
+..........................vsid3d
+..........................vsid3n
+...........................vsidnn
+...........................vsidnn
+...........................vsidnn
+............................vsidn
+............................vsidn
+............................vsidn
+............................vsidd
+............................vsidn
+............................vsidv
+............................vsidd
+............................vsidn
+............................vsidv
+''')
+# recessed tracks
+for x in [87,119,151,183]:
+ pair(x,58,'''
+nsi22siv
+ndd22dsd
+nvn22ndn
+ndv21nvdn
+ndvddnsi10sddnnddvddn
+ndn22ndn
+ndn22ndn
+ndn22ddn
+ndv21nvdn
+ndn22ndn
+ndn22ndn
+ndvddnnddnnnnddnnddnnddvdn
+ndd22ddn
+nvv22vvn
+''')
+for x in [79,111,143,175]:
+ pair(x,72,'''
+ndn
+nsd
+ndd
+ndn
+ndn
+ndn
+ndn
+ndn
+ndn
+nsn
+ndd
+ndn
+nvv
+ndd
+ndn
+nvv
+''')
+# left outriggers
+pair(23,36,'''
+........vndisnn
+.....vvvsisidnv
+...vvisiddddnvrbgGgbbrrevn
+..viddnnvvnnvrbgGgbbrrevn
+.visnvrbbbbrrbgGgbbrrevn
+.visvrgGGGGGGGggbbrrevnn
+vsdvrgGgggbbbbrreevvnnn
+vsdvrgbbrrreevvnnnsis16s35i
+vndvrrrrevvnnssiiiiid20d24s
+vndveevnsiiiddnvvnnn43n
+vndvvnsidnnvvnnssiii43i
+vnnnsisnvvnsiidddddd43d
+vndsidnvnsidnnnnnnnn43n
+vndsidvnidnn9d43d
+vndsidvnidns9d43d
+.vndidvnidns9s43s
+.vndidvnidns9d43d
+..vndsnvidns9d43d
+..vndsnvidns9d43d
+...vndnvidns9n43n
+....vnnvidns9v43v
+.....vnnidns9s43s
+......vnsdns9d43d
+........vnnn9n43n
+''')
+# inner rail
+pair(38,51,'''
+vndsi148i10sddnn
+vndds150d10sddnn
+vnnvv154n9v
+vvsis152s8iddn
+vddns154d8sdn
+vnnvr149r8een
+vvvrb148b7re
+..vve151e7vn
+.....vnnn159n
+''')
+# scallop of light
+pool=\"\"\"
+.........6p10u7p
+.....6p6u9e5u6p
+...4p4u5e12c6e4u3p
+.3p4u5e6c9a5c4e3up
+pp3u5e6c14a5c3e3up
+p3u4e5c19a4c3e3u
+p3u4e5c18a5c3e3u
+.pp4u4e5c13a6c3e3up
+...pp4u6e13c6e3up
+......4p6u12e6u3p
+..........6p10u4p
+\"\"\"
+for x in [48,122]:
+ pair(x,43,pool)
+pair(201,67,'''
+........uuueeecce
+......ppuueecccabe
+.....ppuueeccaaabe
+....pppueeccaagabe
+....ppuueccaaagabe
+...ppuueeccaaagace
+..pppuuecccaagggce
+..ppuueeccaagGGgce
+.pppuueeccaagGGgce
+.pppuueeccaagGGgce
+.ppuueeccaaagGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+ppuueeeccaaggGGgce
+''')
+# crown lantern box
+lamp=\"\"\"
+....vvvvvvvvvvvv
+..vviihhhhhhhhiivv
+.vidssddddddddssdiv
+visnvvrbbbbbb rvvn siv
+vidvrgGGCCCCGGgrvdiv
+vddvgGCCCCCCCCGgvdnv
+vndvbgGGGGGGGGgbvdnv
+.vnvrrbbbbbbbbrrvnv
+..vveeeeeeeeeeeevv
+\"\"\"
+for x in [58,132]:
+ pair(x,35,lamp)
+# inner running lights
+light='''vnsiiiiisnv vdvrgggrvdv vnvgGCGgvnv vvvreeervvv'''
+for x in [56,80,124,148,198]:pair(x,56,light)
+# wrist housings
+port=\"\"\"
+.....vvvvvv
+...vviihhiivv
+..vsiddnnndisv
+.vsdvrbggbrvdsv
+.vidbgGCCGgbdiv
+vsnrgGgeerggrnsv
+vidbGgdnndrgbdiv
+vidgCenvvdrcgdiv
+vsdgGenvidrcbds v
+vndrbgdiisrbrdnv
+.vnvrbgrrrbrvnv
+.vndvrbbgbrvdnv
+..vndvvvvvvdnv
+...vvndssdnvv
+.....vvvvvv
+\"\"\".replace('ds v','dsv')
+for x in [85,163]:pair(x,13,port)
+# window gallery
+window=\"\"\"
+..nsssn
+.nidndsn
+nsvrbrvdn
+ndvgGgvnn
+ndvrbgvnn
+.nsvvvnn
+..ndddn
+\"\"\"
+for x,y in [(57,29),(68,26),(182,24),(193,27),(204,31),(215,36),(237,53),(239,65),(239,77)]:pair(x,y,window)
+# tie plates
+plate='''vsiihisv vidssdnv vndnvndv vddsidnv viddsdnv vndnvndv vsdssdnv vnvvvvnv'''
+for x in [49,72,115,161,191]:pair(x,51,plate)
+# stop buffers
+pair(218,73,'''
+...vnissdnv
+.vvishhhiisv
+visnddddndsv
+vidvrggbrvnv
+vndvGCCGgvnv
+vndvGCCGgvnv
+vndvbggrrvnv
+vndvnnnnnvnv
+vndvssisdvnv
+vndvisisdvnv
+vndvnsnsnvnv
+vndvssisdvnv
+vndvisisdvnv
+vndvnvvvnvnv
+vvvnddddnvv
+''')
+PY
+sed -i.bak 's/bbbbbb rvvn siv/bbbbbbrvvnsiv/' /tmp/brass6/art" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat >/tmp/brass6/end <<'PY'
+def save(k,n=''):
+ open('tools/art_src/space/dock/dock_brassmoor'+k+'.txt','w').write(n+'256 176\\n'+'\\n'.join(map(''.join,a))+'\\n')
+save('','# back 212\\n# mouth 48\\n# rig glide\\n')
+a=blank()
+exec(open('/tmp/brass6/front').read())
+save('_front')
+PY
+touch /tmp/brass6/front
+cat >/tmp/brass6/run <<'SH'
+set -e
+cat /tmp/brass6/art /tmp/brass6/end | python3
+d=tools/art_src/space/dock
+python3 tools/art_src/ships/grid.py "'$d dock_brassmoor dock_brassmoor_front
+for n in dock_brassmoor dock_brassmoor_front; do cp $d/preview/${n}_1x.png game/art/space/$n.png; done
+SH
+bash /tmp/brass6/run' in /Users/timg/code/spacehands
+ succeeded in 427ms:
+dock_brassmoor: 256x176, ok
+dock_brassmoor_front: 256x176, ok
+
+codex
+The first preview reads as a horseshoe, but most of the brass disappears in the narrow crop. I’ll bring the gantry wrists and guide lights farther into that view, then check their overlap against each hull.
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat >/tmp/brass6/front <<'PY'
+arm=\"\"\"
+.....vvvvvvvvvv
+...vvihhhhhhhiivv
+..vshisssssdsdsisv
+.visdnvvvvvvvvndsiv
+.visvrrbggggbrrvsdv
+vsdvrbgGCCCCGgbrvdnv
+vidvbgGGggggGGgbvdnv
+vidrggbrreeerrgbrenv
+vidbGgrvhiiivrgbbrnv
+vidbGgrvisndvrgbbrnv
+vsdbGgrvsnddvrgbbrnv
+vndbGgrvddnnvrgbbrnv
+.vnrggrvnnnvvrggbrnv
+.vnrbggrvvvvbgGgbrev
+..vnrbggbbbbgGgbrrev
+...vnrbgGGGGGgbrreev
+....vnrrbbgbbrrenndv
+.....vnueeereenvdsiv
+......vnsidddssndidv
+......vniivvvnsvdhdv
+.......vshgrrgsndidv
+.......vshGbbGsnvidv
+........viGbbGsdvidv
+........viGbbGsdvidv
+........viGbbGsdvidv
+........viGbbGsdvidv
+.......vshGbbGsivsdv
+.......vsihhhhiisndv
+.......viddnvndddsnv
+.......vidrgggrvdinv
+.......vsrgGCGgrvsnv
+.......vsbGgbbgbrsnv
+.......vsbgvnsbbrsnv
+.......vdrgvssrbrdnv
+.......vdrbgggbrrdnv
+.......vndrrbrrednnv
+........vsiiddissnv
+........vnvvvvvvvnv
+\"\"\"
+for x in [91,173]:pair(x,23,arm)
+PY
+cat >>/tmp/brass6/art <<'PY'
+# brass landing horns
+horn=\"\"\"
+.....vvvvvvvv
+...vviihhhiiivv
+..visdnnddndsssv
+.visvrbggggbrvdiv
+vidvrgGGCCGGbrvsv
+vidrgGgbrrbggbvdv
+vsnbGgbvssvrgbvnv
+vdnbGgrvhisrbbvnv
+vnnrggbvddvbbrenv
+.vnrbggrrrbbrevn
+.vdnrbbggbbrevn
+..vsdneerrenvdv
+..vshisssssidsv
+...vndvvvvvndv
+...vsrggggbrsv
+...vnbGCCCGbdv
+...vnrggggbrnv
+....veeerrrev
+\"\"\"
+pair(30,42,horn)
+# nested marker ladder
+for x in [77,112,148,183]:
+ pair(x,64,'''
+..nnnndssddnnnn
+.nsdnnnnnnnnndsn
+nsnnnvvnvvvnvnndn
+ndnvvnnddndnnvvnn
+nvvnddnnnnnnnddvn
+''')
+pair(65,60,'''
+...........rrbbggbrree
+.........rrbgGggbbrev
+.......rrbggbrrev
+......rbgbrrev
+.....rgbrrev
+....rgbrev
+...rgbrev
+..rgbrev
+..gbrev
+.rbrev
+.gbev
+.grev
+rbrev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+rbev
+''')
+pair(71,72,'''
+....nddsisidn
+..ndsiindnndn
+.ndidnnvbrvdn
+.sidnvbgGgvdn
+nsdnvgbbrvndn
+ndnvbbrvvnddn
+ndvbrvnddsnnn
+ndvvnddsn
+nnddsnn
+nnsnn
+''')
+# berth rails
+for x in [83,123,163]:
+ pair(x,77,'''
+nsi12sidn
+ndd12nddn
+nvv12vvvn
+nnsrrbbbrrevvnddn
+ndd12nddn
+''')
+# outboard running cables and ribbing
+pipe=\"\"\"vsiiiihhiiiiiiiiihhiiisv
+vdnnnnddnnnnnnnnnddnnndv
+vrbbbbggbbbbbbbbbggbbbrv
+verrrrccrrrrrrrrrccrrrev
+vnvnnnvvnnnvnnnnnvvnnnvn\"\"\"
+for x,y in [(112,30),(136,30),(115,15),(140,16)]:pair(x,y,pipe)
+vent=\"\"\"vsiihhhhhhiisv vidvvvvvvvvdsv vsnisisisisndv vndsd sdsdsdndv vnvnnnnnnnnvnv vddsssssissdnv vvvvvvvvvvvvvv\"\"\".replace('d s','ds')
+for x,y in [(76,34),(157,34),(49,37),(193,36),(228,22),(235,107),(219,147),(118,138),(149,139)]:put(x,y,vent)
+# fixed capstans
+for x,y in [(38,29),(196,39),(43,130),(200,124),(229,11),(232,149)]:put(x,y,port)
+# cable droop
+pair(75,17,'''
+...........viiid
+........viiivvv
+......viivvv
+....vsivv
+...vivv
+..viv
+.viv
+viv
+iv
+''')
+# mouth signal blocks
+pair(45,57,'''
+...vsiissnv
+.vvshhhiiisv
+vshnvrrrrvdsiv
+vidvgGCCGgvndsv
+vndvrggggbrvndsv
+.vnvveeeervvnndv
+..vvndddddisiddv
+....vvvnnnnndsnv
+.......vvvvvvvv
+''')
+# tool chests, cases, handcart
+box=\"\"\"vggggggbv vGbbcbrgv vgbrcbrbv vgbbcbrbv vbrrcrrrv veeeeeeev\"\"\"
+case=\"\"\"viiiiiiv vhdsssdv visnvndv vsdddddv vvvvvvvv\"\"\"
+cart=\"\"\"..vvv....vvv
+.vsihvvvvhisv
+vggGGGGGGGgbv....
+vGbrbbrrrbbgvssssv
+vgrihhhisvrbvnnnnv
+vgrsiiisdvrbv
+vbrnddddsvrbvssssv
+vrbnvnnnvvrbvnnnnv
+vrggbggbggbrv
+.vdddvvvvdddv
+..vvv....vvv\"\"\"
+for x,y in [(78,44),(84,119),(150,121),(197,47),(40,117),(160,43)]:put(x,y,box)
+for x,y in [(86,45),(67,124),(76,123),(168,44),(115,45),(55,120),(193,120)]:put(x,y,case)
+put(124,118,cart)
+put(185,42,cart)
+hand=\"\"\"..GGg
+.gCCGb
+.vggbv
+ivddsvb
+vibbgdv
+.vdddvv
+.vv.vv\"\"\"
+for x,y in [(59,45),(69,46),(127,45),(148,46),(155,42),(57,126),(82,125),(142,119),(161,122),(207,117),(204,50)]:put(x,y,hand)
+put(63,48,'vdihv vsihv vnnvv')
+put(139,126,'..vrrrrv .vrbgbrbv vrbrvvrbv vrbv.vrbv vrrbbbrbv .vrrrrrv')
+# round tie downs in spill
+for x,y in [(209,73),(211,94),(80,85),(192,85)]:put(x,y,'..sss. .snnnd sndssd sndvnd .dnnn ..vv')
+# side rib, light slits
+for x,y in [(230,39),(232,124),(245,21),(244,139),(220,8),(219,154)]:
+ put(x,y,'vndsidv vnsGgdv vnsgbdv vnseenv vnsddnv vnsGgdv vnsgbdv vnseenv vnsddnv')
+PY
+bash /tmp/brass6/run
+grep -A9 'def paste' tools/art_src/v3/pix.py; grep -n 'scrub' -A4 game/ui/motion.gd" in /Users/timg/code/spacehands
+ succeeded in 442ms:
+dock_brassmoor: 256x176, ok
+dock_brassmoor_front: 256x176, ok
+def paste(dst, src, x, y):
+    for j, row in enumerate(src):
+        if 0 <= y + j < len(dst):
+            d = dst[y + j]
+            for i, px in enumerate(row):
+                if 0 <= x + i < len(d) and px[3] > 0:
+                    d[x + i] = px
+
+
+def crop(img, x, y, w, h):
+11:##          | "scrub": the frame comes from a 0-1 number in the state named
+12-##          by "by" (e.g. dock_t, how far a ship is into her berth), not
+13-##          the clock: floor(v * frames), the last frame at 1
+14-##   ms     frame time, or a list of times per frame (holds)
+15-##   every  [min, max] seconds between passes, for now_and_then
+--
+122:	if p.get("play", "loop") == "scrub":
+123-		var v := clampf(float(state.get(p.get("by", ""), world.get(p.get("by", ""), 0.0))), 0.0, 1.0)
+124-		return mini(int(v * int(p.get("frames", 1))), int(p.get("frames", 1)) - 1)
+125-	var tt := t + float(p._phase)
+126-	var len: float = p._len
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat >/tmp/brass6/check <<'PY'
+import pix,json,os
+from pix import *
+D='/tmp/brass6/'
+K='dock_brassmoor'
+def layer(k,t=1):
+ a=read('game/art/space/'+k+'.png')
+ f='game/art/motion/'+k
+ if os.path.exists(f+'.json'):
+  for p in json.load(open(f+'.json'))['props']:
+   if p.get('when',{}).get('docking'):continue
+   x,y=p['src'];w,h=p['size'];i=min(p['frames']-1,int(t*p['frames'])) if p['play']=='scrub' else 0
+   paste(a,crop(read(f+'.png'),x+w*i,y,w,h),*p['at'])
+ return a
+strips=[]
+for n in ['dray','cob','courser']:
+ a=layer(K);b=read('game/art/ships/'+n+'/top.png');c=layer(K+'_front')
+ w=len(b[0]);x=212-w;y=88-len(b)//2
+ paste(a,b,x,y);paste(a,c,0,0)
+ count=[i for j,row in enumerate(b) for i,p in enumerate(row) if p[3] and c[y+j][x+i][3]]
+ print(n,len(count),sum(w/3<=i<2*w/3 for i in count))
+ s=crop(a,122-w//2,60,180,56)
+ strips.append(s)
+ for z,r in [('',a),('strip',s)]:
+  write(D+n+z+'.png',r);write(D+n+z+'4.png',scale(r,4))
+write(D+'strips.png',vstack(strips))
+PY
+PYTHONPATH=tools/art_src/v3 python3 /tmp/brass6/check" in /Users/timg/code/spacehands
+ succeeded in 506ms:
+dray 0 0
+cob 7 0
+courser 0 0
+
+codex
+The courser preview exposed two problems. The mouth lights look disconnected in the strip, and the fixed wrists stop short of the hull. I’ll connect the lights to the sill and add telescoping shoes that close with `dock_t`, keeping the middle third clear.
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat >>/tmp/brass6/art <<'PY'
+# mouth return, inset cab lamps
+pair(45,59,'''
+...........vnsihhhhiissiddnn
+............vvndddddnnvvrrb
+.............vvvnnvvvrrbgGb
+..............vssiisrbggbre
+..............vndnvrbgbrre
+...............vnvrgbrre
+................vrgbrev
+.................vbrevn
+''')
+pair(62,69,'''
+.....vndsidn
+....vnsidnv
+...vnsidnv
+..vnsidnv
+..vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+.vsidnv
+''')
+pair(59,79,'''
+..vsiihhisv
+.vsdnnnnndsv
+.visvrgbrvdv
+.vidvgCGrvdv
+.vidvbgbrvdv
+.vsdveervvdv
+..vnddddnsv
+...vnsiisnv
+...vnddddnv
+''')
+# guide bars
+for x in [83,119,152,196]:
+ pair(x,60,'''
+nsiiiiiisn
+vdvrbbbrvd
+vnvbgGgbvn
+nvveeeevvn
+''')
+# crown gussets
+for x in [106,150]:
+ pair(x,8,'''
+..vsiisv
+..visdnv
+.vshhhiiv
+.visdddnv
+.vndvvndv
+.vndssndv
+.vndssndv
+.vndssndv
+.vndssndv
+.vndssndv
+.vndvvndv
+.visdddnv
+.vshhhiiv
+..vnddnv
+''')
+# central vault
+pair(119,1,'''
+vnddvsnddddddddddnsdv
+vidnvsiisisisisiiisnv
+vsdnvndddddddddddndnv
+vndnvvnvvnvvnvvnvvndv
+vddndddddddddddddnddv
+vsvnnnnnnnnnnnnnnvvsv
+vshhiiiiiiiiiiiiiihsv
+vnnvvnvnvnvvnvnvnvnnv
+vnddiiiiiiiiiiiiidndv
+vndnvrbgGGGGGgbrvndnv
+vnnnvveerrrrreevvnnnv
+''')
+# deck access doors
+for x in [113,150]:
+ pair(x,35,'''
+vsiihhiisv
+vidnnnndsv
+vsniggin sv
+vdniGGindv
+vdninnindv
+vnnidsinnv
+vnnidsinnv
+vsiiiiii sv
+'''.replace('n s','ns').replace('i s','is'))
+# anchor forward cable
+pair(199,60,'''
+.............vnsidnv
+..............vnsidnv
+...............vnsidnv
+...............vnsidnv
+................vsidnv
+................vsidnv
+................vndsv
+''')
+PY
+bash /tmp/brass6/run
+sed -n '73,97p' tools/art_src/motion/motion.py; sed -n '42,80p' game/ui/motion.gd" in /Users/timg/code/spacehands
+ succeeded in 445ms:
+dock_brassmoor: 256x176, ok
+dock_brassmoor_front: 256x176, ok
+
+def crop(key, prop, x, y, w, h):
+    d = src_dir(key)
+    os.makedirs(d, exist_ok=True)
+    k = read_key(d) or default_key()
+    by_name = {v: c for c, v in k.items()}
+    img = pix.read(painting_png(key))
+    rows = []
+    for j in range(y, y + h):
+        r = ''
+        for i in range(x, x + w):
+            px = img[j][i]
+            if px[3] == 0:
+                r += '.'
+                continue
+            name = NAME_OF.get(tuple(px[:3]))
+            if name is None:
+                sys.exit('pixel %d,%d is off palette: %r' % (i, j, px))
+            if name not in by_name:
+                free = [c for c in LETTERS if c not in k]
+                k[free[0]] = name
+                by_name[name] = free[0]
+            r += by_name[name]
+        rows.append(r)
+    write_key(d, k)
+var state := {}
+var _shown := {}         # prop index -> frame drawn last tick (-1: nothing)
+var _shown_at := {}      # prop index -> [dx, dy, rows] for props on a path
+
+## The motion for a painting, by its name (brassmoor_noodles, workshop), or
+## null when it has none.
+static func for_painting(name: String) -> Motion:
+	var p := DIR % (name + ".json")
+	if name == "" or not FileAccess.file_exists(p):
+		return null
+	var j = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (j is Dictionary):
+		push_warning("motion: %s is not a JSON object" % p)
+		return null
+	var m := Motion.new()
+	m.load_data(j)
+	return m
+
+func load_data(j: Dictionary) -> void:
+	var tp: String = j.get("texture", "")
+	if tp != "":
+		if not tp.begins_with("res://"):
+			tp = DIR % tp
+		if ResourceLoader.exists(tp):
+			texture = load(tp)
+	props = j.get("props", [])
+	for p in props:
+		var ms = p.get("ms", 150)
+		var n := int(p.get("frames", 1))
+		var times: Array = []
+		for i in n:
+			times.append(float(ms[i % ms.size()] if ms is Array else ms) / 1000.0)
+		p["_times"] = times
+		var order := range(n)
+		if p.get("play", "loop") == "pingpong" and n > 2:
+			for i in range(n - 2, 0, -1):
+				order.append(i)
+		p["_order"] = order
+		var len := 0.0
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat >/tmp/brass6/m <<'PY'
+import json,subprocess
+from pathlib import Path
+P=Path('tools/art_src/motion')
+K='dock_brassmoor'
+def prop(id,x,y,w,h,frames,**kw):
+ d=P/K
+ d.mkdir(exist_ok=True)
+ (d/'key.txt').write_text(''.join(l for l in Path('tools/art_src/space/dock/key.txt').read_text().splitlines(True) if l[:1] in 'vndsihmuepcarbgGC'))
+ subprocess.run(['python3',str(P/'motion.py'),'crop',K,id,*map(str,[x,y,w,h])],check=True)
+ assert all(len(f)==h and all(len(l)==w for l in f) for f in frames),id
+ (d/(id+'.txt')).write_text(f'{w} {h} {len(frames)}\\n'+'\\n'.join('\\n'.join(f) for f in frames)+'\\n')
+ props.append(dict(id=id,at=[x,y],**kw))
+def build():
+ (P/K/'props.json').write_text(json.dumps(dict(props=props),indent=2)+'\\n')
+ subprocess.run(['python3',str(P/'motion.py'),'build',K],check=True)
+props=[]
+lights=[['.....','.....'],['.ggg.','.GGG.'],['gGGGg','GCCCG'],['.ggg.','.GGG.']]
+for i,x in enumerate([86,122,155,199]):
+ for y in [61,113]:
+  f=lights if y==61 else [r[::-1] for r in lights]
+  prop('lead%d_%d'%(x,y),x,y,5,2,[f[0]]*(2*i)+f[1:]+[f[0]]*(9-2*i),play='loop',clock='berth_six',ms=160,when={'docking':True})
+hands=['.....','.....','.....','.....','.....']
+prop('signal',131,45,5,5,[hands,['.....','.....','..Gg.','vbdv.','dnv..'],['..GG.','..bv.','.vdv.','vbdv.','dnv..'],['...Gg','..vbv','.vdv.','vbdv.','dnv..'],['.....','.....','..Gg.','vbdv.','dnv..']],play='now_and_then',every=[6,14],ms=[240,180,490,270,180],rest=0,when={'docked':True})
+# parcel dolly
+truck=['..vv...vv..','.viiiiiisv.','vgbgggggbrv','vGbrissirbv','vgrvhddsvrv','vbrvnssnvrv','vrbbbbbbbrv','.vnnnnnnnv.','..vv...vv..']
+prop('dolly',85,118,14,9,[['.'*i+r+'.'*(3-i) for r in truck] for i in [0,1,2,3]],play='pingpong',ms=[5200,190,210,2800],when={'docked':True})
+prop('arc',137,39,10,2,[['..........','..........'],['gGGCCCCGGg','GCCCCCCCCG'],['bgGGGGGGgb','gGGCCCCGGg'],['gGGCCCCGGg','GCCCCCCCCG']],play='now_and_then',ms=[450,140,110,130],rest=0,every=[9,19])
+build()
+K+='_front'
+props=[]
+stem='''..vsiihisnv..
+..vidssndnv..
+..viGbbgsnv..
+..viGbbgsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..
+..vihsidsnv..'''.split()
+shoe='''.vsiihhhiisv.
+vidvrrrrrvdsv
+vsvbgGGGgbvnv
+vnvbgCCCgbvnv
+vnvrrbbbrrvnv
+.vsiidddiisdv
+.vndvvvvvdnv.
+..vvvvvvvvv..'''.split()
+empty=['.'*13]*23
+frames=[empty]*41
+for t in [1,3,6,9,12,14,15]:
+ frames.append(stem[:t]+shoe+empty[:15-t])
+for side,x in [('aft',99),('bow',181)]:
+ for end,y,f in [('north',59,frames),('south',94,[r[::-1] for r in frames])]:
+  prop(side+'_'+end,x,y,13,23,f,play='scrub',by='dock_t')
+build()
+PY
+python3 /tmp/brass6/m
+PYTHONPATH=tools/art_src/v3 python3 /tmp/brass6/check" in /Users/timg/code/spacehands
+ succeeded in 2192ms:
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead86_61.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead86_113.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead122_61.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead122_113.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead155_61.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead155_113.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead199_61.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/lead199_113.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/signal.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/dolly.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor/arc.base.txt
+/Users/timg/code/spacehands/game/art/motion/dock_brassmoor.png  60x32, 11 props
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor_front/aft_north.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor_front/aft_south.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor_front/bow_north.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_brassmoor_front/bow_south.base.txt
+/Users/timg/code/spacehands/game/art/motion/dock_brassmoor_front.png  624x92, 4 props
+dray 672 0
+cob 666 0
+courser 222 0
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; cat tools/art_src/motion/dock_brassmoor/{signal,dolly,arc,lead86_61}.base.txt; grep -n 'clock' game/ui/motion.gd; head -5 tools/art_src/motion/dock_brassmoor_front/aft_north.base.txt" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+5 5 1
+# signal at 131,45 in dock_brassmoor
+gueee
+Gbeec
+bvccc
+svbca
+gdvca
+14 9 1
+# dolly at 85,118 in dock_brassmoor
+ggrvdvbbbbbbbb
+ggggggbvrrrrrr
+Gbbcbrgvdddddd
+gbrcbrbvssssss
+gbbcbrbvnnnnnn
+brrcrrrvdddddd
+eeeeeeeviiiiii
+Gguupddddddddd
+CGbuuddddddddd
+10 2 1
+# arc at 137,39 in dock_brassmoor
+gGGCCCCGGg
+GCCCCCCCCG
+5 2 1
+# lead86_61 at 86,61 in dock_brassmoor
+rbbbr
+bgGgb
+13:##          the clock: floor(v * frames), the last frame at 1
+17:##   clock  a shared clock's name: props on the same clock keep in step
+28:##          move together share a clock.
+89:		var key: String = p.get("clock", "")
+92:## Seconds on the shared clock (the same in every view, so a pulse keeps
+94:## clock, so movie snapshots (tools/snapshot.sh) show real motion.
+95:static var _clock := 0.0
+96:static var _clock_frame := -1
+100:	if f != _clock_frame:
+101:		_clock_frame = f
+102:		_clock += d
+103:	return _clock
+106:	return _clock
+13 23 1
+# aft_north at 99,59 in dock_brassmoor_front
+vsiiddissnv..
+vnvvvvvvvnv..
+.............
+
+codex
+The first closed-clamp pass leaves the middle third clear on all three hulls. The courser’s aft shoes barely catch its slim tail, so I’ll shift that pair a few pixels toward the nose and recheck both orientations.
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; sed -i.bak 's/\\[91,173\\]/[95,173]/' /tmp/brass6/front
+sed -i.bak \"s/'aft',99/'aft',103/;s/'dolly',85,118/'dolly',87,120/;s/\\.\\.vihsidsnv\\.\\./..viGsdgsnv../g;s/vidvrrrrrvdsv/viirgbbbrdisv/;s/vsvbgGGGgbvnv/vGvbgGGGgbvbv/;s/vnvbgCCCgbvnv/vgvbgCCCgbvbv/;s/\\.vsiidddiisdv/.vbbgggggbrdv/\" /tmp/brass6/m
+sed -i.bak 's/(84,119),//;s/(82,125)/(78,125)/;s/(76,123)/(74,120)/' /tmp/brass6/art
+cat >>/tmp/brass6/art <<'PY'
+# mouth suspension and gold inner reveal
+pair(49,60,'''
+...........ndssiddn
+....vvvnnnniidnn
+.....vidsiisnnn
+......vndnnnn
+.......vvviisn
+..........vndsiv
+............vndsv
+.............vndsv
+..............vnddv
+''')
+pair(65,67,'''
+..vgGbrv
+.vgGbrv
+.vgbrv
+vgbrv
+vgbrev
+vgbrev
+vgbrev
+vgbrev
+vgbrev
+vgbrev
+vgbrev
+vrrev
+''')
+pair(83,66,'''
+vsiiiiiiiiisv
+vddnnnnnnnndv
+vnvrrbbbrrvnv
+vnvbbbbbbbvnv
+vnveeeeeeevnv
+vnndddddddnnv
+''')
+# traveller rails
+pair(116,54,'''
+..vnnvvvrbbbbbbbbbbrrrvnnn
+..visnvvgGGGgggggggggbvnss
+..vssnvvrbbbbbbbbbbbbrvnds
+..vddnvvneeeeeeeeeeeenvndd
+''')
+# terminal relay
+pair(226,66,'''
+..vsiisdv
+.vsnhhdnsv
+vidvssvdiv
+vsnvrrvndv
+vdnrGgrndv
+vdvrbbrvnv
+vnnvrrvnnv
+vddvssvddv
+vddvssvddv
+vddvssvddv
+vndvssvdnv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+.vdvssvdv
+''')
+PY
+bash /tmp/brass6/run && python3 /tmp/brass6/m | grep props
+cat >>/tmp/brass6/check <<'PY'
+frames=[]
+for n in ['dray','cob','courser']:
+ b=read('game/art/ships/'+n+'/top.png')
+ w=len(b[0]);x=44;y=88-len(b)//2
+ a=[r[::-1] for r in layer(K)];c=[r[::-1] for r in layer(K+'_front')]
+ paste(a,b,x,y);paste(a,c,0,0)
+ count=[i for j,row in enumerate(b) for i,p in enumerate(row) if p[3] and c[y+j][x+i][3]]
+ print('mirror',n,len(count),sum(w/3<=i<2*w/3 for i in count))
+ frames.append(crop(a,w//2-46,8,180,160))
+write(D+'mirror.png',hstack(frames))
+PY
+PYTHONPATH=tools/art_src/v3 python3 /tmp/brass6/check" in /Users/timg/code/spacehands
+ succeeded in 3409ms:
+dock_brassmoor: 256x176, ok
+dock_brassmoor_front: 256x176, ok
+/Users/timg/code/spacehands/game/art/motion/dock_brassmoor.png  60x32, 11 props
+/Users/timg/code/spacehands/game/art/motion/dock_brassmoor_front.png  624x92, 4 props
+dray 680 0
+cob 643 0
+courser 223 0
+mirror dray 593 0
+mirror cob 687 0
+mirror courser 206 0
+
+exec
+/bin/zsh -lc 'export PYTHONDONTWRITEBYTECODE=1; cat tools/art_src/motion/dock_brassmoor/dolly.base.txt; head -8 tools/art_src/motion/dock_brassmoor_front/aft_north.base.txt; ls tools/art_src/space/dock/preview' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+14 9 1
+# dolly at 87,120 in dock_brassmoor
+dddddddddddddd
+ssssssssssssss
+nnnnnnnnnnnnnn
+dddddddddddddd
+iiiiiiiiiiiiii
+uupddddddddddd
+uuuddddddddddd
+uuuddddddddddd
+uupsssssssssss
+13 23 1
+# aft_north at 103,59 in dock_brassmoor_front
+vsiiddissnv..
+vnvvvvvvvnv..
+.............
+.............
+.............
+.............
+dock_brassmoor.png
+dock_brassmoor_1x.png
+dock_brassmoor_front.png
+dock_brassmoor_front_1x.png
+
+exec
+/bin/zsh -lc "export PYTHONDONTWRITEBYTECODE=1; python3 - <<'PY'
+p='/tmp/brass6/m'
+s=open(p).read().replace(\" for end,y,f in [('north',59,frames),('south',94,[r[::-1] for r in frames])]:\",\"\"\" if side=='aft':
+  frames=[r+['.............']*3 for r in frames]
+  for i,t in [(-3,13),(-2,16),(-1,18)]:
+   frames[i]=(stem+['..viGsdgsnv..','..visdisdnv..','..vidddsdnv..'])[:t]+shoe+empty[:18-t]
+ else:
+  frames=[r[:23] for r in frames]
+  frames[-3:]=[stem[:t]+shoe+empty[:15-t] for t in [12,14,15]]
+ h=len(frames[0])
+ for end,y,f in [('north',59,frames),('south',117-h,[r[::-1] for r in frames])]:\"\"\").replace('x,y,13,23,f','x,y,13,h,f')
+open(p,'w').write(s)
+PY
+sed -i.bak 's/23,arm/22,arm/' /tmp/brass6/front
+bash /tmp/brass6/run; python3 /tmp/brass6/m | grep props
+cat >>/tmp/brass6/check <<'PY'
+shots=[]
+for n in ['dray','cob','courser']:
+ b=read('game/art/ships/'+n+'/top.png')
+ w=len(b[0])
+ shots.append(crop(read(D+n+'.png'),122-w//2,8,180,160))
+write(D+'phone.png',hstack(shots))
+write(D+'phone3.png',scale(hstack(shots),3))
+for t in [0,.86,.92,.96,1]:
+ c=layer(K+'_front',t)
+ print(t,[sum(p[3]>0 for row in c[60:116] for p in row[x:x+13]) for x in [103,181]])
+PY
+PYTHONPATH=tools/art_src/v3 python3 /tmp/brass6/check" in /Users/timg/code/spacehands
+ succeeded in 4605ms:
+dock_brassmoor: 256x176, ok
+dock_brassmoor_front: 256x176, ok
+/Users/timg/code/spacehands/game/art/motion/dock_brassmoor.png  60x32, 11 props
+/Users/timg/code/spacehands/game/art/motion/dock_brassmoor_front.png  624x98, 4 props
+dray 734 0
+cob 695 0
+courser 299 0
+mirror dray 647 0
+mirror cob 731 0
+mirror courser 267 0
+0 [0, 0]
+0.86 [190, 190]
+0.92 [334, 334]
+0.96 [460, 424]
+1 [496, 442]
+
+codex
+Both grids and motion atlases built cleanly. The closed clamps cover 734 pixels on the dray, about 9.8% of its 144 × 52 rectangle. All six hull and orientation checks showed zero overlap in the middle third. I’ll finish the review notes and keep the phone previews in `/tmp`.
+exec
+/bin/zsh -lc 'export PYTHONDONTWRITEBYTECODE=1; d=tools/art_src/space/dock
+mv "$d/preview" /tmp/brass6/grid_previews
+cat >"$d/brassmoor_out.md" <<'"'EOF'
+# Brassmoor • berth 6
+
+The brass horseshoe from NAV wraps around a recessed navy transfer deck. A curved row of lit windows marks the ring behind the stop. The slivers at the canvas edges are the neighbouring collars. The Docks room's amber work lights pick out hard hats, a hand signal, cargo cases, a fork truck and a hose coil. Plum spill runs into the deck shadows. The two banks of local lights keep their sources when flipped. No lettering.
+
+Back 212, mouth 48, centreline 88. Glide keeps the ship on the centreline while four overhead shoes take the load. Set dock_t to 1 for a moored still. The front PNG alone shows the open wrists.
+
+## Motion
+
+- During docking, eight lead lights share the berth_six clock. Pairs chase inward every 1.92 s. They mark the stop even on departure.
+- While docked, a hand signals every 6–14 s and a parcel dolly shunts three pixels with long holds. A crown lamp dips every 9–19 s in either state.
+- Four front props scrub with dock_t. The first 41 of 48 frames hold clear. Seven positions close the shoes over the last 14.6% of travel and release in reverse. The mouth pair travels three pixels farther to catch the courser.
+
+## Phone review
+
+At 180 × 160 the crown and crowded lamp pools carry the scene. At 180 × 56 the central roof stays readable between the four gold pistons. The dray hides most of the floor. The courser exposes the curved sill and tracks. Check the narrow contact at its tail and the cob's open bow, where the tips hang inside the forks. The neighbouring lips fall outside the centred 160 px crop.
+
+Checked top.png composites at 1× and 4×, plus mirrored placement. Closed overlap in pixels, nose-in / stern-in, was dray 734 / 647, cob 695 / 731 and courser 299 / 267. Zero overlap in each middle third. Both grids and both atlases built cleanly. Motion sampled from the atlases, without running the game.
+EOF
+ls game/art/motion/dock_brassmoor*" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+game/art/motion/dock_brassmoor.json
+game/art/motion/dock_brassmoor.png
+game/art/motion/dock_brassmoor_front.json
+game/art/motion/dock_brassmoor_front.png
+
+codex
+**Brassmoor berth 6 is ready for review.** The brass horseshoe, warm lamp pools, dockhands and telescoping clamps are in place.
+
+![All three hulls at phone size](/tmp/brass6/phone.png)
+
+[3× preview](/tmp/brass6/phone3.png) · [56 px strips](/tmp/brass6/strips.png) · [Mirrored berths](/tmp/brass6/mirror.png)
+
+- Both grids and motion atlases built cleanly.
+- All three hulls fit in both orientations.
+- Clamps leave the middle third completely clear.
+- Fifteen motion props include docking lights, travelling clamps and dockside activity.
+
+I chose the `glide` rig. Motion was checked from the exported atlases, but hasn't been tested in-game.
+
+[Art and review notes](tools/art_src/space/dock/brassmoor_out.md)
+tokens used
+52,991
+**Brassmoor berth 6 is ready for review.** The brass horseshoe, warm lamp pools, dockhands and telescoping clamps are in place.
+
+![All three hulls at phone size](/tmp/brass6/phone.png)
+
+[3× preview](/tmp/brass6/phone3.png) · [56 px strips](/tmp/brass6/strips.png) · [Mirrored berths](/tmp/brass6/mirror.png)
+
+- Both grids and motion atlases built cleanly.
+- All three hulls fit in both orientations.
+- Clamps leave the middle third completely clear.
+- Fifteen motion props include docking lights, travelling clamps and dockside activity.
+
+I chose the `glide` rig. Motion was checked from the exported atlases, but hasn't been tested in-game.
+
+[Art and review notes](tools/art_src/space/dock/brassmoor_out.md)
