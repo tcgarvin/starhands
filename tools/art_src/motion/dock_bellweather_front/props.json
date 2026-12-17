@@ -1,0 +1,40 @@
+{
+  "props": [
+    {
+      "id": "port_aft",
+      "at": [
+        97,
+        44
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "starboard_aft",
+      "at": [
+        98,
+        93
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "port_bow",
+      "at": [
+        177,
+        45
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "starboard_bow",
+      "at": [
+        177,
+        98
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    }
+  ]
+}

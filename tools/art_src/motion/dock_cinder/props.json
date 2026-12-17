@@ -1,0 +1,99 @@
+{
+  "props": [
+    {
+      "id": "lead0",
+      "at": [
+        74,
+        58
+      ],
+      "play": "loop",
+      "clock": "cut_lead",
+      "ms": 300,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead1",
+      "at": [
+        142,
+        58
+      ],
+      "play": "loop",
+      "clock": "cut_lead",
+      "ms": 300,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "lead2",
+      "at": [
+        194,
+        56
+      ],
+      "play": "loop",
+      "clock": "cut_lead",
+      "ms": 300,
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "cut",
+      "at": [
+        148,
+        44
+      ],
+      "play": "now_and_then",
+      "every": [
+        11,
+        23
+      ],
+      "ms": [
+        110,
+        70,
+        90,
+        100,
+        160,
+        70
+      ],
+      "rest": -1,
+      "when": {
+        "docked": true
+      }
+    },
+    {
+      "id": "dust",
+      "at": [
+        53,
+        76
+      ],
+      "play": "now_and_then",
+      "every": [
+        5,
+        10
+      ],
+      "ms": 330,
+      "rest": -1
+    },
+    {
+      "id": "shift",
+      "at": [
+        113,
+        44
+      ],
+      "play": "pingpong",
+      "ms": [
+        4100,
+        360,
+        480,
+        320,
+        3200
+      ],
+      "when": {
+        "docked": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "props": [
+    {
+      "id": "aft_upper",
+      "at": [
+        106,
+        56
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "aft_lower",
+      "at": [
+        106,
+        92
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "bow_upper",
+      "at": [
+        182,
+        56
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "bow_lower",
+      "at": [
+        182,
+        96
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    }
+  ]
+}

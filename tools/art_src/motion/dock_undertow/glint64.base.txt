@@ -1,0 +1,5 @@
+17 3 1
+# glint64 at 64,94 in dock_undertow
+|||---|||UUUUUUUU
+||UUUUUU||--||UU|
+UUUUUUUUUUUU||||-

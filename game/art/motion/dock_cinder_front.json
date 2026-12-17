@@ -1,0 +1,77 @@
+{
+ "texture": "dock_cinder_front.png",
+ "props": [
+  {
+   "id": "tail_upper",
+   "at": [
+    89,
+    54
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    30,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "tail_lower",
+   "at": [
+    89,
+    92
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    30,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    30
+   ]
+  },
+  {
+   "id": "nose_upper",
+   "at": [
+    176,
+    54
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    30,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    60
+   ]
+  },
+  {
+   "id": "nose_lower",
+   "at": [
+    176,
+    92
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    30,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    90
+   ]
+  }
+ ]
+}

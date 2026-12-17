@@ -1,0 +1,81 @@
+{
+ "texture": "dock_undertow_front.png",
+ "props": [
+  {
+   "id": "stern0",
+   "at": [
+    104,
+    54
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100,
+   "size": [
+    11,
+    30
+   ],
+   "frames": 44,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "stern1",
+   "at": [
+    104,
+    92
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100,
+   "size": [
+    11,
+    30
+   ],
+   "frames": 44,
+   "src": [
+    0,
+    30
+   ]
+  },
+  {
+   "id": "bow0",
+   "at": [
+    175,
+    54
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100,
+   "size": [
+    11,
+    30
+   ],
+   "frames": 44,
+   "src": [
+    0,
+    60
+   ]
+  },
+  {
+   "id": "bow1",
+   "at": [
+    175,
+    92
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100,
+   "size": [
+    11,
+    30
+   ],
+   "frames": 44,
+   "src": [
+    0,
+    90
+   ]
+  }
+ ]
+}

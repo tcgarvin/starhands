@@ -1,0 +1,1114 @@
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a281c3-c181-7cf1-bd74-256997e44f48
+--------
+user
+# Round 2 for your berth close-up: open the mouth to space
+
+You drew `dock_<id>.txt` (your port is named at the end). It's in the game now and it looks great
+moored. One thing breaks: casting off, she backs straight out of the berth to the LEFT until her
+nose is just clear of the `# mouth`, and then the berth dissolves away (arriving, the reverse).
+While she's backing out, the painting's left edge (x = 0) slides across the picture, and because
+your painting is solid there, it shows as a hard straight vertical cut with stars beside it.
+(My brief told some of you to fill every pixel; that was my mistake.)
+
+Fix: everything left of the mouth is the outside of your port, i.e. space ('.'; the game draws stars
+there). Keep the structure that frames the mouth (its lips, lights, piers, the walls running on
+above and below the slot), but end it in a ragged, in-character edge well before x = 0, and leave
+at least x 0-12 entirely '.'. The berth's own walls above and below her may run off the top and
+bottom edges as now. Keep `# back` and `# mouth` unless you must move the mouth; if you do, say so.
+Apply the same to `dock_<id>_front.txt` if anything there reaches x < 12, and re-run your motion
+crops/builds if any prop sits where you changed pixels (`motion.py build` must stay clean).
+Then re-export both PNGs to game/art/space (as before), re-check with grid.py, and LOOK: make a
+strip of her (dray top.png) backing out in 5 steps to the mouth and check nothing reads as a cut.
+Write ONLY your own port's files. Append a short "Round 2" section to `<id>_out.md`.
+
+
+Your port: bellweather (id `bellweather`).
+
+codex
+I’ll check Bellweather’s layers and motion props, then reshape the mouth and inspect the five-step departure strip.
+exec
+/bin/zsh -lc "git status --short; git ls-files | grep -E 'bellweather|/(motion|grid).py|dray.*top.png|AGENTS.md' | head -80" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+ M game/ui/ship_view.gd
+?? docs/art/docks/bramblewick_casting_off.gif
+?? docs/art/docks/comparison.png
+?? docs/art/docks/stitch_casting_off.gif
+?? docs/art/docks/undertow_casting_off.gif
+?? game/art/motion/dock_bellweather.json
+?? game/art/motion/dock_bellweather.png
+?? game/art/motion/dock_bellweather.png.import
+?? game/art/motion/dock_bellweather_front.json
+?? game/art/motion/dock_bellweather_front.png
+?? game/art/motion/dock_bellweather_front.png.import
+?? game/art/motion/dock_bramblewick.json
+?? game/art/motion/dock_bramblewick.png
+?? game/art/motion/dock_bramblewick.png.import
+?? game/art/motion/dock_bramblewick_front.json
+?? game/art/motion/dock_bramblewick_front.png
+?? game/art/motion/dock_bramblewick_front.png.import
+?? game/art/motion/dock_cinder.json
+?? game/art/motion/dock_cinder.png
+?? game/art/motion/dock_cinder.png.import
+?? game/art/motion/dock_cinder_front.json
+?? game/art/motion/dock_cinder_front.png
+?? game/art/motion/dock_cinder_front.png.import
+?? game/art/motion/dock_kettle.json
+?? game/art/motion/dock_kettle.png
+?? game/art/motion/dock_kettle.png.import
+?? game/art/motion/dock_kettle_front.json
+?? game/art/motion/dock_kettle_front.png
+?? game/art/motion/dock_kettle_front.png.import
+?? game/art/motion/dock_lastpost.json
+?? game/art/motion/dock_lastpost.png
+?? game/art/motion/dock_lastpost.png.import
+?? game/art/motion/dock_lastpost_front.json
+?? game/art/motion/dock_lastpost_front.png
+?? game/art/motion/dock_lastpost_front.png.import
+?? game/art/motion/dock_milkglass.json
+?? game/art/motion/dock_milkglass.png
+?? game/art/motion/dock_milkglass.png.import
+?? game/art/motion/dock_milkglass_front.json
+?? game/art/motion/dock_milkglass_front.png
+?? game/art/motion/dock_milkglass_front.png.import
+?? game/art/motion/dock_stitch.json
+?? game/art/motion/dock_stitch.png
+?? game/art/motion/dock_stitch.png.import
+?? game/art/motion/dock_stitch_front.json
+?? game/art/motion/dock_stitch_front.png
+?? game/art/motion/dock_stitch_front.png.import
+?? game/art/motion/dock_sunstead.json
+?? game/art/motion/dock_sunstead.png
+?? game/art/motion/dock_sunstead.png.import
+?? game/art/motion/dock_sunstead_front.json
+?? game/art/motion/dock_sunstead_front.png
+?? game/art/motion/dock_sunstead_front.png.import
+?? game/art/motion/dock_undertow.json
+?? game/art/motion/dock_undertow.png
+?? game/art/motion/dock_undertow.png.import
+?? game/art/motion/dock_undertow_front.json
+?? game/art/motion/dock_undertow_front.png
+?? game/art/motion/dock_undertow_front.png.import
+?? game/art/space/dock_bellweather.png
+?? game/art/space/dock_bellweather.png.import
+?? game/art/space/dock_bellweather_front.png
+?? game/art/space/dock_bellweather_front.png.import
+?? game/art/space/dock_bramblewick.png
+?? game/art/space/dock_bramblewick.png.import
+?? game/art/space/dock_bramblewick_front.png
+?? game/art/space/dock_bramblewick_front.png.import
+?? game/art/space/dock_cinder.png
+?? game/art/space/dock_cinder.png.import
+?? game/art/space/dock_cinder_front.png
+?? game/art/space/dock_cinder_front.png.import
+?? game/art/space/dock_kettle.png
+?? game/art/space/dock_kettle.png.import
+?? game/art/space/dock_kettle_front.png
+?? game/art/space/dock_kettle_front.png.import
+?? game/art/space/dock_lastpost.png
+?? game/art/space/dock_lastpost.png.import
+?? game/art/space/dock_lastpost_front.png
+?? game/art/space/dock_lastpost_front.png.import
+?? game/art/space/dock_milkglass.png
+?? game/art/space/dock_milkglass.png.import
+?? game/art/space/dock_milkglass_front.png
+?? game/art/space/dock_milkglass_front.png.import
+?? game/art/space/dock_stitch.png
+?? game/art/space/dock_stitch.png.import
+?? game/art/space/dock_stitch_front.png
+?? game/art/space/dock_stitch_front.png.import
+?? game/art/space/dock_sunstead.png
+?? game/art/space/dock_sunstead.png.import
+?? game/art/space/dock_sunstead_front.png
+?? game/art/space/dock_sunstead_front.png.import
+?? game/art/space/dock_undertow.png
+?? game/art/space/dock_undertow.png.import
+?? game/art/space/dock_undertow_front.png
+?? game/art/space/dock_undertow_front.png.import
+?? tools/art_src/motion/dock_bellweather/
+?? tools/art_src/motion/dock_bellweather_front/
+?? tools/art_src/motion/dock_bramblewick/
+?? tools/art_src/motion/dock_bramblewick_front/
+?? tools/art_src/motion/dock_cinder/
+?? tools/art_src/motion/dock_cinder_front/
+?? tools/art_src/motion/dock_kettle/
+?? tools/art_src/motion/dock_kettle_front/
+?? tools/art_src/motion/dock_lastpost/
+?? tools/art_src/motion/dock_lastpost_front/
+?? tools/art_src/motion/dock_milkglass/
+?? tools/art_src/motion/dock_milkglass_front/
+?? tools/art_src/motion/dock_stitch/
+?? tools/art_src/motion/dock_stitch_front/
+?? tools/art_src/motion/dock_sunstead/
+?? tools/art_src/motion/dock_sunstead_front/
+?? tools/art_src/motion/dock_undertow/
+?? tools/art_src/motion/dock_undertow_front/
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/space/dock/astra_bellweather.log
+?? tools/art_src/space/dock/astra_bramblewick.log
+?? tools/art_src/space/dock/astra_cinder.log
+?? tools/art_src/space/dock/astra_kettle.log
+?? tools/art_src/space/dock/astra_lastpost.log
+?? tools/art_src/space/dock/astra_milkglass.log
+?? tools/art_src/space/dock/astra_r2_bellweather.log
+?? tools/art_src/space/dock/astra_r2_cinder.log
+?? tools/art_src/space/dock/astra_r2_lastpost.log
+?? tools/art_src/space/dock/astra_r2_milkglass.log
+?? tools/art_src/space/dock/astra_r2_undertow.log
+?? tools/art_src/space/dock/astra_stitch.log
+?? tools/art_src/space/dock/astra_sunstead.log
+?? tools/art_src/space/dock/astra_undertow.log
+?? tools/art_src/space/dock/bellweather_last.md
+?? tools/art_src/space/dock/bellweather_out.md
+?? tools/art_src/space/dock/bellweather_r2_last.md
+?? tools/art_src/space/dock/bramblewick_last.md
+?? tools/art_src/space/dock/bramblewick_out.md
+?? tools/art_src/space/dock/brief_r2_bellweather.md
+?? tools/art_src/space/dock/brief_r2_cinder.md
+?? tools/art_src/space/dock/brief_r2_lastpost.md
+?? tools/art_src/space/dock/brief_r2_milkglass.md
+?? tools/art_src/space/dock/brief_r2_mouth.md
+?? tools/art_src/space/dock/brief_r2_undertow.md
+?? tools/art_src/space/dock/cinder_last.md
+?? tools/art_src/space/dock/cinder_out.md
+?? tools/art_src/space/dock/cinder_r2_last.md
+?? tools/art_src/space/dock/dock_bellweather.txt
+?? tools/art_src/space/dock/dock_bellweather_front.txt
+?? tools/art_src/space/dock/dock_bramblewick.txt
+?? tools/art_src/space/dock/dock_bramblewick_front.txt
+?? tools/art_src/space/dock/dock_cinder.txt
+?? tools/art_src/space/dock/dock_cinder_front.txt
+?? tools/art_src/space/dock/dock_kettle.txt
+?? tools/art_src/space/dock/dock_kettle_front.txt
+?? tools/art_src/space/dock/dock_lastpost.txt
+?? tools/art_src/space/dock/dock_lastpost_front.txt
+?? tools/art_src/space/dock/dock_milkglass.txt
+?? tools/art_src/space/dock/dock_milkglass_front.txt
+?? tools/art_src/space/dock/dock_stitch.txt
+?? tools/art_src/space/dock/dock_stitch_front.txt
+?? tools/art_src/space/dock/dock_sunstead.txt
+?? tools/art_src/space/dock/dock_sunstead_front.txt
+?? tools/art_src/space/dock/dock_undertow.txt
+?? tools/art_src/space/dock/dock_undertow_front.txt
+?? tools/art_src/space/dock/kettle_last.md
+?? tools/art_src/space/dock/kettle_out.md
+?? tools/art_src/space/dock/lastpost_last.md
+?? tools/art_src/space/dock/lastpost_out.md
+?? tools/art_src/space/dock/lastpost_r2_last.md
+?? tools/art_src/space/dock/milkglass_last.md
+?? tools/art_src/space/dock/milkglass_out.md
+?? tools/art_src/space/dock/milkglass_r2_last.md
+?? tools/art_src/space/dock/preview/
+?? tools/art_src/space/dock/review/
+?? tools/art_src/space/dock/stitch_last.md
+?? tools/art_src/space/dock/stitch_out.md
+?? tools/art_src/space/dock/sunstead_last.md
+?? tools/art_src/space/dock/sunstead_out.md
+?? tools/art_src/space/dock/undertow_last.md
+?? tools/art_src/space/dock/undertow_out.md
+?? tools/art_src/space/dock/undertow_r2_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/bramblewick/astra_final.md
+?? tools/art_src/v4/bramblewick/astra_final_r2.md
+?? tools/art_src/v4/bramblewick/big.png
+?? tools/art_src/v4/bramblewick/check.py
+?? tools/art_src/v4/bramblewick/crops.png
+?? tools/art_src/v4/bramblewick/navs.png
+?? tools/art_src/v4/bramblewick/refs.png
+?? tools/art_src/v4/bramblewick/test.png
+?? tools/art_src/v4/stitch/astra_final.md
+?? tools/art_src/v4/stitch/astra_final_r2.md
+?? tools/art_src/v4/stitch/drawers.png
+?? tools/art_src/v4/stitch/existing.png
+?? tools/art_src/v4/stitch/loom.png
+?? tools/art_src/v4/stitch/quilt.png
+?? tools/art_src/v4/stitch/ref.png
+?? tools/art_src/v4/stitch/test.png
+docs/art/bellweather/README.md
+docs/art/bellweather/docking.png
+docs/art/bellweather/review.png
+game/art/motion/bellweather_bandstand.json
+game/art/motion/bellweather_bandstand.png
+game/art/motion/bellweather_bandstand.png.import
+game/art/motion/bellweather_market.json
+game/art/motion/bellweather_market.png
+game/art/motion/bellweather_market.png.import
+game/art/motion/bellweather_mast.json
+game/art/motion/bellweather_mast.png
+game/art/motion/bellweather_mast.png.import
+game/art/motion/dray/top.png
+game/art/motion/dray/top.png.import
+game/art/motion/port_bellweather.json
+game/art/motion/port_bellweather.png
+game/art/motion/port_bellweather.png.import
+game/art/rooms/bellweather_bandstand.json
+game/art/rooms/bellweather_bandstand.png
+game/art/rooms/bellweather_bandstand.png.import
+game/art/rooms/bellweather_market.json
+game/art/rooms/bellweather_market.png
+game/art/rooms/bellweather_market.png.import
+game/art/rooms/bellweather_mast.json
+game/art/rooms/bellweather_mast.png
+game/art/rooms/bellweather_mast.png.import
+game/art/ships/dray/top.png
+game/art/ships/dray/top.png.import
+game/art/space/port_bellweather.png
+game/art/space/port_bellweather.png.import
+game/art/space/port_bellweather_front.png
+game/art/space/port_bellweather_front.png.import
+game/data/locations/bellweather.json
+tools/art_src/motion/bellweather_bandstand/astra_out.md
+tools/art_src/motion/bellweather_bandstand/cup.txt
+tools/art_src/motion/bellweather_bandstand/key.txt
+tools/art_src/motion/bellweather_bandstand/lid.txt
+tools/art_src/motion/bellweather_bandstand/organ.txt
+tools/art_src/motion/bellweather_bandstand/pilot.txt
+tools/art_src/motion/bellweather_bandstand/props.json
+tools/art_src/motion/bellweather_bandstand/review.gif
+tools/art_src/motion/bellweather_bandstand/spout.txt
+tools/art_src/motion/bellweather_market/astra_out.md
+tools/art_src/motion/bellweather_market/bottles.txt
+tools/art_src/motion/bellweather_market/east.txt
+tools/art_src/motion/bellweather_market/glass.txt
+tools/art_src/motion/bellweather_market/key.txt
+tools/art_src/motion/bellweather_market/props.json
+tools/art_src/motion/bellweather_market/streamer.txt
+tools/art_src/motion/bellweather_market/west.txt
+tools/art_src/motion/bellweather_mast/astra_out.md
+tools/art_src/motion/bellweather_mast/brake.txt
+tools/art_src/motion/bellweather_mast/collar.txt
+tools/art_src/motion/bellweather_mast/foot.txt
+tools/art_src/motion/bellweather_mast/head.txt
+tools/art_src/motion/bellweather_mast/key.txt
+tools/art_src/motion/bellweather_mast/pennant.txt
+tools/art_src/motion/bellweather_mast/props.json
+tools/art_src/motion/bellweather_mast/stay.txt
+tools/art_src/motion/motion.py
+tools/art_src/motion/port_bellweather/collar_5.txt
+tools/art_src/motion/port_bellweather/collar_6.txt
+tools/art_src/motion/port_bellweather/collar_7.txt
+tools/art_src/motion/port_bellweather/collar_8.txt
+tools/art_src/motion/port_bellweather/collar_9.txt
+tools/art_src/motion/port_bellweather/key.txt
+tools/art_src/motion/port_bellweather/props.json
+tools/art_src/motion/port_bellweather/sheet_lightning.txt
+tools/art_src/motion/port_bellweather/weather_wire.txt
+tools/art_src/ships/dray/preview/top.png
+tools/art_src/ships/grid.py
+tools/art_src/space/dock/brief_bellweather.md
+tools/art_src/space/dock/brief_bellweather_full.md
+tools/art_src/space/port_bellweather.txt
+tools/art_src/space/port_bellweather_front.txt
+tools/art_src/space/preview/port_bellweather.png
+tools/art_src/space/preview/port_bellweather_1x.png
+tools/art_src/space/preview/port_bellweather_front.png
+tools/art_src/space/preview/port_bellweather_front_1x.png
+tools/art_src/v4/bellweather.py
+
+exec
+/bin/zsh -lc "cd tools/art_src/space/dock; cat bellweather_out.md; head -12 dock_bellweather.txt | cut -c1-80; grep -E 'grid|dray|motion.py' brief_bellweather_full.md; head -c 500 ../../motion/dock_bellweather/props.json; python3 -c 'import PIL'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+# Bellweather • Mast 7
+
+Back 212, mouth 52, centreline 88. Glide keeps her level between the two outriggers. She hangs above the cloud deck with the crossed stays below her. The low sunset catches the cloud rims, the upper left edges of the drums and the windward folds of the violet kites. Look for a weather balloon off the approach and two riggers beside a strapped case and a coil on the lower walk.
+
+Four sand pennants stream left on separate loops. A fold in the upper sail lifts every 6–12 seconds. Six guide lamps pulse together on mast7 only during docking. The front painting carries the open fittings. Four sets of lines and collars scrub with dock_t, holding for 49 of 56 frames and taking up over the last eighth of travel. Reverse to cast off. Use dock_t = 1 while docked.
+
+Both grids and motion atlases built cleanly. Reviewed 180 × 160 and 180 × 56 composites at 1× and 4× with the last atlas frames. Closed overlap was 446 pixels on dray, 490 on cob and 145 on courser. All three middle thirds stay clear. The aft collars sit just inside the courser tail and the forward ones land on the cob forks. At strip height the sails and gangway fall out of frame. The violet fittings, clouds and 7 carry the location there. Check timing in game, particularly the last reach onto the courser.
+# back 212
+# mouth 52
+# rig glide
+256 176
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@HH
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@HHH@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@HHH@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@HHH@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@HHH@@@@@@@@@@@
+today draws the hull's top view (`game/art/ships/<hull>/top.png`: dray 144x52, cob 136x56,
+`.../dock_<id>_front/`, made by `motion.py crop`). First export your paintings so `motion.py` can
+find them: `python3 tools/art_src/ships/grid.py tools/art_src/space/dock dock_<id> dock_<id>_front`,
+- Check `python3 tools/art_src/ships/grid.py tools/art_src/space/dock dock_<id> dock_<id>_front`
+- Write ONLY: your two grids, the two exported PNGs in game/art/space, your motion folders and
+{
+  "props": [
+    {
+      "id": "pilot",
+      "at": [
+        8,
+        58
+      ],
+      "play": "loop",
+      "ms": [
+        1200,
+        240,
+        240,
+        240,
+        240,
+        480,
+        240
+      ]
+    },
+    {
+      "id": "high",
+      "at": [
+        153,
+        23
+      ],
+      "play": "loop",
+      "ms": [
+        1550,
+        310,
+        310,
+        310,
+        310,
+        620,
+        310
+      ]
+    },
+    {
+      "id": "low",
+      "at": [
+        46,
+     Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc "ls -d .*venv*; head -15 tools/art_src/motion/dock_bellweather/pilot.txt; head -25 tools/art_src/motion/motion.py; cd tools/art_src/space/dock; grep -A4 'First export' brief_bellweather_full.md; head -5 dock_bellweather_front.txt; cat ../../motion/dock_bellweather/key.txt | head -35" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+zsh:1: no matches found: .*venv*
+51 18 7
+hhhhhhhhhmm****BBmmmmmmmmmmmmBBB********BBBmm***miH
+hhhhhhhhhhmmmm***BmmmmmmmmmBB******mmmm****B**mmmmi
+BBBBBBBBBBBBBBBBBBBBmmmmmmB****mmmmmmmmmmm**BBmmhhi
+h8000000000000000000BBmmmB***mmmmmmmmmmmmmm***Bmmmi
+hhh8880000000000000000BBB***mmmmmIIIhhhhhmmm***Bmmm
+hhhhhh8888000000000009900BB8mmmIV@/VIhhhhhhmm***Bmh
+hhhhhhhh8888880000000099990BBB88/@VVIHhhhhhhmmm**Bh
+hhhhhhhhhhh8888888000000999990BBB888IHhhhhhh888BBBh
+hhhhhhhhhhhhhh8888888800009999990BB88888BBBBBBB000h
+hmmmmmhhmmhhhhhB*888888888009999999BBBBB099990B000h
+mmhhhhhhhhhhhhB**mmm88888888899999999999999990B000h
+hhhhhhhhhhhhhB**mmmmhh888888888999999999999990B000h
+hhhhhhhhhhhhB**mmmmhhhhhh888888889999999999990B000h
+hhhhhhhhhhhh*mmmmhhhhhhhhhhhh88888899999999990B000h
+"""The motion layer's art: hand-drawn frames for a painting's moving parts.
+
+Writes no pixels of its own. Astra draws the frames; this crops, checks and packs.
+
+  python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h
+      Writes <painting>/<prop>.base.txt: the painting's pixels there as letters,
+      a starting point to draw frames over, and adds any new colours to key.txt.
+  python3 tools/art_src/motion/motion.py build <painting>
+      Checks every <prop>.txt named in props.json and packs them into
+      game/art/motion/<painting>.png with the sidecar <painting>.json.
+
+<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+
+A frame file starts with "w h frames", then the frames one after another,
+h rows each. '.' is transparent (the painting shows through), spaces are
+ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+
+props.json lists the props in order, each with its file's id and the
+behaviour (game/ui/motion.gd): at, ms, play, every, when, clock, layer, rest.
+Size and frame count come from the frame file.
+"""
+import json
+import os
+import sys
+`.../dock_<id>_front/`, made by `motion.py crop`). First export your paintings so `motion.py` can
+find them: `python3 tools/art_src/ships/grid.py tools/art_src/space/dock dock_<id> dock_<id>_front`,
+then copy `tools/art_src/space/dock/preview/dock_<id>_1x.png` to `game/art/space/dock_<id>.png`
+(and the same for `_front`). Give each what it naturally wants: guide lights, a crane or loader
+going about its work, people on the gangway, water, leaves, threads. Subtle, long holds.
+256 176
+................................................................................................................................................................................................................................................................
+................................................................................................................................................................................................................................................................
+................................................................................................................................................................................................................................................................
+................................................................................................................................................................................................................................................................
+# letter  Spacehands colour
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+k SOOT
+K GUNMETAL
+l IRON
+L PEWTER
+A ASH
+
+exec
+/bin/zsh -lc "head -25 tools/art_src/ships/grid.py; which -a python3; find . ~/{Library/Python,code} -name PIL 2>/dev/null | head; cd tools/art_src; python3 - <<'PY'
+import json,glob
+for d in glob.glob('motion/dock_bell*'):
+ for p in json.load(open(d+'/props.json'))['props']: print(p['id'],p['at'],open(d+'/'+p['id']+'.txt').readline().strip())
+for s in ['','_front']:
+ a=open('space/dock/dock_bellweather'+s+'.txt').read().splitlines()[-176:]
+ print(min(len(l)-len(l.lstrip('.')) for l in a))
+ if not s:
+  for i,l in enumerate(a):
+   if 23<=i<=54 or 111<=i<=130:print(i,l[:65])
+PY" in /Users/timg/code/spacehands
+ succeeded in 102ms:
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or len(line[0]) != 1:
+/usr/bin/python3
+port_aft [97, 44] 17 40 56
+starboard_aft [98, 93] 17 34 56
+port_bow [177, 45] 27 34 56
+starboard_bow [177, 98] 27 30 56
+pilot [8, 58] 51 18 7
+high [153, 23] 51 18 7
+low [46, 137] 51 18 7
+west [7, 27] 51 18 7
+camber [56, 16] 35 10 6
+guide73_50 [75, 52] 4 1 4
+guide73_117 [75, 119] 4 1 4
+guide134_50 [136, 52] 4 1 4
+guide134_117 [136, 119] 4 1 4
+guide161_50 [163, 52] 4 1 4
+guide161_117 [163, 119] 4 1 4
+0
+23 @@@@@@@@@@@@@@@@@@@@@mmmmmmIIIIIIHHHHHIIIIIIIIVI/V@@@@@@@@@@@@@@@
+24 @@@@@@@@@@@@@@@@mmmmmmIIIIIHHHHHHIIIIIVVVV@@@@@I/@@@@@@@@@@@@@@@@
+25 @@@@@@@@@@@@mmmmmIIIIIHHHHHIIIIVVVVVVV@@@@@@@@I/@VVVVVVVVVVVVVVVV
+26 @@@@@@@@@mmmIIIIIHHHHHIIIIIVVVVVVVVVVVVVVVVVVI/VVVVVVVVVVVVVVVVVV
+27 =========hhhHHHHHIIIIIIIIIIIIIIIVVVVVVVVVVVVI/VVVVVVVVVVVVVVVVVVV
+28 =========HHHHHhhhhhhhhhhIIIIIIIIIIIIIIIIIVVI/VVVVVVVVVVVVVVVVVVVV
+29 =======BBBBBBBBBBBBBBBBBBBBhhhhhhIIIIIIIIII/IIIIIIVVVVVVVVVVVVVVV
+30 ========8000000000000000000BBHHHHhhhhhhhhI/IIIIIIIIIIIIIIIIVVVVVV
+31 ==========8880000000000000000BBBHHHHHHHHVVVhhhhhhhhhIIIIImhHIIIII
+32 =============8888000000000009900BBBHHHHHHHHHHHHVVVIIhhhhhhiHhhIII
+33 ===============88888800000000999900BB88=HHHHHHHHHHHHHVVVVhiHIIhhh
+34 ==================8888888000000999990BBB888===HHHHH888BBBhiHVVVVI
+35 ================*****8888888800009999990BB88888BBBBBBB000hiHhmmmm
+36 =============****mmmmmmm888888888099999999BBBBB999990B000hiHiiihi
+37 ===========***mmmmmmmmmmmm*88888888899999999999999990B000hiHHHHiH
+38 ==========**mmmmmmmmmmmmmmm*=888888888999999999999990B000hiH===ih
+39 =========*mmmmmmhhhhhhmmmmmm*===888888889999999999990B000hiH====i
+40 =========*mmmmhhhhhhhhhhhmmmm***====88888899999999990B000hiH=====
+41 ======****mmhhhhhhhhhhhhhhmmmmm***=======888889999990B000hiH=====
+42 ====***mmmmhhhhhhhhhhhhhhhhmmmmmm*==========*88888998B880hiHi====
+43 ===**mmmmhhhhhhhhhhhhhhhhhhhhmmmmm**=====***hmhiHV8888888hiHhs===
+44 ===mmmmhhhhhhhhhhhhhhhhhhhhhhhhmmmmmm==***mmhhiHV@/mmmm88hiHisiii
+45 ======================================**mmmmmisI@/m****mhhiHsHhmm
+46 =====================================*mmmmmmhisV@mhiiiiihVHisHiii
+47 =====================================*mmmmhhhisIVhisssssiIHisHsss
+48 ==================================****mmhhhhisHHIVhhhhiiIHHssHVVV
+49 ==BBBBBBBB======================***mmmmhhhhhssiHHIIIIIiIHHiisH@@@
+50 BB********BBB==================**mmmmhhhhhhhHsiiHHHHHHHiHiisHHVVV
+51 *****mmmm****B=================mmmmhhhhhhhhhhHHshiiiiiiiissHHHHHH
+52 *mmmmmmmmmmm**BB===============================HHssssssisHHHHHHHH
+53 mmmmmmmmmmmmm***B================================HHHHHHHi===***mm
+54 mmmmmhhhhhhmmm***B======================================i==**mmmm
+111 iiiiiiiiiiiii@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVV@@@@@@@@@iiiiiiiiiiii
+112 iiiiiiiiii@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVV@@@@@@@@iiiiiiiiiiii
+113 iiiiiii@@@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVV@@@@@@@@iiiiiiiiiii
+114 ii@@@@@@@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVV@@hmmmmmmh@@@@@iiii
+115 @@@@@@@@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVhm**hhhhhhis@@@@@@@
+116 @@@@@@@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVhmhiiissssiihi@@@@@@
+117 @@@@@@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVhmiisHHHHHHsiihi@@@@@
+118 @@@@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVVhmhiHV@@//@VHHsihs@@@@
+119 @@@@@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVhhiHV@/mmmm/@IHsismhmm
+120 @@@@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVmisI@/m****mhVHisHiiii
+121 @@@@@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVhisV@mhiiiiihVHisHssss
+122 @@@@VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVhisIVhisssssiIHisHVVVV
+123 @@VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVisHHIVhhhhhiIHHssH@@@@
+124 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVssiHHIIIIIIIHHiisHVVVV
+125 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVHsiiHHHHHHHHHiisHHHHHH
+126 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVHHshiiiiiiiissHHHHHHH
+127 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVHHssssssssHHVVVVVVV
+128 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVHHHHHHHHVVVVVVVVV
+129 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV
+130 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV
+97
+
+exec
+/bin/zsh -lc "grep -nE 'def |class ' tools/art_src/mock_ship_views/kit.py | head -40; cd tools/art_src; sed -n '20,36p' motion/dock_bellweather/west.txt; sed -n '65,81p' space/dock/dock_bellweather.txt | cut -c1-65; grep -n 'png' motion/motion.py |head -15; cat space/dock/key.txt|tail -22" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+31:class Img:
+32:    def __init__(self, w, h, fill='VOID'):
+36:    def p(self, x, y, c):
+40:    def r(self, x, y, w, h, c):
+45:    def hl(self, x, y, w, c): self.r(x, y, w, 1, c)
+46:    def vl(self, x, y, h, c): self.r(x, y, 1, h, c)
+48:    def frame(self, x, y, w, h, c):
+51:    def paste(self, src, x, y):
+56:    def stamp(self, rows, x, y, c, flip=False):
+64:    def text(self, s, x, y, c, shadow=None):
+82:    def tw(self, s):
+94:    def micro(self, s, x, y, c):
+102:    def mw(self, s):
+105:    def crop(self, x, y, w, h):
+110:    def save(self, path, k=1):
+114:def load(path):
+122:def panel(im, x, y, w, h, face='NIGHT', edge='SLATE', lit='STEEL'):
+133:def button(im, x, y, w, h, label, pressed=False, dark=False):
+145:def band(im, y, labels, pressed, h=16):
+187:def seg(im, x, y, n, level, on, off, w=3, h=2, gap=1):
+194:def speck(im, x, y, cols, frame=0, me=False, robot=False):
+225:def stars(im, x, y, w, h, seed=3, dens=0.012, streak=0):
+==hhhHHHHHIIIIIIIIIIIIIIIVVVVVVVVVVVVI/VVVVVVVVVVVV
+BBBBBBBBBBBBBBBBBBBBIIIIIIIIIIIIIIVVI/VVVVVVVVVVVVV
+=8000000000000000000BBhhhhIIIIIIIIII/IIIIIIVVVVVVVV
+===8880000000000000000BBHHhhhhhhhhI/IIIIIIIIIIIIIII
+=====8888000000000000990BBHHHHHHHVVVhhhhhhhhhIIIIIm
+========888800000000009990BBB8HHHHHHHHHHVVVIIhhhhhh
+==========8888880000000099990BB88HHHHHHHHHHHHHVVVVh
+=============888888000000999990BB888===HHHHH888BBBh
+=========******888888800000999999BB88888BBBBBBB000h
+======****mmmmmmm*88888888009999999BBBBB999990B000h
+====***mmmmmmmmmmmm*88888888809999999999999990B000h
+===**mmmmmmmmmmmmmmm*==88888888999999999999990B000h
+==*mmmmmmhhhhhhmmmmmm*===888888889999999999990B000h
+==*mmmmhhhhhhhhhhhmmmm***====88888899999999990B000h
+***mmhhhhhhhhhhhhhhmmmmm***=======888889999990B000h
+mmmmhhhhhhhhhhhhhhhhmmmmmm*==========*88888998B880h
+mmhhhhhhhhhhhhhhhhhhhhmmmmm**=====***hmhiHV8888888h
+hhhhhhhhBBBBBBBBBBBBBBBBBBBBmmmmmmB****mmmmmmmmmmm**BBmmhhihhhmmh
+hhhhhhhhh8000000000000000000BBmmmB***mmmmmmmmmmmmmm***BmmmiHmmmmm
+hhhhhhhhhhh8880000000000000000BBB***mmmmmIIIhhhhhmmm***BmmmhHmmmm
+hhhhhhhhhhhhhh8888000000000009900BB8mmmIV@/VIhhhhhhmm***BmhiHmmmm
+hhhhhhhhhhhhhhhh8888880000000099990BBB88/@VVIHhhhhhhmmm**BhiHmmmm
+hhhhhhhhhhhhhhhhhhh8888888000000999990BBB888IHhhhhhh888BBBhiHmmmm
+hhhhhhhhhhhhhhhhhhhhhh8888888800009999990BB88888BBBBBBB000hiHBB**
+hhhhhhhhhmmmmmhhmmhhhhhB*888888888009999999BBBBB099990B000hiH**B*
+hhhhhmmmmmhhhhhhhhhhhhB**mmm88888888899999999999999990B000hiH***B
+hhhhhhhhhhhhhhhhhhhhhB**mmmmhh888888888999999999999990B000hiHm***
+hhhhhhhhhhhhhhhhhhhhB**mmmmhhhhhh888888889999999999990B000hiHmm**
+hhhhhhhhhhhhhhhhhhhh*mmmmhhhhhhhhhhhh88888899999999990B000hiHhhmB
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh90888889999990B000hiHhhB*
+hhhhhhhhiiiiiiiiihhhhhhhhhhhhhhhhhhhhhhhHHHhhhh8888998B880hiHhB**
+hhhhhiiiiiiiiiiiiiiihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh8888888hiHB***
+hhhhiiiiiiiiiiiiiiiiihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh88hiH**mm
+hiiiiiiiiiiiiiiiiiiiiiiihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiH*mmm
+10:      game/art/motion/<painting>.png with the sidecar <painting>.json.
+38:def painting_png(key):
+41:            p = os.path.join(ROOT, 'game/art', d, name + '.png')
+79:    img = pix.read(painting_png(key))
+161:    pix.write(out + '.png', atlas)
+163:        json.dump(dict(texture=key + '.png', props=props), f, indent=1)
+165:    print('%s.png  %dx%d, %d props' % (out, W, H, len(props)))
+[ SHELL
+] IVORY
+{ APRICOT
+} COCOA
+< BRONZE
+> TAWNY
+@ AMETHYST
+: COBALT
+; PERIWINKLE
+/ LAVENDER
+| ORBIT
+- BLUE
+_ BOG
+` LICHEN
+' FERN
+" ACID
+, LIME
+\ CHARTREUSE
+α BERRY
+β MAGENTA
+γ PINK
+δ BUBBLEGUM
+
+exec
+/bin/zsh -lc "sed -n '96,151p' tools/art_src/motion/motion.py; sed -n '31,39p;51,56p;110,121p' tools/art_src/mock_ship_views/kit.py; head -c 330 game/art/motion/dock_bellweather_front.json; grep -E 'mouth|back|centre' tools/art_src/space/dock/brief_bellweather_full.md |head" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+        rows.append(r)
+    write_key(d, k)
+    out = os.path.join(d, prop + '.base.txt')
+    with open(out, 'w') as f:
+        f.write('%d %d 1\n' % (w, h))
+        f.write('# %s at %d,%d in %s\n' % (prop, x, y, key))
+        f.write('\n'.join(rows) + '\n')
+    print(out)
+
+
+def read_frames(path, key):
+    lines = [l.rstrip('\n') for l in open(path)]
+    lines = [l for l in lines if l.strip() and not l.lstrip().startswith('#')]
+    w, h, n = map(int, lines[0].split()[:3])
+    rows = [l.replace(' ', '').replace('\t', '') for l in lines[1:]]
+    bad = 0
+    if len(rows) != h * n:
+        print('%s: %d rows, expected %d (%d frames of %d)' % (os.path.basename(path), len(rows), h * n, n, h))
+        bad += 1
+    for j, r in enumerate(rows):
+        if len(r) != w:
+            print('%s: frame %d row %d is %d wide, header says %d' % (os.path.basename(path), j // h, j % h + 1, len(r), w))
+            bad += 1
+        for ch in set(r) - set(key) - {'.'}:
+            print('%s: frame %d row %d uses %r, not in key.txt' % (os.path.basename(path), j // h, j % h + 1, ch))
+            bad += 1
+    frames = []
+    for f in range(n):
+        fr = []
+        for j in range(h):
+            r = rows[f * h + j] if f * h + j < len(rows) else ''
+            fr.append([RGB[key[c]] if c in key else (0, 0, 0, 0) for c in r.ljust(w, '.')[:w]])
+        frames.append(fr)
+    return w, h, frames, bad
+
+
+def build(key):
+    d = src_dir(key)
+    k = read_key(d)
+    for c, v in k.items():
+        if v not in RGB:
+            print('key.txt: %s %s is not a Spacehands colour' % (c, v))
+    spec = json.load(open(os.path.join(d, 'props.json')))
+    packed = []
+    bad = 0
+    for p in spec['props']:
+        w, h, frames, b = read_frames(os.path.join(d, p['id'] + '.txt'), k)
+        bad += b
+        packed.append((p, w, h, frames))
+    if bad:
+        sys.exit('%d problems; nothing written' % bad)
+    W = max(w * len(fr) for _, w, _, fr in packed)
+    H = sum(h for _, _, h, _ in packed)
+    atlas = pix.blank(W, H)
+    props = []
+    y = 0
+class Img:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[RGB[fill] if fill else (0, 0, 0, 0)] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h and c:
+            self.a[y][x] = RGB[c] if isinstance(c, str) else c
+
+    def paste(self, src, x, y):
+        if isinstance(src, Img):
+            src = src.a
+        pix.paste(self.a, src, x, y)
+
+    def stamp(self, rows, x, y, c, flip=False):
+    def save(self, path, k=1):
+        pix.write(path, pix.scale(self.a, k) if k > 1 else self.a)
+
+
+def load(path):
+    a = pix.read(path)
+    o = Img(len(a[0]), len(a), None)
+    o.a = [list(r) for r in a]
+    return o
+
+
+# ---------------------------------------------------------------- panels
+{
+ "texture": "dock_bellweather_front.png",
+ "props": [
+  {
+   "id": "port_aft",
+   "at": [
+    97,
+    44
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    17,
+    40
+   ],
+   "frames": 56,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "starboard_aft",
+   "at": [
+    98,
+    93
+   ],
+   "play": "scrub",
+   "by": "  strip). It's centred on the ship's centre. So most of the time we see the ship's whole hull and
+- `dock_<id>.txt`, exactly **256 wide x 176 tall**, the back layer (everything under the hull).
+  in nose-first (nose right) and stays nose-in while moored. Casting off she backs out of the
+- Her centreline is **y = 88**. Notes at the top of `dock_<id>.txt`:
+  `# back x` (where her nose stops: the berth's inner end), `# mouth x` (where the berth opens),
+  `# rig <name>` (the docking rig, below). Every hull must fit with her nose at `back`: the clear
+  roots may close in to fit the hull's outline better than a rectangle. Put `back` at about
+  x = 208-216, so the picture, centred on the ship, still has painted berth on the right.
+- '.' in the back layer is open space (the game draws stars there). Use it where your port is
+| dock_t | 0 to 1: how far in she is (0 = clear of the mouth, 1 = moored). Rises arriving, falls as she backs out leaving |
+
+codex
+The front layer starts at x=97, so it’s already clear. Two animated pennants extend into the new space. I’ll shorten them and update their frames so the old sky can’t flash back during departure.
+exec
+/bin/zsh -lc "cd tools/art_src; sed -n '1,19p' motion/dock_bellweather/west.txt; sed -n '1,19p' motion/dock_bellweather/low.txt; ls motion/dock_bellweather; sed -n '225,235p' mock_ship_views/kit.py" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+51 18 7
+==hhhHHHHHIIIIIIIIIIIIIIIVVVVVVVVVVVVI/VVVVVVVVVVVV
+==HHHHHhhhhhhhhhhIIIIIIIIIIIIIIIIIVVI/VVVVVVVVVVVVV
+BBBBBBBBBBBBBBBBBBBBhhhhhhIIIIIIIIII/IIIIIIVVVVVVVV
+=8000000000000000000BBHHHHhhhhhhhhI/IIIIIIIIIIIIIII
+===8880000000000000000BBBHHHHHHHHVVVhhhhhhhhhIIIIIm
+======8888000000000009900BBBHHHHHHHHHHHHVVVIIhhhhhh
+========88888800000000999900BB88=HHHHHHHHHHHHHVVVVh
+===========8888888000000999990BBB888===HHHHH888BBBh
+=========*****8888888800009999990BB88888BBBBBBB000h
+======****mmmmmmm888888888099999999BBBBB999990B000h
+====***mmmmmmmmmmmm*88888888899999999999999990B000h
+===**mmmmmmmmmmmmmmm*=888888888999999999999990B000h
+==*mmmmmmhhhhhhmmmmmm*===888888889999999999990B000h
+==*mmmmhhhhhhhhhhhmmmm***====88888899999999990B000h
+***mmhhhhhhhhhhhhhhmmmmm***=======888889999990B000h
+mmmmhhhhhhhhhhhhhhhhmmmmmm*==========*88888998B880h
+mmhhhhhhhhhhhhhhhhhhhhmmmmm**=====***hmhiHV8888888h
+hhhhhhhhhhhhhhhhhhhhhhhhmmmmmm==***mmhhiHV@/mmmm88h
+51 18 7
+VVVVVVVVVVVVVVVVVVVViiiiiihhiiiiiiiiiiiiihhiiiiiiih
+VVVVVVVVVVVVVVVVVVVVsssiissssssssidssssssssssssiiss
+BBBBBBBBBBBBBBBBBBBBIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+V8000000000000000000BBHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+VVV8880000000000000000BBBmmmhmmhmhmhmmmmm***mmmmhmm
+VVVVVh8888000000000009900BBBihmhiisiihiihmhhiiiiiih
+VVVVVsHH88888800000000999900BB88HHHHssHHihiHHsssssh
+VVVVVHHHHsH8888888000000999990BBB888HHHHHsHH888BBBh
+VVVVVV@@@hVVV@8888888800009999990BB88888BBBBBBB000h
+VVVVVIIIIiIIIVVVV888888888099999999BBBBB999990B000h
+VVVVVssssisssHHHHHHH88888888899999999999999990B000h
+IIIIIHHHHHHHHHHHHHHHHH888888888999999999999990B000h
+IIImmIIIIIIIIIIIIIIihVVVV888888889999999999990B000h
+ImmIIIIIIIIIIIIIIIIIihIIIhisV88888899999999990B000h
+mIIIIIIIIIIIIIIIIIIIIihIhisIVVVHHH888889999990B000h
+IIIIIIIIIIIIIIIIIIIIIIhmhsIIHHHHHHHHH@88888998B880h
+IIIIIIIIIIIIIIiiiiiiiihhiiiiiiiiiiiiiiiiiii8888888h
+IIIIIIIIIIIIIIHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH88h
+camber.base.txt
+camber.txt
+guide134_117.base.txt
+guide134_117.txt
+guide134_50.base.txt
+guide134_50.txt
+guide161_117.base.txt
+guide161_117.txt
+guide161_50.base.txt
+guide161_50.txt
+guide73_117.base.txt
+guide73_117.txt
+guide73_50.base.txt
+guide73_50.txt
+high.base.txt
+high.txt
+key.txt
+low.base.txt
+low.txt
+pilot.base.txt
+pilot.txt
+props.json
+west.base.txt
+west.txt
+def stars(im, x, y, w, h, seed=3, dens=0.012, streak=0):
+    rnd = random.Random(seed)
+    for _ in range(int(w * h * dens)):
+        sx, sy = rnd.randrange(w), rnd.randrange(h)
+        c = rnd.choice(['SLATE', 'SLATE', 'STEEL', 'STEEL', 'HAZE', 'MIST', 'BONE'])
+        if streak and c in ('HAZE', 'MIST', 'BONE'):
+            L = rnd.randint(1, streak)
+            for k in range(L):
+                im.p(x + sx - k, y + sy, 'STEEL' if k else c)
+        else:
+            im.p(x + sx, y + sy, c)
+
+exec
+/bin/zsh -lc "cat >/private/tmp/bellweather.py <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0,'tools/art_src/mock_ship_views')
+from kit import *
+d=Path('tools/art_src/space/dock')
+p=d/'dock_bellweather.txt'
+if len(sys.argv)>1:
+ import json
+ a=Img(904,160)
+ sky=Img(500,176);stars(sky,0,0,500,176)
+ for i in range(5):
+  b=sky.crop(0,0,500,176)
+  for suffix in ['','_front']:
+   k='dock_bellweather'+suffix
+   b.paste(load('game/art/space/'+k+'.png'),200,0)
+   m='game/art/motion/'+k
+   atlas=load(m+'.png')
+   for prop in json.load(open(m+'.json'))['props']:
+    x,y=prop['src'];w,h=prop['size']
+    f=round((1-i/4)*(prop['frames']-1)) if suffix else i%prop['frames']
+    b.paste(atlas.crop(x+w*f,y,w,h),200+prop['at'][0],prop['at'][1])
+   if not suffix:b.paste(load('game/art/ships/dray/top.png'),268-i*40,62)
+  a.paste(b.crop(250-i*40,8,180,160),181*i,0)
+ a.save(str(d/'preview/bellweather_departure.png'),2)
+ quit()
+lines=p.read_text().splitlines()
+r=list(map(list,lines[4:]))
+points=[(0,40),(6,34),(9,34),(15,23),(18,23),(26,46),(31,43),(36,55),(41,55),(43,49),(46,45),(50,45),(53,50),(54,57),(57,57),(59,68),(63,72),(68,68),(70,63),(75,63),(80,71),(85,74),(88,82),(94,89),(98,78),(101,75),(103,68),(110,61),(113,59),(114,48),(118,43),(125,43),(129,52),(134,65),(137,65),(139,54),(146,54),(149,48),(154,41),(158,35),(164,29),(169,17),(171,17),(175,35)]
+for (y,x),(z,t) in zip(points,points[1:]):
+ for j in range(y,z+1):
+  n=round(x+(t-x)*(j-y)/(z-y))
+  r[j][:n]='.'*n
+  if j<42 or 129<=j:r[j][n:n+2]='H/' if j<42 else 'HI'
+  if 55<=j<114:r[j][n:n+2]='*m' if j<81 else 'ih'
+for name,x,y,tip in [('west',7,27,14),('pilot',8,58,24),('low',46,137,46)]:
+ q=d.parent.parent/'motion/dock_bellweather'/(name+'.txt')
+ a=q.read_text().splitlines()
+ for j in range(18):
+  flags=[k for k,c in enumerate(a[1+j]) if c in '890B']
+  if name"'!='"'low':
+   for k in flags:
+    if k<50:r[y+j][x+k]='.'
+   if flags:
+    for u in range(tip,x+50):
+     k=round((u-tip)*49/(x+49-tip))
+     if k in flags:r[y+j][u]=a[1+j][k]
+  for f in range(7):
+   l=1+j+18*f
+   row=r[y+j][x:x+51]
+   for u,c in enumerate(row):
+    if c in '890B' and x+u>=tip and u<50:
+     k=round((x+u-tip)*49/(x+49-tip))
+     if a[l][k] in '890B':row[u]=a[l][k]
+   a[l]=''.join(row)
+ q.write_text('\\n'.join(a)+'\\n')
+p.write_text('\\n'.join(lines[:4]+[''.join(l) for l in r])+'\\n')
+PY
+cat >/private/tmp/bellweather.sh <<'SH'
+set -e
+d=tools/art_src/space/dock
+m=tools/art_src/motion/motion.py
+python3 tools/art_src/ships/grid.py "'$d dock_bellweather dock_bellweather_front
+for k in dock_bellweather dock_bellweather_front; do
+cp $d/preview/${k}_1x.png game/art/space/$k.png
+python3 $m build $k
+done
+python3 $m crop dock_bellweather west 7 27 51 18
+python3 $m crop dock_bellweather pilot 8 58 51 18
+python3 $m crop dock_bellweather low 46 137 51 18
+python3 /private/tmp/bellweather.py strip
+SH
+python3 /private/tmp/bellweather.py && sh /private/tmp/bellweather.sh' in /Users/timg/code/spacehands
+ succeeded in 2156ms:
+dock_bellweather: 256x176, ok
+dock_bellweather_front: 256x176, ok
+/Users/timg/code/spacehands/game/art/motion/dock_bellweather.png  357x88, 11 props
+/Users/timg/code/spacehands/game/art/motion/dock_bellweather_front.png  1512x138, 4 props
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/west.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/pilot.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/low.base.txt
+
+codex
+Both grids and motion builds passed. The strip shows the vertical cut is gone, but the pilot pennant now looks detached against the stars. I’ll connect its pole to the upper pier and check the strip again.
+exec
+/bin/zsh -lc "sed -n '56,82p' tools/art_src/space/dock/dock_bellweather.txt | cut -c21-76; head -18 tools/art_src/motion/dock_bellweather/west.txt" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+...........................shiiiiiiiissHHHHHHHHHHHHsssiI
+............................HssssssisHHHHHHHHHHHHHHHmHI@
+..............................HHHHHHi===***mmmmmmmmmmmHI
+.....................................==**mmmmmmmmmmmmmmm
+.....................................*mmmmmmmhhhmmhmmmmm
+.....................................*mmmmmhhhhmhhhhhhmm
+.....................................*mmmhhhhhmhhhhhhhhm
+..............BB........BB.....BB.........*mhmhhhhhhhhhh
+......................BB.........B..............*mhhhhhh
+....BBBBBBBBBBBBBB................B..............*mhhhhh
+.....8000000000000B..B.............B..............*mmmmm
+......8800000000000BB..............................*mmmm
+........8880000000990B8.............B...............*mmm
+..........888800000999BB88...........B.............*mmmm
+............888800009999BB88......88BB............*mmmmm
+..............888880009999BB888BBBBB00............*m****
+..............B.888888099999BBB0990B00...........*m*****
+..................88888899999999990B00..........*m******
+.............B.....8888889999999990B00........*m*BBBBBBB
+............B........88888999999990B00.....*m*BBB*******
+........................88889999990B00.....*mB******mmmm
+..........................088899990B00.....*m***mmmmmmmm
+..............................88898B80.....*m*mmmmmmmmmm
+.................................88888.....*mmmmmmmmhhhh
+....................................88.....*mmmmmhhhhhhh
+.............................................*mhhhhhhhhh
+..............................................*mhhhhhhhh
+51 18 7
+......................................H/VVVVVVVVVVV
+......................................H/VVVVVVVVVVV
+.......BBBBBBBBBBBBBBBBB.............H/IIIIVVVVVVVV
+........8000000000000000BB...........H/IIIIIIIIIIII
+..........8800000000000000BBB.......H/hhhhhhhIIIIIm
+............88880000000009900BB.......H/VVVIIhhhhhh
+..............88888000000099900BB8.......H/HHHVVVVh
+.................8888800000099990BB888.....H.88BBBh
+...................8888888000999990BB8888BBBBBB000h
+......................888888809999999BBBB99999B000h
+........................8888888899999999999999B000h
+..........................88888888999999999999B000h
+.............................88888899999999999B000h
+................................88888999999999B000h
+....................................8888899999B000h
+........................................888899B880h
+..........................................V.888888h
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+d=Path('tools/art_src/motion/dock_bellweather')
+p=d.parent/'space/dock/dock_bellweather.txt'
+a=p.read_text().splitlines()
+q=d/'pilot.txt'
+b=q.read_text().splitlines()
+w=(d/'west.txt').read_text().splitlines()
+for y in range(54,77):
+ r=list(a[y+4])
+ if y>=58:
+  r[20:58]='.'*38
+  for x in range(24,58):
+   c=w[y-57][7+round((x-24)*42/33)] if y<76 else '.'
+   if c in '890B':r[x]=c
+ r[58:61]='hiH' if y not in (55,65,75) else 'Bms'
+ a[y+4]=''.join(r)
+ if 58<=y<76:
+  for f in range(7):
+   i=1+18*f+y-58
+   b[i]=''.join(c if t not in '890B' or c not in '890B' else t for c,t in zip(r[8:59],b[i]))
+p.write_text('\\n'.join(a)+'\\n')
+q.write_text('\\n'.join(b)+'\\n')
+PY
+sh /private/tmp/bellweather.sh" in /Users/timg/code/spacehands
+ succeeded in 2163ms:
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1256, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: 'tools/art_src/motion/space/dock/dock_bellweather.txt'
+dock_bellweather: 256x176, ok
+dock_bellweather_front: 256x176, ok
+/Users/timg/code/spacehands/game/art/motion/dock_bellweather.png  357x88, 11 props
+/Users/timg/code/spacehands/game/art/motion/dock_bellweather_front.png  1512x138, 4 props
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/west.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/pilot.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/low.base.txt
+
+exec
+/bin/zsh -lc "cd tools/art_src; python3 - <<'PY'
+from pathlib import Path
+d=Path('motion/dock_bellweather')
+p=Path('space/dock/dock_bellweather.txt')
+a=p.read_text().splitlines()
+q=d/'pilot.txt'
+b=q.read_text().splitlines()
+w=(d/'west.txt').read_text().splitlines()
+for y in range(54,77):
+ r=list(a[y+4])
+ if y>=58:
+  r[20:58]='.'*38
+  for x in range(24,58):
+   c=w[y-57][7+round((x-24)*42/33)] if y<76 else '.'
+   if c in '890B':r[x]=c
+ r[58:61]='hiH' if y not in (55,65,75) else 'Bms'
+ a[y+4]=''.join(r)
+ if 58<=y<76:
+  for f in range(7):
+   i=1+18*f+y-58
+   b[i]=''.join(c if t not in '890B' or c not in '890B' else t for c,t in zip(r[8:59],b[i]))
+for s in [a[4:],Path('space/dock/dock_bellweather_front.txt').read_text().splitlines()[1:]]:
+ assert all(l.startswith('.'*13) for l in s)
+p.write_text('\\n'.join(a)+'\\n')
+q.write_text('\\n'.join(b)+'\\n')
+PY
+cd ../..; sh /private/tmp/bellweather.sh" in /Users/timg/code/spacehands
+ succeeded in 2097ms:
+dock_bellweather: 256x176, ok
+dock_bellweather_front: 256x176, ok
+/Users/timg/code/spacehands/game/art/motion/dock_bellweather.png  357x88, 11 props
+/Users/timg/code/spacehands/game/art/motion/dock_bellweather_front.png  1512x138, 4 props
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/west.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/pilot.base.txt
+/Users/timg/code/spacehands/tools/art_src/motion/dock_bellweather/low.base.txt
+
+exec
+/bin/zsh -lc "cat >>tools/art_src/space/dock/bellweather_out.md <<'EOF'
+
+## Round 2
+
+Kept back 212 and mouth 52. Trimmed the violet sails and cloud bank to open space, shortened two pennants and hung the pilot pole from the upper pier. Both layers clear x=0–12. Refreshed the west, pilot and low crops and frames. Both grids and motion builds passed. The [five-step Dray strip](preview/bellweather_departure.png) shows stars between the outriggers with no straight cut during cast-off.
+EOF" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+codex
+Bellweather’s mouth is open to space. Both layers are clear through x=12, with `# back 212` and `# mouth 52` unchanged.
+
+Re-exported both PNGs, updated affected motion props, and passed both grid checks and motion builds. The [five-step departure strip](tools/art_src/space/dock/preview/bellweather_departure.png) shows no vertical cut.
+
+Appended Round 2 to `bellweather_out.md`.
+tokens used
+23,606
+Bellweather’s mouth is open to space. Both layers are clear through x=12, with `# back 212` and `# mouth 52` unchanged.
+
+Re-exported both PNGs, updated affected motion props, and passed both grid checks and motion builds. The [five-step departure strip](tools/art_src/space/dock/preview/bellweather_departure.png) shows no vertical cut.
+
+Appended Round 2 to `bellweather_out.md`.

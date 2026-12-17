@@ -1,0 +1,77 @@
+{
+ "texture": "dock_lastpost_front.png",
+ "props": [
+  {
+   "id": "aft_upper",
+   "at": [
+    106,
+    56
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    9,
+    28
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "aft_lower",
+   "at": [
+    106,
+    92
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    9,
+    28
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    28
+   ]
+  },
+  {
+   "id": "bow_upper",
+   "at": [
+    182,
+    56
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    9,
+    24
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    56
+   ]
+  },
+  {
+   "id": "bow_lower",
+   "at": [
+    182,
+    96
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    9,
+    24
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    80
+   ]
+  }
+ ]
+}

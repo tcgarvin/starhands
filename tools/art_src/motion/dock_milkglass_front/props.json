@@ -1,0 +1,22 @@
+{
+  "props": [
+    {
+      "id": "sling_109",
+      "at": [
+        106,
+        58
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "sling_176",
+      "at": [
+        173,
+        58
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    }
+  ]
+}

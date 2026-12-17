@@ -1,0 +1,90 @@
+{
+ "texture": "dock_lastpost.png",
+ "props": [
+  {
+   "id": "welcome",
+   "at": [
+    116,
+    123
+   ],
+   "play": "now_and_then",
+   "every": [
+    8,
+    17
+   ],
+   "rest": 0,
+   "ms": [
+    500,
+    160,
+    900,
+    170
+   ],
+   "when": {
+    "docked": true
+   },
+   "size": [
+    10,
+    10
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "north",
+   "at": [
+    210,
+    60
+   ],
+   "play": "loop",
+   "clock": "lastpost_stop",
+   "ms": [
+    1150,
+    170,
+    420,
+    170
+   ],
+   "when": {
+    "docking": true
+   },
+   "size": [
+    8,
+    6
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "south",
+   "at": [
+    210,
+    107
+   ],
+   "play": "loop",
+   "clock": "lastpost_stop",
+   "ms": [
+    1150,
+    170,
+    420,
+    170
+   ],
+   "when": {
+    "docking": true
+   },
+   "size": [
+    8,
+    6
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    16
+   ]
+  }
+ ]
+}

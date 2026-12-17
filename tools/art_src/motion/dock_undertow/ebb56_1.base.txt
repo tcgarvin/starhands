@@ -1,0 +1,13 @@
+52 11 1
+# ebb56_1 at 56,108 in dock_undertow
+n:|UUnnvUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU
+n:|UUnnvnnnnnnnnnnnnnnnnnnnnnnn-nnnnnnnnn|nnnnnnnnnn
+nvvv:::vvvvvvvvvvvvv:::vvnnv||-?--||vv||-|-vvv:::vvn
+:UUvnnnvUUUvnUUUUnvUUUnnU::|UvnnnvUU||nUUUU||||UnnU:
+v:::NNN::vvv:;;;::vvv:::vvv:::NNN:|vvv:--;::vvv:::vv
+nnnnvvvnnnnnnnnnnnnnnnnnnnnnnnvvvnnnnnnnnnnnnnnnnnnn
+vvUnnnnUUvvvvvUUUvvvvvv|vvvvUnnnnUUvvvvvUUUvvvvvv|vv
+||nnUUnnnn|--|nnnnnnn|-||n||nnUUnnnn|--|nnnnnnn|-||n
+UU||UUUU||----||UUU||UUU||UU||UUUU||----||UUU||UUU||
+|||||--|||||||||UUU||||||||||||--|||||||||UUU|||||||
+vvvUUUUUUUUUUUUUUvvvvvvvvvvUUUUUUUUUUUUUUvvvvvvvvvvU

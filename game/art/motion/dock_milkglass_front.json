@@ -1,0 +1,41 @@
+{
+ "texture": "dock_milkglass_front.png",
+ "props": [
+  {
+   "id": "sling_109",
+   "at": [
+    106,
+    58
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    7,
+    60
+   ],
+   "frames": 64,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "sling_176",
+   "at": [
+    173,
+    58
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    7,
+    60
+   ],
+   "frames": 64,
+   "src": [
+    0,
+    60
+   ]
+  }
+ ]
+}

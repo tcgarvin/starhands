@@ -1,0 +1,13 @@
+52 11 1
+# ebb108_0 at 108,57 in dock_undertow
+UUUUUUUUUUUUUvvvvvvvvvvUUUUUUUUUUUUUUvvvvvvvvvvUUUUU
+|||||--|||||||||UUU||||||||||||--|||||||||UUU|||||||
+UU||UUUU||----||UUU||UUU||UU||UUUU||----||UUU||UUU||
+||nnUUnnnn|--|nnnnnnn|-||n||nnUUnnnn|--|nnnnnnn|-||n
+vvUnnnnUUvvvvvUUUvvvvvv|vvvvUnnnnUUvvvvvUUUvvvvvv|vv
+nnnnvvv-nnnnnnnnn|nnnnnnnnnnnnvvvnnnnnnnnnnnnnnnnnnn
+v:::||-?--||:;||-|-vv:::vvv:::NNN::vvv:;;;::vvv:::vv
+:UU|nnnvUUUv||UUUnv||||nU::UUvnnnvUUUvnUUUUnvUUUnnU:
+nvvv:::vvv|vvvv--vvv:::vvnnvvv:::vvvvvvvvvvvvv:::vvn
+nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU

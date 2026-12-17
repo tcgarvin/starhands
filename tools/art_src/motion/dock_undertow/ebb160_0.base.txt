@@ -1,0 +1,13 @@
+52 11 1
+# ebb160_0 at 160,57 in dock_undertow
+UUUUUUUUUvvvvvvvvvvUUUUUUUUUUUUUUvvvvvvvvvvUUUUUUUUU
+|||||--|||||||||UUU||||||||||||--|||||||||UUU|||||||
+UU||UUUU||----||UUU||UUU||UU||UUUU||----||UUU||UUU||
+||nnUUnnnn|--|nnnnnnn|-||n||nnUUnnnn|--|nnnnnnn|-||n
+vvUnnnnUUvvvvvUUUvvvvvv|vvvvUnnnnUUvvvvvUUUvvvvvv|vv
+nnnnvvvnnnnnnnnnnnnnnnnnnnnnnnvvvnnnnnnnnnnnnnnnnnnn
+v:::NNN::vvv:;;;::vvv:::vvv:::NNN::vvv:;;;::vvv:::vv
+:UUvnnnvUUUvnUUUUnvUUUnnU::UUvnnnvUUUvnUUUUnvUUUnnU:
+nvvv:::vvvvvvvvvvvvv:::vvnnvvv:::vvvvvvvvvvvvv:::vvn
+nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn-nnnnnnnnn|v
+UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU||-?--||UU||-|-

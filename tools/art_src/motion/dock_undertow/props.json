@@ -1,0 +1,222 @@
+{
+ "props": [
+  {
+   "id": "ebb56_0",
+   "at": [
+    56,
+    57
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100
+  },
+  {
+   "id": "ebb108_0",
+   "at": [
+    108,
+    57
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100
+  },
+  {
+   "id": "ebb160_0",
+   "at": [
+    160,
+    57
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100
+  },
+  {
+   "id": "ebb56_1",
+   "at": [
+    56,
+    108
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100
+  },
+  {
+   "id": "ebb108_1",
+   "at": [
+    108,
+    108
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100
+  },
+  {
+   "id": "ebb160_1",
+   "at": [
+    160,
+    108
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 100
+  },
+  {
+   "id": "air127",
+   "at": [
+    127,
+    48
+   ],
+   "play": "now_and_then",
+   "rest": -1,
+   "every": [
+    5,
+    13
+   ],
+   "ms": 210,
+   "when": {
+    "docked": true
+   }
+  },
+  {
+   "id": "air165",
+   "at": [
+    165,
+    111
+   ],
+   "play": "now_and_then",
+   "rest": -1,
+   "every": [
+    5,
+    13
+   ],
+   "ms": 210,
+   "when": {
+    "docked": true
+   }
+  },
+  {
+   "id": "air37",
+   "at": [
+    55,
+    73
+   ],
+   "play": "now_and_then",
+   "rest": -1,
+   "every": [
+    5,
+    13
+   ],
+   "ms": 210,
+   "when": {
+    "docked": true
+   }
+  },
+  {
+   "id": "air77",
+   "at": [
+    77,
+    89
+   ],
+   "play": "now_and_then",
+   "rest": -1,
+   "every": [
+    5,
+    13
+   ],
+   "ms": 210,
+   "when": {
+    "docked": true
+   }
+  },
+  {
+   "id": "glint68",
+   "at": [
+    68,
+    59
+   ],
+   "play": "pingpong",
+   "ms": [
+    2600,
+    310,
+    230,
+    250,
+    460
+   ]
+  },
+  {
+   "id": "glint144",
+   "at": [
+    144,
+    113
+   ],
+   "play": "pingpong",
+   "ms": [
+    2600,
+    310,
+    230,
+    250,
+    460
+   ]
+  },
+  {
+   "id": "glint117",
+   "at": [
+    117,
+    60
+   ],
+   "play": "pingpong",
+   "ms": [
+    2600,
+    310,
+    230,
+    250,
+    460
+   ]
+  },
+  {
+   "id": "glint85",
+   "at": [
+    85,
+    112
+   ],
+   "play": "pingpong",
+   "ms": [
+    2600,
+    310,
+    230,
+    250,
+    460
+   ]
+  },
+  {
+   "id": "glint191",
+   "at": [
+    191,
+    58
+   ],
+   "play": "pingpong",
+   "ms": [
+    2600,
+    310,
+    230,
+    250,
+    460
+   ]
+  },
+  {
+   "id": "glint64",
+   "at": [
+    64,
+    94
+   ],
+   "play": "pingpong",
+   "ms": [
+    2600,
+    310,
+    230,
+    250,
+    460
+   ]
+  }
+ ]
+}

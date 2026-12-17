@@ -1,0 +1,62 @@
+{
+  "props": [
+    {
+      "id": "welcome",
+      "at": [
+        116,
+        123
+      ],
+      "play": "now_and_then",
+      "every": [
+        8,
+        17
+      ],
+      "rest": 0,
+      "ms": [
+        500,
+        160,
+        900,
+        170
+      ],
+      "when": {
+        "docked": true
+      }
+    },
+    {
+      "id": "north",
+      "at": [
+        210,
+        60
+      ],
+      "play": "loop",
+      "clock": "lastpost_stop",
+      "ms": [
+        1150,
+        170,
+        420,
+        170
+      ],
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "south",
+      "at": [
+        210,
+        107
+      ],
+      "play": "loop",
+      "clock": "lastpost_stop",
+      "ms": [
+        1150,
+        170,
+        420,
+        170
+      ],
+      "when": {
+        "docking": true
+      }
+    }
+  ]
+}

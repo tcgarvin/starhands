@@ -1,0 +1,77 @@
+{
+ "texture": "dock_bellweather_front.png",
+ "props": [
+  {
+   "id": "port_aft",
+   "at": [
+    97,
+    44
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    17,
+    40
+   ],
+   "frames": 56,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "starboard_aft",
+   "at": [
+    98,
+    93
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    17,
+    34
+   ],
+   "frames": 56,
+   "src": [
+    0,
+    40
+   ]
+  },
+  {
+   "id": "port_bow",
+   "at": [
+    177,
+    45
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    27,
+    34
+   ],
+   "frames": 56,
+   "src": [
+    0,
+    74
+   ]
+  },
+  {
+   "id": "starboard_bow",
+   "at": [
+    177,
+    98
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    27,
+    30
+   ],
+   "frames": 56,
+   "src": [
+    0,
+    108
+   ]
+  }
+ ]
+}

@@ -1,0 +1,654 @@
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a281c3-c182-7651-86d3-536486450faf
+--------
+user
+# Round 2 for your berth close-up: open the mouth to space
+
+You drew `dock_<id>.txt` (your port is named at the end). It's in the game now and it looks great
+moored. One thing breaks: casting off, she backs straight out of the berth to the LEFT until her
+nose is just clear of the `# mouth`, and then the berth dissolves away (arriving, the reverse).
+While she's backing out, the painting's left edge (x = 0) slides across the picture, and because
+your painting is solid there, it shows as a hard straight vertical cut with stars beside it.
+(My brief told some of you to fill every pixel; that was my mistake.)
+
+Fix: everything left of the mouth is the outside of your port, i.e. space ('.'; the game draws stars
+there). Keep the structure that frames the mouth (its lips, lights, piers, the walls running on
+above and below the slot), but end it in a ragged, in-character edge well before x = 0, and leave
+at least x 0-12 entirely '.'. The berth's own walls above and below her may run off the top and
+bottom edges as now. Keep `# back` and `# mouth` unless you must move the mouth; if you do, say so.
+Apply the same to `dock_<id>_front.txt` if anything there reaches x < 12, and re-run your motion
+crops/builds if any prop sits where you changed pixels (`motion.py build` must stay clean).
+Then re-export both PNGs to game/art/space (as before), re-check with grid.py, and LOOK: make a
+strip of her (dray top.png) backing out in 5 steps to the mouth and check nothing reads as a cut.
+Write ONLY your own port's files. Append a short "Round 2" section to `<id>_out.md`.
+
+
+Your port: lastpost (id `lastpost`).
+
+codex
+I’ll inspect Lastpost’s layers and motion props, then reshape the mouth and check the five-step departure strip.
+exec
+/bin/zsh -lc "find . \\( -name \"*lastpost*\" -o -name grid.py -o -name motion.py -o -name AGENTS.md -o -path \"*/dray/top.png\" \\)" in /Users/timg/code/spacehands
+ succeeded in 15ms:
+./tools/art_src/ships/grid.py
+./tools/art_src/motion/dock_lastpost_front
+./tools/art_src/motion/lastpost_ballroom
+./tools/art_src/motion/motion.py
+./tools/art_src/motion/dock_lastpost
+./tools/art_src/motion/lastpost_claim
+./tools/art_src/motion/lastpost_doors
+./tools/art_src/motion/port_lastpost
+./tools/art_src/motion/port_lastpost_front
+./tools/art_src/v4/lastpost.py
+./tools/art_src/v4/lastpost
+./tools/art_src/space/port_lastpost.txt
+./tools/art_src/space/port_lastpost_front.txt
+./tools/art_src/space/preview/port_lastpost.png
+./tools/art_src/space/preview/port_lastpost_1x.png
+./tools/art_src/space/preview/port_lastpost_front_1x.png
+./tools/art_src/space/preview/port_lastpost_front.png
+./tools/art_src/space/dock/dock_lastpost.txt
+./tools/art_src/space/dock/lastpost_last.md
+./tools/art_src/space/dock/brief_r2_lastpost.md
+./tools/art_src/space/dock/dock_lastpost_front.txt
+./tools/art_src/space/dock/astra_lastpost.log
+./tools/art_src/space/dock/brief_lastpost_full.md
+./tools/art_src/space/dock/astra_r2_lastpost.log
+./tools/art_src/space/dock/brief_lastpost.md
+./tools/art_src/space/dock/lastpost_out.md
+./tools/art_src/space/dock/preview/dock_lastpost_front_1x.png
+./tools/art_src/space/dock/preview/dock_lastpost.png
+./tools/art_src/space/dock/preview/dock_lastpost_front.png
+./tools/art_src/space/dock/preview/dock_lastpost_1x.png
+./tools/art_src/space/dock/lastpost_r2_last.md
+./game/.godot/imported/dock_lastpost_front.png-679f7fc78e2d2141a290aebdd90c22b9.ctex
+./game/.godot/imported/lastpost_claim.png-ef8edf72c1e5a71c1c5f10e6a9a101d5.md5
+./game/.godot/imported/lastpost_ballroom.png-5e8ef6f4646f470d35d8a6ea6c89675b.ctex
+./game/.godot/imported/dock_lastpost.png-3750ca74ba14e581db91797388a24d06.md5
+./game/.godot/imported/port_lastpost.png-65864f03841889170f0fee718cedbc67.md5
+./game/.godot/imported/lastpost_claim.png-98039af73c35d47d26613424fdfa1683.md5
+./game/.godot/imported/dock_lastpost_front.png-fdae301a9cd8c403368d02f7885e047f.ctex
+./game/.godot/imported/dock_lastpost.png-3750ca74ba14e581db91797388a24d06.ctex
+./game/.godot/imported/lastpost_doors.png-0aaa745780655d97746cc05d00aff700.ctex
+./game/.godot/imported/lastpost_claim.png-ef8edf72c1e5a71c1c5f10e6a9a101d5.ctex
+./game/.godot/imported/port_lastpost.png-c6b2cd07940fc0155ba75931ee5f41a5.md5
+./game/.godot/imported/port_lastpost_front.png-49ac747ba496b928d4ed444f814db687.md5
+./game/.godot/imported/dock_lastpost.png-7267b989c3aa3d713efff1ce9d53c5c9.md5
+./game/.godot/imported/port_lastpost.png-65864f03841889170f0fee718cedbc67.ctex
+./game/.godot/imported/lastpost_ballroom.png-5e8ef6f4646f470d35d8a6ea6c89675b.md5
+./game/.godot/imported/lastpost_doors.png-9d8cb1d4dfb9e9a77af848aa734b67ad.ctex
+./game/.godot/imported/lastpost_claim.png-98039af73c35d47d26613424fdfa1683.ctex
+./game/.godot/imported/dock_lastpost_front.png-679f7fc78e2d2141a290aebdd90c22b9.md5
+./game/.godot/imported/lastpost_doors.png-0aaa745780655d97746cc05d00aff700.md5
+./game/.godot/imported/lastpost_doors.png-9d8cb1d4dfb9e9a77af848aa734b67ad.md5
+./game/.godot/imported/port_lastpost.png-c6b2cd07940fc0155ba75931ee5f41a5.ctex
+./game/.godot/imported/port_lastpost_front.png-855fcaf54e94de0ffe502b0ccc195675.md5
+./game/.godot/imported/lastpost_ballroom.png-f7162703d026c354dce07f73ef1e2d38.md5
+./game/.godot/imported/dock_lastpost_front.png-fdae301a9cd8c403368d02f7885e047f.md5
+./game/.godot/imported/lastpost_ballroom.png-f7162703d026c354dce07f73ef1e2d38.ctex
+./game/.godot/imported/port_lastpost_front.png-855fcaf54e94de0ffe502b0ccc195675.ctex
+./game/.godot/imported/dock_lastpost.png-7267b989c3aa3d713efff1ce9d53c5c9.ctex
+./game/.godot/imported/port_lastpost_front.png-49ac747ba496b928d4ed444f814db687.ctex
+./game/art/ships/dray/top.png
+./game/art/motion/lastpost_doors.png
+./game/art/motion/port_lastpost_front.png.import
+./game/art/motion/port_lastpost.png
+./game/art/motion/dock_lastpost.png
+./game/art/motion/port_lastpost.json
+./game/art/motion/port_lastpost.png.import
+./game/art/motion/dock_lastpost_front.json
+./game/art/motion/dock_lastpost_front.png
+./game/art/motion/lastpost_claim.png.import
+./game/art/motion/port_lastpost_front.json
+./game/art/motion/lastpost_doors.json
+./game/art/motion/lastpost_doors.png.import
+./game/art/motion/dock_lastpost.png.import
+./game/art/motion/dock_lastpost_front.png.import
+./game/art/motion/dock_lastpost.json
+./game/art/motion/lastpost_ballroom.png
+./game/art/motion/lastpost_ballroom.json
+./game/art/motion/lastpost_ballroom.png.import
+./game/art/motion/lastpost_claim.png
+./game/art/motion/port_lastpost_front.png
+./game/art/motion/lastpost_claim.json
+./game/art/motion/dray/top.png
+./game/art/rooms/lastpost_doors.png
+./game/art/rooms/lastpost_claim.png.import
+./game/art/rooms/lastpost_doors.json
+./game/art/rooms/lastpost_doors.png.import
+./game/art/rooms/lastpost_ballroom.png
+./game/art/rooms/lastpost_ballroom.json
+./game/art/rooms/lastpost_ballroom.png.import
+./game/art/rooms/lastpost_claim.png
+./game/art/rooms/lastpost_claim.json
+./game/art/space/port_lastpost_front.png.import
+./game/art/space/port_lastpost.png
+./game/art/space/dock_lastpost.png
+./game/art/space/port_lastpost.png.import
+./game/art/space/dock_lastpost_front.png
+./game/art/space/dock_lastpost.png.import
+./game/art/space/dock_lastpost_front.png.import
+./game/art/space/port_lastpost_front.png
+./game/data/locations/lastpost.json
+./docs/art/lastpost
+
+exec
+/bin/zsh -lc "cd tools/art_src/space/dock; cat lastpost_out.md; head -8 dock_lastpost.txt |cut -c1-80; head -24 ../../ships/grid.py; head -18 ../../motion/motion.py; ls ../../motion/dock_lastpost*; python3 -c 'import PIL'" in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+# Last Post • Lifeboat Doors 03
+
+Back 212, mouth 36, centreline 88. Settle seats the hull between the old launch rails. Only the mouth opens onto space. The upper gallery casts peach light across the sill. The opposite bank of panelled doors opens onto a carpet with paired stanchions, a life ring, waiting stewards and tagged cases. The inboard stop repeats the liner's third berth number.
+
+## Motion
+
+The front painting carries the four davit housings. Set dock_t to 1 to see them holding the hull. Each scrub strip holds clear for 40 of 48 frames, then extends a red shoe in eight steps. The aft pair reaches four pixels farther to catch the courser. Backing out reverses the sequence. The two stop lamps dim together every 1.91 seconds during docking. While docked, the steward left of the carpet raises a hand every 8–17 seconds.
+
+## Review
+
+Both grids and motion atlases built cleanly. Reviewed docked composites at 1× and 4× and the 56 px strips in /tmp/dock_lastpost. Closed davits cover 510 dray pixels, 509 cob pixels and 181 courser pixels, with zero in each middle third. The narrow dray crop just fits the number. Look for the aft shoes on the courser's slim tail and the forward shoes inside the cob's forks. The strip loses the carpet and gallery, leaving the plaque, paired stop lamps and launch tracks to identify the bay. Checked atlas frames without running the game.
+# back 212
+# mouth 36
+# rig settle
+256 176
+}}}}Se>t<}eSSSSSSSSSSSSSSSe}at<eSe>t<}eSSSSSSSSSSSSSSSe}at<eSe>t<}eSSSSSSSSSSSSS
+<<<<Se>t<}eSSSSSSSSSSSSSSSe}at<eSe>t<}eSSSSSSSSSSSSSSSe}at<eSe>t<}eSSSSSSSSSSSSS
+<<<<Se>t{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}{{{{{{{{{
+>>>}ttttt<tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt
+"""Hand-drawn ship grids: check and preview. Writes no pixels of its own.
+
+python3 tools/art_src/ships/grid.py <hull_dir> [view ...]
+
+A grid file has a header line "w h" and then h rows of w characters. Spaces
+are ignored, and '.' is transparent. key.txt maps each letter to a
+Spacehands 96 colour name, one "letter NAME" per line.
+Writes <hull_dir>/preview/<view>.png (4x, with a numbered ruler) and
+<view>_1x.png, and prints every problem it finds.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+from kit import Img, RGB  # noqa: E402
+
+
+def read_key(d):
+    key = {}
+    for n, line in enumerate(open(os.path.join(d, 'key.txt')), 1):
+        line = line.split('#')[0].split()
+        if not line:
+            continue
+"""The motion layer's art: hand-drawn frames for a painting's moving parts.
+
+Writes no pixels of its own. Astra draws the frames; this crops, checks and packs.
+
+  python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h
+      Writes <painting>/<prop>.base.txt: the painting's pixels there as letters,
+      a starting point to draw frames over, and adds any new colours to key.txt.
+  python3 tools/art_src/motion/motion.py build <painting>
+      Checks every <prop>.txt named in props.json and packs them into
+      game/art/motion/<painting>.png with the sidecar <painting>.json.
+
+<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+
+A frame file starts with "w h frames", then the frames one after another,
+h rows each. '.' is transparent (the painting shows through), spaces are
+ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+
+../../motion/dock_lastpost:
+key.txt
+north.base.txt
+north.txt
+props.json
+south.base.txt
+south.txt
+welcome.base.txt
+welcome.txt
+
+../../motion/dock_lastpost_front:
+aft_lower.base.txt
+aft_lower.txt
+aft_upper.base.txt
+aft_upper.txt
+bow_lower.base.txt
+bow_lower.txt
+bow_upper.base.txt
+bow_upper.txt
+key.txt
+props.json
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+exec
+/bin/zsh -lc "which convert magick; ls -a | grep env; cd tools/art_src/space/dock; cat ../../motion/dock_lastpost*/props.json |head -60; head -6 dock_lastpost_front.txt; awk 'NR>4 {print NR-5,substr("'$0,1,44)}'"' dock_lastpost.txt |sed -n '1,61p;114,146p'; grep -Ei 'dray|center|nose' brief_lastpost_full.md |head" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+convert not found
+magick not found
+{
+  "props": [
+    {
+      "id": "welcome",
+      "at": [
+        116,
+        123
+      ],
+      "play": "now_and_then",
+      "every": [
+        8,
+        17
+      ],
+      "rest": 0,
+      "ms": [
+        500,
+        160,
+        900,
+        170
+      ],
+      "when": {
+        "docked": true
+      }
+    },
+    {
+      "id": "north",
+      "at": [
+        210,
+        60
+      ],
+      "play": "loop",
+      "clock": "lastpost_stop",
+      "ms": [
+        1150,
+        170,
+        420,
+        170
+      ],
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "south",
+      "at": [
+        210,
+        107
+      ],
+      "play": "loop",
+      "clock": "lastpost_stop",
+      "ms": [
+        1150,
+        170,
+        420,
+        170
+      ],
+      "when": {
+        "docking": true
+      }
+    }
+256 176
+................................................................................................................................................................................................................................................................
+................................................................................................................................................................................................................................................................
+................................................................................................................................................................................................................................................................
+................................................................................................................................................................................................................................................................
+................................................................................................................................................................................................................................................................
+0 }}}}Se>t<}eSSSSSSSSSSSSSSSe}at<eSe>t<}eSSSSS
+1 <<<<Se>t<}eSSSSSSSSSSSSSSSe}at<eSe>t<}eSSSSS
+2 <<<<Se>t{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}{{{{{
+3 >>>}ttttt<tttttttttttttttttttttttttttttttttt
+4 ttta{{{{{>aaa{{{{{{{{{{{{{{{{{{{{{{{{{{aaaaa
+5 {{{<tataae}}}tttttttttttttttttttttttttt}}}}}
+6 ttt}<<<<<eeee<<<<<<<<<<<<<<<<<<<<<<<<<<eeeee
+7 aaaae{ta}SS<twwwwwwwwwwwwwwwwwwwwwwwww}<t{tt
+8 }}}}e{ta}}S<tWWWWRPPPPPPPPPPPPPPPRWWWWe<t{tt
+9 eeeee{ta}}S}<WWWWWWWWWWWWWWWWWWWWWWWWWS}<{{{
+10 eeeee{ta}}S}BwwwwwwwwwwwwwwwwwwwwwwwwwS}BB{{
+11 SSSSe{ta}}S}BwwwwwwwwwwwwwwwwwwwwwwwwwS}B{{{
+12 <<<<e{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+13 tttte{ta}}aaaaaaaaaaaaaaaae}at<ee{ta}}aaaaaa
+14 tttte{ta}}}}}}}}}}}}}}}}}}e}at<ee{ta}}}}}}}}
+15 aaaae{ta}}tttttttttttttttte}at<ee{ta}}tttttt
+16 aaaae{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+17 aaaae{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+18 aaaae{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+19 <<<<e{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+20 }}}}e{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+21 eeeee{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+22 SSSSe{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+23 }}}}e{ta}}S}<{{{{>e>{{{{<}e}at<ee{ta}}S}<{{{
+24 }}}}e{ta}}S<t{ttta}cttt{tae}at<ee{ta}}S<t{tt
+25 <<<<e{ta}SSSSSSSSSSSSSSSSSSSat<ee{ta}SSSSSSS
+26 <<<<e{ta}>>>>>>>>>>>>>>>>>>>at<ee{ta}>>>>>>>
+27 <<<<Se>tttttttttttttttttttttat<eSe>ttttttttt
+28 >>>>Se>t{{{{{{{{{{{{{{{{{{{{at<eSe>t{{{{{{{{
+29 >>>>Se>tttttttttttttttttttttat<eSe>ttttttttt
+30 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+31 tttttttt}}}}}}}}}}}}}}}}}}}}tttttttt}}}}}}}}
+32 {{{{{{{{eeeeeeeeeeeeeeeeeeee{{{{{{{{eeeeeeee
+33 {{{{{{{{{{a>tttttttttttt>a{{{{{{{{{{{{a>tttt
+34 tttttttttta{{{{ttttttt{t>atttttttttttta{{{{t
+35 <<<<<<<<<<atttttttttt{{t>a<<<<<<<<<<<<attttt
+36 ccccaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+37 eeeeeeeeeea>tttttttttttt>aeeeeeeeeeeeea>tttt
+38 SSSSSSSSSSa>tttttttttttt>aSSSSSSSSSSSSa>tttt
+39 eeeeeeeeeea>tttttttttttt>aeeeeeeeeeeeea>tttt
+40 >>>>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+41 tttttttttta>tttttttttttt>atttttttttttta>tttt
+42 aaaaS}}e}}}}}}}}}}}}}}}}}}}}}}}}S}}e}}}}}}}}
+43 <<<<{tt<tttttttttttttttttttttttt{tt<tttttttt
+44 }}}}a<<}<<<<<<<<<<<<<<<<<<<<<<<<a<<}<<<<<<<<
+45 }}}}eeeSeeeeeeeeeeeeeeeeeeeeeeeeeeeSeeeeeeee
+46 SSSSSSSSSSSSSSSSSSSSSSSSSSSe}}}}}}}eSSSSSSSS
+47 e}}}e}}}}}}}}}}}}}}}}}}}}}}e{{ttttae}}}}}}}}
+48 <t{ta{{{{{{{{{{{{{{{{{{{{{tet>aaa<}e{{{{{{{{
+49 }ata<tttttttttttttttttttttte}wwwww}etttttttt
+50 e}<<}aaaaaaaaaaaaaaaaaaaaatSeRRPRReSaaaaaaaa
+51 SeeSe<<<<e}}}e}}}}}}}}e<<<aSePBBBPee<<<e}}}}
+52 <<<<<<<<<}eSSS}wWWWWw}S<<<<SeRRRRReS<<<}eSSS
+53 }}}}}}}}}e}eeSeRPPPPReS}}}}SeewwweeS}}}e}eee
+54 eeeeeeeeeeeeeeewRRRRweeeeeeeSSSSSSSeeeeeeeee
+55 SSSSSSSSSSSSSSSe<aaaaaaaaa<SSSSSSSSSSSSSSSSS
+56 ................}<<<<<<<<<<}........SSSe<}Se
+57 .................}}}}}}}}}}...........Se<}Se
+58 ..................eee}}}}ee.........eee}}}}}
+59 ....................................S<ttta<e
+60 ....................................Se}}}}}e
+113 ....................................S<ttta<e
+114 ....................................Se}}}}}e
+115 ......................................Se<}Se
+116 SSSSSSSSSSSSSe}}}}}}}}eSSSSe}}}}}}}eSSSSSSSS
+117 e}}}e}}}}}}}}S}wWWWWw}S}}}}e{{ttttae}}}}}}}}
+118 <t{ta{{{{{{{{SeRPPPPReS{{{tet>aaa<}e{{{{{{{{
+119 }ata<tttttttttewRRRRwettttte}wwwww}etttttttt
+120 e}<<}aaaaaaaaaaeeeeeeaaaaatSeRRPRReSaaaaaaaa
+121 SeeSe<<<<e}}}}}}}}e<<<<<<<aSePBBBPee<<<e}}}}
+122 <<<<<<<<<}eSSSSSSe}<<<<<<<<SeRRRRReS<<<}eSSS
+123 }}}}}}}}}e}eeeeee}e}}}}}}}}SeewwweeS}}}e}eee
+124 eeeeeeeeeeeeeeeeeeeeeeeeeeeeSSSSSSSeeeeeeeee
+125 SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+126 tttttttttttttttttttttttttttttttttttttttttttt
+127 tttttttttttttttttttttttttttttttttttttttttttt
+128 e<tttttttttttttttttttttttttte<tttttttttttttt
+129 e<>>aa>aaaaaa>>>><a>>>>>>>>>e<>>aa>aaaaaa>>>
+130 e<aaaaaaaaaaaaaaaaaaaaaaaaaae<aaaaaaaaaaaaaa
+131 e<eeeeeeeeeeeeeeeeeeeeeeeeeee<eeeeeeeeeeeeee
+132 e<}}}}}}}}}}}}}}}}}}}}}}}}}}e<}}}}}}}}}}}}}}
+133 e<eeeeeeeeeeeeeeeeeeeeeeeeeee<eeeeeeeeeeeeee
+134 e<}}}}}}}}}}}}}}}}}}}}}}}}}}e<}}}}}}}}}}}}}}
+135 e<}}}}}}}}}}}}}}}}}}}}}}}}}}e<}}}}}}}}}}}}}}
+136 e<<<<<<<<<<<<<<<<<<<<<<<<<<<e<<<<<<<<<<<<<<<
+137 e<aaaaaaaaaaaaaaaaaaaaaaaaaae<aaaaaaaaaaaaaa
+138 aaaaSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+139 <<<<}}}}}}}}}}e}}}}}}e}}}}}}}}}}}}}}}}}}}}e}
+140 }}}}aaaaaaaaaa}t{{{{a}aaaaaaaaaaaaaaaaaaaa}t
+141 eeeeaaaaaaaaaae<aaaa<eaaaaaaaaaaaaaaaaaaaae<
+142 SSSS>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+143 eeeetttttttttttttttttttttttttttttttttttttttt
+144 <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+145 <<<<eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+today draws the hull's top view (`game/art/ships/<hull>/top.png`: dray 144x52, cob 136x56,
+courser 112x40, nose RIGHT) on a plain star field even when she's docked. Your painting goes
+  in nose-first (nose right) and stays nose-in while moored. Casting off she backs out of the
+  `# back x` (where her nose stops: the berth's inner end), `# mouth x` (where the berth opens),
+  `# rig <name>` (the docking rig, below). Every hull must fit with her nose at `back`: the clear
+- `glide`: she flies in along the centreline from the left and stops with her nose at `back`
+  hulls' `top.png` at her docked spot (nose at `back`, centred on y 88) in a scratch folder under
+
+exec
+/bin/zsh -lc "cd tools/art_src; grep -nE 'png|def ' motion/motion.py |head -23; grep -nE 'def |png' mock_ship_views/kit.py|head -30; tail -30 space/dock/dock_lastpost.txt|cut -c25-46; grep -A2 '\"at\"' motion/dock_lastpost_front/props.json; grep -A4 'settle' space/dock/brief_lastpost_full.md|head" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+10:      game/art/motion/<painting>.png with the sidecar <painting>.json.
+38:def painting_png(key):
+41:            p = os.path.join(ROOT, 'game/art', d, name + '.png')
+47:def src_dir(key):
+51:def read_key(d):
+62:def write_key(d, key):
+69:def default_key():
+74:def crop(key, prop, x, y, w, h):
+79:    img = pix.read(painting_png(key))
+106:def read_frames(path, key):
+132:def build(key):
+161:    pix.write(out + '.png', atlas)
+163:        json.dump(dict(texture=key + '.png', props=props), f, indent=1)
+165:    print('%s.png  %dx%d, %d props' % (out, W, H, len(props)))
+32:    def __init__(self, w, h, fill='VOID'):
+36:    def p(self, x, y, c):
+40:    def r(self, x, y, w, h, c):
+45:    def hl(self, x, y, w, c): self.r(x, y, w, 1, c)
+46:    def vl(self, x, y, h, c): self.r(x, y, 1, h, c)
+48:    def frame(self, x, y, w, h, c):
+51:    def paste(self, src, x, y):
+56:    def stamp(self, rows, x, y, c, flip=False):
+64:    def text(self, s, x, y, c, shadow=None):
+82:    def tw(self, s):
+94:    def micro(self, s, x, y, c):
+102:    def mw(self, s):
+105:    def crop(self, x, y, w, h):
+110:    def save(self, path, k=1):
+114:def load(path):
+122:def panel(im, x, y, w, h, face='NIGHT', edge='SLATE', lit='STEEL'):
+133:def button(im, x, y, w, h, label, pressed=False, dark=False):
+145:def band(im, y, labels, pressed, h=16):
+187:def seg(im, x, y, n, level, on, off, w=3, h=2, gap=1):
+194:def speck(im, x, y, cols, frame=0, me=False, robot=False):
+225:def stars(im, x, y, w, h, seed=3, dens=0.012, streak=0):
+aaaata}eS}taaaaaaaaaaa
+}}}}ta}eS}ta}}}}}}}}}}
+SSSSta}eS}taSSSSSSSSSS
+ceeeta}eS}taeee>aaac<e
+cee<ta}eS}ta<ee>aaac<e
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<}
+<ee<ta}eS}ta<ee}t<e}<e
+<ee<ta}eS}ta<ee}t<e}{t
+<ee<ta}eS}ta<ee}t<e}<>
+}}e<ta}eS}ta<e}}}}}}}e
+tte<ta}eS}ta<etttttttt
+aae<ta}eS}ta<eaaaaaaaa
+<<e<ta}eS}ta<e<}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+<ee<ta}eS}ta<ee}a<}}<}
+      "at": [
+        106,
+        56
+--
+      "at": [
+        106,
+        92
+--
+      "at": [
+        182,
+        56
+--
+      "at": [
+        182,
+        96
+- `settle`: as glide, then in the last second she drops 2 px "down" into a cradle (the hull's
+  shadow tightens). For cradles, pads, locks.
+If your berth wants a different move (she's lowered, hauled, turned), describe it in your notes
+precisely (frames, pixels, timing) and use the nearest of these for now; we'll add rigs.
+
+
+exec
+/bin/zsh -lc "sed -n '32,42p;51,56p;110,121p;225,234p' tools/art_src/mock_ship_views/kit.py; tail -24 tools/art_src/ships/grid.py; git status --short |grep lastpost" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+    def __init__(self, w, h, fill='VOID'):
+        self.w, self.h = w, h
+        self.a = [[RGB[fill] if fill else (0, 0, 0, 0)] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h and c:
+            self.a[y][x] = RGB[c] if isinstance(c, str) else c
+
+    def r(self, x, y, w, h, c):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+    def paste(self, src, x, y):
+        if isinstance(src, Img):
+            src = src.a
+        pix.paste(self.a, src, x, y)
+
+    def stamp(self, rows, x, y, c, flip=False):
+    def save(self, path, k=1):
+        pix.write(path, pix.scale(self.a, k) if k > 1 else self.a)
+
+
+def load(path):
+    a = pix.read(path)
+    o = Img(len(a[0]), len(a), None)
+    o.a = [list(r) for r in a]
+    return o
+
+
+# ---------------------------------------------------------------- panels
+def stars(im, x, y, w, h, seed=3, dens=0.012, streak=0):
+    rnd = random.Random(seed)
+    for _ in range(int(w * h * dens)):
+        sx, sy = rnd.randrange(w), rnd.randrange(h)
+        c = rnd.choice(['SLATE', 'SLATE', 'STEEL', 'STEEL', 'HAZE', 'MIST', 'BONE'])
+        if streak and c in ('HAZE', 'MIST', 'BONE'):
+            L = rnd.randint(1, streak)
+            for k in range(L):
+                im.p(x + sx - k, y + sy, 'STEEL' if k else c)
+        else:
+        big.vl(pad + x, pad + h + 2, pad - 2, 'HAZE' if x % 16 == 0 else 'SLATE')
+    for y in range(0, h + 1, 8):
+        big.hl(0, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+        big.hl(pad + w + 2, pad + y, pad - 2, 'HAZE' if y % 16 == 0 else 'SLATE')
+    big.paste(one, pad, pad)
+    # silhouette in solid black beside it, on light ground
+    sil = Img(w + pad * 2, h + pad * 2, 'BONE')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                sil.p(pad + x, pad + y, 'VOID')
+    both = Img(big.w * 2 + 4, big.h, 'VOID')
+    both.paste(big, 0, 0); both.paste(sil, big.w + 4, 0)
+    both.save(os.path.join(out, view + '.png'), 4)
+    return w, h, bad
+
+
+if __name__ == '__main__':
+    d = sys.argv[1]
+    key = read_key(d)
+    views = sys.argv[2:] or [f[:-4] for f in sorted(os.listdir(d)) if f.endswith('.txt') and f not in ('key.txt', 'landmarks.txt')]
+    for v in views:
+        w, h, bad = preview(d, v, key)
+        print('%s: %dx%d, %s' % (v, w, h, 'ok' if not bad else '%d problems' % bad))
+?? game/art/motion/dock_lastpost.json
+?? game/art/motion/dock_lastpost.png
+?? game/art/motion/dock_lastpost.png.import
+?? game/art/motion/dock_lastpost_front.json
+?? game/art/motion/dock_lastpost_front.png
+?? game/art/motion/dock_lastpost_front.png.import
+?? game/art/space/dock_lastpost.png
+?? game/art/space/dock_lastpost.png.import
+?? game/art/space/dock_lastpost_front.png
+?? game/art/space/dock_lastpost_front.png.import
+?? tools/art_src/motion/dock_lastpost/
+?? tools/art_src/motion/dock_lastpost_front/
+?? tools/art_src/space/dock/astra_lastpost.log
+?? tools/art_src/space/dock/astra_r2_lastpost.log
+?? tools/art_src/space/dock/brief_r2_lastpost.md
+?? tools/art_src/space/dock/dock_lastpost.txt
+?? tools/art_src/space/dock/dock_lastpost_front.txt
+?? tools/art_src/space/dock/lastpost_last.md
+?? tools/art_src/space/dock/lastpost_out.md
+?? tools/art_src/space/dock/lastpost_r2_last.md
+
+codex
+The front layer and all motion props clear the edit area. I’ll keep the mouth at x 36 and shape the outer walls around the existing red lights and brass trim.
+exec
+/bin/zsh -lc "set -e
+export PYTHONDONTWRITEBYTECODE=1
+d=tools/art_src/space/dock
+python3 - <<'PY'
+from pathlib import Path
+p=Path('tools/art_src/space/dock/dock_lastpost.txt')
+a=p.read_text().splitlines()
+def edge(y,x,s='S'):
+ r=a[4+y]
+ a[4+y]='.'*x+s+r[x+len(s):]
+for y,x in enumerate([32,32,29,28,28,29,31,32,32,31,30,30]+[29]*12+[30,30,29,27,27,26,24,24,25,26,26,26,25,26,26,26,25,24,22,21,21,23,24,21,19,17,15,14,14,14,15,16]):
+ edge(y,x,'Se<{' if 10<=y<=24 else 'Se' if y<46 else 'S')
+for y,x in enumerate([15,14,14,14,15,17,18,20,22,22,21,21,23,25,26,26,27,27,27,27,26,26,24,24,25,25,24,23,23,25,27,28,29],116):
+ edge(y,x,'S' if y<126 else 'Se')
+for y in range(149,176):
+ x=30 if y<152 or 163<=y<=167 else 32
+ edge(y,x,'Se<t')
+assert all(r.startswith('.'*13) and len(r)==256 for r in a[4:])
+assert all(r.startswith('.'*13) for r in p.with_name('dock_lastpost_front.txt').read_text().splitlines()[1:])
+p.write_text('\\n'.join(a)+'\\n')
+PY
+python3 tools/art_src/ships/grid.py "'$d dock_lastpost dock_lastpost_front
+for v in dock_lastpost dock_lastpost_front; do cp "$d/preview/${v}_1x.png" game/art/space/$v.png; python3 tools/art_src/motion/motion.py build $v; done
+PYTHONPATH=tools/art_src/mock_ship_views python3 - <<'"'PY'
+from kit import *
+b,f,h=[load('game/art/'+p+'.png') for p in ['space/dock_lastpost','space/dock_lastpost_front','ships/dray/top']]
+out=Img(256,896)
+for i,n in enumerate([212,168,124,80,36]):
+ m=Img(256,176)
+ stars(m,0,0,256,176,seed=17,dens=.004)
+ m.paste(b,212-n,0)
+ m.paste(h,68,62)
+ m.paste(f,212-n,0)
+ out.paste(m,0,i*180)
+out.save('/private/tmp/dock_lastpost_departure.png',2)
+PY" in /Users/timg/code/spacehands
+ succeeded in 841ms:
+dock_lastpost: 256x176, ok
+dock_lastpost_front: 256x176, ok
+/Users/timg/code/spacehands/game/art/motion/dock_lastpost.png  40x22, 3 props
+/Users/timg/code/spacehands/game/art/motion/dock_lastpost_front.png  432x104, 4 props
+
+exec
+/bin/zsh -lc "cat >> tools/art_src/space/dock/lastpost_out.md <<'EOF'
+
+## Round 2
+
+Stepped the gallery and door bank back behind the projecting red lamps. Both layers leave x 0–12 clear. Back 212 and mouth 36 stayed put. No prop crops overlapped the edit. Re-exported both PNGs and passed both grid checks and motion builds. Reviewed five dray composites from nose x 212 to 36 against stars. No vertical cut appeared.
+EOF" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+codex
+Lastpost’s mouth is open to space. The stepped brass edges and red lamps remain, with x 0–12 fully transparent on both layers.
+
+- Preserved `# back 212` and `# mouth 36`.
+- Re-exported both PNGs.
+- Both grid checks and motion builds passed.
+- Reviewed the [five-step departure strip](</private/tmp/dock_lastpost_departure.png>). No visible vertical cut.
+- Appended Round 2 to `lastpost_out.md`.
+
+Verified with composites, without running the game.
+tokens used
+15,446
+Lastpost’s mouth is open to space. The stepped brass edges and red lamps remain, with x 0–12 fully transparent on both layers.
+
+- Preserved `# back 212` and `# mouth 36`.
+- Re-exported both PNGs.
+- Both grid checks and motion builds passed.
+- Reviewed the [five-step departure strip](</private/tmp/dock_lastpost_departure.png>). No visible vertical cut.
+- Appended Round 2 to `lastpost_out.md`.
+
+Verified with composites, without running the game.

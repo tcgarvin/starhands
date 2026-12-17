@@ -1,0 +1,3 @@
+4 1 1
+# guide73_50 at 75,52 in dock_bellweather
+@//@

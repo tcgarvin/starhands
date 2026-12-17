@@ -1,0 +1,325 @@
+{
+ "texture": "dock_milkglass.png",
+ "props": [
+  {
+   "id": "lead_53_59",
+   "at": [
+    53,
+    59
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "lead_53_114",
+   "at": [
+    53,
+    114
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "lead_74_59",
+   "at": [
+    74,
+    59
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    6
+   ]
+  },
+  {
+   "id": "lead_74_114",
+   "at": [
+    74,
+    114
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    9
+   ]
+  },
+  {
+   "id": "lead_95_59",
+   "at": [
+    95,
+    59
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "lead_95_114",
+   "at": [
+    95,
+    114
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    15
+   ]
+  },
+  {
+   "id": "lead_137_59",
+   "at": [
+    137,
+    59
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    18
+   ]
+  },
+  {
+   "id": "lead_137_114",
+   "at": [
+    137,
+    114
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    21
+   ]
+  },
+  {
+   "id": "lead_158_59",
+   "at": [
+    158,
+    59
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "lead_158_114",
+   "at": [
+    158,
+    114
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    27
+   ]
+  },
+  {
+   "id": "lead_200_59",
+   "at": [
+    200,
+    59
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    30
+   ]
+  },
+  {
+   "id": "lead_200_114",
+   "at": [
+    200,
+    114
+   ],
+   "play": "loop",
+   "ms": 210,
+   "clock": "trench",
+   "when": {
+    "docking": true
+   },
+   "size": [
+    10,
+    3
+   ],
+   "frames": 8,
+   "src": [
+    0,
+    33
+   ]
+  },
+  {
+   "id": "visor",
+   "at": [
+    59,
+    41
+   ],
+   "play": "now_and_then",
+   "rest": 0,
+   "every": [
+    7,
+    16
+   ],
+   "ms": 140,
+   "size": [
+    4,
+    2
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    36
+   ]
+  },
+  {
+   "id": "signal",
+   "at": [
+    63,
+    40
+   ],
+   "play": "now_and_then",
+   "every": [
+    10,
+    21
+   ],
+   "rest": 0,
+   "ms": [
+    100,
+    160,
+    150,
+    760,
+    180,
+    160
+   ],
+   "when": {
+    "docked": true
+   },
+   "size": [
+    4,
+    6
+   ],
+   "frames": 6,
+   "src": [
+    0,
+    38
+   ]
+  }
+ ]
+}
