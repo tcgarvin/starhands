@@ -444,8 +444,18 @@ func _refresh() -> void:
 	route.mine = Game.is_mine(_ship)
 	var w := World.ship_at(_ship, t)
 	route.idle = route.mine and World.held(_ship) and World.waiting(_ship, _voyage, t)
-	if route.idle:
+	var mn := World.mining(_ship, _voyage, t) if t < vt.depart and World.is_field(vt.from) else {}
+	if not mn.is_empty() and route.idle:
+		# your own ship out on a field: mining till she's full, then she waits for you
+		var cut := (int(mn.total) - int(mn.left)) / World.SCOOPS_PER_CRATE
+		route.status = "Hold full of ore. Awaiting your orders." if String(mn.phase) == "full" \
+			else "Mining: %d of %d crates. Full in %s." % [cut, int(mn.total) / World.SCOOPS_PER_CRATE, Fmt.dur(maxi(0, World.full_at(_ship, _voyage) - t))]
+		route.progress = 0.0
+	elif route.idle:
 		route.status = "Awaiting your orders."
+		route.progress = 0.0
+	elif not mn.is_empty():
+		route.status = "Mining at %s. Heads off in %s." % [World.port_name(vt.from), Fmt.dur(vt.depart - t)]
 		route.progress = 0.0
 	elif t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)

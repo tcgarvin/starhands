@@ -7,6 +7,10 @@ extends SceneTree
 ##   days=60     days to run after warming up
 ##   warm=30     days of world ships alone first
 ##   ships=0     owned Drays to add on day 0, worked by robots only
+##   cobs=0      owned Cobs to add on day 0, mining under their robot
+##               captains (Tim, 17 Dec 2026: idle modes about level)
+##   mine=0      seconds a Cob's robots take to fill her hold (0: World.COB_MINE)
+##   wear=-1     mining's parts wear, a share of flying's (-1: economy.json's)
 ##   grow=0      percent more of them every day
 ##   every=10    days between rows of stock against target
 ##   crews=0     Mining shifts an hour aboard each miner on the field (30
@@ -16,7 +20,7 @@ extends SceneTree
 ## share of normal), how far each port and works grew, and what the owned
 ## ships earned, waited and lost.
 
-var opt := {"days": 60, "warm": 30, "ships": 0, "grow": 0, "every": 10, "crews": 0, "seed": 1, "purse": 12000}
+var opt := {"days": 60, "warm": 30, "ships": 0, "cobs": 0, "mine": 0, "wear": -1, "grow": 0, "every": 10, "crews": 0, "seed": 1, "purse": 12000}
 var st := {}
 var rng := RandomNumberGenerator.new()
 var fleet := []
@@ -47,6 +51,8 @@ func _initialize() -> void:
 	var full := {}
 	var shifts := {}
 	for h in int(opt.days) * 24:
+		if h == 0:
+			_add_cobs(t0, int(opt.cobs))
 		if h % 24 == 0:
 			_add(t0 + h * 3600, int(opt.ships) if h == 0 else roundi(int(opt.ships) * pow(1.0 + float(opt.grow) / 100.0, h / 24)) - fleet.size())
 		for k in int(opt.crews):
@@ -100,6 +106,7 @@ func _initialize() -> void:
 	print("world ships, %d days: %s; net %d CR a ship a day" % [int(opt.warm) + int(opt.days), JSON.stringify(world),
 		(world.sold - world.spent) / World.WORLD_SHIPS.size() / (int(opt.warm) + int(opt.days))])
 	_owned(t0)
+	_by_purse(t0)
 	for id in shifts:
 		print("%s: %d crew shifts over %d field visits" % [id, shifts[id].shifts, shifts[id].visits.size()])
 	quit()
@@ -160,6 +167,46 @@ func _owned(t0: int) -> void:
 	var sd := _ship_days(t, int(opt.days))
 	print("\nowned ships: %.0f CR a ship a day, margin %.0f%% on a round trip costing %.0f; %.1f%% of trips lose, by %.0f on average; waiting %.0f%% of the time" % [
 		profit / sd, 100.0 * profit / maxf(1.0, cost), cost / maxi(1, trips.size()), 100.0 * lost / maxi(1, trips.size()), loss / maxi(1, lost), 100.0 * wait / (sd * 86400.0)])
+
+func _add_cobs(t: int, n: int) -> void:
+	var ports: Array = World.PORTS.keys()
+	for i in n:
+		var a: String = ports[i % ports.size()]
+		var id := "cob%d" % i
+		var at := t + rng.randi_range(0, 9000)
+		World.SHIPS[id] = World.new_ship("cob", id, "hand:sim", "Sim", a, World.neighbours(a)[0], at)
+		if int(opt.mine) > 0:
+			World.SHIPS[id].mine = int(opt.mine)
+		if float(opt.wear) >= 0.0:
+			Economy.cfg().mine_wear = float(opt.wear)
+		World.fleet[id] = {"av": 0, "as": at, "ev": {}, "done": {}}
+		Economy.enroll(st, id, at)
+		Economy.books(st, id).purse = int(opt.purse)
+		cobs.append({"id": id, "born": at})
+
+var cobs := []
+
+## Every owned ship's purse against what she started with, a day (cargo in
+## hand counted at cost, so trading and mining read alike).
+func _by_purse(t0: int) -> void:
+	for kind in [["Drays (trading)", fleet], ["Cobs (mining)", cobs]]:
+		if kind[1].is_empty():
+			continue
+		var days := float(int(st.t) - t0) / 86400.0
+		var each := []
+		for x in kind[1]:
+			var b := Economy.books(st, x.id)
+			var worth := int(b.purse) + int(b.fuel) + Economy.cargo_cost(st, x.id)
+			each.append((worth - int(opt.purse)) / days)
+		each.sort()
+		var sum := 0.0
+		for e in each:
+			sum += e
+		var mined := 0
+		for x in kind[1]:
+			mined += int(Economy.books(st, x.id).get("mined", 0))
+		print("idle %s: %.0f CR a ship a day by purse (lowest %.0f, highest %.0f)%s" % [kind[0], sum / each.size(), each[0], each[-1],
+			", %d crates mined" % mined if mined > 0 else ""])
 
 ## A hand's Mining shift aboard each miner on the field at t: 30 scoops.
 func _crew_shift(t: int, shifts: Dictionary) -> void:

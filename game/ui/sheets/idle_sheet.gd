@@ -5,6 +5,10 @@ extends Sheet
 ## captain has decided, or would; then every lane as he sees it, tap one for
 ## the sums; then how long you may be away before he takes over, and a button
 ## to hand her over (or take her back) now.
+##
+## A ship that can mine (Tim, 17 Dec 2026: mining in idle play): her mining
+## runs come first, one a field with the port he'd sell the ore at, and he
+## goes mining while one pays; on a field, the ports he could take it to.
 
 const AFTER := [0, 3600, 4 * 3600, 12 * 3600, 86400]
 const WORDS := ["OFF", "1 H", "4 H", "12 H", "1 DAY"]
@@ -38,7 +42,9 @@ func build_body(a: Rect2) -> void:
 	y += 45
 	board = RowsBoard.new("LANES FROM %s" % World.port_name(p.at).to_upper())
 	board.position = Vector2(x, y)
-	board.size = Vector2(a.size.x, 19 + p.lanes.size() * 20)
+	board.size = Vector2(a.size.x, 19 + mini(p.lanes.size(), 5) * 20)
+	board.scrolls = p.lanes.size() > 5
+	board.clip_contents = true
 	board.row_tapped.connect(func(id):
 		to = "" if to == id else id
 		_show())
@@ -100,7 +106,14 @@ static func _cargo(l: Dictionary) -> String:
 
 func _verdict(p: Dictionary) -> String:
 	var plan := ""
-	if p.pick != "":
+	var run := {}
+	for l in p.lanes:
+		if l.to == p.pick and l.get("dig", false):
+			run = l
+	if not run.is_empty():
+		plan = "take her ore to %s" % World.port_name(run.sell) if p.get("field", false) \
+			else "mine at %s and sell at %s" % [World.port_name(run.field), World.port_name(run.sell)]
+	elif p.pick != "":
 		plan = "make for %s" % World.port_name(p.pick)
 		for l in p.lanes:
 			if l.to == p.pick and l.net < 0.0:
@@ -116,6 +129,9 @@ func _verdict(p: Dictionary) -> String:
 		match p.state:
 			"loading":
 				return "Her robot captain is loading for %s. %s" % [World.port_name(p.pick), plan if moving else "It's a run that pays."]
+			"port":
+				if p.get("field", false):
+					return "Her robot captain has her mining at %s. Then he'll %s." % [World.port_name(p.at), plan if plan != "" else "bring her in"]
 			"sea":
 				return "Her robot captain has her, bound for %s. %s" % [World.port_name(p.at),
 					plan if moving else "From there he'd %s." % plan if plan != "" else "He'd wait there. " + why]
@@ -127,19 +143,32 @@ func _show() -> void:
 	var p := Game.idle_plan()
 	if p.is_empty() or board == null:
 		return
-	board.title = "LANES FROM %s" % World.port_name(p.at).to_upper()
+	var digs: bool = p.lanes.any(func(l): return l.get("dig", false))
+	board.title = ("RUNS FROM %s" if digs else "LANES FROM %s") % World.port_name(p.at).to_upper()
 	_say.text = _verdict(p)
 	var rows := []
 	var pick := {}
 	for l in p.lanes:
 		if l.to == to:
 			pick = l
+		if l.get("dig", false):
+			rows.append({"title": ("Sell at " if p.get("field", false) else "Mine ") + World.port_name(l.to), "id": l.to, "lamp": true,
+				"colour": Pal.GOLD if l.to == p.pick else Pal.BONE,
+				"right": _signed(l.lnet) if l.can else "can't sail", "right_colour": Pal.GREEN if l.can and l.lnet >= 0.0 else Pal.RED,
+				"line": ("%d ore, about %s an hour" % [int(l.crates), _signed(l.rate)] if p.get("field", false)
+					else "%d ore to %s, %s an hour" % [int(l.crates), World.port_name(l.sell), _signed(l.rate)]) if l.can
+					else "Needs %s to set out" % Fmt.cr(ceili(l.keep))})
+			continue
 		rows.append({"title": World.port_name(l.to), "id": l.to, "lamp": true, "colour": Pal.GOLD if l.to == p.pick else Pal.BONE,
 			"right": _signed(l.net) if l.can else "can't sail", "right_colour": Pal.GREEN if l.can and l.net >= 0.0 else Pal.RED,
 			"line": _cargo(l) if l.can else "Needs %s to set out" % Fmt.cr(ceili(l.keep))})
 	board.set_rows(rows)
 	if pick.is_empty():
 		_note.text = "Round trips at today's prices, with %s in her purse." % Fmt.cr(p.purse)
+	elif pick.get("dig", false):
+		_note.text = "%s%s, %s: %d ore sells for %s there, fuel and parts %s. After that, each run clears %s, about %s an hour." % [
+			"" if p.get("field", false) else "Mine %s, then " % World.port_name(pick.field), World.port_name(pick.sell), Fmt.dur(roundi(pick.secs)),
+			int(pick.crates), Fmt.cr(roundi(pick.sale)), Fmt.cr(roundi(pick.cost)), _signed(pick.lnet), _signed(pick.rate)]
 	elif not pick.can:
 		_note.text = "%s: fuel and parts for the crossing come to %s, with a little kept spare." % [World.port_name(to), Fmt.cr(ceili(pick.keep))]
 	else:

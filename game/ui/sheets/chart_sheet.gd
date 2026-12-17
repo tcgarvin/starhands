@@ -21,6 +21,11 @@ extends Sheet
 ## Tap a port for what you can do about it (PortSheet): from a dock, teleport
 ## there for Game.TELEPORT_FARE.
 ##
+## Mining fields (Tim, 17 Dec 2026: "I don't know where mining occurs on the
+## map"): a little drift of rocks at each field's map spot, its name small
+## under it, and its spur lanes to the ports nearby. Tap one for what it is
+## and, if your ship can mine, SET HER COURSE HERE.
+##
 ## PRICES (Tim, 17 Dec: "no easy way to see how much my cargo will sell for
 ## at any given port"): a chip beside ALL. The first tap puts under every
 ## port what your ship's hold would clear there today, less what it cost her
@@ -98,7 +103,7 @@ class ChartView extends Control:
 	var _lo := -23.0           # the map's extent down the page (map x): the Wishbone to the Chimes
 	var _hi := 32.0
 	var _sun := -10.0          # and across it (map y, sunward to the right): Milkglass and the
-	var _dark := 9.0           # Wishbone to the Scree and the Ember Veil's edge, labels included
+	var _dark := 10.0          # Wishbone to the Scree's rocks and the Ember Veil's edge, labels included
 	var overview := false
 	var picked := ""           # a ship you tapped
 	var focus := ""            # the ship this chart is about (ChartSheet.focus)
@@ -305,7 +310,7 @@ class ChartView extends Control:
 			return
 		var best := ""
 		var bd := float(TAP_R)
-		for port in World.PORTS:
+		for port in World.PORTS.keys() + World.FIELDS.keys():
 			var d := page(World.port_at(port)).distance_to(at)
 			if d <= bd:
 				best = port
@@ -350,6 +355,14 @@ class ChartView extends Control:
 			var n := int(a.distance_to(b) / 4.0)
 			for i in range(2, n - 1):
 				draw_rect(Rect2(a.lerp(b, float(i) / n).round(), Vector2.ONE), Pal.SLATE)
+		# spur lanes out to the mining fields, in the fields' rust
+		for fd in World.FIELDS:
+			for q in World.spurs(fd):
+				var a := page(World.port_at(q))
+				var b := page(World.port_at(fd))
+				var n := int(a.distance_to(b) / 4.0)
+				for i in range(2, n - 1):
+					draw_rect(Rect2(a.lerp(b, float(i) / n).round(), Vector2.ONE), Pal.CHESTNUT)
 		var run := focus_path()
 		if not plan.is_empty():
 			run = []    # the course being plotted, in her run's place
@@ -358,6 +371,8 @@ class ChartView extends Control:
 			_path_of(run, Pal.GOLD)
 		if picked != "" and picked != focus:
 			_path_of(World.route_path(picked), Pal.BONE if focus != "" else Pal.GOLD)
+		for fd in World.FIELDS:
+			_field(fd, loc)
 		for port in World.PORTS:
 			_port(f, port, loc, tags.get(port, {}))
 		if not run.is_empty():
@@ -505,6 +520,32 @@ class ChartView extends Control:
 			draw_rect(Rect2(px - 2, py - 1, pw + 4, PixelFont.SIZE + 2), Pal.VOID)
 			draw_string(pf, Vector2(px, py + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, tag.colour)
 
+	## A mining field: a little drift of rocks (no ring: nobody lives
+	## there), its name small over it, gold if you're out there.
+	const ROCKS := [[-5, -2, 3], [-1, -4, 2], [2, -1, 4], [-3, 2, 2], [4, 3, 2], [0, 1, 2], [-6, 3, 1], [6, -3, 1]]
+	func _field(fd: String, loc: Dictionary) -> void:
+		var c := page(World.port_at(fd))
+		if c.y < -30 or c.y > size.y + 30 or c.x < -80 or c.x > size.x + 80:
+			return
+		var k := 1.0 if not overview else 0.6
+		for r in ROCKS:
+			var at := (c + Vector2(r[0], r[1]) * k).round()
+			var w := maxi(1, roundi(int(r[2]) * k))
+			draw_rect(Rect2(at - Vector2(1, 1), Vector2(w + 2, w + 2)), Pal.VOID)
+		for r in ROCKS:
+			var at := (c + Vector2(r[0], r[1]) * k).round()
+			var w := maxi(1, roundi(int(r[2]) * k))
+			draw_rect(Rect2(at, Vector2(w, w)), Pal.CLAY)
+			if w >= 2:
+				draw_rect(Rect2(at, Vector2(w - 1, 1)), Pal.BLUSH)
+		var here: bool = loc.kind == "ship" and World.ship_at(loc.ship, Game.now()).get("at", "") == fd
+		var pf := PixelFont.get_font()
+		var name := World.port_name(fd).to_upper()
+		var nw := pf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
+		var nx := clampf(c.x - nw / 2.0, 2.0, size.x - nw - 2.0)
+		# over the rocks: under them is where a near port's name goes
+		draw_string(pf, Vector2(roundf(nx), c.y - 6 * k - 2 - PixelFont.SIZE + PixelFont.ASCENT), name, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD if here else Pal.BLUSH)
+
 	## Arrows at the top and bottom edges when the map runs on past them,
 	## naming the ports that way (the road continues).
 	func _edges() -> void:
@@ -619,7 +660,7 @@ class ChartView extends Control:
 			for id in World.SHIPS:
 				if World.ship_at(id, t).state == "transit":
 					n += 1
-			a = "%d PORTS  %d SHIPS UNDERWAY" % [World.PORTS.size(), n]
-			b = "drag the map; tap a ship or a port"
+			a = "%d PORTS  %d FIELDS  %d SHIPS UNDERWAY" % [World.PORTS.size(), World.FIELDS.size(), n]
+			b = "drag the map; tap a ship, a port or a field"
 		draw_string(f, Vector2(4, y + 3 + PixelFont.ASCENT), a, HORIZONTAL_ALIGNMENT_LEFT, size.x - 8, PixelFont.SIZE, Pal.PALE)
 		draw_string(f, Vector2(4, y + 12 + PixelFont.ASCENT), b, HORIZONTAL_ALIGNMENT_LEFT, size.x - 8, PixelFont.SIZE, Pal.HAZE)

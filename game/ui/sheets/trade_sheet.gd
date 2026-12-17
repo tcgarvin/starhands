@@ -70,8 +70,11 @@ func tick() -> void:
 	if market == null:
 		return
 	var c := Game.command()
-	var open: bool = c.state == "port" and not c.route
+	var field := World.is_field(c.at)
+	var open: bool = c.state == "port" and not c.route and not (field and c.state != "sea")
 	market.title = ("%s MARKET" if c.state != "sea" else "AHEAD: %s") % World.port_name(c.at).to_upper()
+	if field:
+		market.title = "%s PRICES" % World.port_name(World.field_port(c.at)).to_upper()
 	var rows := [{"text": "Hold %d/%d · buy/sell" % [int(c.hold) - int(c.room), int(c.hold)], "colour": Pal.HAZE}]
 	var price := {}
 	for m in Game.market():
@@ -96,7 +99,9 @@ func tick() -> void:
 		_sup[i].disabled = not open or float(c[g]) > float(c.locker) - 1.0 or int(price[g].buy) > int(c.purse)
 	_add.disabled = Game.credits() <= 0
 	if _note.text == "" or not open:
-		if c.state == "sea":
+		if field and c.state != "sea":
+			_note.text = "No market out on a field. Prices are %s's." % World.port_name(World.field_port(c.at))
+		elif c.state == "sea":
 			_note.text = "You can trade when she docks."
 		elif c.route:
 			_note.text = "Her robot captain's trading. Take command on NAV first."

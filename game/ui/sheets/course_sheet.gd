@@ -15,6 +15,10 @@ extends Sheet
 ## Stops (a plan, or route): on a course past the next port, a chip for each
 ## port she'd pass. Lit, she docks there so you can trade, and her plan
 ## (Game.plan()) waits: open SET COURSE again there and it's picked for you.
+##
+## A ship that can mine sees the mining fields too (Tim, 17 Dec 2026): how
+## many crates of ore she'd fill there and how long her robots take. On a
+## field, every port prices the ore she's cut so far.
 
 var to := ""
 var board: RowsBoard
@@ -152,7 +156,13 @@ func tick() -> void:
 			pick = k
 		var row := {"title": World.port_name(k.to), "lamp": true, "id": k.to, "colour": Pal.GOLD if k.to == to else Pal.BONE}
 		var n: int = k.sale
-		if not c.cargo.is_empty():
+		if bool(k.get("field", false)):
+			row.right = "MINE"
+			row.right_colour = Pal.BLUSH
+			row.line = "%s; fills %d crates in %s" % [Fmt.dur(k.secs), int(k.room), Fmt.dur(int(k.fill))]
+			rows.append(row)
+			continue
+		if not c.cargo.is_empty() or int(c.ore) > 0:
 			row.right = ("+" if n >= 0 else "") + Fmt.cr(n)
 			row.right_colour = Pal.GREEN if n >= 0 else Pal.RED
 		var legs := "" if int(k.legs) == 1 else "%d legs, " % int(k.legs)
@@ -176,6 +186,12 @@ func tick() -> void:
 	_note.text = "Pick a port. Past the next one, she passes the ports between without docking."
 	if pick.is_empty():
 		return
+	if bool(pick.get("field", false)):
+		_note.text = "She fills %d crates of ore at %s: %s with robots alone, sooner with hands at Mining. Takes %.1f fuel, %.1f parts to get there." % [
+			int(pick.room), World.port_name(to), Fmt.dur(int(pick.fill)), pick.fuel, pick.parts]
+		if int(pick.room) <= 0:
+			_note.text = "Her hold's full. Sell first."
+		return
 	if first != to:
 		var on := Array(pick.via).filter(func(p): return p in stops) + [to]
 		on.pop_front()
@@ -184,7 +200,7 @@ func tick() -> void:
 		if _short(c, _leg(c, first)) != "":
 			_note.text = "She's short of %s even for %s. Buy it on SHIP, under TRADE AND SUPPLIES." % [_short(c, _leg(c, first)), World.port_name(first)]
 		return
-	var sells := "Her hold's empty." if c.cargo.is_empty() else "Her cargo clears %s%s there." % ["+" if int(pick.sale) >= 0 else "", Fmt.cr(int(pick.sale))]
+	var sells := "Her hold's empty." if c.cargo.is_empty() and int(c.ore) <= 0 else "Her cargo clears %s%s there." % ["+" if int(pick.sale) >= 0 else "", Fmt.cr(int(pick.sale))]
 	var course := "" if int(pick.legs) == 1 else "By %s, %s. " % [", ".join(Array(pick.via).map(func(p): return World.port_name(p))), Fmt.dur(int(pick.secs))]
 	_note.text = "%s%s Takes %.1f fuel, %.1f parts (%s).%s" % [course, sells, pick.fuel, pick.parts, Fmt.cr(int(pick.upkeep)),
 		" %d crates to move first." % int(c.crates) if int(c.crates) > 0 else ""]

@@ -345,6 +345,8 @@ func station_offers(station: String) -> Dictionary:
 			if loc.kind == "ship" and loc.ship == id:
 				continue
 			var mn := World.mining(id, int(w.voyage), t)
+			if int(mn.left) <= 0:
+				continue    # full, and lying there for her captain's orders
 			var sh: Dictionary = World.SHIPS[id]
 			up.append({"ship": id, "voyage": w.voyage, "station": station, "to": w.to, "field": w.at,
 				"left": w.depart - t, "scoops": int(mn.left), "grade": int(sh.grade), "ok": g >= int(sh.grade),
@@ -355,7 +357,8 @@ func station_offers(station: String) -> Dictionary:
 	for id in ([] if World.STATIONS[station].get("docked_only", false) else World.SHIPS.keys()):
 		var w := World.ship_at(id, t)
 		# a miner on her field takes a Helm hand too: it multiplies her mining (Tim, 15 Dec)
-		var on_field: bool = station == "helm" and w.state == "docked" and World.is_field(w.at) and w.depart - t >= MIN_JOIN_LEFT
+		var on_field: bool = station == "helm" and w.state == "docked" and World.is_field(w.at) and w.depart - t >= MIN_JOIN_LEFT \
+			and int(World.mining(id, int(w.voyage), t).left) > 0
 		if not on_field and (w.state != "transit" or w.arrive - t < MIN_JOIN_LEFT):
 			continue
 		if loc.kind == "ship" and loc.ship == id:
@@ -487,7 +490,7 @@ func leave_to() -> String:
 		return ""
 	var w := World.ship_at(loc.ship, now())
 	if w.state == "docked":
-		return World.FIELDS[w.at].port if World.is_field(w.at) else w.at
+		return World.field_port(w.at) if World.is_field(w.at) else w.at
 	var near: String = w.from if float(w.progress) < 0.5 else w.to
 	if not Array(w.get("via", [])).is_empty():
 		# an express: the nearest port on her path, passes included
@@ -495,7 +498,7 @@ func leave_to() -> String:
 		for p in World.voyage_path(loc.ship, int(w.voyage)):
 			if World.port_at(p).distance_to(at) < World.port_at(near).distance_to(at):
 				near = p
-	return World.FIELDS[near].port if World.is_field(near) else near
+	return World.field_port(near) if World.is_field(near) else near
 
 ## Teleport ashore from this port to another (Tim, 15 Dec: from the chart,
 ## TELEPORT_FARE credits, not much but enough for a moment's thought). You
@@ -1191,8 +1194,8 @@ func my_ship() -> String:
 			return id
 	return ""
 
-## Can you buy a Dray here and now? {ok, why}
-func can_buy() -> Dictionary:
+## Can you buy a ship (a Dray, or a Cob to mine: World.YARD) here and now? {ok, why}
+func can_buy(hull := "dray") -> Dictionary:
 	if not has_profile():
 		return {"ok": false, "why": "Sign on first."}
 	if my_ship() != "":
@@ -1200,15 +1203,18 @@ func can_buy() -> Dictionary:
 	var loc := location()
 	if loc.kind != "port" or loc.port != SHIPYARD:
 		return {"ok": false, "why": "She's at %s." % World.port_name(SHIPYARD)}
-	if credits() < World.TUG_PRICE:
-		return {"ok": false, "why": "%s to go." % Fmt.cr(World.TUG_PRICE - credits())}
+	var price := int(World.YARD.get(hull, World.TUG_PRICE))
+	if credits() < price:
+		return {"ok": false, "why": "%s to go." % Fmt.cr(price - credits())}
 	return {"ok": true, "why": ""}
 
 ## Buy a second-hand Dray and name her. She's yours and that's all: she lies
 ## at the dock, a little in her lockers, until you captain her (Tim, 16 Dec:
 ## "when you buy the ship, you just buy the ship").
-func buy_ship(ship_name: String) -> Dictionary:
-	var ok := can_buy()
+func buy_ship(ship_name: String, hull := "dray") -> Dictionary:
+	if not World.YARD.has(hull):
+		return {"ok": false, "why": "The yard hasn't one."}
+	var ok := can_buy(hull)
 	if not ok.ok:
 		return ok
 	var n := ship_name.strip_edges().left(16)
@@ -1220,7 +1226,7 @@ func buy_ship(ship_name: String) -> Dictionary:
 	_settle_economy()
 	var t := now()
 	var id := "own1"
-	_state.ships[id] = World.new_dray(n, hand, _state.profile.name, SHIPYARD, World.neighbours(SHIPYARD)[0], t)
+	_state.ships[id] = World.new_ship(hull, n, hand, _state.profile.name, SHIPYARD, World.neighbours(SHIPYARD)[0], t)
 	_state.ships[id].merge({"orders": "hold", "idle_after": World.IDLE_AFTER, "seen": t}, true)
 	World.commission(_state.ships)
 	_state.fleet[id] = {"av": 0, "as": t, "ev": {}, "done": {}}
@@ -1229,7 +1235,7 @@ func buy_ship(ship_name: String) -> Dictionary:
 	h.fuel = 2000
 	h.parts = 2000
 	_timetable_moved()
-	_add_ledger("Bought the %s" % n, -World.TUG_PRICE)
+	_add_ledger("Bought the %s" % n, -int(World.YARD[hull]))
 	_log_player("Bought the %s at %s." % [n, World.port_name(SHIPYARD)])
 	_state["goals_done"] = _state.get("goals_done", {})
 	_state.goals_done["tug"] = t
@@ -1246,7 +1252,9 @@ func buy_ship(ship_name: String) -> Dictionary:
 ## port, or the one she'll dock at next), to, left (seconds to casting off
 ## or docking), broke (waiting because her purse can't cover the next
 ## crossing), crates (still to move), purse, cargo, room, hold, fuel,
-## parts (crates in her lockers), locker}. {} without a ship.
+## parts (crates in her lockers), locker, field (lying at a mining field),
+## miner (she can mine), mining (World.mining on a field, else {}), ore
+## (whole crates cut so far there)}. {} without a ship.
 func command() -> Dictionary:
 	var id := my_ship()
 	if id == "":
@@ -1261,7 +1269,10 @@ func command() -> Dictionary:
 	var state := "sea"
 	if docked:
 		state = "port" if World.waiting(id, v, t) else "loading"
+	var mn := World.mining(id, v, t) if docked and World.is_field(vt.from) else {}
 	return {"id": id, "voyage": v, "state": state, "route": not World.held(id), "at": vt.from if docked else vt.to, "to": vt.to,
+		"field": docked and World.is_field(vt.from), "miner": World.is_miner(id), "mining": mn,
+		"ore": (int(mn.total) - int(mn.left)) / World.SCOOPS_PER_CRATE if not mn.is_empty() else 0,
 		"broke": not World.held(id) and state == "port" and Economy.broke(_state.economy, id, vt.from),
 		"left": int(vt.depart) - t if docked else int(vt.arrive) - t, "crates": int(World.turnaround(id, v, t).left),
 		"purse": int(Economy.books(_state.economy, id).purse), "cargo": h.cargo.duplicate(true),
@@ -1312,16 +1323,34 @@ func courses() -> Array:
 	var bill := 0
 	for g in c.cargo:
 		bill += int(c.cargo[g].paid)
-	for p in World.PORTS:
+	var hold: Dictionary = c.cargo.duplicate(true)
+	if int(c.ore) > 0:    # what she's cut on this field goes aboard as she leaves
+		var o: Dictionary = hold.get("ore", {"qty": 0, "paid": 0})
+		hold.ore = {"qty": int(o.qty) + int(c.ore), "paid": int(o.paid)}
+	var places: Array = World.PORTS.keys()
+	if c.miner:
+		places.append_array(World.FIELDS.keys())
+	for p in places:
 		if p == c.at:
 			continue
 		var path := World.shortest_path(c.at, p)
 		if path.size() < 2:
 			continue
 		var need := Economy.needs(c.id, c.at, p)
+		if World.is_field(p):
+			# a mining field: what room her hold has, and how long her robots take to fill it
+			var room := Economy.room_to_dig(st, c.id, c.voyage) if c.state == "port" else int(World.SHIPS[c.id].hold)
+			var fuel0 := int(need.fuel) / 1000.0
+			var parts0 := int(need.parts) / 1000.0
+			out.append({"to": p, "field": true, "path": path, "via": path.slice(1, -1), "legs": path.size() - 1,
+				"secs": roundi(float(World.SHIPS[c.id].pace) * World.path_length(path)),
+				"room": room, "fill": roundi(World.scoop_secs(c.id, p) * room * World.SCOOPS_PER_CRATE),
+				"fuel": fuel0, "parts": parts0, "sale": 0, "on_to": "", "on_net": 0,
+				"extra": 0, "lean": false, "upkeep": roundi(fuel0 * Economy.mid(st, c.at, "fuel") + parts0 * Economy.mid(st, c.at, "parts"))})
+			continue
 		var sale := -bill
-		for g in c.cargo:
-			sale += int(Economy.walk(st, p, g, int(c.cargo[g].qty), true).total)
+		for g in hold:
+			sale += int(Economy.walk(st, p, g, int(hold[g].qty), true).total)
 		var on := {"net": -INF, "to": ""}
 		for q in World.neighbours(p):
 			var x := Economy.crossing(st, c.id, p, q, float(int(c.purse) + sale + bill))
@@ -1331,7 +1360,7 @@ func courses() -> Array:
 		var parts := int(need.parts) / 1000.0
 		var extra := maxf(0.0, fuel - Economy.LOCKER) * Economy.mid(st, c.at, "fuel") \
 			+ maxf(0.0, parts - Economy.LOCKER) * Economy.mid(st, p, "parts")
-		out.append({"on_to": on.to, "on_net": roundi(float(on.net)) if on.to != "" else 0, "to": p, "path": path,
+		out.append({"on_to": on.to, "on_net": roundi(float(on.net)) if on.to != "" else 0, "to": p, "path": path, "field": false,
 			"via": path.slice(1, -1), "legs": path.size() - 1,
 			"secs": roundi(float(World.SHIPS[c.id].pace) * World.path_length(path)),
 			"fuel": fuel, "parts": parts, "sale": sale, "extra": roundi(extra), "lean": int(c.purse) < roundi(extra),
@@ -1348,12 +1377,13 @@ func market() -> Array:
 		return []
 	var st: Dictionary = _state.economy
 	var out := []
+	var here: String = World.field_port(c.at) if World.is_field(c.at) else c.at    # on a field, the nearest port's
 	for g in Economy.goods():
-		var q := Economy.quote(st, c.at, g)
+		var q := Economy.quote(st, here, g)
 		var best := 0
 		var where := ""
 		var ports := []
-		for p in World.neighbours(c.at):
+		for p in World.neighbours(here):
 			var s := int(Economy.quote(st, p, g).sell)
 			ports.append([p, s])
 			if s > best:
@@ -1387,6 +1417,8 @@ func buy_supplies(good: String) -> Dictionary:
 func _deal(f: Callable) -> Dictionary:
 	var c := command()
 	var why := _not_in_port(c)
+	if why == "" and c.field:
+		why = "There's no market out on a field."
 	if why != "":
 		return {"ok": false, "why": why}
 	var r: Dictionary = f.call(c)
@@ -1408,6 +1440,11 @@ func cast_off(to: String, stops := []) -> Dictionary:
 	var path := World.shortest_path(c.at, to) if why == "" else []
 	if why == "" and (to == c.at or path.size() < 2):
 		why = "There's no course there."
+	if why == "" and World.is_field(to):
+		if not c.miner:
+			why = "She can't mine. A Cob can."
+		elif Economy.room_to_dig(_state.economy, c.id, c.voyage) <= 0:
+			why = "Her hold's full. Sell first."
 	var plan: Array = path.slice(1, -1).filter(func(p): return p in stops) + [to] if why == "" else []
 	if why == "":
 		to = plan.pop_front()
@@ -1423,6 +1460,9 @@ func cast_off(to: String, stops := []) -> Dictionary:
 	else:
 		World.SHIPS[c.id].plan = plan
 	var via: Array = World.shortest_path(c.at, to).slice(1, -1)
+	if c.field:
+		var ore := World.ore_cut(c.id, c.voyage)
+		_log_ship(c.id, c.voyage, "Left %s with %d crate%s of ore." % [World.port_name(c.at), ore, "" if ore == 1 else "s"])
 	_log_ship(c.id, c.voyage, "%s set her course for %s%s%s." % [_state.profile.name, World.port_name(to),
 		"" if via.is_empty() else ", by " + ", ".join(via.map(func(p): return World.port_name(p))),
 		"" if plan.is_empty() else ", then " + ", ".join(plan.map(func(p): return World.port_name(p)))])
@@ -1518,10 +1558,34 @@ func idle_plan() -> Dictionary:
 				if l.can and l.net >= 0.0 and (more.is_empty() or l.net > more.net):
 					more = {"to": l.to, "net": roundi(l.net), "purse": money}
 	seen.sort_custom(func(a, b): return a.net > b.net)
+	# a ship that can mine: her mining runs first, one a field (on a field,
+	# one a market for her ore), and he goes mining while one pays
+	var runs := []
+	if c.miner:
+		var keys := {}
+		var on_field := World.is_field(c.at)
+		for d in Economy.digs(st, c.id, c.at, int(c.voyage) + (1 if c.state == "sea" else 0)):
+			var key: String = d.to if on_field else d.field
+			if keys.has(key):
+				continue
+			keys[key] = true
+			runs.append({"to": key, "field": d.field, "sell": d.to, "dig": true, "net": float(d.net), "can": purse >= float(d.keep),
+				"keep": float(d.keep), "out": {}, "back": {}, "secs": float(d.secs), "sale": float(d.sale), "goods": 0.0,
+				"cost": float(d.cost), "crates": int(d.crates), "rate": float(d.rate), "lnet": float(d.lnet)})
+		if not (c.route and c.state == "loading"):
+			if on_field:
+				pick = runs[0].to if not runs.is_empty() else c.to
+				move = {}
+				more = {}
+			elif not runs.is_empty() and runs[0].rate > 0.0 and runs[0].can:
+				pick = runs[0].to
+				move = {}
+				more = {}
+	seen = runs + seen
 	var vt := World.voyage_times(c.id, c.voyage)
 	return {"on": c.route, "after": int(sh.get("idle_after", 0)), "takes_at": World.idle_at(c.id), "state": c.state, "at": c.at,
 		"lanes": seen, "pick": pick, "move": move, "more": more, "purse": roundi(purse), "cargo": not c.cargo.is_empty(),
-		"broke": seen.all(func(l): return not l.can),
+		"broke": not seen.is_empty() and seen.all(func(l): return not l.can), "field": World.is_field(c.at),
 		"looks": int(vt.dwell_start) + World.waited(c.id, c.voyage) - t if c.route and c.state == "port" else -1}
 
 func _ordered() -> void:
@@ -1765,11 +1829,11 @@ func _see_books() -> void:
 
 ## Dev (--own=NAME --lane=kettle --away=DAYS): own a Dray, on an idle route if
 ## a lane's given, and have been away.
-func dev_own(ship_name: String, to: String, days: float, purse := 0) -> void:
+func dev_own(ship_name: String, to: String, days: float, purse := 0, hull := "dray") -> void:
 	if my_ship() == "":
 		dev_place(SHIPYARD)
-		_add_ledger("Dev", World.TUG_PRICE)
-		buy_ship(ship_name)
+		_add_ledger("Dev", int(World.YARD.get(hull, World.TUG_PRICE)))
+		buy_ship(ship_name, hull)
 		if purse > 0:
 			dev_credits(purse)
 			fund_purse(purse)
@@ -1826,7 +1890,7 @@ func _from_old(old: Dictionary) -> Dictionary:
 	if v4 and loc.get("kind", "") == "ship" and World.SHIPS.has(loc.get("ship", "")):
 		var sh: Dictionary = World.SHIPS[loc.ship]
 		var to: String = sh.route[posmod(int(loc.voyage) + 1, 2)]
-		st.location = {"kind": "port", "port": World.FIELDS[to].port if World.is_field(to) else to}
+		st.location = {"kind": "port", "port": World.field_port(to) if World.is_field(to) else to}
 		st.venue = "ships"
 		st.credits = int(st.get("credits", 0)) + int(sh.fare)
 		st.ledger.append({"t": int(Time.get_unix_time_from_system()) + int(st.get("clock_offset", 0)),

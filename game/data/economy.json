@@ -1,10 +1,11 @@
 {
-	"_doc": "docs/economy/README.md, \"Prices and upkeep (15 Dec 2026)\". The world's own numbers: what goods cost at the source, what keeps a ship flying, and how fast ports answer prices. Economy.book() works out every normal price and the size of every works from these and the map. use is each port's starting appetite a day; size is a works' share of its good.",
+	"_doc": "docs/economy/README.md, \"Prices and upkeep (15 Dec 2026)\". The world's own numbers: what goods cost at the source, what keeps a ship flying, and how fast ports answer prices. Economy.book() works out every normal price and the size of every works from these and the map. use is each port's starting appetite a day; size is a works' share of its good. mine_wear: parts a hand's ship wears while her robots mine, as a share of flying's (0: none; with any, a slow fill soon loses money, so mining's pace is World.COB_MINE instead).",
 	"swing": 0.15,
 	"spread": 0.01,
 	"days_stock": 10,
 	"least_target": 30,
 	"parts_per_hour": 0.2,
+	"mine_wear": 0.0,
 	"fuel_per_unit": 0.06,
 	"robot_pace": 2160,
 	"robot_hold": 30,

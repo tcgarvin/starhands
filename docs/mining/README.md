@@ -104,6 +104,64 @@ The miners' own model (Tim: every base ship type has its own art), hand-drawn by
 scraps of all six Hew ores, twin drives and spread feet. Mining seats are worked from the ore hold
 under the hopper; her model bonus is Mining shifts x1.20. The SHIP tab shows her ore, not freight.
 
+## Fields are places; hands' ships mine (Tim, 17 Dec 2026)
+Tim: "I don't know how to set course to a place where you mine... we're not mining at an outpost. We
+have to go somewhere... later there might be places that are risky to get to or risky to mine at...
+you might even be able to sell your ore not at the mining outpost, but at some other outpost that
+wants ore." And: tune mining so idle profit is neither impossible nor too lucrative; as a baseline,
+the idle modes should earn about the same.
+
+**Fields on the map** (`World.FIELDS`). A field is its own place, joined to the ports near it by spur
+lanes (`lanes`), with `rich` (how fast ore comes out of it, 1 today) and `risk` (0 today, kept for
+risky fields later). Spurs are dead ends: `World.shortest_path` takes a field only as an end, never
+on the way, and `World.neighbours` (ports' lanes, the robots' trade lanes) is unchanged.
+- **The Scree** (5, 8.5), off Cinder Cut.
+- **The Shingle** (23, 6.5), new, between Stitch and Undertow: the Sound had no ore, and Stitch's
+  looms want it.
+- The chart draws each field as a drift of rocks with its name, and its spurs in rust dots; tap it for
+  what it is, ships mining there, the ports that want ore, and SET HER COURSE HERE if your ship can mine.
+
+**A hand's Cob.** The yard at Brassmoor sells a Cob as well as a Dray (`World.YARD`, both 7,500; BUY
+A SHIP has a DRAY / COB pick). Her seats: Electrical, Mining x2, Helm, Engine. Her hold is 10 crates,
+for ore or freight.
+
+**Captained.** SET COURSE lists the fields too (a Cob only): the crates of room she has and how long
+her robots take to fill it. On the field she mines (`World.mining`; hands at Mining and the Helm
+speed it as on the world's miners), and once full she lies there for orders (NAV: "Hold full of
+ore. Awaiting your orders."). Cast off whenever you like: she leaves with every whole crate cut so far
+(`World.ore_cut`). The ore goes into her hold as her own cargo at no cost (`Economy._off_field`), to
+sell at any port from the trade sheet like any other cargo. She mines only the room her hold has when
+she sets out (fleet `dig`). There's no market on a field: prices shown are the nearest port's, and
+fuel for the run in that her lockers lack comes from a tender at that price.
+
+**Idle.** A Cob's robot captain weighs mining runs (`Economy.digs`): each field, sold at each port that
+uses or makes ore and isn't already over twice its target, ranked by what the run makes an hour kept
+up from that market. While one pays he mines (sails out, fills her hold, takes the ore to the best
+market, `Economy.sell_ore`), else he trades like a Dray. IDLE MODE shows the runs first ("Mine The
+Shingle +NNN, 10 ore to Stitch, +NN an hour").
+
+**Pacing.** Ore costs a miner nothing but time and upkeep, so a hold of it is worth far more than a
+trader's margin on one; mining's pace is what levels them. A hand's Cob robots take **36 hours** to
+fill her hold on a field of richness 1 (`World.COB_MINE`; the world's miners keep their 3.6 h).
+`economy_sim.gd -- cobs=N ships=N` prints each kind's CR a day by purse (`mine=` and `wear=` to try
+others). Results (warmed 30 days, 6 Drays and 6 Cobs):
+
+| robots fill her hold in | mining wear | idle Cob CR/day | idle Dray CR/day |
+|---|---|---|---|
+| 12 h | none | 785 | 297 |
+| 12 h | half flying's | 157 | 308 |
+| 24 h | none | 457 | 320 |
+| 24 h | half flying's | 0 (never pays; she waits) | 289 |
+| **36 h** | **none** | **313** | **293** |
+
+Over 60 days with 12 Cobs: Cobs 317, Drays 427 (the world drifts and trading margins widen late in
+a long run). Wearing parts while mining makes the fill a cliff (a little slower and no run pays), so
+`mine_wear` is 0 and the pace alone sets it. `test_fields.gd` keeps idle mining within 0.6 to 1.6 of
+idle trading. Captained mining is another matter: one keen Hew shift is worth about 2 hours of a
+Cob's robots, so a captain who works her earns well above idle.
+
 ## Not yet
-- A painted room for Work the Face (`res://art/rooms/cinder_face.png` is used if present) and NAV art
-  for The Scree.
+- Risky fields (the `risk` field is there, nothing reads it), richer and poorer fields (`rich`).
+- Art for the fields (NAV at The Scree and The Shingle; the chart's rocks are placeholders), and a
+  painted room for Work the Face (`res://art/rooms/cinder_face.png` is used if present).
+- A Cob's robot captain never mixes freight with ore; he mines or he trades.

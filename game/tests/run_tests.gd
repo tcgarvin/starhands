@@ -6,10 +6,12 @@ var failures := 0
 var passed := 0
 
 # Runs in _initialize (not _init) so autoloads like Game and Router exist.
+# `-- test_mining` (after the script) runs only files whose names contain that.
 func _initialize() -> void:
+	var only := OS.get_cmdline_user_args()
 	var dir := DirAccess.open("res://tests")
 	for f in dir.get_files():
-		if f.begins_with("test_") and f.ends_with(".gd"):
+		if f.begins_with("test_") and f.ends_with(".gd") and (only.is_empty() or Array(only).any(func(o): return f.contains(o))):
 			_run_file("res://tests/" + f)
 	print("\n%d passed, %d failed" % [passed, failures])
 	quit(1 if failures > 0 else 0)

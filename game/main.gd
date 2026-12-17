@@ -72,7 +72,10 @@ func _ready() -> void:
 	var lane := ""
 	var away := 0.0
 	var purse := 0
+	var hull := "dray"
 	for a in args:
+		if a.begins_with("--hull="):
+			hull = a.trim_prefix("--hull=")    # dev: --own=NAME --hull=cob
 		if a.begins_with("--own="):
 			own = a.trim_prefix("--own=")
 		if a.begins_with("--lane="):
@@ -87,7 +90,7 @@ func _ready() -> void:
 		if not Game.has_profile():
 			Game.sign_on("Tester", Crew.default_look())
 		var v := Game.venue()
-		Game.dev_own(own, lane, away, purse)
+		Game.dev_own(own, lane, away, purse, hull)
 		Game.set_venue(v)
 	if "--mine" in args:
 		Game.board_mine()

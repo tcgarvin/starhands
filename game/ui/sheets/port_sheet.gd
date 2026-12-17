@@ -8,6 +8,10 @@ extends Sheet
 ## With your ship lying in port under your orders, SET COURSE HERE too (Tim,
 ## 17 Dec 2026: multi-leg courses): the shortest chain of lanes there,
 ## plotted on the chart behind, its legs and time, and she casts off for it.
+##
+## A mining field tapped (Tim, 17 Dec 2026): what it is, who's mining there,
+## where its ore sells, and SET HER COURSE HERE if your ship can mine. No
+## teleport: nobody lives on a field.
 
 var port := ""
 var sailed := false      # her course was set from here
@@ -25,6 +29,8 @@ func _init(p := "") -> void:
 	_k = course()
 	if not _k.is_empty():
 		panel_h += 40
+	if World.is_field(port):
+		panel_h -= 20 if _k.is_empty() else 37
 
 ## Her course here, if you could set it now: Game.courses()'s entry, or {}.
 func course() -> Dictionary:
@@ -41,7 +47,8 @@ func course() -> Dictionary:
 func build_body(a: Rect2) -> void:
 	title = World.port_name(port).to_upper()
 	var y := a.position.y
-	var rest := str(World.PORTS[port].blurb)
+	var field := World.is_field(port)
+	var rest := str((World.FIELDS if field else World.PORTS)[port].blurb)
 	for i in 3:   # the blurb, wrapped to three lines at most
 		var two := CommsSheet._split(rest, int(a.size.x) - 4)
 		var l := text(two[0], Vector2(a.position.x + 2, y + i * 9), a.size.x - 4, Pal.MIST)
@@ -61,15 +68,23 @@ func build_body(a: Rect2) -> void:
 	var b := RowsBoard.new()
 	b.position = Vector2(a.position.x, y)
 	b.size = Vector2(a.size.x, 28)
-	b.set_rows([
-		{"title": "At the dock: %d ship%s" % [docked.size(), "" if docked.size() == 1 else "s"],
-			"line": ("Next in: %s, %s" % [World.SHIPS[bound[0][1]].name, Fmt.dur(int(bound[0][0]))]) if not bound.is_empty() else "Nothing bound here now.",
-			"colour": Pal.PALE},
-	])
+	var next := ("Next in: %s, %s" % [World.SHIPS[bound[0][1]].name, Fmt.dur(int(bound[0][0]))]) if not bound.is_empty() else "Nothing bound here now."
+	if field:
+		var wants := World.PORTS.keys().filter(func(p): return Economy._consumes(p, "ore")).map(func(p): return World.port_name(p))
+		b.set_rows([
+			{"title": "Mining here: %d ship%s" % [docked.size(), "" if docked.size() == 1 else "s"],
+				"line": "Ore wanted at %s" % ", ".join(wants), "colour": Pal.PALE},
+		])
+	else:
+		b.set_rows([
+			{"title": "At the dock: %d ship%s" % [docked.size(), "" if docked.size() == 1 else "s"], "line": next, "colour": Pal.PALE},
+		])
 	add_child(b)
 	y += 31
 	if not _k.is_empty():
 		var l := "%s, %s" % ["one lane" if int(_k.legs) == 1 else "%d legs, passing %s" % [int(_k.legs), ", ".join(Array(_k.via).map(func(p): return World.port_name(p)))], Fmt.dur(int(_k.secs))]
+		if bool(_k.get("field", false)):
+			l = "%s; robots fill %d crates in %s" % [Fmt.dur(int(_k.secs)), int(_k.room), Fmt.dur(int(_k.fill))]
 		text(l, Vector2(a.position.x + 2, y), a.size.x - 4, Pal.GOLD)
 		_set = PixelButton.new("SET HER COURSE HERE", "primary")
 		_set.position = Vector2(a.position.x, y + 20)
@@ -77,6 +92,15 @@ func build_body(a: Rect2) -> void:
 		_set.pressed.connect(_course)
 		add_child(_set)
 		y += 40
+	if field:
+		var c := Game.command()
+		var why := ""
+		if not c.is_empty() and not c.miner:
+			why = "A Cob can mine here. The %s can't." % World.SHIPS[c.id].name
+		elif _k.is_empty():
+			why = "Ships that can mine set their course here."
+		_note = text(why, Vector2(a.position.x + 2, y), a.size.x - 4, Pal.HAZE)
+		return
 	_go = PixelButton.new("TELEPORT THERE · %d CR" % Game.TELEPORT_FARE, "plain" if not _k.is_empty() else "primary")
 	_go.position = Vector2(a.position.x, y)
 	_go.size = Vector2(a.size.x, 17)
@@ -90,6 +114,10 @@ func tick() -> void:
 
 ## Why you can't teleport, if you can't; else what it costs you.
 func _update() -> void:
+	if _go == null:
+		if _why != "" and _note != null:
+			_note.text = _why
+		return
 	var loc := Game.location()
 	var why := ""
 	if loc.kind != "port":

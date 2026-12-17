@@ -785,10 +785,70 @@ static func move_on(st: Dictionary, id: String, port: String, money := -1.0) -> 
 	return best
 
 ## Is her purse too light for the fuel and parts of any crossing from here?
+## (Never out on a field: she heads in, and a tender bills what it can.)
 static func broke(st: Dictionary, id: String, port: String) -> bool:
+	if World.is_field(port):
+		return false
 	var purse := float(books(st, id).purse)
 	return World.neighbours(port).all(func(n):
 		return purse < crossing_cost(st, port, n, float(World.SHIPS[id].pace) * World.lane_length(port, n)) * RESERVE)
+
+## Mining runs (Tim, 17 Dec 2026): a ship that can mine sails out to a
+## field, fills her hold and sells the ore wherever it's wanted. From `from`
+## (a port, or the field she's on), each run worth weighing: {field, to (the
+## port she'd sell at), crates, sale (her hold of ore there, as prices
+## stand), cost (fuel and parts, mining's wear too), keep (what her purse
+## needs to set out), net, secs (robots alone, there and on to market),
+## rate (net an hour, run over and over from that market), lnet (what each
+## of those runs clears)}, best rate first. She sells only where ore is used or
+## made, and not where there's already more than twice what's wanted.
+static func digs(st: Dictionary, id: String, from: String, v := -1) -> Array:
+	if not World.is_miner(id):
+		return []
+	var sh: Dictionary = World.SHIPS[id]
+	var c := cfg()
+	var crates := int(sh.hold)
+	var out := []
+	for f in World.FIELDS:
+		if World.is_field(from) and f != from:
+			continue
+		var there := 0.0 if f == from else World.path_length(World.shortest_path(from, f))
+		var mine := 0.0    # on the field already: only the way to market counts
+		if World.is_field(from):
+			crates = World.hold_scoops(id, v) / World.SCOOPS_PER_CRATE
+		else:
+			mine = World.scoop_secs(id, f) * crates * World.SCOOPS_PER_CRATE
+		for p in World.PORTS:
+			if not (_consumes(p, "ore") or makes(p, "ore")):
+				continue
+			if available(st, p, "ore") + inbound(st, p, "ore") + crates > 2.2 * target(st, p, "ore"):
+				continue
+			var back := World.path_length(World.shortest_path(f, p))
+			var fly := float(sh.pace) * (there + back)
+			var fuel := mid(st, from, "fuel") * float(c.fuel_per_unit) * (there + back)
+			var parts := mid(st, p, "parts") * float(c.parts_per_hour) * (fly + float(c.get("mine_wear", 0.0)) * mine) / 3600.0
+			var sale := float(walk(st, p, "ore", crates, true).total)
+			var secs := fly + mine + float(sh.dwell)
+			var net := sale - fuel - parts
+			# the run over and over from that market: what it makes an hour
+			# once she's there (getting there the first time is the price of moving)
+			var loop := 2.0 * back
+			var full := World.scoop_secs(id, f) * int(sh.hold) * World.SCOOPS_PER_CRATE
+			var lfly := float(sh.pace) * loop
+			var lcost := mid(st, p, "fuel") * float(c.fuel_per_unit) * loop \
+				+ mid(st, p, "parts") * float(c.parts_per_hour) * (lfly + float(c.get("mine_wear", 0.0)) * full) / 3600.0
+			var lsale := float(walk(st, p, "ore", int(sh.hold), true).total)
+			out.append({"field": f, "to": p, "crates": crates, "sale": sale, "cost": fuel + parts, "net": net, "secs": secs,
+				"rate": (lsale - lcost) / (lfly + full + float(sh.dwell)) * 3600.0, "lnet": lsale - lcost,
+				"keep": (mid(st, from, "fuel") * float(c.fuel_per_unit) * there + mid(st, p, "parts") * float(c.parts_per_hour) * float(sh.pace) * there / 3600.0) * RESERVE})
+	out.sort_custom(func(a, b): return float(a.rate) > float(b.rate))
+	return out
+
+## Where her robot captain takes the ore from the field she's on ("" if
+## nowhere wants it).
+static func sell_ore(st: Dictionary, id: String, field: String, v: int) -> String:
+	var d := digs(st, id, field, v)
+	return String(d[0].to) if not d.is_empty() else ""
 
 ## Does she load for voyage v now? World ships always do. A player's captain
 ## looks down every lane (lanes) and sails if a round trip should cover her
@@ -804,10 +864,27 @@ static func _sails(st: Dictionary, id: String, v: int, at: int) -> bool:
 	if World.held(id):
 		rt.get_or_add("wait", {})[str(v)] = HELD
 		return false
-	_clear_hold(st, id, World.voyage_times(id, v).from, at)
+	var vt := World.voyage_times(id, v)
+	if World.is_field(vt.from):
+		# out on a field, her robot captain lets her fill her hold, then takes
+		# the ore where it sells best
+		var sell := sell_ore(st, id, vt.from, v)
+		if sell != "" and sell != vt.to:
+			World.reroute(id, v, sell)
+		var ds := int(World.voyage_times(id, v).dwell_start)
+		rt.get_or_add("wait", {})[str(v)] = maxi(1, maxi(World.full_at(id, v), at) - ds)
+		return true
+	_clear_hold(st, id, vt.from, at)
 	if rt.get("aboard", {}).has(str(v)):
 		return true
-	var vt := World.voyage_times(id, v)
+	if World.is_miner(id):
+		# a ship that can mine goes mining while a run there pays (Tim, 17
+		# Dec 2026: mining in idle play too), else she trades like any other
+		var d := digs(st, id, vt.from)
+		if not d.is_empty() and float(d[0].rate) > 0.0 and float(books(st, id).purse) >= float(d[0].keep):
+			if String(d[0].field) != vt.to:
+				World.reroute(id, v, String(d[0].field))
+			return true
 	var to := pick_lane(lanes(st, id, vt.from), vt.to)
 	if to == "" and not broke(st, id, vt.from):
 		to = move_on(st, id, vt.from).get("to", "")
@@ -822,11 +899,13 @@ static func _sails(st: Dictionary, id: String, v: int, at: int) -> bool:
 ## earns most where she's bound, bought here at today's prices: a hand's ship
 ## pays from her purse, keeping back the crossing's fuel and parts.
 static func _assign(st: Dictionary, id: String, v: int, at: int) -> void:
-	if World.is_miner(id):
-		return    # miners carry their own ore home, not freight
+	if World.is_miner(id) and not World.captained(id):
+		return    # the world's miners carry their own ore home, not freight
 	var vt := World.voyage_times(id, v)
 	var a: String = vt.from
 	var b: String = vt.to
+	if World.is_field(a) or World.is_field(b):
+		return    # no market on a field: a mining run carries no freight
 	var sh: Dictionary = World.SHIPS[id]
 	var books_ := books(st, id)
 	var keep := ceili(crossing_cost(st, a, b, float(sh.leg)) * RESERVE) if World.captained(id) else 0
@@ -856,9 +935,11 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 		c.state = "loaded"
 	var a: String = World.voyage_times(id, v).from
 	if World.is_field(a):
+		if World.captained(id):
+			_off_field(st, id, v)
 		return
 	World.fleet.get(id, {}).erase("pend")
-	var units := float(cfg().fuel_per_unit) * World.path_length(World.voyage_path(id, v)) * (2 if World.is_miner(id) else 1)
+	var units := float(cfg().fuel_per_unit) * World.path_length(World.voyage_path(id, v)) * (2 if World.is_miner(id) and not World.captained(id) else 1)
 	var milli := _from_locker(st, id, "fuel", roundi(units * 1000.0))
 	var b := books(st, id)
 	var fuel := _pay(b, id, roundi(milli / 1000.0 * mid(st, a, "fuel")))
@@ -866,8 +947,32 @@ static func _load(st: Dictionary, id: String, v: int) -> void:
 	note(st, id, "fuel", -fuel, int(World.voyage_times(id, v).depart), {"p": a})
 	_burn(st, a, "fuel", milli)
 
+## A hand's ship leaves a field (Tim, 17 Dec 2026: ore sold wherever it's
+## wanted): every whole crate she cut goes into her hold as her own cargo,
+## at no cost (the cutting was her robots' time and upkeep), for her captain
+## to sell at any port; and her lockers give the fuel for the run to it,
+## what they lack from a tender at the nearest port's price.
+static func _off_field(st: Dictionary, id: String, v: int) -> void:
+	var vt := World.voyage_times(id, v)
+	var n := World.ore_cut(id, v)
+	if n > 0:
+		var c: Dictionary = aboard(st, id).cargo
+		var was: Dictionary = c.get("ore", {"qty": 0, "paid": 0})
+		c.ore = {"qty": int(was.qty) + n, "paid": int(was.paid), "owed": int(was.get("owed", 0))}
+		books(st, id).mined = int(books(st, id).get("mined", 0)) + n
+	var units := float(cfg().fuel_per_unit) * World.path_length(World.voyage_path(id, v))
+	var milli := _from_locker(st, id, "fuel", roundi(units * 1000.0))
+	var b := books(st, id)
+	var fuel := _pay(b, id, roundi(milli / 1000.0 * mid(st, vt.from, "fuel")))
+	b.fuel = int(b.fuel) + fuel
+	if fuel > 0:
+		note(st, id, "fuel", -fuel, int(vt.depart), {"p": World.field_port(vt.from)})
+	_burn(st, vt.from, "fuel", milli)
+
 ## Take thousandths of a unit off a port's shelf; whole ones leave the stock.
 static func _burn(st: Dictionary, port: String, good: String, milli: int) -> void:
+	if World.is_field(port):
+		port = World.field_port(port)
 	var r: Dictionary = st.rows[port][good]
 	r.took = int(r.took) + milli
 	var key := "%s:s:%s" % [port, good]
@@ -886,11 +991,21 @@ static func _burn(st: Dictionary, port: String, good: String, milli: int) -> voi
 static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
 	var vt := World.voyage_times(id, v)
 	Missions.arrived(st, id, vt, at)    # a packet aboard for here is paid for
+	var flown := int(vt.arrive) - int(vt.depart)
 	if World.is_field(vt.to):
+		if World.captained(id):    # her parts are counted when she next docks
+			books(st, id).fly = int(books(st, id).get("fly", 0)) + flown
 		return
 	var sold := 0
-	var flown := int(vt.arrive) - int(vt.depart)
-	if World.is_miner(id):
+	if World.captained(id):
+		flown += int(books(st, id).get("fly", 0))
+		books(st, id).erase("fly")
+		if World.is_field(vt.from):
+			# her robots wear out cutters and grapples while they mine, as they
+			# do her drives in flight (cfg mine_wear: a share of the flying rate)
+			var dug := World.voyage_times(id, v)
+			flown += roundi(float(cfg().get("mine_wear", 0.0)) * mini(int(dug.depart) - int(dug.dwell_start), World.full_at(id, v) - int(dug.dwell_start)))
+	if World.is_miner(id) and not World.captained(id):
 		var out := World.voyage_times(id, v - 1)
 		flown += int(out.arrive) - int(out.depart)
 		var tg := target(st, vt.to, "ore")
@@ -920,7 +1035,7 @@ static func _deliver(st: Dictionary, id: String, v: int, at: int) -> void:
 		var got := maxi(0, sold - int(b.get("owed", 0)))
 		b.purse = int(b.purse) + got
 		b.erase("owed")
-		note(st, id, "sale", got, at, {"g": "ore" if World.is_miner(id) else "", "p": vt.to})
+		note(st, id, "sale", got, at, {"g": "", "p": vt.to})
 		parts = _pay(b, id, parts)
 		note(st, id, "parts", -parts, at, {"p": vt.to})
 	_burn(st, vt.to, "parts", worn)
@@ -1210,6 +1325,8 @@ static func crossing(st: Dictionary, id: String, a: String, b: String, money := 
 ## to spare can't strand her: the dock finds her enough, and bills her purse
 ## as far as it goes.
 static func short_of(st: Dictionary, id: String, a: String, b: String) -> String:
+	if World.is_field(a):
+		return ""    # nothing to buy out here: a tender bills her purse for what her lockers lack
 	var need := needs(id, a, b)
 	for g in need:
 		# a long course can take more than her lockers hold: full ones will do
@@ -1226,11 +1343,21 @@ static func cast_off(st: Dictionary, id: String, v: int, to: String, t: int) -> 
 	if World.voyage_times(id, v).to != to:
 		World.reroute(id, v, to)
 	var p := World.pending(id, t)
-	rt.get_or_add("wait", {})[str(v)] = t - int(World.voyage_times(id, v).dwell_start)
+	var w := t - int(World.voyage_times(id, v).dwell_start)
+	rt.get_or_add("wait", {})[str(v)] = maxi(1, w) if World.is_field(World.voyage_times(id, v).from) else w
 	rt.get_or_add("load", {})[str(v)] = {"n": int(p.n), "good": p.good}
 	rt.erase("pend")
+	if World.is_field(to):
+		# she'll fill what room her hold has (her cargo stays aboard)
+		rt.get_or_add("dig", {})[str(v + 1)] = room_to_dig(st, id, v) * World.SCOOPS_PER_CRATE
 	_cursor(st, id).assign = v
 	_wake(st, t)
+
+## Crates of room she'll have for ore after voyage v: her hold, less what's
+## aboard and what she's cutting now, if she's on a field.
+static func room_to_dig(st: Dictionary, id: String, v: int) -> int:
+	var cut := World.ore_cut(id, v) if World.is_field(World.voyage_times(id, v).from) else 0
+	return maxi(0, int(World.SHIPS[id].get("hold", 0)) - crates_aboard(st, id) - cut)
 
 ## Back to lying in port, if she hasn't sailed: what her captain booked goes
 ## back on the shelf.
@@ -1289,12 +1416,16 @@ static func _wake(st: Dictionary, t: int) -> void:
 ## The warehouse's middle price: the normal one, moved up to SWING either way
 ## as stock runs from nothing to twice its target.
 static func mid(st: Dictionary, port: String, good: String, avail := -1e9) -> float:
+	if World.is_field(port):
+		port = World.field_port(port)    # out on a field: a tender's prices, from the nearest port
 	var a := float(available(st, port, good)) if avail <= -1e9 else avail
 	return norm(port, good) * (1.0 + float(cfg().swing) * clampf(1.0 - a / float(target(st, port, good)), -1.0, 1.0))
 
 ## {buy (the warehouse sells to you at), sell (buys from you at), stock,
 ## word, target}.
 static func quote(st: Dictionary, port: String, good: String) -> Dictionary:
+	if World.is_field(port):
+		port = World.field_port(port)    # out on a field: the nearest port's prices
 	var m := mid(st, port, good)
 	var sp := float(cfg().spread)
 	return {"good": good, "name": good_name(good), "buy": maxi(1, ceili(m * (1.0 + sp))),

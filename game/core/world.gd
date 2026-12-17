@@ -57,15 +57,38 @@ const LANES := [["brassmoor", "kettle"], ["brassmoor", "sunstead"], ["brassmoor"
 	["kettle", "bellweather"], ["bellweather", "undertow"], ["undertow", "stitch"], ["stitch", "kettle"]]
 
 ## Fields: mining grounds, not ports (docs/mining/README.md). No warehouse,
-## no venues, nobody goes ashore: a mining ship works one end of her route
-## here, and her hands stay aboard through the mining and the run home.
+## no venues, nobody goes ashore. A field is a place of its own on the chart
+## (Tim, 17 Dec 2026: "we're not mining at an outpost, we have to go
+## somewhere"), joined by spur lanes to the ports nearby ("lanes"); a ship
+## that can mine sets her course there like any port, mines, and sells her
+## ore at whatever port she likes. Spurs are dead ends: no course passes
+## through a field. "rich" multiplies how fast ore comes out of it, "risk"
+## is kept for later (risky fields to reach or to mine; 0 today).
 const FIELDS := {
-	"scree": {"name": "The Scree", "kind": "FIELD", "at": Vector2(5, 8.5), "port": "cinder",
+	"scree": {"name": "The Scree", "kind": "FIELD", "at": Vector2(5, 8.5), "lanes": ["cinder"], "rich": 1.0, "risk": 0,
 		"blurb": "A drift of broken rock in the Ember Veil's shadow, a short run out from Cinder Cut. Ore comes from here."},
+	"shingle": {"name": "The Shingle", "kind": "FIELD", "at": Vector2(23, 6.5), "lanes": ["stitch", "undertow"], "rich": 1.0, "risk": 0,
+		"blurb": "Pebbles of iron and slag strung out below the Sound, worn smooth by old tides of dust. The Sound's only ore."},
 }
 
 static func is_field(id: String) -> bool:
 	return FIELDS.has(id)
+
+## The ports a field's spur lanes reach.
+static func spurs(field: String) -> Array:
+	return Array(FIELDS[field].lanes) if FIELDS.has(field) else []
+
+## Fields one spur lane from a port.
+static func fields_off(port: String) -> Array:
+	return FIELDS.keys().filter(func(f): return port in FIELDS[f].lanes)
+
+## The nearest port to a field (where a hand who leaves a ship there lands).
+static func field_port(field: String) -> String:
+	var best := ""
+	for p in spurs(field):
+		if best == "" or lane_length(field, p) < lane_length(field, best):
+			best = p
+	return best
 
 static func port_at(port: String) -> Vector2:
 	if FIELDS.has(port):
@@ -77,7 +100,7 @@ static func lane_length(a: String, b: String) -> float:
 	return port_at(a).distance_to(port_at(b))
 
 static func has_lane(a: String, b: String) -> bool:
-	return [a, b] in LANES or [b, a] in LANES
+	return [a, b] in LANES or [b, a] in LANES or b in spurs(a) or a in spurs(b)
 
 ## Express runs (Tim, 15 Dec 2026: "ships can do multi-hop traversal without
 ## docking at every thing along the way"). A ship's route has two ends, where
@@ -148,9 +171,24 @@ static func map_pos(id: String, t: int) -> Vector2:
 		return port_at(w.at)
 	return path_point(voyage_path(id, int(w.voyage)), float(w.progress)).at
 
-## The shortest way between two ports over the lanes (Dijkstra; ten ports),
-## as a list of ports, both ends included; [] if none.
+## The shortest way between two places over the lanes (Dijkstra; ten ports),
+## as a list of ports, both ends included; [] if none. A field is only ever
+## an end: the way runs through one of its spurs, never through it.
 static func shortest_path(a: String, b: String) -> Array:
+	if not is_field(a) and not is_field(b):
+		return _port_path(a, b)
+	var best := []
+	for pa in (spurs(a) if is_field(a) else [a]):
+		for pb in (spurs(b) if is_field(b) else [b]):
+			var mid := [pa] if pa == pb else _port_path(pa, pb)
+			if mid.is_empty():
+				continue
+			var p := ([a] if is_field(a) else []) + mid + ([b] if is_field(b) else [])
+			if best.is_empty() or path_length(p) < path_length(best):
+				best = p
+	return best
+
+static func _port_path(a: String, b: String) -> Array:
 	var dist := {a: 0.0}
 	var prev := {}
 	var todo := [a]
@@ -339,14 +377,36 @@ static func commission(ships: Dictionary) -> void:
 		var sh: Dictionary = ships[id]
 		for k in ["leg", "dwell", "phase", "pace", "fare", "pay", "grade", "born"]:
 			sh[k] = int(sh.get(k, 0))    # a save's numbers come back as floats
+		for k in ["mine", "hold"]:
+			if sh.has(k):
+				sh[k] = int(sh[k])
 		SHIPS[id] = sh
 
 ## A second-hand Dray for a hand, docked at `port` from t with her first lane
 ## to `to`. Her timetable starts at voyage 0, in `fleet`.
 static func new_dray(ship_name: String, owner: String, owner_name: String, port: String, to: String, t: int) -> Dictionary:
-	return {"name": ship_name, "hull": "dray", "owner": owner, "owner_name": owner_name, "pace": 2160,
+	return new_ship("dray", ship_name, owner, owner_name, port, to, t)
+
+## The hulls the yard sells second-hand, and their price (Tim, 17 Dec 2026:
+## mining in captained and idle play; the Cob is the ore tender).
+const YARD := {"dray": TUG_PRICE, "cob": TUG_PRICE}
+
+## A hand's Cob mines at her robots' pace: seconds to fill her hold on a
+## field of richness 1 with nobody working her (the world's own miners are
+## quicker, for their 20/20/60 round). Tuned so an idle Cob earns about what
+## an idle Dray does (Tim, 17 Dec: idle modes about level; tools/mining_sim).
+const COB_MINE := 129600
+
+## A second-hand ship of a yard hull for a hand.
+static func new_ship(hull: String, ship_name: String, owner: String, owner_name: String, port: String, to: String, t: int) -> Dictionary:
+	var sh := {"name": ship_name, "hull": hull, "owner": owner, "owner_name": owner_name, "pace": 2160,
 		"home": port, "route": [port, to], "leg": roundi(2160 * lane_length(port, to)), "dwell": 1200, "phase": 0, "born": t,
 		"slots": ["electrical", "engine", "helm", "engine"], "fare": 0, "pay": 20, "grade": 1}
+	if hull == "cob":
+		sh.slots = ["electrical", "mining", "helm", "engine", "mining"]
+		sh.mine = COB_MINE
+		sh.hold = roundi(int(ShipInfo.MODELS.cob.manifest) * (1.0 - float(ShipInfo.MODELS.cob.unload)))
+	return sh
 
 ## Does her captain decide when she sails? (Not on the world's ships.)
 static func captained(id: String) -> bool:
@@ -382,7 +442,8 @@ static var fleet := {}
 ## The robot-pace dwell before voyage v: at a port, her turnaround (dwell);
 ## at a field, her mining time (mine). Voyage v starts at route[v % 2].
 static func dwell_of(sh: Dictionary, v: int) -> int:
-	return int(sh.mine) if is_field(sh.route[posmod(v, 2)]) else int(sh.dwell)
+	var at: String = sh.route[posmod(v, 2)]
+	return roundi(float(sh.mine) / float(FIELDS[at].get("rich", 1.0))) if is_field(at) else int(sh.dwell)
 
 ## Seconds of voyage v at robot pace: its dwell, then its leg.
 static func half(sh: Dictionary, v := 0) -> int:
@@ -440,7 +501,7 @@ static var _chains := {}
 ## changes, since everything that asks where she is comes here.
 static func chain(id: String) -> Array:
 	var rt: Dictionary = fleet.get(id, {})
-	if rt.is_empty() or (rt.get("ev", {}).is_empty() and rt.get("carry", {}).is_empty() and rt.get("wait", {}).is_empty() and rt.get("load", {}).is_empty()):
+	if rt.is_empty() or (rt.get("ev", {}).is_empty() and rt.get("carry", {}).is_empty() and rt.get("wait", {}).is_empty() and rt.get("load", {}).is_empty() and rt.get("dig", {}).is_empty()):
 		return []
 	var key := hash([rt.hash(), SHIPS[id].leg])
 	if _chains.has(id) and int(_chains[id][0]) == key:
@@ -453,7 +514,7 @@ static func chain(id: String) -> Array:
 	for k in rt.get("ev", {}):
 		if int(k) >= v:
 			keys.append(int(k))
-	for part in ["wait", "load"]:
+	for part in ["wait", "load", "dig"]:
 		for k in rt.get(part, {}):
 			if int(k) >= v and not int(k) in keys:
 				keys.append(int(k))
@@ -525,11 +586,15 @@ static func pending(id: String, t: int) -> Dictionary:
 ## is her mining, folded the same way over mining events {t, station:
 ## "mining", scoops}: robots fill her hopper across the timetabled mining
 ## time, and every scoop a hand cuts brings her home sooner.
+##
+## At a field, her captain may hold her there (waited: she lies there once
+## she's full till he sends her off) or send her off before she's full
+## (waited is when, from her arrival): she leaves with what she's cut.
 static func _dwell(id: String, voyage: int, ds: int, ev: Array) -> int:
 	var sh: Dictionary = SHIPS[id]
-	if is_field(sh.route[posmod(voyage, 2)]):
-		return int(ceil(float(_mine_walk(id, ds, -1, ev).dep))) - ds
 	var w := waited(id, voyage)
+	if is_field(sh.route[posmod(voyage, 2)]):
+		return w if w > 0 else int(ceil(float(_mine_walk(id, voyage, ds, -1, ev).dep))) - ds
 	var m := manifest_size(id)
 	var n := crates_due(id, voyage)
 	return w + _fold(ds + w, int(sh.dwell) if n == m else ceili(float(sh.dwell) / maxi(1, m) * n), n, ev, "cargo", "crates")
@@ -562,6 +627,7 @@ static func fold(id: String, before: int, held := Callable()) -> void:
 		rt.get_or_add("ev", {}).erase(k)
 		rt.get("wait", {}).erase(k)
 		rt.get("load", {}).erase(k)
+		rt.get("dig", {}).erase(k)
 	_trim(rt)
 
 static func _trim(rt: Dictionary) -> void:
@@ -593,7 +659,7 @@ static func reroute(id: String, v: int, to: String) -> void:
 	for c in chain(id):
 		if int(c.v) == v - 1:
 			left = c.carry.duplicate()
-	for key in ["ev", "wait", "load"]:
+	for key in ["ev", "wait", "load", "dig"]:
 		for k in rt.get(key, {}).keys():
 			if int(k) < v:
 				rt[key].erase(k)
@@ -661,22 +727,51 @@ const SCOOPS_PER_CRATE := 50
 static func is_miner(id: String) -> bool:
 	return SHIPS.has(id) and SHIPS[id].has("mine")
 
-## Scoops to fill her hold (0 for ships that don't mine).
-static func hold_scoops(id: String) -> int:
-	return int(SHIPS[id].get("hold", 0)) * SCOOPS_PER_CRATE if is_miner(id) else 0
+## Scoops to fill her hold (0 for ships that don't mine). On a field voyage
+## of a ship her owner captains, the room her hold had when she set out
+## (fleet "dig": she may carry other cargo too); else her whole hold.
+static func hold_scoops(id: String, voyage := -1) -> int:
+	if not is_miner(id):
+		return 0
+	var dig: Dictionary = fleet.get(id, {}).get("dig", {})
+	if voyage >= 0 and dig.has(str(voyage)):
+		return int(dig[str(voyage)])
+	return int(SHIPS[id].get("hold", 0)) * SCOOPS_PER_CRATE
 
 ## Her mining at time t on a voyage that starts at a field: {total, left
-## (scoops still to cut), phase: "mining"|"away"|"none", mult (the Helm's
-## multiplier on her mining at t)}.
+## (scoops still to cut), phase: "mining"|"full" (lying there full, waiting
+## for orders)|"away"|"none", mult (the Helm's multiplier on her mining at
+## t), field}.
 static func mining(id: String, voyage: int, t: int) -> Dictionary:
-	var m := hold_scoops(id)
+	var m := hold_scoops(id, voyage)
 	var vt := voyage_times(id, voyage)
 	if m <= 0 or not is_field(vt.from):
-		return {"total": 0, "left": 0, "phase": "none", "mult": 1.0}
+		return {"total": 0, "left": 0, "phase": "none", "mult": 1.0, "field": ""}
+	var ds := int(vt.dwell_start)
+	var ev := events_for(id, voyage)
 	if t >= int(vt.depart):
-		return {"total": m, "left": 0, "phase": "away", "mult": 1.0}
-	var wk := _mine_walk(id, int(vt.dwell_start), maxi(t, int(vt.dwell_start)), events_for(id, voyage))
-	return {"total": m, "left": clampi(int(ceil(wk.left)), 0, m), "phase": "mining", "mult": float(wk.mult)}
+		return {"total": m, "left": clampi(int(ceil(_mine_walk(id, voyage, ds, int(vt.depart), ev).left)), 0, m),
+			"phase": "away", "mult": 1.0, "field": vt.from}
+	var wk := _mine_walk(id, voyage, ds, maxi(t, ds), ev)
+	var left := clampi(int(ceil(wk.left)), 0, m)
+	return {"total": m, "left": left, "phase": "mining" if left > 0 else "full", "mult": float(wk.mult), "field": vt.from}
+
+## Crates of ore she leaves a field with on voyage v: every whole crate cut
+## by the time she casts off.
+static func ore_cut(id: String, voyage: int) -> int:
+	var mn := mining(id, voyage, int(voyage_times(id, voyage).depart))
+	return (int(mn.total) - int(mn.left)) / SCOOPS_PER_CRATE
+
+## Robot seconds to cut a scoop at a field: her own pace, over the field's
+## richness.
+static func scoop_secs(id: String, field: String) -> float:
+	var full := int(SHIPS[id].get("hold", 0)) * SCOOPS_PER_CRATE
+	return float(SHIPS[id].mine) / maxi(1, full) / float(FIELDS.get(field, {}).get("rich", 1.0))
+
+## When she'd be full on field voyage v, with no more work done.
+static func full_at(id: String, voyage: int) -> int:
+	var vt := voyage_times(id, voyage)
+	return int(ceil(float(_mine_walk(id, voyage, int(vt.dwell_start), -1, events_for(id, voyage)).dep)))
 
 ## Tim (15 Dec 2026): on a field the Helm steadies her over richer rock, a
 ## multiplier on her mining (robots' and hands'), not speed. 1 + MINE_HELM *
@@ -702,9 +797,9 @@ static func mine_mult(id: String, ev: Array, t: int) -> float:
 ## Walk her stay on the field in time order: robots cut at 1/per scoops a
 ## second times the Helm's multiplier; a hand's shift takes its credited
 ## scoops off at once. until < 0: walk to the end. {left, dep, mult}.
-static func _mine_walk(id: String, ds: int, until: int, events: Array) -> Dictionary:
-	var total := hold_scoops(id)
-	var per := float(SHIPS[id].mine) / maxi(1, total)
+static func _mine_walk(id: String, voyage: int, ds: int, until: int, events: Array) -> Dictionary:
+	var total := hold_scoops(id, voyage)
+	var per := scoop_secs(id, String(SHIPS[id].route[posmod(voyage, 2)]))
 	var ev := events.filter(func(e): return String(e.station) == "mining" or e.get("grip", false))
 	ev.sort_custom(func(a, b): return int(a.t) < int(b.t))
 	var left := float(total)
