@@ -132,8 +132,6 @@ func _next() -> void:
 
 func _process(delta: float) -> void:
 	if _cur.is_empty():
-		if _arc_shown():
-			queue_redraw()     # the arc's sparks flicker
 		return
 	_t += delta
 	if _t >= _cur.dur:
@@ -207,13 +205,12 @@ func _draw() -> void:
 		var p := cell_pos(i)
 		# two kinds of cell: needs work (dark) or fine (warm)
 		draw_texture(ShuntArt.socket("dark" if ddark[i] else "lit", C - 2), p + Vector2i(1, 1))
-	# the arc: once it is live, the dead sockets spark at their edges, where a
-	# pop beside them would jump across
-	if _arc_shown():
-		var tick := Time.get_ticks_msec() / 140
-		for i in cols() * rows_n():
-			if ddark[i]:
-				_sparks(cell_pos(i), i + tick)
+	# the arc: while a chained pop flashes, the dead sockets it jumps to
+	# spark at their edges, then light with it
+	if not _cur.is_empty() and _cur.t == "flash":
+		var tick := Time.get_ticks_msec() / 70
+		for i in _cur.e.get("surge", []):
+			_sparks(cell_pos(i), i + tick)
 	# the line being dragged: a raised track along its edges
 	if _cur.is_empty() and _drag.get("axis", "") != "":
 		var line := _line(_drag)
@@ -248,11 +245,6 @@ func _draw() -> void:
 
 func _hand_before():
 	return _in_tile
-
-## Whether the board shows the arc: it is live in the engine and the panel on
-## screen has caught up (not mid-playback).
-func _arc_shown() -> bool:
-	return s != null and _cur.is_empty() and s.arc_live()
 
 ## Little arcs on the rim of a dead socket: a short bright mark at the middle
 ## of each edge, stepping along so the socket looks live with current.

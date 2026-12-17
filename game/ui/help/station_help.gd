@@ -9,7 +9,7 @@ const PAGES := {
 		{"g": 1, "head": "PUSH A PART IN", "demo": "push", "line": "You hold one part. Drag it into a row or column; the part pushed out the far end is your next."},
 		{"g": 1, "head": "FOUR TOUCHING POP", "demo": "pop", "line": "Four or more of a colour touching pop. What's above falls, and can pop again."},
 		{"g": 1, "head": "LIGHT THE DARK", "demo": "light", "line": "Pops light the dark sockets under them. Light them all before the charge runs out."},
-		{"g": 1, "head": "THE ARC", "demo": "arc", "line": "When the sockets spark, the panel's nearly live: a pop also lights the dark sockets beside it."},
+		{"g": 1, "head": "THE ARC", "demo": "arc", "line": "In a chain, every pop after the first arcs: dark sockets up to two steps from it light too."},
 		{"g": 2, "head": "STARS MATCH", "demo": "star", "line": "A star is a part of its colour. When it pops, every part of that colour pops with it."},
 		{"g": 3, "head": "BOLT", "demo": "bolt", "line": "Push a bolt out and it blasts its whole line, lighting every socket in it."},
 		{"g": 4, "head": "CROSS AND RING", "demo": "cross+ring", "line": "New panels go dark in new shapes."},

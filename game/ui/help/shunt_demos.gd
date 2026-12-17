@@ -155,23 +155,22 @@ static func _star(d: HelpDemo) -> void:
 	push(d, b, {"axis": "r", "i": 2, "dir": -1}, 1.2)
 	d.leave(2.4)
 
-# The arc: with most of the panel lit, a pop lights the dead sockets beside it.
+# The arc: a chain's second pop lights dark sockets up to two steps away.
 static func _arc(d: HelpDemo) -> void:
 	_fresh(d)
-	d.loop = 5.0
+	d.loop = 5.5
 	var s := panel([
-		"1 2 3 4 1",
-		"3 4 1 2 3",
-		"2 0 0 1 4",
-		"4 3 2 0 3"], [
+		"1 0 1 2 4",
+		"1 1 3 1 1",
+		"3 4 3 0 1",
+		"2 3 1 1 2"], [
+		"...##",
 		".....",
-		".#...",
-		"....#",
-		"....."], 0)
-	s.p.cells = 8      # most of this panel is already lit: the arc is live
+		".....",
+		"#...."], 1)
 	var b := _board(d, s)
-	push(d, b, {"axis": "c", "i": 3, "dir": -1}, 1.4)
-	d.leave(2.4)
+	push(d, b, {"axis": "c", "i": 4, "dir": 1}, 1.4)
+	d.leave(3.4)
 
 # Push a bolt out: it blasts its whole line and lights it.
 static func _bolt(d: HelpDemo) -> void:

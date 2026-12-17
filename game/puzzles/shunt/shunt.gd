@@ -18,10 +18,6 @@ extends RefCounted
 ##   than the old per-level ramp (Tim, 13 Dec 2026).
 ## - The same RNG (mulberry32) as the JS engine, so seeds mean the same thing.
 
-## Lit share from which a pop also lights the dark sockets edge to edge with
-## it (1.0 = never). A static var so the sims can compare settings.
-static var arc_from := 0.75
-
 const STONE := -1
 const SPECIAL := -2
 const MASK := 0xffffffff
@@ -32,7 +28,8 @@ const CFG := {
 	"max_pushes": 30,
 	"chain_push": 1,
 	"chain_mult": 2,
-	"surge_from": 3,
+	"arc_wave": 2,          # the arc: from this wave of a chain on, a pop...
+	"arc_reach": 2,         # ...lights dark sockets up to this many steps from it
 	"spill_points": 100,
 	"big_pop": 7,
 	"wave_points": 10,
@@ -363,7 +360,6 @@ func act(m: Dictionary) -> Variant:
 	if over or locked(m):
 		return null
 	var ev := []
-	var arc := arc_live()     # decided before the push, so the player can see it coming
 	turn += 1
 	pushes -= 1
 	var in_id: int = hand.id
@@ -422,22 +418,18 @@ func act(m: Dictionary) -> Variant:
 			if CFG.star_lights:
 				for j in pop.swept:
 					_light(j, new_lit, r)
-		# The arc: once most of the panel is live, current jumps from a pop
-		# to the dead sockets beside it, so the last few cells can be reached.
-		if arc:
-			for j in pop.cells + pop.swept:
-				var x: int = j % w
-				for k in [j - 1 if x > 0 else -1, j + 1 if x < w - 1 else -1, j - w, j + w]:
-					if k >= 0 and k < w * h:
-						_light(k, surge, r)
-		var reach: int = wave - CFG.surge_from + 1 if wave >= CFG.surge_from else 0
+		# The arc (Tim, 17 Dec: earned by chaining, not handed out late in a
+		# panel): from a chain's second pop on, current jumps from every popped
+		# part to the dark sockets up to two steps away (not diagonal steps).
+		var reach: int = CFG.arc_reach if wave >= CFG.arc_wave else 0
 		if reach > 0:
-			for j in pop.cells:
+			for j in pop.cells + pop.swept:
 				var x: int = j % w
 				var y: int = j / w
 				for yy in range(maxi(0, y - reach), mini(h - 1, y + reach) + 1):
 					for xx in range(maxi(0, x - reach), mini(w - 1, x + reach) + 1):
-						_light(yy * w + xx, surge, r)
+						if absi(xx - x) + absi(yy - y) <= reach:
+							_light(yy * w + xx, surge, r)
 		r.surged += surge.size()
 		var back: int = (wave - 1) * CFG.chain_push + (1 if n >= CFG.big_pop else 0)
 		var kept := _bank(back, r)
@@ -550,12 +542,6 @@ func tick() -> bool:
 		over = true
 		why = "clock"
 	return true
-
-## Whether the arc is live: most of the panel is lit, so a pop also lights
-## the dark sockets edge to edge with it (Tim, 15 Dec: the last few cells
-## made the end of a panel dull; Codex: more useful moves beat more moves).
-func arc_live() -> bool:
-	return arc_from < 1.0 and not over and lit_share() >= arc_from
 
 ## Share of the panel's dark cells that have been lit, 0..1.
 func lit_share() -> float:

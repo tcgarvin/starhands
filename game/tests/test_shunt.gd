@@ -172,19 +172,14 @@ func test_fresh_star_never_arrives_as_a_pop() -> void:
 		var s := Shunt.create(seed + 1, 8)
 		assert_true(s._popping() == null, "deal with stars has no pop waiting (seed %d)" % seed)
 
-func test_arc_lights_beside_a_pop_late_only() -> void:
-	var rows := [
-		"1 2 3 4 1",
-		"3 4 1 2 3",
-		"2 0 0 1 4",
-		"4 3 2 0 3"]
-	var dark := [".....", ".#...", "....#", "....."]
-	var s := ShuntDemos.panel(rows, dark, 0)
-	s.p.cells = 8
-	assert_true(s.arc_live())
-	s.act({"axis": "c", "i": 3, "dir": -1})
-	assert_eq(s.left, 0, "the arc lit both sockets beside the pop")
-	var t := ShuntDemos.panel(rows, dark, 0)
-	assert_true(not t.arc_live(), "early in a panel there is no arc")
-	t.act({"axis": "c", "i": 3, "dir": -1})
-	assert_eq(t.left, 2, "without the arc only sockets under a pop light")
+func test_arc_comes_from_chaining() -> void:
+	var rows := ["1 0 1 2 4", "1 1 3 1 1", "3 4 3 0 1", "2 3 1 1 2"]
+	var dark := ["...##", ".....", ".....", "#...."]
+	var s := ShuntDemos.panel(rows, dark, 1)
+	var ev: Array = s.act({"axis": "c", "i": 4, "dir": 1})
+	var pops := ev.filter(func(e): return e.t == "pop")
+	assert_eq(pops.size(), 2, "the push chains: two pops")
+	assert_eq(pops[0].surge.size(), 0, "a chain's first pop doesn't arc")
+	assert_eq(pops[1].surge.size(), 2, "its second arcs two steps out")
+	assert_eq(s.left, 1, "the socket three steps away stays dark")
+	assert_true(s.dark[4])

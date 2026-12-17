@@ -4,13 +4,12 @@ extends SceneTree
 ## and how much light a push earns early vs late. "sighted" judges a push by
 ## its first pop only (what a person can read off the board); greedy sees the
 ## whole chain; keen also chases chains.
-##   Godot --headless --path game --script res://tools/shunt_endgame.gd -- [panels] [bots] [grades] [arc_from]
+##   Godot --headless --path game --script res://tools/shunt_endgame.gd -- [panels] [bots] [grades]
 
-## What a person can read before pushing: the first pop (with its star sweep
-## and, when live, its arc), or a special leaving the board.
+## What a person can read before pushing: the first pop (with its star
+## sweep), or a special leaving the board.
 func first_wave(s: Shunt, m: Dictionary) -> float:
 	var t := s.clone(1)
-	var arc := t.has_method("arc_live") and t.arc_live()
 	t._shove(m)
 	if Shunt.is_power(t.hand):
 		return 8.0     # firing a special is visible and usually worth it
@@ -20,11 +19,6 @@ func first_wave(s: Shunt, m: Dictionary) -> float:
 	var hit := {}
 	for j in pop.cells + pop.stones + pop.get("swept", []):
 		hit[j] = true
-		if arc:
-			var x: int = j % t.w
-			for k in [j - 1 if x > 0 else -1, j + 1 if x < t.w - 1 else -1, j - t.w, j + t.w]:
-				if k >= 0 and k < t.w * t.h:
-					hit[k] = true
 	var lit := 0
 	for j in hit:
 		if t.dark[j]:
@@ -101,12 +95,9 @@ func _pct(xs: Array, q: float) -> float:
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
-	if a.size() > 3:
-		Shunt.arc_from = float(a[3])
 	var n := int(a[0]) if a.size() > 0 else 60
 	var bots := (a[1] if a.size() > 1 else "casual,sighted,greedy,keen").split(",")
 	var grades := (a[2] if a.size() > 2 else "3,8,16").split(",")
-	print("arc_from %.2f" % Shunt.arc_from)
 	print("grade  bot      clear%  left/fail  tail med/p90  late-useful  3-dry/panel  gained  turns")
 	for gs in grades:
 		var gr := int(gs)
