@@ -33,7 +33,12 @@ loads in port, no Cargo seat. Tim said to go ahead with the idle income and losi
 ## Captaining her (16 Dec 2026)
 Tim: "When you buy the ship, you just buy the ship... on the ship is where you decide what to do." "The gameplay is the captaining."
 - **Orders** are one field on the ship's record: `orders` is "hold" (you're her captain, how every ship starts) or "route" (a robot captain).
-  In "hold" she lies in port (`Economy.HELD`) until `Game.cast_off(port)`, one lane at a time, then waits again where she docks.
+  In "hold" she lies in port (`Economy.HELD`) until `Game.cast_off(port)`, then waits again where she docks.
+- **Multi-leg courses** (Tim, 17 Dec: "we need multi-leg jumps"): `cast_off` takes any port. `World.reroute` gives her the shortest
+  chain of lanes there as her `via`, like an express: one voyage, the ports between passed without docking or trading, fuel and parts for
+  the whole chain. SET COURSE lists every port nearest first with its legs and time; CHART plots the pick in gold. On the chart, with her
+  lying in port under your orders, tapping a port plots the course there and its sheet has SET HER COURSE HERE. A long course can need more
+  than a locker holds: full lockers will do and the rest comes from her purse on the way (`courses()` `extra`, warned when the purse is short).
 - **NAV** has the orders: SET COURSE, STAY IN PORT while she's still loading, IDLE MODE, TAKE COMMAND. At sea, orders wait for the dock.
 - **SHIP** has TRADE AND SUPPLIES. You buy and sell crates at the port's prices (`Economy.buy_cargo`, `sell_cargo`, kept in `economy.holds`).
   Her lockers hold five crates each of fuel and parts (`buy_supplies`, from her purse); a crossing uses them before buying at the dock, and

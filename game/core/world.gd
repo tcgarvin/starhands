@@ -93,8 +93,10 @@ static func route_path(id: String) -> Array:
 ## The path of voyage v, in the direction she flies it.
 static func voyage_path(id: String, v: int) -> Array:
 	var old: Dictionary = fleet.get(id, {}).get("done", {}).get(str(v), {})
+	if old.has("path"):
+		return Array(old.path).duplicate()    # before her captain changed course
 	if old.has("from"):
-		return [old.from, old.to]    # before her captain changed lanes
+		return [old.from, old.to]
 	var p := route_path(id)
 	if posmod(v, 2) == 1:
 		p.reverse()
@@ -568,9 +570,11 @@ static func _trim(rt: Dictionary) -> void:
 	while dk.size() > 12:
 		rt.done.erase(dk.pop_front())
 
-## Her captain takes her off on another lane, from voyage v (she's docked for
-## it). What's behind her is written down as it was; the timetable starts
-## again here.
+## Her captain takes her off on another course, from voyage v (she's docked
+## for it). What's behind her is written down as it was; the timetable starts
+## again here. `to` may be any port: she takes the shortest chain of lanes
+## there, passing the ports between without docking (Tim, 17 Dec 2026:
+## multi-leg courses), the way an express does (her "via").
 static func reroute(id: String, v: int, to: String) -> void:
 	var sh: Dictionary = SHIPS[id]
 	var rt: Dictionary = fleet[id]
@@ -578,11 +582,13 @@ static func reroute(id: String, v: int, to: String) -> void:
 	var past := {}
 	for k in range(maxi(0, v - 12), v):
 		var p := voyage_times(id, k)
-		past[str(k)] = {"dwell_start": p.dwell_start, "depart": p.depart, "arrive": p.arrive, "from": p.from, "to": p.to}
+		past[str(k)] = {"dwell_start": p.dwell_start, "depart": p.depart, "arrive": p.arrive, "from": p.from, "to": p.to,
+			"path": voyage_path(id, k)}
 	for k in rt.get("aboard", {}):
 		if int(k) < v and not past.has(k):
 			var p := voyage_times(id, int(k))
-			past[k] = {"dwell_start": p.dwell_start, "depart": p.depart, "arrive": p.arrive, "from": p.from, "to": p.to}
+			past[k] = {"dwell_start": p.dwell_start, "depart": p.depart, "arrive": p.arrive, "from": p.from, "to": p.to,
+				"path": voyage_path(id, int(k))}
 	var left: Dictionary = rt.get("carry", {}) if int(rt.av) == v else {}
 	for c in chain(id):
 		if int(c.v) == v - 1:
@@ -595,8 +601,20 @@ static func reroute(id: String, v: int, to: String) -> void:
 	rt.carry = left
 	rt.av = v
 	rt["as"] = vt.dwell_start
-	sh.route = [vt.from, to] if posmod(v, 2) == 0 else [to, vt.from]
-	sh.leg = roundi(float(sh.pace) * lane_length(vt.from, to))
+	var path := shortest_path(vt.from, to)
+	if path.size() < 2:
+		path = [vt.from, to]
+	var mid := path.slice(1, -1)
+	if posmod(v, 2) == 0:
+		sh.route = [vt.from, to]
+	else:
+		sh.route = [to, vt.from]
+		mid.reverse()
+	if mid.is_empty():
+		sh.erase("via")
+	else:
+		sh.via = mid
+	sh.leg = roundi(float(sh.pace) * path_length(path))
 
 static func _fold(ds: int, base: int, total: int, events: Array, station: String, key: String) -> int:
 	if total <= 0:

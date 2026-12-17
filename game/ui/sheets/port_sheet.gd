@@ -4,16 +4,39 @@ extends Sheet
 ## and what you can do about it. Today that's TELEPORT THERE for
 ## Game.TELEPORT_FARE (Tim, 15 Dec), from another port's dock; you land at
 ## its Docks. Aboard a ship, or already there, there's no teleport.
+##
+## With your ship lying in port under your orders, SET COURSE HERE too (Tim,
+## 17 Dec 2026: multi-leg courses): the shortest chain of lanes there,
+## plotted on the chart behind, its legs and time, and she casts off for it.
 
 var port := ""
+var sailed := false      # her course was set from here
 var _go: PixelButton
 var _note: Label
+var _set: PixelButton
+var _k := {}
+var _why := ""
 
 func _init(p := "") -> void:
 	port = p
 	panel = true
 	panel_h = 114
 	close_text = "NOT NOW"
+	_k = course()
+	if not _k.is_empty():
+		panel_h += 40
+
+## Her course here, if you could set it now: Game.courses()'s entry, or {}.
+func course() -> Dictionary:
+	if not _k.is_empty():
+		return _k
+	var c := Game.command()
+	if c.is_empty() or c.state != "port" or c.route or c.at == port:
+		return {}
+	for k in Game.courses():
+		if k.to == port:
+			return k
+	return {}
 
 func build_body(a: Rect2) -> void:
 	title = World.port_name(port).to_upper()
@@ -45,7 +68,16 @@ func build_body(a: Rect2) -> void:
 	])
 	add_child(b)
 	y += 31
-	_go = PixelButton.new("TELEPORT THERE · %d CR" % Game.TELEPORT_FARE, "primary")
+	if not _k.is_empty():
+		var l := "%s, %s" % ["one lane" if int(_k.legs) == 1 else "%d legs, passing %s" % [int(_k.legs), ", ".join(Array(_k.via).map(func(p): return World.port_name(p)))], Fmt.dur(int(_k.secs))]
+		text(l, Vector2(a.position.x + 2, y), a.size.x - 4, Pal.GOLD)
+		_set = PixelButton.new("SET HER COURSE HERE", "primary")
+		_set.position = Vector2(a.position.x, y + 20)
+		_set.size = Vector2(a.size.x, 17)
+		_set.pressed.connect(_course)
+		add_child(_set)
+		y += 40
+	_go = PixelButton.new("TELEPORT THERE · %d CR" % Game.TELEPORT_FARE, "plain" if not _k.is_empty() else "primary")
 	_go.position = Vector2(a.position.x, y)
 	_go.size = Vector2(a.size.x, 17)
 	_go.pressed.connect(_teleport)
@@ -68,6 +100,8 @@ func _update() -> void:
 		why = "You have %s." % Fmt.cr(Game.credits())
 	_go.disabled = why != ""
 	_note.text = why if why != "" else "Lands you at its Docks."
+	if _why != "":
+		_note.text = _why
 
 func _teleport() -> void:
 	if _go.disabled:
@@ -76,4 +110,14 @@ func _teleport() -> void:
 	if r.ok:
 		Router.go("port", {"venue": "ships"})
 	else:
-		_note.text = r.why
+		_why = r.why
+		_update()
+
+func _course() -> void:
+	var r := Game.cast_off(port)
+	if r.ok:
+		sailed = true
+		close_sheet()
+	else:
+		_why = r.why
+		_update()

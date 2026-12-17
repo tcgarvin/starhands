@@ -359,7 +359,8 @@ func test_trading_a_crossing() -> void:
 
 func test_supplies() -> void:
 	var g := _captain()
-	assert_eq(g.courses().size(), World.neighbours("brassmoor").size())
+	assert_eq(g.courses().size(), World.PORTS.size() - 1, "every other port")
+	assert_eq(g.courses().filter(func(k): return int(k.legs) == 1).size(), World.neighbours("brassmoor").size(), "one lane to her neighbours")
 	var h := Economy.aboard(g._state.economy, "own1")
 	h.fuel = 0
 	assert_true(not g.cast_off("kettle").ok, "not without fuel")
@@ -376,7 +377,7 @@ func test_supplies() -> void:
 
 func test_sailing_empty_and_thinking_again() -> void:
 	var g := _captain()
-	assert_true(not g.cast_off("undertow").ok, "one lane at a time")
+	assert_true(not g.cast_off("brassmoor").ok, "she's there")
 	assert_true(g.cast_off("kettle").ok)
 	assert_eq(g.command().state, "sea", "nothing to load: she's away")
 	g.advance_time(int(g.command().left) + 1)
@@ -615,5 +616,65 @@ func test_the_charts_prices_sell_her_hold_at_every_port() -> void:
 		if hp[p].all:
 			assert_eq(int(hp[p].net), int(hp[p].sale) - paid, "%s: the sale less what she paid" % p)
 	assert_true(hp.brassmoor.net < 0, "selling straight back loses the spread")
+	g.free()
+	_done()
+
+## Tim (17 Dec 2026): multi-leg courses. Any port, by the shortest chain of
+## lanes, passing the ports between without docking.
+func test_a_course_of_several_legs() -> void:
+	var g := _captain()
+	var k: Dictionary = g.courses().filter(func(x): return x.to == "undertow")[0]
+	assert_eq(k.path, World.shortest_path("brassmoor", "undertow"))
+	assert_true(int(k.legs) >= 2, "more than one lane")
+	assert_true(not g.cast_off("undertow").ok, "not on two cells of fuel")
+	for i in 5:
+		g.buy_supplies("fuel")
+		g.buy_supplies("parts")
+	var purse := int(g.command().purse)
+	assert_true(g.cast_off("undertow").ok)
+	var c := g.command()
+	assert_eq([c.state, c.to], ["sea", "undertow"], "she's away")
+	var w := World.ship_at("own1", g.now())
+	assert_eq(w.via, Array(k.via), "passing the ports between")
+	assert_eq(int(w.arrive) - int(w.depart), int(k.secs), "the whole chain's time")
+	g.advance_time(int(c.left) / 2)
+	assert_eq(g.command().state, "sea", "no stop on the way")
+	g.advance_time(int(g.command().left) + 1)
+	c = g.command()
+	assert_eq([c.state, c.at], ["port", "undertow"], "she docks at the end")
+	assert_eq(int(c.purse), purse, "her lockers covered it")
+	var v := int(c.voyage)
+	assert_eq(World.voyage_path("own1", v - 1), k.path, "the run behind her")
+	g.buy_supplies("parts")
+	g.buy_supplies("fuel")
+	assert_true(g.cast_off("bellweather").ok, "one lane on")
+	assert_true(not World.SHIPS["own1"].has("via"), "straight there")
+	assert_eq(World.voyage_path("own1", v - 1), k.path, "and the run behind her is still written down")
+	assert_eq(World.voyage_path("own1", v), ["undertow", "bellweather"])
+	_adds_up(g)
+	g.free()
+	_done()
+
+func test_a_course_longer_than_her_lockers() -> void:
+	var g := _captain()
+	for i in 3:
+		g.buy_supplies("parts")
+	assert_true(g.cast_off("lastpost").ok, "two legs out")
+	g.advance_time(int(g.command().left) + 1)
+	assert_eq(g.command().at, "lastpost")
+	if g.command().at != "lastpost":
+		return
+	for i in 6:
+		g.buy_supplies("fuel")
+		g.buy_supplies("parts")
+	var k: Dictionary = g.courses().filter(func(x): return x.to == "undertow")[0]
+	assert_true(float(k.parts) > Economy.LOCKER, "more parts than a locker holds")
+	assert_true(int(k.extra) > 0, "and says what the rest costs")
+	var purse := int(g.command().purse)
+	assert_true(g.cast_off("undertow").ok, "full lockers will do")
+	g.advance_time(int(g.command().left) + 1)
+	assert_eq(g.command().at, "undertow")
+	assert_true(int(g.command().purse) < purse, "the rest came out of her purse")
+	_adds_up(g)
 	g.free()
 	_done()

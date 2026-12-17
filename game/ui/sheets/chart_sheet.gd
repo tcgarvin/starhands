@@ -35,8 +35,17 @@ extends Sheet
 ## on just that; in port with no course, only where she lies), her mark gold
 ## even at a dock, and the bottom line about her until you tap another ship.
 
+## Plotting a course (Tim, 17 Dec 2026: multi-leg courses): your ship lying
+## in port under your orders, tap any port and its sheet offers SET COURSE
+## HERE, with the shortest chain of lanes there plotted on the chart in gold
+## (diamonds where she'd pass without docking) and the whole time. CourseSheet's
+## CHART opens it with that course plotted.
+
 ## The ship this chart is about, or "" for the plain chart.
 var focus := ""
+## A course being plotted, as ports (both ends), or [].
+var plan: Array = []
+var view: ChartView
 
 func _init(ship := "") -> void:
 	title = "CHART"
@@ -45,14 +54,33 @@ func _init(ship := "") -> void:
 func build_body(a: Rect2) -> void:
 	var c := ChartView.new()
 	c.focus = focus
+	c.plan = plan
+	view = c
 	c.position = a.position
 	c.size = a.size
 	c.port_tapped.connect(open_port)
 	add_child(c)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--chart-port="):
+			open_port.call_deferred(arg.trim_prefix("--chart-port="))    # dev: a port tapped
 
 ## The options for one port, over the chart.
 func open_port(port: String) -> Sheet:
-	return Sheet.open_on(self, PortSheet.new(port))
+	var ps := PortSheet.new(port)
+	var was := view.plan
+	var k := ps.course()
+	var zoom := []
+	if not k.is_empty():
+		view.plan = k.path
+		# the panel's top, as Sheet places it
+		var top := get_viewport_rect().size.y - maxf(4, Safe.insets(self).bottom) - 19 - ps.panel_h - 16
+		zoom = view.fit(k.path, top - view.global_position.y)
+	ps.closed.connect(func():
+		if is_instance_valid(view):
+			view.plan = [] if ps.sailed else was
+			if not zoom.is_empty():
+				view.back(zoom))
+	return Sheet.open_on(self, ps)
 
 class ChartView extends Control:
 	signal port_tapped(port: String)
@@ -71,6 +99,7 @@ class ChartView extends Control:
 	var overview := false
 	var picked := ""           # a ship you tapped
 	var focus := ""            # the ship this chart is about (ChartSheet.focus)
+	var plan: Array = []       # a course being plotted (ChartSheet.plan)
 	var _press := Vector2.ZERO
 	var _drag := false
 	var _down := false
@@ -114,7 +143,30 @@ class ChartView extends Control:
 					pan = Vector2(float(v[0]), float(v[1]))
 		_layout()
 		_centre_on(_you())
+		if not plan.is_empty():
+			fit(plan, size.y - INFO_H)
 		_pan(pan)
+
+	## Show the whole of a path in the top `h` pixels (a sheet may cover the
+	## rest), as close as it fits up to the near scale; like ALL, a tap on the
+	## chip comes back. Returns what to give back() to undo it.
+	func fit(path: Array, h: float) -> Array:
+		var was := [overview, _s, _o]
+		var lo := World.port_at(path[0])
+		var hi := lo
+		for p in path:
+			lo = lo.min(World.port_at(p))
+			hi = hi.max(World.port_at(p))
+		overview = true
+		_s = clampf(floorf(minf((h - 34.0) / maxf(hi.x - lo.x, 0.1), (size.x - 40.0) / maxf(hi.y - lo.y, 0.1))), 3.0, NEAR_S)
+		var m := (lo + hi) / 2.0
+		_o = Vector2(size.x / 2.0, h / 2.0) - Vector2(-m.y, m.x) * _s
+		return was
+
+	func back(was: Array) -> void:
+		overview = was[0]
+		_s = was[1]
+		_o = was[2]
 
 	## Scale and the left-right placement for the current zoom.
 	func _layout() -> void:
@@ -295,6 +347,9 @@ class ChartView extends Control:
 			for i in range(2, n - 1):
 				draw_rect(Rect2(a.lerp(b, float(i) / n).round(), Vector2.ONE), Pal.SLATE)
 		var run := focus_path()
+		if not plan.is_empty():
+			run = []    # the course being plotted, in her run's place
+			_path_of(plan, Pal.GOLD)
 		if not run.is_empty():
 			_path_of(run, Pal.GOLD)
 		if picked != "" and picked != focus:
@@ -303,6 +358,15 @@ class ChartView extends Control:
 			_port(f, port, loc, tags.get(port, {}))
 		if not run.is_empty():
 			_passes_of(run, Pal.GOLD)
+		if not plan.is_empty():
+			_passes_of(plan, Pal.GOLD)
+			var end := page(World.port_at(plan[-1]))
+			var r := 13 if not overview else 8    # gold brackets where she'd dock
+			for sx in [-1, 1]:
+				for sy in [-1, 1]:
+					var corner := end + Vector2(sx * r, sy * r)
+					draw_rect(Rect2(corner.x - (3 if sx > 0 else 0), corner.y, 4, 1), Pal.GOLD)
+					draw_rect(Rect2(corner.x, corner.y - (3 if sy > 0 else 0), 1, 4), Pal.GOLD)
 		if picked != "" and picked != focus:
 			_passes_of(World.route_path(picked), Pal.BONE if focus != "" else Pal.GOLD)
 		# ships in flight, along their paths; expresses are chevrons, yours gold
@@ -495,7 +559,12 @@ class ChartView extends Control:
 		var a := ""
 		var b := ""
 		var about := picked if picked != "" else focus
-		if picked == "" and prices != "":
+		if picked == "" and not plan.is_empty():
+			var secs := float(World.SHIPS[focus].pace) if focus != "" and World.SHIPS.has(focus) else float(Economy.cfg().robot_pace)
+			secs *= World.path_length(plan)
+			a = "COURSE: %s  %s" % [World.port_name(plan[-1]).to_upper(), Fmt.dur(roundi(secs))]
+			b = "direct, one lane" if plan.size() == 2 else "%d legs, passing %s" % [plan.size() - 1, ", ".join(plan.slice(1, -1).map(func(p): return World.port_name(p)))]
+		elif picked == "" and prices != "":
 			# what the figures are, and that they're today's
 			if prices == "hold":
 				a = "HER HOLD, SOLD AT EACH PORT"
@@ -516,6 +585,8 @@ class ChartView extends Control:
 				a = "%s at %s" % [sh.name, World.port_name(s.at)]
 			if on_route:
 				b = "her run: " + " - ".join(World.route_path(focus).map(func(p): return World.port_name(p)))
+			elif s.state == "transit" and not Array(s.get("via", [])).is_empty():
+				b = "passing " + ", ".join(Array(s.via).map(func(p): return World.port_name(p))) + "; then she waits"
 			elif s.state == "transit":
 				b = "one crossing, then she waits for orders"
 			else:

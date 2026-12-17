@@ -1182,9 +1182,10 @@ static func buy_supplies(st: Dictionary, id: String, port: String, good: String)
 	note(st, id, good, -_pay(b, id, int(w.total)), int(st.t), {"q": 1, "p": port})
 	return {"ok": true, "qty": 1, "total": w.total}
 
-## What a crossing takes out of her lockers with robots alone (thousandths).
+## What a crossing takes out of her lockers with robots alone (thousandths):
+## one lane, or the shortest chain of them to a port further off.
 static func needs(id: String, a: String, b: String) -> Dictionary:
-	var d := World.lane_length(a, b)
+	var d := World.lane_length(a, b) if World.has_lane(a, b) else World.path_length(World.shortest_path(a, b))
 	return {"fuel": roundi(float(cfg().fuel_per_unit) * d * 1000.0),
 		"parts": roundi(float(cfg().parts_per_hour) * roundi(float(World.SHIPS[id].pace) * d) / 3.6)}
 
@@ -1206,7 +1207,10 @@ static func crossing(st: Dictionary, id: String, a: String, b: String, money := 
 static func short_of(st: Dictionary, id: String, a: String, b: String) -> String:
 	var need := needs(id, a, b)
 	for g in need:
-		if int(aboard(st, id)[g]) < int(need[g]) and int(walk(st, a, g, 1, false).qty) > 0:
+		# a long course can take more than her lockers hold: full ones will do
+		# (no room for another crate), and the rest is bought as it's used
+		var has := int(aboard(st, id)[g])
+		if has < int(need[g]) and has <= (LOCKER - 1) * 1000 and int(walk(st, a, g, 1, false).qty) > 0:
 			return g
 	return ""
 

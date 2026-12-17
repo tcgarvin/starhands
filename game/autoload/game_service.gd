@@ -1293,31 +1293,50 @@ func hold_prices() -> Dictionary:
 		out[p] = {"sale": sale, "net": sale - roundi(cost), "all": all}
 	return out
 
-## The lanes out of her port (or the one she's bound for): [{to, secs (robots
-## alone), fuel, parts (crates it takes), sale (what her cargo would clear
-## there today), on_to, on_net (the best run on from there today, after fuel
-## and parts, with the money she'd have), upkeep (that fuel and those parts at today's prices here)}].
+## Every port she could set a course for from her port (or the one she's
+## bound for), nearest first (Tim, 17 Dec 2026: multi-leg courses). One lane
+## away, or the shortest chain of lanes, passing the ports between without
+## docking. [{to, path (her port to `to`, both ends), via (the ports she
+## passes), legs, secs (robots alone), fuel, parts (crates it takes), sale
+## (what her cargo would clear there today, less its cost), on_to, on_net
+## (the best run on from there today, after fuel and parts, with the money
+## she'd have), upkeep (that fuel and those parts at today's prices),
+## extra (what of it her lockers can't hold, bought as it's used, CR),
+## lean (her purse won't cover that)}].
 func courses() -> Array:
 	var c := command()
 	if c.is_empty():
 		return []
 	var st: Dictionary = _state.economy
 	var out := []
-	for p in World.neighbours(c.at):
+	var bill := 0
+	for g in c.cargo:
+		bill += int(c.cargo[g].paid)
+	for p in World.PORTS:
+		if p == c.at:
+			continue
+		var path := World.shortest_path(c.at, p)
+		if path.size() < 2:
+			continue
 		var need := Economy.needs(c.id, c.at, p)
-		var sale := 0
-		var bill := 0
+		var sale := -bill
 		for g in c.cargo:
-			bill += int(c.cargo[g].paid)
-			sale += int(Economy.walk(st, p, g, int(c.cargo[g].qty), true).total) - int(c.cargo[g].paid)
-		var on := {"net": -INF}
+			sale += int(Economy.walk(st, p, g, int(c.cargo[g].qty), true).total)
+		var on := {"net": -INF, "to": ""}
 		for q in World.neighbours(p):
 			var x := Economy.crossing(st, c.id, p, q, float(int(c.purse) + sale + bill))
 			if float(x.net) > float(on.net):
 				on = {"net": x.net, "to": q}
-		out.append({"on_to": on.to, "on_net": roundi(float(on.net)), "to": p, "secs": roundi(float(World.SHIPS[c.id].pace) * World.lane_length(c.at, p)),
-			"fuel": int(need.fuel) / 1000.0, "parts": int(need.parts) / 1000.0, "sale": sale,
-			"upkeep": roundi(int(need.fuel) / 1000.0 * Economy.mid(st, c.at, "fuel") + int(need.parts) / 1000.0 * Economy.mid(st, c.at, "parts"))})
+		var fuel := int(need.fuel) / 1000.0
+		var parts := int(need.parts) / 1000.0
+		var extra := maxf(0.0, fuel - Economy.LOCKER) * Economy.mid(st, c.at, "fuel") \
+			+ maxf(0.0, parts - Economy.LOCKER) * Economy.mid(st, p, "parts")
+		out.append({"on_to": on.to, "on_net": roundi(float(on.net)) if on.to != "" else 0, "to": p, "path": path,
+			"via": path.slice(1, -1), "legs": path.size() - 1,
+			"secs": roundi(float(World.SHIPS[c.id].pace) * World.path_length(path)),
+			"fuel": fuel, "parts": parts, "sale": sale, "extra": roundi(extra), "lean": int(c.purse) < roundi(extra),
+			"upkeep": roundi(fuel * Economy.mid(st, c.at, "fuel") + parts * Economy.mid(st, c.at, "parts"))})
+	out.sort_custom(func(a, b): return int(a.secs) < int(b.secs))
 	return out
 
 ## Her port's market for her captain: [{good, name, buy, sell, word, qty,
@@ -1376,13 +1395,14 @@ func _deal(f: Callable) -> Dictionary:
 		_commit()
 	return r
 
-## Cast off for a port one lane away. She leaves as soon as the crates you've
-## traded are moved (Cargo shifts hurry that along), or at once.
+## Cast off for any port: one lane away, or the shortest chain of lanes,
+## passing the ports between without docking. She leaves as soon as the
+## crates you've traded are moved (Cargo shifts hurry that along), or at once.
 func cast_off(to: String) -> Dictionary:
 	var c := command()
 	var why := _not_in_port(c)
-	if why == "" and not World.has_lane(c.at, to):
-		why = "There's no lane there."
+	if why == "" and (to == c.at or World.shortest_path(c.at, to).size() < 2):
+		why = "There's no course there."
 	if why == "":
 		var g := Economy.short_of(_state.economy, c.id, c.at, to)
 		if g != "":
@@ -1390,7 +1410,9 @@ func cast_off(to: String) -> Dictionary:
 	if why != "":
 		return {"ok": false, "why": why}
 	Economy.cast_off(_state.economy, c.id, c.voyage, to, now())
-	_log_ship(c.id, c.voyage, "%s set her course for %s." % [_state.profile.name, World.port_name(to)])
+	var via: Array = World.shortest_path(c.at, to).slice(1, -1)
+	_log_ship(c.id, c.voyage, "%s set her course for %s%s." % [_state.profile.name, World.port_name(to),
+		"" if via.is_empty() else ", by " + ", ".join(via.map(func(p): return World.port_name(p)))])
 	_ordered()
 	return {"ok": true}
 
