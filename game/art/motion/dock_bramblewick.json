@@ -1,0 +1,115 @@
+{
+ "texture": "dock_bramblewick.png",
+ "props": [
+  {
+   "id": "east",
+   "at": [
+    213,
+    81
+   ],
+   "play": "now_and_then",
+   "ms": [
+    300,
+    230,
+    410,
+    240,
+    300
+   ],
+   "rest": 0,
+   "every": [
+    7,
+    16
+   ],
+   "size": [
+    7,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "west",
+   "at": [
+    72,
+    115
+   ],
+   "play": "now_and_then",
+   "ms": [
+    300,
+    230,
+    410,
+    240,
+    300
+   ],
+   "rest": 0,
+   "every": [
+    7,
+    16
+   ],
+   "size": [
+    7,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "crown",
+   "at": [
+    151,
+    59
+   ],
+   "play": "now_and_then",
+   "ms": [
+    300,
+    230,
+    410,
+    240,
+    300
+   ],
+   "rest": 0,
+   "every": [
+    7,
+    16
+   ],
+   "size": [
+    7,
+    4
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    8
+   ]
+  },
+  {
+   "id": "samara",
+   "at": [
+    32,
+    76
+   ],
+   "play": "now_and_then",
+   "ms": 370,
+   "rest": -1,
+   "every": [
+    10,
+    21
+   ],
+   "size": [
+    26,
+    20
+   ],
+   "frames": 9,
+   "src": [
+    0,
+    12
+   ]
+  }
+ ]
+}

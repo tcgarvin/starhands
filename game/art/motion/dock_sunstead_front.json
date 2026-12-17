@@ -1,0 +1,105 @@
+{
+ "texture": "dock_sunstead_front.png",
+ "props": [
+  {
+   "id": "aft",
+   "at": [
+    103,
+    51
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    11,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "aft_south",
+   "at": [
+    103,
+    95
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    11,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    30
+   ]
+  },
+  {
+   "id": "bow",
+   "at": [
+    182,
+    51
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    11,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    60
+   ]
+  },
+  {
+   "id": "bow_south",
+   "at": [
+    182,
+    95
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    11,
+    30
+   ],
+   "frames": 48,
+   "src": [
+    0,
+    90
+   ]
+  },
+  {
+   "id": "sun",
+   "at": [
+    182,
+    63
+   ],
+   "play": "now_and_then",
+   "ms": [
+    120,
+    140,
+    125,
+    160
+   ],
+   "every": [
+    9,
+    18
+   ],
+   "rest": -1,
+   "size": [
+    5,
+    7
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    120
+   ]
+  }
+ ]
+}

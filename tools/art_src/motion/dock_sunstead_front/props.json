@@ -1,0 +1,59 @@
+{
+  "props": [
+    {
+      "id": "aft",
+      "at": [
+        103,
+        51
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "aft_south",
+      "at": [
+        103,
+        95
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "bow",
+      "at": [
+        182,
+        51
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "bow_south",
+      "at": [
+        182,
+        95
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "sun",
+      "at": [
+        182,
+        63
+      ],
+      "play": "now_and_then",
+      "ms": [
+        120,
+        140,
+        125,
+        160
+      ],
+      "every": [
+        9,
+        18
+      ],
+      "rest": -1
+    }
+  ]
+}

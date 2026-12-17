@@ -1,0 +1,22 @@
+{
+  "props": [
+    {
+      "id": "supply",
+      "at": [
+        84,
+        41
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "return",
+      "at": [
+        174,
+        92
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "props": [
+    {
+      "id": "guide",
+      "at": [
+        74,
+        56
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "guide74_116",
+      "at": [
+        74,
+        116
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "guide106_56",
+      "at": [
+        106,
+        56
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "guide106_116",
+      "at": [
+        106,
+        116
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "guide138_56",
+      "at": [
+        138,
+        56
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "guide138_116",
+      "at": [
+        138,
+        116
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "guide170_56",
+      "at": [
+        170,
+        56
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "guide170_116",
+      "at": [
+        170,
+        116
+      ],
+      "play": "loop",
+      "ms": 370,
+      "clock": "sunstead_lane",
+      "when": {
+        "docking": true
+      }
+    },
+    {
+      "id": "wave",
+      "at": [
+        220,
+        41
+      ],
+      "play": "now_and_then",
+      "every": [
+        7,
+        15
+      ],
+      "ms": [
+        120,
+        150,
+        240,
+        320,
+        200,
+        140
+      ],
+      "when": {
+        "docked": true
+      },
+      "rest": -1
+    }
+  ]
+}

@@ -680,12 +680,22 @@ func _draw_ship(w: int, h: int) -> void:
 ## The berth close-up around her in SHIP (Tim, 17 Dec): each port's own
 ## painting of our berth from above, dock_<port> under the hull and
 ## dock_<port>_front over it (tools/art_src/space/dock/). Never mirrored:
-## she flies in nose-first, sits nose-in, and backs out; then the berth
-## swings away off the top. She stays centred; the berth moves. `back` is where her nose stops, `mouth` where the berth opens (the
+## the berth dissolves in ahead of her, she flies in nose-first, sits
+## nose-in, backs out, and the berth dissolves behind her. She stays
+## centred; the berth moves. `back` is where her nose stops, `mouth` where the berth opens (the
 ## "# back"/"# mouth" notes); `rig` is how her hull moves in (DOCK_RIGS).
-const DOCKS := {"brassmoor": {"back": 212, "mouth": 48, "rig": "glide"}}
+const DOCKS := {"brassmoor": {"back": 212, "mouth": 48, "rig": "glide"},
+	"kettle": {"back": 212, "mouth": 60, "rig": "glide"},
+	"sunstead": {"back": 212, "mouth": 34, "rig": "settle"},
+	"cinder": {"back": 212, "mouth": 46, "rig": "settle"},
+	"milkglass": {"back": 210, "mouth": 47, "rig": "settle"},
+	"bramblewick": {"back": 212, "mouth": 48, "rig": "settle"},
+	"lastpost": {"back": 212, "mouth": 36, "rig": "settle"},
+	"bellweather": {"back": 212, "mouth": 52, "rig": "glide"},
+	"stitch": {"back": 212, "mouth": 44, "rig": "glide"},
+	"undertow": {"back": 212, "mouth": 46, "rig": "settle"}}
 const DOCK_Y := 88           # her centreline in the painting
-const DOCK_IN := 24.0        # seconds the berth is in view arriving or leaving
+const DOCK_FADE := 4.0       # seconds the berth takes to form or dissolve
 
 ## Hull offsets by rig, from how far in she is (0 at the mouth, 1 moored).
 static func _rig_nudge(rig: String, t: float) -> Vector2i:
@@ -699,14 +709,12 @@ func _dock_at(base: Texture2D, o: Vector2i) -> Dictionary:
 	var port := ""
 	var since := _since()
 	var left := _left()
-	if docked or since < DOCK_IN:
+	var near := DOCKING + DOCK_FADE
+	if docked or since < near:
 		port = from_port
-	elif left < DOCK_IN:
+	elif left < near:
 		port = to_port
-	if port == "":
-		return {}
-	var t := _space("dock_" + port)
-	if t == null:
+	if port == "" or _space("dock_" + port) == null:
 		return {}
 	var d: Dictionary = DOCKS.get(port, {"back": 212, "mouth": 60, "rig": "glide"})
 	var span := maxf(1.0, float(d.back) - float(d.mouth))
@@ -714,35 +722,61 @@ func _dock_at(base: Texture2D, o: Vector2i) -> Dictionary:
 	var c := Vector2(o) + Vector2(hw, base.get_height()) / 2.0
 	# her centre in the painting, nose at the back wall
 	var cx := float(d.back) - hw / 2.0
+	var out := span + 8.0      # backed out, her nose just clear of the mouth
 	var off := 0.0
-	var lift := 0.0
+	var level := 16            # of 16: how much of the berth shows
 	if docked:
 		pass
-	elif port == from_port and since < DOCK_IN:
-		# she backs out, then the berth swings away off the top
-		off = _ease(since / DOCKING) * (span + 8.0)
+	elif port == from_port:
+		# she backs out, then the berth dissolves behind her
+		off = _ease(since / DOCKING) * out
 		if since > DOCKING:
-			lift = _ease((since - DOCKING) / (DOCK_IN - DOCKING)) * (c.y + 96.0)
+			level = int(16.0 * (1.0 - (since - DOCKING) / DOCK_FADE))
 	else:
-		# flying in from off the picture's right edge, slowing into the berth
-		off = pow(left / DOCK_IN, 2.0) * (size.x / 2.0 + cx + 8.0)
+		# the berth forms ahead of her, then she flies in
+		off = (1.0 - _ease(1.0 - left / DOCKING)) * out if left < DOCKING else out
+		if left > DOCKING:
+			level = int(16.0 * (1.0 - (left - DOCKING) / DOCK_FADE))
+	if level <= 0:
+		return {}
 	var into := clampf(1.0 - off / span, 0.0, 1.0)
-	return {"port": port, "at": Vector2i(int(c.x - cx + off), int(c.y) - DOCK_Y - int(lift)),
-		"t": into, "nudge": _rig_nudge(d.get("rig", "glide"), into)}
+	return {"port": port, "at": Vector2i(int(c.x - cx + off), int(c.y) - DOCK_Y),
+		"t": into, "level": mini(level, 16), "nudge": _rig_nudge(d.get("rig", "glide"), into)}
+
+## A berth layer with only `level` of each 4x4 Bayer cell showing (16: all),
+## so it dissolves in and out in palette pixels, like the sky's wipe.
+var _dissolve := {}
+func _dock_tex(n: String, level: int) -> Texture2D:
+	var t := _space(n)
+	if t == null or level >= 16:
+		return t
+	var k := "%s@%d" % [n, level]
+	if not _dissolve.has(k):
+		if _dissolve.size() > 64:
+			_dissolve.clear()
+		var img := t.get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		for y in img.get_height():
+			for x in img.get_width():
+				if BAYER[(y % 4) * 4 + x % 4] >= level:
+					img.set_pixel(x, y, Color(0, 0, 0, 0))
+		_dissolve[k] = ImageTexture.create_from_image(img)
+	return _dissolve[k]
 
 func _draw_dock(d: Dictionary, part: String) -> void:
-	var t := _space("dock_%s%s" % [d.port, part])
+	var n := "dock_%s%s" % [d.port, part]
+	var t := _dock_tex(n, d.level)
 	if t == null:
 		return
-	var m := _motion(RoomView.painting_key(t.resource_path))
+	var at: Vector2i = d.at
+	draw_texture(t, Vector2(at))
+	# the moving parts only once the berth is whole
+	var m := _motion(RoomView.painting_key(_space(n).resource_path)) if d.level >= 16 else null
 	if m:
 		m.state["docked"] = docked
 		m.state["docking"] = not docked and d.t > 0.0
 		m.state["dock_t"] = d.t
 		m.tick()
-	var at: Vector2i = d.at
-	draw_texture(t, Vector2(at))
-	if m:
 		m.draw(self, at)
 		m.draw(self, at, "front")
 

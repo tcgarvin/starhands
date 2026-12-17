@@ -1,0 +1,5 @@
+8 3 1
+# lead at 84,50 in dock_stitch
+jJJJJJjj
+JAAAAAJj
+JDDAAAJj

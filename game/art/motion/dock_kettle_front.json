@@ -1,0 +1,41 @@
+{
+ "texture": "dock_kettle_front.png",
+ "props": [
+  {
+   "id": "supply",
+   "at": [
+    84,
+    41
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    36,
+    49
+   ],
+   "frames": 98,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "return",
+   "at": [
+    174,
+    92
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    36,
+    38
+   ],
+   "frames": 98,
+   "src": [
+    0,
+    49
+   ]
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "texture": "dock_stitch_front.png",
+ "props": [
+  {
+   "id": "aft",
+   "at": [
+    104,
+    56
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 200,
+   "size": [
+    12,
+    64
+   ],
+   "frames": 50,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "bow",
+   "at": [
+    185,
+    56
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "ms": 200,
+   "size": [
+    12,
+    64
+   ],
+   "frames": 50,
+   "src": [
+    0,
+    64
+   ]
+  }
+ ]
+}

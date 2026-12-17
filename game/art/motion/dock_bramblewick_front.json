@@ -1,0 +1,77 @@
+{
+ "texture": "dock_bramblewick_front.png",
+ "props": [
+  {
+   "id": "spur",
+   "at": [
+    99,
+    53
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    17,
+    33
+   ],
+   "frames": 40,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "hook",
+   "at": [
+    99,
+    91
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    17,
+    33
+   ],
+   "frames": 40,
+   "src": [
+    0,
+    33
+   ]
+  },
+  {
+   "id": "bud",
+   "at": [
+    184,
+    54
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    17,
+    33
+   ],
+   "frames": 40,
+   "src": [
+    0,
+    66
+   ]
+  },
+  {
+   "id": "whorl",
+   "at": [
+    179,
+    90
+   ],
+   "play": "scrub",
+   "by": "dock_t",
+   "size": [
+    17,
+    33
+   ],
+   "frames": 40,
+   "src": [
+    0,
+    99
+   ]
+  }
+ ]
+}

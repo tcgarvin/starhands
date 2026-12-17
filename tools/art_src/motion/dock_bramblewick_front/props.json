@@ -1,0 +1,40 @@
+{
+  "props": [
+    {
+      "id": "spur",
+      "at": [
+        99,
+        53
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "hook",
+      "at": [
+        99,
+        91
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "bud",
+      "at": [
+        184,
+        54
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    },
+    {
+      "id": "whorl",
+      "at": [
+        179,
+        90
+      ],
+      "play": "scrub",
+      "by": "dock_t"
+    }
+  ]
+}

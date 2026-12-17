@@ -1,0 +1,84 @@
+{
+ "texture": "dock_kettle.png",
+ "props": [
+  {
+   "id": "drift",
+   "at": [
+    49,
+    83
+   ],
+   "play": "now_and_then",
+   "ms": 420,
+   "every": [
+    12,
+    22
+   ],
+   "rest": -1,
+   "size": [
+    12,
+    12
+   ],
+   "frames": 9,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "fire",
+   "at": [
+    217,
+    71
+   ],
+   "play": "loop",
+   "ms": [
+    3240,
+    130,
+    180,
+    140,
+    260
+   ],
+   "size": [
+    5,
+    5
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "glove",
+   "at": [
+    141,
+    49
+   ],
+   "play": "now_and_then",
+   "ms": [
+    200,
+    260,
+    370,
+    760,
+    310
+   ],
+   "every": [
+    9,
+    18
+   ],
+   "rest": -1,
+   "when": {
+    "docked": true
+   },
+   "size": [
+    4,
+    5
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    17
+   ]
+  }
+ ]
+}
