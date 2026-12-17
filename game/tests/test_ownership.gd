@@ -294,6 +294,25 @@ func test_her_register_and_pl() -> void:
 	g.free()
 	_done()
 
+func test_cargo_bought_before_the_register_is_costed_when_sold() -> void:
+	var g := _captain()
+	var m := g.market().filter(func(x): return int(x.best) > int(x.buy))
+	var pick: Dictionary = m[0]
+	var r := g.buy_cargo(pick.good, 6)
+	g.reset_register()    # with her hold full, as Tim's was
+	assert_true(g.cast_off(pick.best_at).ok)
+	g.advance_time(3 * 86400)
+	var sold := g.sell_cargo(pick.good, 999)
+	var s := g.statement("own1")
+	assert_eq(int(s.sales), int(sold.total))
+	assert_eq(int(s.cogs), -int(r.total), "what those crates cost, though bought before")
+	assert_eq(int(s.cargo), 0, "nothing bought since")
+	assert_eq(int(s.margin), int(sold.made))
+	assert_eq(int(s.profit), int(s.margin) + int(s.fuel) + int(s.parts), "margin less running costs")
+	_adds_up(g)
+	g.free()
+	_done()
+
 func test_a_new_ship_waits_for_her_owner() -> void:
 	var g := _captain()
 	for days in [0, 1, 9, 80]:

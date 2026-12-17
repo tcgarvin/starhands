@@ -4,7 +4,8 @@ extends Sheet
 ## (her purse never goes below zero; her owner adds funds as well as takes,
 ## in fixed amounts or the lot), her register of every move of her purse,
 ## newest first and scrollable, and her P/L since the register was last
-## reset, so a captain can see how she makes money. RESET starts both again.
+## reset (trading margin less running costs; your own money in and out is
+## in the register but no part of profit: Tim, 17 Dec), so a captain can see how she makes money. RESET starts both again.
 ## `quick` (Tim: a shortcut to add funds from TRADE AND SUPPLIES) is the
 ## money part alone, as a panel over the sheet you came from.
 
@@ -184,26 +185,20 @@ func _statement(id: String) -> Array:
 		return [{"title": t, "right": signed(n), "right_colour": Pal.GREEN if n > 0 else Pal.RED if n < 0 else Pal.HAZE}] \
 			if n != 0 or always else []
 	var out := [{"text": "Over the last %s" % span(Game.now() - int(s.since)), "colour": Pal.HAZE}]
-	out.append({"head": "INCOME"})
-	out += row.call("Cargo sold", int(s.sales), true)
+	out.append({"head": "TRADING"})
+	out += row.call("Cargo sales", int(s.sales), true)
+	out += row.call("Cost of cargo sold", int(s.cogs), true)
 	out += row.call("While away (estimate)", int(s.away))
-	out.append({"head": "COSTS"})
-	out += row.call("Cargo bought", int(s.cargo), true)
+	out += row.call("Trading margin", int(s.margin), true)
+	out.append({"head": "RUNNING COSTS"})
 	out += row.call("Fuel", int(s.fuel), true)
 	out += row.call("Parts", int(s.parts), true)
-	out += row.call("Hands' pay", int(s.wages))
+	out += row.call("Crew wages", int(s.wages))
 	out += row.call("Teleports", int(s.teleport))
-	out.append({"head": "RESULT"})
-	out += row.call("Money in less money out", int(s.cash), true)
-	out += row.call("Cargo still aboard", int(s.stock))
+	out += row.call("Running costs", int(s.running), true)
 	var p := int(s.profit)
+	out.append({"head": "RESULT"})
 	out.append({"title": "PROFIT" if p >= 0 else "LOSS", "right": signed(p), "right_colour": Pal.GOLD if p > 0 else Pal.RED if p < 0 else Pal.HAZE})
 	if float(s.days) >= 0.25:
 		out.append({"text": "About %s a day" % signed(roundi(p / float(s.days))), "colour": Pal.MIST})
-	out.append({"head": "HER PURSE"})
-	out.append({"title": "At the start", "right": Fmt.cr(int(s.start)), "right_colour": Pal.CREAM})
-	out += row.call("You added", int(s.fund))
-	out += row.call("You took", int(s.take))
-	out += row.call("Money in less money out", int(s.cash), true)
-	out.append({"title": "Now", "right": Fmt.cr(int(s.purse)), "right_colour": Pal.GOLD})
 	return out

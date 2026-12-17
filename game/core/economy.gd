@@ -1046,9 +1046,13 @@ static func cargo_cost(st: Dictionary, id: String) -> int:
 			n += int(c[g].paid)
 	return n
 
-## Her P/L since the register opened: {sales, cargo (net of refunds), fuel,
-## parts, wages, teleport, away, cash (all of those), stock (change in cargo
-## aboard at cost), profit, fund, take, start, purse, since, days}.
+## Her P/L since the register opened (Tim, 17 Dec: a true P/L, her owner's
+## money in and out is no part of it): {sales, cogs (what the crates she sold
+## cost her, as a negative: cargo bought less what's still aboard, plus what
+## was aboard when it opened), away, margin (sales + cogs + away), fuel, parts,
+## wages, teleport, running (those four), profit, and for the purse: cargo
+## (bought, net of refunds), stock (change in cargo aboard at cost), cash,
+## fund, take, start, purse; since, days}.
 static func statement(st: Dictionary, id: String, t: int) -> Dictionary:
 	var r := register(st, id, t)
 	var pl: Dictionary = r.pl
@@ -1063,7 +1067,10 @@ static func statement(st: Dictionary, id: String, t: int) -> Dictionary:
 		cash += int(pl.get(k, 0))
 	out.cash = cash
 	out.stock = cargo_cost(st, id) - int(r.aboard)
-	out.profit = cash + int(out.stock)
+	out.cogs = int(out.cargo) + int(out.stock)
+	out.margin = int(out.sales) + int(out.cogs) + int(out.away)
+	out.running = int(out.fuel) + int(out.parts) + int(out.wages) + int(out.teleport)
+	out.profit = int(out.margin) + int(out.running)
 	return out
 
 static func _log(b: Dictionary, e: Dictionary) -> void:
@@ -1131,15 +1138,15 @@ static func _sold(st: Dictionary, id: String, port: String, good: String, n: int
 	var have := int(c[good].qty)
 	var bill := int(c[good].paid) if n == have else roundi(float(c[good].paid) * n / have)
 	var owed := mini(total, int(c[good].get("owed", 0)))    # only on crates from before she paid up front
-	if n == have:
-		c.erase(good)
-	else:
-		c[good] = {"qty": have - n, "paid": int(c[good].paid) - bill, "owed": int(c[good].get("owed", 0)) - owed}
 	var b := books(st, id)
 	b.sold = int(b.sold) + total
 	b.spent = int(b.spent) + bill
 	b.purse = int(b.purse) + total - owed
-	note(st, id, "sale", total - owed, t, {"g": good, "q": n, "p": port})
+	note(st, id, "sale", total - owed, t, {"g": good, "q": n, "p": port})    # before they leave her hold, should it open her register
+	if n == have:
+		c.erase(good)
+	else:
+		c[good] = {"qty": have - n, "paid": int(c[good].paid) - bill, "owed": int(c[good].get("owed", 0)) - owed}
 	var last: Dictionary = b.log[-1] if not b.log.is_empty() else {}
 	if last.get("sale", "") == good and last.to == port and t - int(last.t) < CHECK:
 		last.qty = int(last.qty) + n    # more of the same sale
@@ -1233,7 +1240,7 @@ static func stay(st: Dictionary, id: String, v: int, t: int) -> void:
 	var b := books(st, id)
 	var back := maxi(0, int(b.goods) - int(b.get("owed", 0)))
 	b.purse = int(b.purse) + back    # her money back
-	note(st, id, "refund", back, t)
+	note(st, id, "refund", back, t)    # while it's still aboard, should it open her register
 	b.goods = 0
 	b.erase("owed")
 	var ev: Array = rt.get("ev", {}).get(str(v), [])
