@@ -99,9 +99,10 @@ artwork that sit on the starry sky", some large, some small.
 
 So the sky is one texture over the whole map (`game/core/sky_field.gd`), a pure function of
 position with a fixed seed, and new ports simply sit inside it:
-- **Tint.** Each anchor of an 11-unit grid picks one of six near-black hues (NIGHT, SOOT, SABLE,
-  GRAPE, BOG, CHAR) or plain VOID. The sky is VOID with nearby hues dithered in, up to half, so
-  the whole sky takes on a faint colour and blends to the next one as she crosses.
+- **Sky colour.** Each anchor of an 11-unit grid picks one of four near-black colours (NIGHT, SOOT,
+  SABLE, GRAPE) or plain VOID, and the sky is the colour weighing most around her, solid. Tim, 17
+  Dec: no dither in the steady sky (an earlier version dithered hues over VOID and read as a
+  crosshatch). Crossing into a new colour, NAV wipes to it over 4 seconds as a thickening dither.
 - **Pieces.** Astra's generic background art (`tools/art_src/space/field/`, exported to
   `game/art/space/field/`): three wisps, three hazes, a dust blot that hides stars, a dust lane, a
   star knot, two far smudges, the edge of a dark planet rising from the bottom, and six rocks that
@@ -112,7 +113,7 @@ position with a fixed seed, and new ports simply sit inside it:
   ahead on the right, abeam in the middle, behind on the left. When her heading changes (a new
   lane, or swinging past a port on an express run), the sky turns at about 7 degrees a second
   instead of jumping.
-- **Compass.** A small pixel compass in NAV's top-right corner has its gold tip toward the
+- **Compass.** A small pixel compass at NAV's right, under the menu chip, has its gold tip toward the
   chart's up, and turns as she does. The chart draws the same compass, fixed.
 
 The chart no longer draws landmark marks. The landmark art below is kept but not drawn.

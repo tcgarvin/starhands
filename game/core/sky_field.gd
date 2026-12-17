@@ -4,8 +4,8 @@ class_name SkyField
 ## pure functions of where she is on the map (no state, a fixed seed), so the
 ## same stretch of space always looks the same and new ports simply sit
 ## inside it:
-## - the tint: the sky's own colour drifts slowly across the map (navy here,
-##   red-black there, violet-black, moss-black), blending as she crosses;
+## - the tint: the sky's own solid colour changes across the map (navy here,
+##   red-black there, violet-black), wiping to the next as she crosses;
 ## - the pieces: Astra's generic background art (wisps, haze, a dust blot, a
 ##   far smudge, an asteroid field, the edge of a dark planet) scattered over
 ##   the map, each seen only near its spot. Usually one in view, sometimes
@@ -15,9 +15,9 @@ class_name SkyField
 
 const SEED := 16122026
 
-## Sky tints: the darkest palette colours, each a step off VOID in its own
-## hue (navy, iron, red-black, violet-black, moss-black, soot-brown).
-const TINTS := [Pal.NIGHT, Pal.SOOT, Pal.SABLE, Pal.GRAPE, Pal.BOG, Pal.CHAR]
+## Sky colours: the darkest palette colours, each a step off VOID in its own
+## hue (navy, iron, red-black, violet-black).
+const TINTS := [Pal.NIGHT, Pal.SOOT, Pal.SABLE, Pal.GRAPE]
 ## Map units between tint anchors: a hue holds for about one lane.
 const TINT_CELL := 11.0
 ## Map units between piece slots, and how likely a slot holds a piece.
@@ -48,29 +48,28 @@ static func _smooth(t: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
 
 ## The sky's colour here, like a skybox (Tim: "literally the skybox might be a
-## different color"): {hues: [[Color, share], ...]}. Each anchor of a coarse
-## grid picks one of TINTS (or plain VOID); the sky is VOID with each nearby
-## hue dithered in at its share (they add to at most MAX), so crossing from
-## one hue to the next is a slow blend, never a jump.
-const MAX := 0.5
-static func tint(pos: Vector2) -> Dictionary:
+## different color"): one solid colour, the hue whose anchors weigh most
+## around her (each anchor of a coarse grid picks one of TINTS or plain VOID).
+## Tim, 17 Dec: the steady sky is solid, never dithered; NAV wipes from one
+## colour to the next over a few seconds as she crosses into a new hue.
+static func tint(pos: Vector2) -> Color:
 	var gx := pos.x / TINT_CELL
 	var gy := pos.y / TINT_CELL
 	var ix := int(floor(gx))
 	var iy := int(floor(gy))
-	var fx := _smooth(gx - ix)
-	var fy := _smooth(gy - iy)
+	var fx := gx - ix
+	var fy := gy - iy
 	var weight := {}
 	for c in [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]:
 		var hue := hue_at(ix + c[0], iy + c[1])
 		weight[hue] = weight.get(hue, 0.0) + float(c[2])
-	var keys := weight.keys()
-	keys.sort()
-	var out := []
-	for k in keys:
-		if k >= 0 and float(weight[k]) > 0.0:
-			out.append([TINTS[k], MAX * float(weight[k])])
-	return {"hues": out}
+	var best := -1
+	var bw := -1.0
+	for k in weight:
+		if float(weight[k]) > bw or (float(weight[k]) == bw and int(k) < best):
+			bw = weight[k]
+			best = k
+	return Pal.VOID if best < 0 else TINTS[best]
 
 ## The hue of tint anchor (i, j): an index into TINTS, or -1 for plain VOID.
 static func hue_at(i: int, j: int) -> int:

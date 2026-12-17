@@ -152,6 +152,7 @@ func _process(d: float) -> void:
 		_clock = (arrive - n if dev_at.begins_with("left") else depart + n) + _t
 	_run += d * maxf(0.0, speed) * _way()
 	_turn(d)
+	_step_sky(d)
 	if is_visible_in_tree():
 		queue_redraw()
 
@@ -291,7 +292,7 @@ func _path_point() -> Dictionary:
 func _path() -> Array:
 	return [from_port] + via + [to_port]
 
-## A small pixel compass in the top-right corner (Tim, 16 Dec): its gold tip
+## A small pixel compass at the right, under the menu chip (Tim, 16 Dec): its gold tip
 ## points to the chart's up (map -x: the chart draws Kettle Reach below
 ## Brassmoor) as the sky turns around her. The chart draws the same compass,
 ## fixed, so the two can be read together.
@@ -300,7 +301,7 @@ func _draw_compass(w: int) -> void:
 	if from_port == "" and dev_map.x == INF:
 		return
 	var hd := _heading if _heading != Vector2.ZERO else Vector2.RIGHT
-	compass(self, Vector2i(w - 8, 8), CHART_UP.rotated(-hd.angle()))
+	compass(self, Vector2i(w - 8, 25), CHART_UP.rotated(-hd.angle()))
 
 ## The compass at c, its gold tip toward up (a direction on the canvas),
 ## snapped to eight directions so its lines stay clean pixels; a fixed dim
@@ -336,38 +337,50 @@ func _turn(d: float) -> void:
 	var a := _heading.angle_to(want)
 	_heading = _heading.rotated(clampf(a, -TURN * d, TURN * d))
 
-## The sky's own colour where she is (SkyField.tint): VOID with the nearby
-## hues dithered in at their shares, each in its own band of the dither, so
-## the whole sky takes on a faint hue and blends to the next as she crosses.
-## Redrawn only when a share steps.
+## The sky's own colour where she is (SkyField.tint), solid. When she crosses
+## into a new colour, it wipes in over WIPE seconds as a dither that thickens
+## from the old colour to the new (Tim, 17 Dec: dither only as the change,
+## never the steady sky).
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-var _tint_key := ""
-var _tint_tex: Texture2D
-func _draw_tint(w: int, h: int) -> void:
+const WIPE := 4.0
+var _sky_from := Color(0, 0, 0, 0)
+var _sky_to := Color(0, 0, 0, 0)
+var _sky_t := 1.0
+var _wipe_key := ""
+var _wipe_tex: Texture2D
+func _step_sky(d: float) -> void:
 	if from_port == "" and dev_map.x == INF:
 		return
-	var bands := []      # [colour, first, last) of the 16 dither levels
-	var at := 0
-	for e in SkyField.tint(map_pos()).hues:
-		var n := int(round(float(e[1]) * 16.0))
-		if n > 0:
-			bands.append([e[0], at, at + n])
-			at += n
-	if bands.is_empty():
+	var want := SkyField.tint(map_pos())
+	if _sky_to.a == 0.0:
+		_sky_from = want
+		_sky_to = want
+	elif want != _sky_to:
+		_sky_from = _sky_to if _sky_t >= 0.5 else _sky_from
+		_sky_to = want
+		_sky_t = 0.0
+	_sky_t = minf(1.0, _sky_t + d / WIPE)
+
+func _draw_tint(w: int, h: int) -> void:
+	if _sky_to.a == 0.0:
 		return
-	var key := "%s/%d/%d" % [str(bands), w, h]
-	if key != _tint_key:
-		_tint_key = key
+	var step := int(_sky_t * 16.0)
+	if step >= 16:
+		draw_rect(Rect2(0, 0, w, h), _sky_to)
+		return
+	draw_rect(Rect2(0, 0, w, h), _sky_from)
+	if step <= 0:
+		return
+	var key := "%s/%d/%d/%d" % [_sky_to.to_html(), step, w, h]
+	if key != _wipe_key:
+		_wipe_key = key
 		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 		for y in h:
 			for x in w:
-				var v: int = BAYER[(y % 4) * 4 + x % 4]
-				for bd in bands:
-					if v >= int(bd[1]) and v < int(bd[2]):
-						img.set_pixel(x, y, bd[0])
-						break
-		_tint_tex = ImageTexture.create_from_image(img)
-	draw_texture(_tint_tex, Vector2.ZERO)
+				if BAYER[(y % 4) * 4 + x % 4] < step:
+					img.set_pixel(x, y, _sky_to)
+		_wipe_tex = ImageTexture.create_from_image(img)
+	draw_texture(_wipe_tex, Vector2.ZERO)
 
 ## The sky field's pieces in view (SkyField.view): placed across by bearing,
 ## above or below her lane, sliding off the top or bottom edge as she leaves

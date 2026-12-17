@@ -27,26 +27,17 @@ func test_pieces_have_art() -> void:
 		else:
 			assert_true(ResourceLoader.exists("res://art/space/field/%s.png" % k), k)
 
-func _shares(t: Dictionary) -> Dictionary:
-	var out := {}
-	for e in t.hues:
-		out[e[0].to_html()] = float(e[1])
-	return out
-
-func test_tint_blends_slowly() -> void:
-	# a small step never changes any hue's share much, and the sky stays faint
-	var last := _shares(SkyField.tint(Vector2.ZERO))
-	for i in range(1, 400):
-		var now := _shares(SkyField.tint(Vector2(i * 0.05, 0)))
-		var total := 0.0
-		for k in now:
-			total += float(now[k])
-			assert_true(absf(float(now[k]) - float(last.get(k, 0.0))) < 0.03, "a gentle blend at %d" % i)
-		for k in last:
-			if not now.has(k):
-				assert_true(float(last[k]) < 0.03, "a hue fades out, never drops")
-		assert_true(total <= SkyField.MAX + 0.0001, "never more than MAX of the sky")
+func test_sky_is_solid_and_changes_rarely() -> void:
+	# one solid colour at a time, changing only a few times across a long run
+	var last := SkyField.tint(Vector2.ZERO)
+	var changes := 0
+	for i in range(1, 800):
+		var now := SkyField.tint(Vector2(-20 + i * 0.05, 1))
+		assert_true(now == Pal.VOID or now in SkyField.TINTS, "a sky colour")
+		if now != last:
+			changes += 1
 		last = now
+	assert_true(changes <= 6, "a 40-unit run crosses only a few colours (%d)" % changes)
 
 func test_pieces_slide_in() -> void:
 	# a piece is seen only near its spot, and fades to the edge of that
