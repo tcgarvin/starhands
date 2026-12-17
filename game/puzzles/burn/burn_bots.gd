@@ -125,7 +125,7 @@ static func _go(ctx: Dictionary, c: int, to: int, d: int, n: int, crumbs: int, c
 		ctx.sel[nx] = o.r
 		ctx.over[nx] = had_o | (1 << int(o.ci))
 		ctx.sets.append({"c": nx, "r": o.r})
-		_go(ctx, nx, o.out, d - 1, n + 1, crumbs + (1 if tile.crumb and not had_o else 0), crosses + (1 if mask else 0))
+		_go(ctx, nx, o.out, d - 1, n + 1, crumbs + (1 if (tile.crumb or tile.get("swap", 0)) and not had_o else 0), crosses + (1 if mask else 0))
 		ctx.sets.pop_back()
 		ctx.over[nx] = had_o
 		if had == null:

@@ -7,6 +7,7 @@ extends Control
 ## and instruments are code-drawn; the conduit is BurnBoard.
 
 signal boost_pressed
+signal swap_pressed
 
 const W := 180
 ## The conduit takes the machine's whole width but a thin rim (Tim, 16 Dec:
@@ -35,6 +36,12 @@ var mult := 1                # boost multiplier now (1 = not boosting)
 var bar_mode := "light"      # light, boost, boosting, short, off
 var bar_kick := 0.0
 var lit := false             # the drive is lit (shift cleared)
+## The swap key, right of the boost bar, from the grade that deals swap
+## tokens (has_swap, set before bind). swap: none, held or armed.
+var has_swap := false
+var swap := "none"
+var KEY := Rect2i()
+var key_kick := 0.0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(W, H)
@@ -55,6 +62,9 @@ func bind(engine: Burn) -> void:
 	board.position = Vector2(BOARD_POS)
 	dy = BOARD_POS.y + board.side_h() + 1 - 208
 	BAR = Rect2i(10, 211 + dy, 160, 16)
+	if has_swap:
+		BAR = Rect2i(10, 211 + dy, 126, 16)
+		KEY = Rect2i(140, 211 + dy, 30, 16)
 	H = _height(board.side_h())
 	custom_minimum_size = Vector2(W, H)
 	size = Vector2(W, H)
@@ -66,6 +76,8 @@ func _height(sh: int) -> int:
 func _process(d: float) -> void:
 	if bar_kick > 0.0:
 		bar_kick = maxf(0.0, bar_kick - d)
+	if key_kick > 0.0:
+		key_kick = maxf(0.0, key_kick - d)
 	queue_redraw()
 
 func _c(n: String) -> Color:
@@ -77,6 +89,8 @@ func _draw() -> void:
 	_gauge(Rect2i(8, 23, 118, 13))
 	_breakers(Rect2i(128, 23, 44, 13))
 	_bar()
+	if has_swap:
+		_key()
 	_lip()
 
 # --- housing ---------------------------------------------------------------
@@ -230,6 +244,40 @@ func _bar() -> void:
 	var ww := int(hf.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x)
 	draw_string(hf, Vector2(b.position.x + (b.size.x - ww) / 2, b.position.y + 3 + HeadingFont.ASCENT), word, HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, ink)
 
+## The swap key: dark with a dim token when no swap is held, teal and lit
+## when one is, pressed in and flashing while armed.
+func _key() -> void:
+	var r := KEY
+	var down := 1 if key_kick > 0.06 or swap == "armed" else 0
+	_rect(r.grow(1), Pal.SOOT)
+	var face := Pal.GUNMETAL
+	var top := Pal.STEEL
+	var low := Pal.SOOT
+	match swap:
+		"held":
+			face = Pal.PETROL
+			top = Pal.TEAL
+			low = Pal.DEEPSEA
+		"armed":
+			var on := int(Time.get_ticks_msec() / 150) % 2 == 0
+			face = Pal.TEAL if on else Pal.PETROL
+			top = Pal.CYAN
+			low = Pal.DEEPSEA
+	var b := Rect2i(r.position + Vector2i(0, down), r.size - Vector2i(0, down))
+	_rect(b, face)
+	_hline(b.position.x, b.position.y, b.size.x, top)
+	_rect(Rect2i(b.position.x, b.position.y, 1, b.size.y), top)
+	_hline(b.position.x, b.end.y - 1, b.size.x, low)
+	_rect(Rect2i(b.end.x - 1, b.position.y, 1, b.size.y), low)
+	var tex := BurnArt.swap_sprite(swap != "none")
+	var at := b.position + Vector2i((b.size.x - 10) / 2, (b.size.y - 10) / 2)
+	if swap == "none":
+		# no swap held: just the socket the token sits in
+		_rect(Rect2i(at + Vector2i(1, 1), Vector2i(8, 8)), Pal.SOOT)
+		_rect(Rect2i(at + Vector2i(2, 2), Vector2i(6, 6)), Pal.IRON)
+	else:
+		draw_texture(tex, Vector2(at))
+
 func _lip() -> void:
 	_rect(Rect2i(3, H - 11, W - 6, 11), _c(SHADE))
 	_hline(3, H - 11, W - 6, _c(LIGHT))
@@ -242,6 +290,10 @@ func _gui_input(e: InputEvent) -> void:
 		if Rect2(BAR.grow(3)).has_point(e.position):
 			bar_kick = 0.12
 			boost_pressed.emit()
+			accept_event()
+		elif has_swap and Rect2(KEY.grow(3)).has_point(e.position):
+			key_kick = 0.12
+			swap_pressed.emit()
 			accept_event()
 
 # --- primitives ---------------------------------------------------------------

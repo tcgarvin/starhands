@@ -41,6 +41,7 @@ static func _tick(d: HelpDemo, dt: float) -> void:
 		match e.t:
 			"full": d.set_meta("say", "DRIVE FULL · PORT OPEN")
 			"win": d.set_meta("say", "OUT THE PORT!")
+			"swap_got": d.set_meta("say", "SWAP HELD")
 			"enter":
 				if d.get_meta("gauge", false) and not s.port_open():
 					d.set_meta("say", "DRIVE +%d" % s.credit)
@@ -65,6 +66,7 @@ static func make(id: String) -> HelpDemo:
 		"double": d.setup = _double
 		"bolt": d.setup = _bolt
 		"slag": d.setup = _slag
+		"swap": d.setup = _swap
 		_: d.setup = _turn
 	return d
 
@@ -149,3 +151,27 @@ static func _slag(d: HelpDemo) -> void:
 		"L0 I1 S0 I1 L3"], 1.6, 999, 0.8)
 	_board(d, s)
 	d.set_meta("say", "SLAG: STEER ROUND IT")
+
+# A swap token: run the burn through it, then trade two sections, even a
+# bolted one, to open a way the layout wouldn't give.
+static func _swap(d: HelpDemo) -> void:
+	d.loop = 6.5
+	var s := Burn.custom([
+		"L1 I1 L1 I1 L2",
+		"I0 L1 I0 L2 I0",
+		"I0 X I1b L3 I0",
+		"I0 L1 I0w L2 I0",
+		"L0 I1 S0 I1 L3"], 0.6, 999, 1.0)
+	var b := _board(d, s)
+	d.at(2.1, func():
+		b.arming = true
+		d.set_meta("say", "SWAP THEM"))
+	d.tap_at(_mid(b, 12), 2.4, 0.2)
+	d.at(2.4, func(): b.pick = 12)
+	d.tap_at(_mid(b, 11), 3.0, 0.2)
+	d.at(3.0, func():
+		s.swap(12, 11)
+		b.swapped(12, 11)
+		b.arming = false
+		b.pick = -1)
+	d.leave(3.5)

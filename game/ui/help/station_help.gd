@@ -28,6 +28,7 @@ const PAGES := {
 		{"g": 1, "head": "BOOST", "demo": "boost", "line": "BOOST races the burn along joined conduit. Longer boosts pay more."},
 		{"g": 2, "head": "DOUBLE BENDS", "demo": "double", "line": "Two bends in one section. The burn can run both halves."},
 		{"g": 4, "head": "BOLTED SECTIONS", "demo": "bolt", "line": "Bolted sections won't turn. Plan round them."},
+		{"g": 9, "head": "SWAP", "demo": "swap", "line": "Run the burn through a swap token, then tap the swap key and two sections to trade them. Bolted ones too."},
 		{"g": 14, "head": "SLAG", "demo": "slag", "line": "Slag is a dead section. Steer round it."},
 	],
 	"helm": [

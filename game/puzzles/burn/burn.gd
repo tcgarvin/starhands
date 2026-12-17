@@ -18,7 +18,9 @@ extends RefCounted
 ## 13 Dec: it has a start, it needs an end). Until then the port is shut and
 ## running into it is a dead end like the hull. Boost
 ## (Scurry's dash) runs the burn fast along conduit already joined, and pays
-## more the longer it runs.
+## more the longer it runs. From grade 9 a swap token lies on the floor: run
+## the burn through it and you hold one swap of any two cold sections (Tim,
+## 17 Dec 2026), for when the layout itself won't let you out.
 ##
 ## Differences from the JS engine, all deliberate:
 ## - A shift is one floor. A flame-out ends the shift with partial credit
@@ -26,7 +28,7 @@ extends RefCounted
 ## - Difficulty comes from `grade` (BurnCurve): a long, gentle curve.
 ## - Time moves only in whole fixed steps (STEP), so the authority replays
 ##   exactly what the client played. The log is [["s", n], ["r", cell],
-##   ["d", 1|0], ...].
+##   ["d", 1|0], ["w", a, b], ...].
 ## - The same RNG (mulberry32) as the JS engine.
 ##
 ## Sides: 0 north, 1 east, 2 south, 3 west. Cells are numbered row by row.
@@ -43,6 +45,7 @@ const CFG := {
 	"crumbs": 3, "crumb_v": 5, "cross_v": 5,
 	"w_i": 0.26, "w_l": 0.50, "w_x": 0.24, "w_d": 0.12,
 	"rim_i": 0.3,   # most straights on the rim (not corners); BurnCurve ramps it in
+	"swap_gap": 10,   # sections run after a swap is used before the next token is dealt
 }
 
 # --- state -------------------------------------------------------------------
@@ -51,7 +54,7 @@ var h := 8
 var rs := 1
 var grade := 1
 var p := {}                # this floor's parameters (BurnCurve.params)
-var cells: Array = []      # {k, r, bolt, used, crumb}; k in I L X D S #
+var cells: Array = []      # {k, r, bolt, used, crumb, swap?}; k in I L X D S # E
 var run := {}              # {c, from, to, p}
 var trail: Array = []      # [{c, from, to, ci}]
 var trail_max := 18
@@ -71,7 +74,9 @@ var why := ""              # how it ended: "" | "won" | wall | stone | trail | t
 var port := -1             # the exhaust port's cell
 var no_crumbs := false
 var no_fresh := false
-var stats := {"tiles": 0, "crumbs": 0, "crossings": 0, "best_dash": 0, "dashes": 0, "taps": 0, "mult": 1}
+var swaps := 0             # swaps held (at most one)
+var swap_due := -1         # sections until the next swap token is dealt; -1 none due
+var stats := {"tiles": 0, "crumbs": 0, "crossings": 0, "best_dash": 0, "dashes": 0, "taps": 0, "mult": 1, "swaps": 0}
 
 static func opp(d: int) -> int:
 	return (d + 2) & 3
@@ -98,7 +103,7 @@ static func create(seed: int, grade_: int) -> Burn:
 
 ## A floor laid out by hand, for tests and the how-to. rows: strings of
 ## tiles separated by spaces: I0 I1 L0..L3 X D0 D1 S0..S3 #, with * for a
-## fuel cell and b for a bolt.
+## fuel cell, b for a bolt and w for a swap token.
 static func custom(rows: Array, speed := 0.7, goal_ := 1000000, lead_ := 1.0) -> Burn:
 	var s := Burn.new()
 	s.p = BurnCurve.params(1)
@@ -117,7 +122,8 @@ static func custom(rows: Array, speed := 0.7, goal_ := 1000000, lead_ := 1.0) ->
 			var tok: String = parts[x]
 			var k := tok[0]
 			var r := int(tok[1]) if tok.length() > 1 and tok[1].is_valid_int() else 0
-			var tile := {"k": k, "r": r, "bolt": 1 if tok.find("b") > 0 else 0, "used": 0, "crumb": 1 if tok.find("*") > 0 else 0}
+			var tile := {"k": k, "r": r, "bolt": 1 if tok.find("b") > 0 else 0, "used": 0, "crumb": 1 if tok.find("*") > 0 else 0,
+				"swap": 1 if tok.find("w") > 0 else 0}
 			if k == "E":
 				s.port = y * s.w + x
 			if k == "S":
@@ -281,6 +287,8 @@ func _deal() -> void:
 	trail = [{"c": sc, "from": -1, "to": sd, "ci": 0}]
 	for i in CFG.crumbs:
 		_place_crumb(null)
+	if int(p.get("swaps", 0)) > 0:
+		_place_swap(null)
 
 ## The exhaust port: a rim cell (not a corner), well away from the start.
 ## It faces into the floor; the burn can come in from any side.
@@ -329,6 +337,31 @@ func _place_crumb(ev) -> void:
 	cells[pick].crumb = 1
 	if ev != null:
 		ev.append({"t": "crumb_new", "c": pick})
+
+## The swap token: one at a time, on a cold section that can be run, away
+## from the burn and off the fuel cells.
+func _place_swap(ev) -> void:
+	var opts := []
+	var rx: int = run.c % w
+	var ry: int = run.c / w
+	for c in cells.size():
+		var tile: Dictionary = cells[c]
+		if tile.k == "S" or tile.k == "#" or tile.k == "E" or tile.used or tile.crumb or tile.get("swap", 0):
+			continue
+		if absi(c % w - rx) + absi(c / w - ry) < 3:
+			continue
+		opts.append(c)
+	if opts.is_empty():
+		return
+	var pick: int = opts[_ri(opts.size())]
+	cells[pick].swap = 1
+	if ev != null:
+		ev.append({"t": "swap_new", "c": pick})
+
+## A section a swap can move: a cold pipe (bolted or not). Not the start, a
+## socket, the port, slag, or anything the burn is in.
+static func can_swap(tile: Dictionary) -> bool:
+	return not tile.used and (tile.k == "I" or tile.k == "L" or tile.k == "X" or tile.k == "D")
 
 # --- reading the conduit -------------------------------------------------------------
 ## Where the burn will go as the conduit lies now: the tiles ahead in order,
@@ -418,6 +451,33 @@ func rotate(c: int) -> Dictionary:
 	tile.r = (int(tile.r) + 1) & 3
 	stats.taps += 1
 	return {"ok": true}
+
+## Spend the swap held: sections a and b trade places, each keeping its turn,
+## its bolt and anything lying on it. {ok, why}.
+func swap(a: int, b: int) -> Dictionary:
+	if not live() or a < 0 or b < 0 or a >= cells.size() or b >= cells.size() or a == b:
+		return {"ok": false, "why": ""}
+	if swaps <= 0:
+		return {"ok": false, "why": "No swap held"}
+	for c in [a, b]:
+		if not can_swap(cells[c]):
+			return {"ok": false, "why": no_swap_why(cells[c])}
+	var ta: Dictionary = cells[a]
+	cells[a] = cells[b]
+	cells[b] = ta
+	swaps -= 1
+	stats.swaps += 1
+	swap_due = int(CFG.swap_gap)
+	return {"ok": true}
+
+func no_swap_why(tile: Dictionary) -> String:
+	if tile.k == "#":
+		return "Slag won't move"
+	if tile.k == "E":
+		return "The port won't move"
+	if tile.k == "S":
+		return "Lit"
+	return "Running hot"
 
 ## Start a boost (or, while the burn is still waiting, light it now). Off
 ## ends a boost early. Returns go, on, off, short or "".
@@ -574,6 +634,15 @@ func _step(ev: Array) -> void:
 			cells[n].crumb = 0
 			stats.crumbs += 1
 			_place_crumb(ev)
+		if cells[n].get("swap", 0):
+			cells[n].swap = 0
+			swaps = mini(1, swaps + 1)
+			ev.append({"t": "swap_got", "c": n})
+		if swap_due > 0:
+			swap_due -= 1
+			if swap_due == 0:
+				swap_due = -1
+				_place_swap(ev)
 		if credit >= goal and credit - gain < goal:
 			ev.append({"t": "full"})
 	# a boost ends by itself short of the last tile that can still be turned
@@ -667,7 +736,7 @@ static func spot(from: int, to: int, q: float) -> Vector3:
 func clone() -> Burn:
 	var s := Burn.new()
 	for k in ["w", "h", "rs", "grade", "trail_max", "state", "breakers", "tripped", "lead", "dash", "dash_n", "hang", "credit",
-			"goal", "score", "t", "steps", "why", "no_crumbs", "no_fresh", "port"]:
+			"goal", "score", "t", "steps", "why", "no_crumbs", "no_fresh", "port", "swaps", "swap_due"]:
 		s.set(k, get(k))
 	s.p = p
 	s.cells = []

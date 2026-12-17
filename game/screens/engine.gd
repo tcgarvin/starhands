@@ -22,6 +22,8 @@ var note_t := 0.0
 var demo := false
 var demo_rng := RandomNumberGenerator.new()
 var demo_next := 0.6
+var arming := false       # the swap key is pressed: the next two taps pick sections
+var pick := -1
 
 func build() -> void:
 	ctx = params.get("context", {"kind": "dockside", "ship": "molly", "station": "engine"})
@@ -38,6 +40,7 @@ func build() -> void:
 	var vp := get_viewport_rect().size
 	machine = EngineMachine.new()
 	machine.max_h = int(vp.y) - MachineFlanks.MIN_ROOM
+	machine.has_swap = int(s.p.get("swaps", 0)) > 0
 	machine.bind(s)
 	var top := int(vp.y) - machine.H
 
@@ -78,6 +81,7 @@ func build() -> void:
 	board = machine.board
 	board.tap_requested.connect(_tap)
 	machine.boost_pressed.connect(_boost)
+	machine.swap_pressed.connect(_swap_key)
 
 	note = Label.new()
 	note.position = machine.position + Vector2(machine.BOARD_POS) + Vector2(3, machine.board.side_h() - 16)
@@ -119,6 +123,9 @@ func _flush() -> void:
 func _tap(c: int) -> void:
 	if not started or paused or done or not s.live():
 		return
+	if arming:
+		_pick(c)
+		return
 	var r := s.rotate(c)
 	if r.ok:
 		_flush()
@@ -128,6 +135,45 @@ func _tap(c: int) -> void:
 		if r.why != "":
 			_say(r.why)
 	_refresh()
+
+## The swap key: arm the swap held (taps then pick two sections), or put it
+## away again. The burn doesn't wait while you choose.
+func _swap_key() -> void:
+	if not started or paused or done or not s.live():
+		return
+	if arming:
+		_disarm()
+	elif s.swaps > 0:
+		arming = true
+		_say("Tap two sections to swap")
+	else:
+		_say("Run the burn through a swap token")
+	_refresh()
+
+func _pick(c: int) -> void:
+	if c == pick:
+		pick = -1
+	elif not Burn.can_swap(s.cells[c]):
+		board.refused(c)
+		_say(s.no_swap_why(s.cells[c]))
+	elif pick < 0:
+		pick = c
+	else:
+		var r := s.swap(pick, c)
+		if r.ok:
+			_flush()
+			log.append(["w", pick, c])
+			board.swapped(pick, c)
+			_disarm()
+		else:
+			board.refused(c)
+			if r.why != "":
+				_say(r.why)
+	_refresh()
+
+func _disarm() -> void:
+	arming = false
+	pick = -1
 
 func _boost() -> void:
 	if not started or paused or done or not s.live():
@@ -168,6 +214,8 @@ func _process(d: float) -> void:
 				_say("Breaker tripped! Aim the socket")
 			elif e.t == "full":
 				_say("Drive's full! Out the exhaust port")
+			elif e.t == "swap_got":
+				_say("Swap held! Tap the swap key")
 		if demo and s.live():
 			_demo_step()
 	_refresh()
@@ -192,6 +240,13 @@ func _refresh() -> void:
 	machine.breakers = s.breakers
 	machine.mult = s.mult() if s.dash else 1
 	machine.lit = s.port_open()
+	if not s.live() or s.swaps <= 0:
+		_disarm()
+	if pick >= 0 and not Burn.can_swap(s.cells[pick]):
+		pick = -1
+	machine.swap = "armed" if arming else ("held" if s.swaps > 0 else "none")
+	board.arming = arming
+	board.pick = pick
 	if s.state == "wait" or s.state == "hold":
 		machine.bar_mode = "light"
 	elif s.dash:

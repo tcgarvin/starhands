@@ -291,3 +291,35 @@ static func cell_sprite(glow: bool) -> ImageTexture:
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
 	return tex
+
+## A swap token: a teal chip with two arrows passing, 10x10 (Tim, 17 Dec
+## 2026). Run the burn through it to hold a swap. lit: brighter (it pulses
+## on the floor, and the key shows it lit while a swap is held).
+static func swap_sprite(lit: bool) -> ImageTexture:
+	var key := "swap:%s" % lit
+	if _cache.has(key):
+		return _cache[key]
+	var m := [
+		"..dddddd..",
+		".deeeeeed.",
+		"deeeeegeed",
+		"dhggggggfd",
+		"deeeeegeed",
+		"deegeeeeed",
+		"dfgggggggd",
+		"deegeeeeed",
+		".deeeeeed.",
+		"..dddddd..",
+	]
+	var k := {"d": "SOOT", "e": "TEAL" if lit else "PETROL", "g": "BONE" if lit else "ICE",
+		"f": "CYAN" if lit else "AQUA", "h": "CYAN" if lit else "AQUA"}
+	var img := Image.create_empty(10, 10, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for j in 10:
+		for i in 10:
+			var ch: String = m[j][i]
+			if ch != ".":
+				img.set_pixel(i, j, _c(k[ch]))
+	var tex := ImageTexture.create_from_image(img)
+	_cache[key] = tex
+	return tex

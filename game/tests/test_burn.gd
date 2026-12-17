@@ -65,6 +65,9 @@ func _check(s: Burn, tag: String) -> bool:
 		if t.crumb and (t.used or t.k == "#" or t.k == "S" or t.k == "E"):
 			fail(tag + " fuel cell on a dead tile")
 			return false
+		if t.get("swap", 0) and not Burn.can_swap(t):
+			fail(tag + " swap token on a dead tile")
+			return false
 	if locked != s.trail.size():
 		fail(tag + " locks %d trail %d" % [locked, s.trail.size()])
 		return false
@@ -118,6 +121,102 @@ func test_replay_refuses_junk() -> void:
 	assert_true(ShiftRules.replay_burn(5, 1, [["x", 1]]) == null)
 	assert_true(ShiftRules.replay_burn(5, 1, [["s", -3]]) == null)
 	assert_true(ShiftRules.replay_burn(5, 1, [["s", 999999999]]) == null)
+
+func _tokens(s: Burn) -> int:
+	var n := 0
+	for t in s.cells:
+		n += int(t.get("swap", 0))
+	return n
+
+func test_swap_tokens_from_grade_9() -> void:
+	for seed in [1, 2, 3, 77]:
+		assert_eq(_tokens(Burn.create(seed, 8)), 0, "no swap tokens before grade 9")
+		assert_eq(_tokens(Burn.create(seed, 9)), 1, "one swap token at grade 9")
+		assert_eq(_tokens(Burn.create(seed, 30)), 1, "one at a time")
+
+func test_swap_gets_out_of_a_pickle() -> void:
+	# straight up from the start: a token, then a bolted straight lying
+	# across the way (a dead end no turn can fix); a cross beside it
+	var s := Burn.custom([
+		"L1 I1 L1 I1 L2",
+		"I0 L1 I0 L2 I0",
+		"I0 X I1b L3 I0",
+		"I0 L1 I0w L2 I0",
+		"L0 I1 S0 I1 L3"], 1.0, 999, 0.0)
+	assert_eq(s.rotate(12).why, "Bolted")
+	assert_eq(s.swap(12, 11).why, "No swap held")
+	var got := false
+	for i in 60:
+		for e in s.advance(1):
+			if e.t == "swap_got":
+				got = true
+	assert_true(got, "ran through the token")
+	assert_eq(s.swaps, 1)
+	assert_eq(int(s.cells[17].get("swap", 0)), 0, "the token is taken")
+	assert_eq(s.fate().kind, "doomed", "the bolted straight is a dead end")
+	assert_true(not s.swap(12, 17).ok, "not a section the burn is in")
+	assert_true(not s.swap(12, 22).ok, "not the start")
+	var r := s.swap(12, 11)
+	assert_true(r.ok, "swapped")
+	assert_eq(s.cells[12].k, "X")
+	assert_eq(s.cells[11].k, "I")
+	assert_eq(int(s.cells[11].bolt), 1, "the bolt goes with its section")
+	assert_eq(s.swaps, 0, "spent")
+	assert_true(not s.swap(1, 2).ok, "only one")
+	assert_true(s.fate().kind != "doomed", "the way is open")
+
+## A bot that spends a swap on two cold sections as soon as it holds one,
+## keeping the log the screen would. {s, log, used, redealt}.
+func _swap_play(seed: int, gr: int) -> Dictionary:
+	var s := Burn.create(seed, gr)
+	var b: Dictionary = BurnBots.BOTS.regular
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var log := []
+	var next := 0.0
+	var clock := 0.0
+	var used := 0
+	var redealt := false
+	while s.live() and clock < 300.0:
+		s.advance(2)
+		log.append(["s", 2])
+		clock += 2 * Burn.STEP
+		if s.swaps > 0 and s.live():
+			var cold := []
+			for c in s.cells.size():
+				if Burn.can_swap(s.cells[c]) and not s.cells[c].get("swap", 0):
+					cold.append(c)
+			assert_true(s.swap(cold[0], cold[1]).ok, "swap")
+			log.append(["w", cold[0], cold[1]])
+			used += 1
+			assert_eq(_tokens(s), 0, "none on the floor straight after")
+		if used > 0 and _tokens(s) > 0:
+			redealt = true
+		if clock >= next and s.live():
+			log.append_array(BurnBots.act(s, rng, b))
+			next = clock + float(b.every)
+	return {"s": s, "log": log, "used": used, "redealt": redealt}
+
+func test_swap_token_is_dealt_again_after_use_and_replays() -> void:
+	var gr := 12
+	var used := 0
+	var redealt := 0
+	for seed in range(1, 30):
+		var r := _swap_play(seed, gr)
+		var s: Burn = r.s
+		if r.used == 0:
+			continue
+		used += 1
+		redealt += 1 if r.redealt else 0
+		var q := ShiftRules.replay_burn(seed, gr, r.log)
+		assert_true(q != null, "replays")
+		if q == null:
+			return
+		assert_eq(q.credit, s.credit, "same gauge")
+		assert_eq(q.stats.swaps, r.used, "same swaps")
+		assert_eq(q.state, s.state, "same end")
+	assert_true(used >= 5, "bots run through swap tokens (%d)" % used)
+	assert_true(redealt >= 1, "a new token after a used swap (%d)" % redealt)
 
 func test_idle_floor_flames_out_after_breakers() -> void:
 	# nobody taps: the burn runs into something, the breakers forgive it
@@ -292,7 +391,7 @@ func test_take_seat_aboard() -> void:
 	fail("found no ship to join")
 
 func test_art_is_on_palette() -> void:
-	var texs := [BurnArt.cell_sprite(true), BurnArt.cell_sprite(false)]
+	var texs := [BurnArt.cell_sprite(true), BurnArt.cell_sprite(false), BurnArt.swap_sprite(true), BurnArt.swap_sprite(false)]
 	for k in ["I", "L", "X", "D", "S", "#"]:
 		for r in 4:
 			texs.append(BurnArt.tile(k, r, 0, 0, false))

@@ -61,7 +61,8 @@ static func replay_shunt(seed: int, grade: int, log: Array) -> Shunt:
 
 ## Replay a Burn (Engine) shift from its log. Entries: ["s", n] run n fixed
 ## steps, ["r", cell] turn a section (or aim the socket), ["d", 1|0] boost
-## on/off (or light it during the wait). A refused tap or boost is legal
+## on/off (or light it during the wait), ["w", a, b] spend the swap held on
+## sections a and b. A refused tap or boost is legal
 ## (the screen logs only what the engine accepted, but a late duplicate is
 ## harmless). The shift must be over at the end. Returns the engine, or null
 ## if the log is malformed or runs past the end.
@@ -85,6 +86,10 @@ static func replay_burn(seed: int, grade: int, log: Array) -> Burn:
 				if not s.live():
 					return null
 				s.boost(int(a[1]) != 0)
+			"w":
+				if not s.live() or a.size() < 3:
+					return null
+				s.swap(int(a[1]), int(a[2]))
 			_:
 				return null
 	return s

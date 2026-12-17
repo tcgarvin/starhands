@@ -10,6 +10,11 @@ extends RefCounted
 ##         the first section already joined, generous grace at a dead end
 ##   2     double bends (a friendly new piece)
 ##   4     bolted sections (one, then one more every 8 grades, max 5)
+##   9     the swap: a token on the floor; run the burn through it and you
+##         hold one swap of any two cold sections (bolted ones too). One
+##         held at a time; a new token is dealt 10 sections after you use
+##         it (Tim, 17 Dec 2026: a way out of a pickle the layout won't let
+##         you escape, between the bolts and the slag)
 ##   14    slag (a dead cell; one more every 14 grades, max 3)
 ##   1     straights on the rim (not the corners), so the burn can run along
 ##         the hull: 12% of rim sections at grade 1, rising to 20% by 17
@@ -30,6 +35,7 @@ static func params(grade: int) -> Dictionary:
 	match gr:
 		2: fresh = "double"
 		4: fresh = "bolt"
+		9: fresh = "swap"
 		14: fresh = "slag"
 	return {
 		"grade": gr,
@@ -41,6 +47,7 @@ static func params(grade: int) -> Dictionary:
 		"w_d": 0.12 if gr >= 2 else 0.0,
 		"rim_i": minf(0.2, 0.12 + 0.005 * (gr - 1)),   # straights along the hull (Tim, 14 Dec 2026)
 		"bolts": 0 if gr < 4 else mini(5, 1 + (gr - 4) / 8),
+		"swaps": 1 if gr >= 9 else 0,
 		"stones": 0 if gr < 14 else mini(3, 1 + (gr - 14) / 14),
 		"joined": 1 if gr < 6 else 0,
 		"breakers": 2 if gr < 6 else 1,

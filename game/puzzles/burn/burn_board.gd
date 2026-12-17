@@ -20,6 +20,8 @@ var _fx := {}          # cell -> {kind, t}
 var _shake := {}       # cell -> seconds left
 var _crash := {}       # {c, dir, t}
 var _clock := 0.0
+var pick := -1         # the first section picked for a swap
+var arming := false    # a swap is armed: taps pick sections, not turn them
 
 func side_w() -> int:
 	return RIM * 2 + C * (s.w if s else 7)
@@ -59,6 +61,13 @@ func on_events(ev: Array) -> void:
 				lead_max = maxf(0.1, s.lead)
 			"crash":
 				_crash = {"c": e.c, "dir": e.dir, "t": 0.0}
+			"swap_got":
+				_fx[e.c] = {"kind": "spark", "t": 0.0}
+
+## Two sections just traded places.
+func swapped(a: int, b: int) -> void:
+	_fx[a] = {"kind": "swap", "t": 0.0}
+	_fx[b] = {"kind": "swap", "t": 0.0}
 
 func refused(cell: int) -> void:
 	_shake[cell] = 0.18
@@ -114,6 +123,12 @@ func _draw() -> void:
 		if t.crumb:
 			var glow := int(_clock * 2.0) % 2 == 0
 			draw_texture(BurnArt.cell_sprite(glow), p + Vector2i((C - 8) / 2 + 1, (C - 10) / 2 + 1))
+		if t.get("swap", 0):
+			draw_texture(BurnArt.swap_sprite(int(_clock * 2.0) % 2 == 0), p + Vector2i((C - 10) / 2 + 1, (C - 10) / 2 + 1))
+		if arming and Burn.can_swap(t):
+			_corners(p, Pal.TEAL if i != pick else Pal.CYAN)
+		if i == pick:
+			_frame(p, Pal.CYAN if int(_clock * 6.0) % 2 == 0 else Pal.ICE)
 		if _fx.has(i):
 			_effect(p, _fx[i])
 	_head()
@@ -166,9 +181,28 @@ func _ring() -> void:
 		var q := Vector2i(roundi(p.x + cos(a) * (C / 2 - 1.0)) - 1, roundi(p.y + sin(a) * (C / 2 - 1.0)) - 1)
 		draw_rect(Rect2(q, Vector2i(2, 2)), (Pal.RED if s.state == "hold" else Pal.CREAM) if i < lit else Pal.SOOT)
 
+## Marks on a section a swap can move: a pixel L in each corner.
+func _corners(p: Vector2i, c: Color) -> void:
+	var e := C - 3
+	for q in [Vector2i(1, 1), Vector2i(e, 1), Vector2i(1, e), Vector2i(e, e)]:
+		var dx := 1 if q.x == 1 else -1
+		var dy := 1 if q.y == 1 else -1
+		draw_rect(Rect2(p + q, Vector2i(1, 1)), c)
+		draw_rect(Rect2(p + q + Vector2i(dx, 0), Vector2i(1, 1)), c)
+		draw_rect(Rect2(p + q + Vector2i(0, dy), Vector2i(1, 1)), c)
+
+func _frame(p: Vector2i, c: Color) -> void:
+	draw_rect(Rect2(p, Vector2i(C, 2)), c)
+	draw_rect(Rect2(p + Vector2i(0, C - 2), Vector2i(C, 2)), c)
+	draw_rect(Rect2(p, Vector2i(2, C)), c)
+	draw_rect(Rect2(p + Vector2i(C - 2, 0), Vector2i(2, C)), c)
+
 func _effect(p: Vector2i, fx: Dictionary) -> void:
 	var t: float = fx.t
 	match fx.kind:
+		"swap":
+			if int(t * 16.0) % 2 == 0:
+				_frame(p, Pal.CYAN)
 		"spark":
 			var r := int(t * 30.0)
 			for d in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
