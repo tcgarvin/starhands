@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stitch</title>
+<meta name="claude:search" content="Stitch is a low-fidelity repair puzzle prototype for Spacehands: weld the branching cracks in a hull plate by drawing along them with your thumb, closing every crack in as few strokes as you can. Each plate has a par. Starlight shows through the open cracks; the weld glows orange and cools to silver. Like a draw-it-in-one-line puzzle on a damaged spaceship.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Hanken+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root {
+  --bg: #E7ECF2; --surface: #FFFFFF; --well: #D9E0E9; --ink: #131A25; --ink-2: #556176; --line: #C0CAD7;
+  --panel: #111723; --panel-edge: #111723; --accent: #8F5B00; --warn: #BF3329;
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #090D14; --surface: #141B27; --well: #1B2433; --ink: #E8EDF4; --ink-2: #97A3B6; --line: #283344;
+  --panel-edge: #2A3548; --accent: #FFC53D; --warn: #FF7B6E; color-scheme: dark; } }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.4 var(--font-body); box-sizing: border-box;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.app { position: relative; height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+h1 { margin: 0; font: 900 30px/1 var(--font-display); letter-spacing: .09em; text-transform: uppercase; }
+h1 i { font-style: normal; color: var(--accent); }
+.actions { display: flex; gap: 6px; }
+button { font: 600 13px/1 var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; cursor: pointer; min-height: 36px; }
+button:hover { background: var(--well); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); padding: 13px 20px; font-size: 15px; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat { display: flex; flex-direction: column; gap: 3px; }
+.lbl { font: 600 11px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.stat output { font: 900 26px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.stat output.over { color: var(--warn); }
+.stage { flex: 1 1 auto; min-height: 280px; display: grid; place-items: center; }
+.panel { position: relative; }
+canvas { display: block; background: var(--panel); border-radius: 16px; box-shadow: 0 0 0 1px var(--panel-edge), 0 8px 24px rgb(0 0 0 / .18); touch-action: none; user-select: none; -webkit-user-select: none; }
+.coach { margin: 0; min-height: 2.9em; color: var(--ink-2); text-wrap: balance; }
+.coach b { color: var(--ink); }
+.banner { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; place-items: center; padding: 16px 0 14px; border-radius: 0 0 16px 16px; background: rgb(11 15 23 / .94); box-shadow: 0 -10px 30px rgb(0 0 0 / .35); }
+.banner > div { text-align: center; color: #fff; padding: 0 18px; max-width: 380px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.banner h2 { margin: 0 0 4px; font: 900 44px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: #FFC53D; }
+.banner h2.rough { color: #FF9C8F; }
+.banner p { margin: 0; font: 600 16px/1.45 var(--font-body); }
+.banner small { display: block; font-size: 13px; opacity: .75; }
+.banner .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.banner button { background: #1E2738; color: #fff; border-color: #3A465C; }
+.banner button.go { background: #FFC53D; color: #131A25; border-color: #FFC53D; }
+.tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 6px 0; width: 100%; }
+.tile { border-radius: 8px; padding: 6px 2px; background: #1E2738; font: 800 12px/1.2 var(--font-body); }
+.tile b { display: block; font: 900 18px/1 var(--font-display); }
+.tile.sound { box-shadow: inset 0 0 0 1px #FFC53D; } .tile.sound b { color: #FFC53D; }
+.tile.rough b { color: #FF9C8F; }
+.sheet { position: absolute; inset: 0; z-index: 20; display: grid; place-items: start center; background: color-mix(in srgb, var(--bg) 86%, transparent); overflow-y: auto; }
+.card { width: min(100%, 460px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: 8px 0; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .22); }
+.card h2 { margin: 0; font: 900 28px/1.05 var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.card p, .card ul { margin: 0; color: var(--ink-2); }
+.card ul { padding-left: 18px; display: grid; gap: 5px; }
+.card b { color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row .lbl { width: 84px; }
+#gradeN { font: 900 26px/1 var(--font-display); min-width: 2ch; text-align: center; }
+</style></head><body>
+<div class="app">
+  <div class="top">
+    <h1>St<i>i</i>tch</h1>
+    <div class="actions"><button id="resetBtn">Reset plate</button><button id="helpBtn">Help</button><button id="newBtn">New shift</button></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="lbl">Grade</span><output id="grade">1</output></div>
+    <div class="stat"><span class="lbl">Plate</span><output id="round">1/6</output></div>
+    <div class="stat"><span class="lbl">Strikes</span><output id="strikes">0/1</output></div>
+    <div class="stat"><span class="lbl">Score</span><output id="score">0</output></div>
+  </div>
+  <div class="stage" id="stage"><div class="panel" id="panel"><canvas id="cv"></canvas><div class="banner" id="banner" hidden><div id="bannerIn"></div></div></div></div>
+  <p class="coach" id="coach"></p>
+
+  <div class="sheet" id="help" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="helpH">
+    <h2 id="helpH">Weld the plate</h2>
+    <ul>
+      <li>Starlight shows through the <b>cracks</b>. Put your thumb on a <b>brass stud</b> and draw along a crack to weld it.</li>
+      <li>Keep going through the studs as far as the open crack lets you. A finished weld is closed to the torch: you can't run back along it.</li>
+      <li>Lifting your thumb ends the <b>strike</b>. Touch back near the torch within half a second to carry on. Otherwise an unfinished stretch fizzles back to the last stud.</li>
+      <li>Every plate has a <b>par</b>: the fewest strikes that close it. At par it's SOUND, one over is PATCHED, more is ROUGH. Nothing fails.</li>
+      <li>The <b>torch bar</b> starts at your first strike, so look as long as you like first. Finishing warm scores a bonus; each extra strike cools it.</li>
+      <li>Six plates a shift. Five at par and you go up a grade.</li>
+    </ul>
+    <div class="row"><span class="lbl">Grade</span><button id="gDown" aria-label="Lower grade">−</button><span id="gradeN">1</span><button id="gUp" aria-label="Higher grade">+</button><button id="gGo">Start a shift here</button></div>
+    <div class="row"><span class="lbl">Thumb</span><button data-t="thumb" data-v="loupe">Direct + loupe</button><button data-t="thumb" data-v="direct">Direct</button><button data-t="thumb" data-v="offset">Offset above</button></div>
+    <div class="row"><span class="lbl">Torch</span><button data-t="speed" data-v="free">Free speed</button><button data-t="speed" data-v="limited">Limited speed</button></div>
+    <div class="row"><span class="lbl">Par warning</span><button data-t="warn" data-v="end">At the end</button><button data-t="warn" data-v="live">Live</button></div>
+    <div class="row"><span class="lbl">Sound</span><button data-t="sound" data-v="on">On</button><button data-t="sound" data-v="off">Off</button></div>
+    <p style="font-size:13px" id="tally"></p>
+    <p style="font-size:13px">Prototype for playtesting. Puzzle design by Codex and Fable (docs/repair/proto-spec.md).</p>
+    <button class="primary" id="helpClose">Back to the plate</button>
+  </div></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const opts = Object.assign({ thumb: 'loupe', speed: 'free', warn: 'end', sound: 'on' }, store.get('stitch.opts', {}));
+let grade = store.get('stitch.grade', 1);
+const tally = Object.assign({ fresh: 0, beat: 0, leave: 0 }, store.get('stitch.tally', {}));
+const ROUNDS = 6, GRAB = 52, WARM = [30, 26, 22, 20, 18];
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- plates: studs on a 5 x 7 lattice; edges [a, b, opts] ---------- */
+// opts: via [[c,r]...], bow (perpendicular offset), loop [angleDeg, radius] for a ring on one stud
+const N = (...xy) => xy;
+const AUTH = [
+ [ // grade 1
+  { name: 'Hairline', n: { A: N(1, 0), B: N(3, 6) }, e: [['A', 'B', { via: [[0, 2], [3, 3], [1, 5]] }]] },
+  { name: 'Fork', n: { J: N(2, 3), A: N(0, 0), B: N(4, 1), C: N(2, 6) }, e: [['J', 'A'], ['J', 'B'], ['J', 'C', { via: [[3, 5]] }]] },
+  { name: 'Loop with a tail', n: { J: N(2, 4), K: N(2, 1), T: N(1, 6) }, e: [['J', 'K', { bow: 1.4 }], ['J', 'K', { bow: -1.4 }], ['J', 'T']] },
+  { name: 'Two cracks', n: { A: N(0, 0), B: N(1, 6), R: N(3, 3) }, e: [['A', 'B', { via: [[1, 2], [0, 4]] }], ['R', 'R', { loop: [-90, 1.3] }]] },
+  { name: 'The bridge', n: { P: N(2, 1.6), Q: N(2, 4.4) }, e: [['P', 'P', { loop: [-90, 1.1] }], ['P', 'Q', { via: [[1.6, 3]] }], ['Q', 'Q', { loop: [90, 1.1] }]] },
+  { name: 'Box and whiskers', n: { TL: N(0, 1), TR: N(4, 1), BR: N(4, 5), BL: N(0, 5), W1: N(2, 0), W2: N(2, 6) },
+    e: [['TL', 'TR'], ['TR', 'BR'], ['BR', 'BL'], ['BL', 'TL'], ['TL', 'BR'], ['TR', 'W1'], ['BL', 'W2']] },
+ ],
+ [ // grade 2
+  { name: 'Ringed hairline', n: { A: N(0, 0), J: N(2, 3), B: N(4, 6) }, e: [['A', 'J', { via: [[1, 2]] }], ['J', 'J', { loop: [0, 1.0] }], ['J', 'B', { via: [[2, 5]] }]] },
+  { name: 'Double fork', n: { J1: N(1, 3), J2: N(3, 3), A: N(0, 0), B: N(0, 6), C: N(4, 0), D: N(4, 6) },
+    e: [['J1', 'J2'], ['J1', 'A'], ['J1', 'B'], ['J2', 'C'], ['J2', 'D']] },
+  { name: 'Theta and tail', n: { J: N(2, 0.6), K: N(2, 4.4), T: N(3, 6) }, e: [['J', 'K', { bow: 1.6 }], ['J', 'K'], ['J', 'K', { bow: -1.6 }], ['K', 'T']] },
+  { name: 'Fork and ring', n: { J: N(1, 3), A: N(0, 0), B: N(0, 6), C: N(2, 5), R: N(3, 1.5) },
+    e: [['J', 'A'], ['J', 'B'], ['J', 'C'], ['R', 'R', { loop: [60, 1.0] }]] },
+  { name: 'Three rings', n: { P: N(1, 1), Q: N(3, 3), R: N(1, 5) }, e: [['P', 'P', { loop: [-150, 0.9] }], ['P', 'Q'], ['Q', 'Q', { loop: [0, 0.8] }], ['Q', 'R'], ['R', 'R', { loop: [150, 0.9] }]] },
+  { name: 'Window', n: { a: N(0, 1), b: N(2, 1), c: N(4, 1), d: N(0, 3), e: N(2, 3), f: N(4, 3), g: N(0, 5), h: N(2, 5), i: N(4, 5) },
+    e: [['a', 'b'], ['b', 'c'], ['d', 'e'], ['e', 'f'], ['g', 'h'], ['h', 'i'], ['a', 'd'], ['d', 'g'], ['b', 'e'], ['e', 'h'], ['c', 'f'], ['f', 'i'], ['a', 'e']] },
+ ],
+ [ // grade 3
+  { name: 'String of rings', n: { A: N(0, 0), J1: N(1, 1.8), J2: N(3, 3), J3: N(1, 4.4), B: N(4, 6) },
+    e: [['A', 'J1'], ['J1', 'J1', { loop: [180, 0.8] }], ['J1', 'J2'], ['J2', 'J2', { loop: [0, 0.8] }], ['J2', 'J3'], ['J3', 'J3', { loop: [180, 0.8] }], ['J3', 'B', { via: [[2, 6]] }]] },
+  { name: 'Branches', n: { J1: N(2, 2), J2: N(2, 4), A: N(0, 0), B: N(4, 0), C: N(0, 6), D: N(4, 6), E: N(4, 3) },
+    e: [['J1', 'A'], ['J1', 'B'], ['J1', 'J2'], ['J2', 'C'], ['J2', 'D'], ['J2', 'E']] },
+  { name: 'Ringed theta', n: { J: N(2, 1.4), K: N(2, 4.6), T: N(3.6, 6) }, e: [['J', 'J', { loop: [-90, 0.7] }], ['J', 'K', { bow: 1.6 }], ['J', 'K'], ['J', 'K', { bow: -1.6 }], ['K', 'T']] },
+  { name: 'Three cracks', n: { A: N(0, 0), B: N(1.5, 2), R: N(3.2, 1.2), J: N(2, 4.5), C: N(0, 6), D: N(4, 6), E: N(4, 3.2) },
+    e: [['A', 'B', { via: [[0.4, 1.5]] }], ['R', 'R', { loop: [0, 0.8] }], ['J', 'C'], ['J', 'D'], ['J', 'E']] },
+  { name: 'Spurred bridge', n: { P: N(1, 1), M: N(2, 3), Q: N(3, 5), S: N(4, 1.5) },
+    e: [['P', 'P', { loop: [-135, 0.9] }], ['P', 'M'], ['M', 'Q'], ['Q', 'Q', { loop: [45, 0.9] }], ['M', 'S'], ['M', 'M', { loop: [180, 0.8] }]] },
+  { name: 'Leaded window', n: { a: N(0, 1), b: N(2, 1), c: N(4, 1), d: N(0, 3), e: N(2, 3), f: N(4, 3), g: N(0, 5), h: N(2, 5), i: N(4, 5) },
+    e: [['a', 'b'], ['b', 'c'], ['d', 'e'], ['e', 'f'], ['g', 'h'], ['h', 'i'], ['a', 'd'], ['d', 'g'], ['b', 'e'], ['e', 'h'], ['c', 'f'], ['f', 'i'], ['a', 'e'], ['e', 'i']] },
+ ],
+];
+
+function mirrorPlate(p) {
+  const n = {}; for (const k in p.n) n[k] = [4 - p.n[k][0], p.n[k][1]];
+  const e = p.e.map(([a, b, o]) => { o = o || {}; const q = {};
+    if (o.via) q.via = o.via.map(([c, r]) => [4 - c, r]);
+    if (o.bow) q.bow = -o.bow;
+    if (o.loop) q.loop = [180 - o.loop[0], o.loop[1]];
+    return [a, b, q]; });
+  return { name: p.name, n, e };
+}
+
+/* graph helpers on a plate spec: ids are indices */
+function graphOf(p) {
+  const ids = Object.keys(p.n), ix = Object.fromEntries(ids.map((k, i) => [k, i]));
+  return { nodes: ids.map(k => p.n[k]), edges: p.e.map(([a, b, o]) => ({ a: ix[a], b: ix[b], o: o || {} })) };
+}
+function degrees(nn, edges, open) {
+  const d = new Array(nn).fill(0);
+  edges.forEach((e, i) => { if (open && !open[i]) return; d[e.a]++; d[e.b]++; });
+  return d;
+}
+function components(nn, edges, open) { // components over open edges: list of {nodes:Set, edges:[i]}
+  const par = [...Array(nn).keys()], f = x => par[x] === x ? x : (par[x] = f(par[x]));
+  edges.forEach((e, i) => { if (!open || open[i]) par[f(e.a)] = f(e.b); });
+  const m = new Map();
+  edges.forEach((e, i) => { if (open && !open[i]) return; const r = f(e.a); if (!m.has(r)) m.set(r, { nodes: new Set(), edges: [] }); const c = m.get(r); c.nodes.add(e.a); c.nodes.add(e.b); c.edges.push(i); });
+  return [...m.values()];
+}
+// Fewest strikes to close the open edges; if `head` is given, a strike already standing there continues for free.
+function needed(G, open, head) {
+  const d = degrees(G.nodes.length, G.edges, open);
+  let total = 0;
+  for (const c of components(G.nodes.length, G.edges, open)) {
+    const odd = [...c.nodes].filter(v => d[v] % 2).length;
+    if (head != null && c.nodes.has(head)) total += odd === 0 ? 0 : (d[head] % 2 ? odd / 2 - 1 : odd / 2);
+    else total += Math.max(1, odd / 2);
+  }
+  return total;
+}
+const parOf = G => needed(G, G.edges.map(() => true), null);
+
+// A par solution: list of trails, each [{e, from}] (Hierholzer with virtual edges pairing odd studs).
+function parSolution(G) {
+  const trails = [];
+  const d = degrees(G.nodes.length, G.edges, null);
+  for (const c of components(G.nodes.length, G.edges, null)) {
+    const E = c.edges.map(i => ({ a: G.edges[i].a, b: G.edges[i].b, id: i }));
+    const odd = [...c.nodes].filter(v => d[v] % 2);
+    for (let k = 0; k < odd.length; k += 2) E.push({ a: odd[k], b: odd[k + 1], id: -1 });
+    const adj = new Map(); E.forEach((e, j) => { for (const v of [e.a, e.b]) { if (!adj.has(v)) adj.set(v, []); adj.get(v).push(j); } });
+    const used = new Array(E.length).fill(false);
+    const start = odd.length ? odd[0] : E[0].a;
+    const stack = [{ v: start, j: -1 }], circ = [];
+    while (stack.length) {
+      const top = stack[stack.length - 1], L = adj.get(top.v);
+      while (L.length && used[L[L.length - 1]]) L.pop();
+      if (!L.length) { circ.push(stack.pop()); continue; }
+      const j = L.pop(); used[j] = true; const e = E[j];
+      stack.push({ v: e.a === top.v ? e.b : e.a, j });
+    }
+    circ.reverse(); // circ[k].j is the edge used to arrive at circ[k].v
+    const steps = []; for (let k = 1; k < circ.length; k++) steps.push({ j: circ[k].j, from: circ[k - 1].v });
+    let s0 = steps.findIndex(s => E[s.j].id === -1);
+    const rot = s0 < 0 ? steps : steps.slice(s0 + 1).concat(steps.slice(0, s0 + 1));
+    let cur = [];
+    for (const s of rot) {
+      if (E[s.j].id === -1) { if (cur.length) trails.push(cur); cur = []; }
+      else cur.push({ e: E[s.j].id, from: s.from });
+    }
+    if (cur.length) trails.push(cur);
+  }
+  return trails;
+}
+
+/* generator for grades 4-5 and FRESH PLATE */
+function segX(p1, p2, p3, p4) {
+  const d = (a, b, c) => (c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0]);
+  const d1 = d(p3, p4, p1), d2 = d(p3, p4, p2), d3 = d(p1, p2, p3), d4 = d(p1, p2, p4);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && Math.abs(d1) > 1e-9 && Math.abs(d2) > 1e-9;
+}
+function generate(seed, g) {
+  const R = rng(seed);
+  for (let tries = 0; tries < 2000; tries++) {
+    const k = 6 + Math.floor(R() * (g >= 5 ? 4 : 3)), pts = [];
+    while (pts.length < k) {
+      const c = Math.floor(R() * 5), r = Math.floor(R() * 7);
+      if (pts.every(q => Math.hypot(q[0] - c, q[1] - r) >= 1.4)) pts.push([c, r]);
+      if (R() < 0.001) break;
+    }
+    if (pts.length < k) continue;
+    const segs = [], edges = [], deg = new Array(k).fill(0);
+    const crosses = (i, j) => segs.some(s => s.i !== i && s.i !== j && s.j !== i && s.j !== j && segX(pts[i], pts[j], pts[s.i], pts[s.j]));
+    let ok = true;
+    for (let i = 1; i < k && ok; i++) {
+      const cand = [...Array(i).keys()].sort((x, y) => Math.hypot(pts[x][0] - pts[i][0], pts[x][1] - pts[i][1]) - Math.hypot(pts[y][0] - pts[i][0], pts[y][1] - pts[i][1]));
+      const j = cand.slice(0, 3).find(j => deg[j] < 3 && !crosses(i, j));
+      if (j == null) { ok = false; break; }
+      segs.push({ i, j }); edges.push([i, j, {}]); deg[i]++; deg[j]++;
+    }
+    if (!ok) continue;
+    // loops: an extra chord or a ring
+    const loops = 1 + Math.floor(R() * 2);
+    let made = 0;
+    for (let t = 0; t < 40 && made < loops; t++) {
+      if (R() < 0.45) {
+        const i = Math.floor(R() * k); if (deg[i] > 2) continue;
+        const nb = segs.filter(s => s.i === i || s.j === i).map(s => pts[s.i === i ? s.j : s.i]);
+        let ax = 0, ay = 0; nb.forEach(q => { ax += q[0] - pts[i][0]; ay += q[1] - pts[i][1]; });
+        const ang = Math.atan2(-ay, -ax) * 180 / Math.PI, cx = pts[i][0] + 0.8 * Math.cos(ang * Math.PI / 180), cy = pts[i][1] + 0.8 * Math.sin(ang * Math.PI / 180);
+        if (cx < -0.3 || cx > 4.3 || cy < -0.3 || cy > 6.3) continue;
+        if (pts.some((q, m) => m !== i && Math.hypot(q[0] - cx, q[1] - cy) < 1.3)) continue;
+        edges.push([i, i, { loop: [ang, 0.75] }]); deg[i] += 2; made++;
+      } else {
+        const i = Math.floor(R() * k), j = Math.floor(R() * k);
+        if (i === j || deg[i] > 2 || deg[j] > 2) continue;
+        const dd = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+        if (dd > 2.9 || segs.some(s => (s.i === i && s.j === j) || (s.i === j && s.j === i)) || crosses(i, j)) continue;
+        segs.push({ i, j }); edges.push([i, j, {}]); deg[i]++; deg[j]++; made++;
+      }
+    }
+    if (made === 0) continue;
+    const spec = { name: 'Fresh plate', n: Object.fromEntries(pts.map((p, i) => ['n' + i, p])), e: edges.map(([a, b, o]) => ['n' + a, 'n' + b, o]) };
+    const G = graphOf(spec), par = parOf(G);
+    if (par < 2 || par > 4 || G.edges.length < 7 || deg.some(x => x > 4)) continue;
+    if (deg.filter(x => x >= 3).length < 2) continue;
+    return spec;
+  }
+  return AUTH[2][1];
+}
+
+/* ---------- geometry (lattice -> px) ---------- */
+let W = 360, H = 460, dpr = 1, U = 60, OX = 0, OY = 0;
+const BAR = 26;
+const cv = $('cv'), ctx = cv.getContext('2d');
+const mask = document.createElement('canvas'), mctx = mask.getContext('2d');
+const stars = document.createElement('canvas'), sctx = stars.getContext('2d');
+const copy = document.createElement('canvas'), cctx = copy.getContext('2d');
+function layout() {
+  const st = $('stage').getBoundingClientRect();
+  const w = Math.min(st.width, 480), h = Math.min(st.height, w * 1.32);
+  W = Math.floor(Math.min(w, h / 1.25)); H = Math.floor(Math.min(h, W * 1.32));
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  for (const c of [cv, mask, stars, copy]) { c.width = W * dpr; c.height = H * dpr; }
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ph = H - BAR - 10, m = 34;
+  U = Math.min((W - 2 * m) / 4, (ph - 2 * m) / 6);
+  OX = (W - 4 * U) / 2; OY = (ph - 6 * U) / 2 + 4;
+  makeStars();
+  if (P) buildGeom(P);
+}
+const L2P = ([c, r]) => [OX + c * U, OY + r * U];
+function buildGeom(p) {
+  const R = rng(p.seed || 1);
+  p.np = p.G.nodes.map(L2P);
+  p.geo = p.G.edges.map((e, i) => {
+    let lat;
+    const A = p.G.nodes[e.a], B = p.G.nodes[e.b];
+    if (e.o.loop) {
+      const [ang, rad] = e.o.loop, a = ang * Math.PI / 180, cx = A[0] + rad * Math.cos(a), cy = A[1] + rad * Math.sin(a);
+      lat = []; for (let k = 0; k <= 28; k++) { const t = a + Math.PI + k / 28 * 2 * Math.PI, rr = rad * (1 + (k && k < 28 ? (R() - .5) * .12 : 0)); lat.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); }
+    } else {
+      const ctrl = [A].concat(e.o.via || []);
+      if (e.o.bow) { const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+        const nx = -dy / l, ny = dx / l; ctrl.push([mx + nx * e.o.bow * .7 - dx * .22, my + ny * e.o.bow * .7 - dy * .22], [mx + nx * e.o.bow * .7 + dx * .22, my + ny * e.o.bow * .7 + dy * .22]); }
+      ctrl.push(B);
+      lat = [A];
+      for (let s = 1; s < ctrl.length; s++) {
+        const p0 = ctrl[s - 1], p1 = ctrl[s], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy), n = Math.max(2, Math.round(l / 0.3));
+        for (let k = 1; k <= n; k++) {
+          const t = k / n, j = (k < n || s < ctrl.length - 1) && !(k === n) ? (R() - .5) * .16 : 0;
+          lat.push([p0[0] + dx * t - dy / l * j, p0[1] + dy * t + dx / l * j]);
+        }
+      }
+    }
+    const pts = lat.map(L2P);
+    const mk = arr => { const cum = [0]; for (let k = 1; k < arr.length; k++) cum.push(cum[k - 1] + Math.hypot(arr[k][0] - arr[k - 1][0], arr[k][1] - arr[k - 1][1])); return { pts: arr, cum, L: cum[cum.length - 1] }; };
+    return { fw: mk(pts), bw: mk(pts.slice().reverse()) };
+  });
+}
+function pointAt(path, s) {
+  const { pts, cum } = path; if (s <= 0) return pts[0]; if (s >= path.L) return pts[pts.length - 1];
+  let k = 1; while (cum[k] < s) k++;
+  const t = (s - cum[k - 1]) / (cum[k] - cum[k - 1] || 1);
+  return [pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * t, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * t];
+}
+function project(path, p, s0, s1) { // nearest point within arc [s0, s1] -> {s, d}
+  const { pts, cum } = path; let best = { s: s0, d: 1e9 };
+  for (let k = 1; k < pts.length; k++) {
+    if (cum[k] < s0 || cum[k - 1] > s1) continue;
+    const a = pts[k - 1], b = pts[k], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
+    let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2; t = Math.max(0, Math.min(1, t));
+    let s = cum[k - 1] + t * (cum[k] - cum[k - 1]); s = Math.max(s0, Math.min(s1, s));
+    const q = pointAt(path, s), d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (d < best.d) best = { s, d };
+  }
+  return best;
+}
+function pathFrom(p, i, from) { const e = p.G.edges[i]; return e.a === from ? p.geo[i].fw : p.geo[i].bw; }
+
+/* ---------- state ---------- */
+let P = null, round = 0, score = 0, results = [], mode = 'shift', shiftPlates = [], banner = null;
+let strike = null, grace = null, aim = null, down = false, strikes = 0, warmT0 = null, warmLost = 0, resets = 0, lost = null;
+let sparks = [], doneAt = null, drop = 0, showPar = null, helpOpen = false, lastT = performance.now();
+const plateIx = () => round - 1;
+
+function makePlate(spec, seed, mirror) {
+  const s = mirror ? mirrorPlate(spec) : spec;
+  const G = graphOf(s);
+  const p = { spec, mirror, name: s.name, G, seed, open: G.edges.map(() => true), welded: G.edges.map(() => 0), par: parOf(G) };
+  p.sol = parSolution(G);
+  buildGeom(p);
+  return p;
+}
+function plateFor(g, i, seed) {
+  if (g <= 3) return makePlate(AUTH[g - 1][i], seed, seed % 2 === 1);
+  return makePlate(Object.assign({}, generate(seed, g), { name: 'Plate ' + (i + 1) }), seed, false);
+}
+function newShift(g) {
+  if (g) grade = g; store.set('stitch.grade', grade);
+  mode = 'shift'; round = 0; score = 0; results = []; shiftPlates = [];
+  const base = (Math.random() * 1e9) | 0;
+  for (let i = 0; i < ROUNDS; i++) shiftPlates.push({ g: grade, i, seed: base + i });
+  nextPlate();
+}
+function nextPlate() { round++; const s = shiftPlates[plateIx()]; startPlate(plateFor(s.g, s.i, s.seed)); }
+function startPlate(p, keepResets) {
+  P = p; strike = null; grace = null; strikes = 0; warmT0 = null; warmLost = 0; lost = null; doneAt = null; drop = 0; sparks = []; showPar = null;
+  if (!keepResets) resets = 0;
+  P.t0 = performance.now();
+  hideBanner(); readouts();
+  const n = P.par;
+  if (mode === 'shift' && round === 1 && grade === 1) say('Put your thumb on a <b>brass stud</b> and draw along the crack. Par <b>1</b>: one stroke closes it.');
+  else say(`<b>${P.name}.</b> Par <b>${n}</b>: ${n === 1 ? 'one stroke' : n + ' strokes'} can close ${P.G.edges.length > 1 ? 'every crack' : 'it'}. Look first; the torch bar starts at your first strike.`);
+}
+function resetPlate() {
+  if (!P || doneAt) return;
+  resets++; const keep = { t0: P.t0, w: warmT0, l: warmLost };
+  const p = makePlate(P.spec, P.seed, P.mirror); startPlate(p, true); P.t0 = keep.t0;
+  warmT0 = keep.w; warmLost = keep.l;
+  sfx.fizz(); say('Plate re-cracked. Strikes back to zero, but the torch bar keeps running.');
+}
+function readouts() {
+  $('grade').textContent = mode === 'fresh' ? 'Free' : mode === 'beat' ? 'Redo' : grade;
+  $('round').textContent = mode === 'shift' ? Math.min(round, ROUNDS) + '/' + ROUNDS : '—';
+  const o = $('strikes'); o.textContent = strikes + '/' + (P ? P.par : 0); o.classList.toggle('over', !!P && strikes > P.par);
+  $('score').textContent = score.toLocaleString('en-US');
+}
+function say(h) { $('coach').innerHTML = h; }
+const warmTotal = () => WARM[Math.min(grade, 5) - 1];
+function warmth(now) { if (warmT0 == null) return 1; return Math.max(0, 1 - ((now - warmT0) / 1000 + warmLost) / warmTotal()); }
+
+/* ---------- welding ---------- */
+function headPos() {
+  if (!strike) return null;
+  if (strike.edge == null) return P.np[strike.node];
+  return pointAt(strike.path, strike.s);
+}
+function nodeHasOpen(v) { return P.G.edges.some((e, i) => P.open[i] && (e.a === v || e.b === v)); }
+function tryStart(p) {
+  let best = null, bd = GRAB;
+  P.np.forEach((q, v) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd && nodeHasOpen(v)) { bd = d; best = v; } });
+  if (best == null) return false;
+  strike = { node: best, edge: null, s: 0, path: null, from: null, commits: 0 };
+  sfx.tick();
+  return true;
+}
+function pickExit(v, p) { // the open crack leaving stud v that the thumb is following
+  let best = null;
+  P.G.edges.forEach((e, i) => {
+    if (!P.open[i] || (e.a !== v && e.b !== v)) return;
+    const dirs = e.a === e.b ? [P.geo[i].fw, P.geo[i].bw] : [pathFrom(P, i, v)];
+    for (const path of dirs) {
+      const pr = project(path, p, 0, Math.min(path.L, 2.2 * U));
+      if (pr.s > 5 && pr.d < 38 && (!best || pr.d < best.d)) best = { i, path, d: pr.d };
+    }
+  });
+  return best;
+}
+function advance(p, dt) {
+  if (!strike || doneAt) return;
+  let budget = opts.speed === 'limited' ? 1.5 * W * dt : 1e9;
+  for (let guard = 0; guard < 8; guard++) {
+    if (strike.edge == null) {
+      const v = strike.node, q = P.np[v];
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 14) return;
+      const best = pickExit(v, p);
+      if (!best) return;
+      strike.edge = best.i; strike.path = best.path; strike.from = v; strike.s = 0;
+    } else if (strike.s < 0.7 * U) { // near the stud the thumb may still be choosing: let it change its mind
+      const best = pickExit(strike.from, p);
+      if (best && best.path !== strike.path) {
+        const cur = project(strike.path, p, 0, strike.s + 2.4 * U);
+        if (best.d + 4 < cur.d) { strike.edge = best.i; strike.path = best.path; strike.s = 0; }
+      }
+    }
+    const path = strike.path, pr = project(path, p, Math.max(0, strike.s - 6), strike.s + 2.4 * U);
+    if (pr.d > 46 || pr.s <= strike.s) return;
+    const step = Math.min(pr.s - strike.s, budget); budget -= step; strike.s += step;
+    if (strike.s >= path.L - 1) commit();
+    else return;
+    if (budget <= 0) return;
+  }
+}
+function commit() {
+  const i = strike.edge, from = strike.from, e = P.G.edges[i], to = e.a === from ? e.b : e.a;
+  P.open[i] = false; P.welded[i] = performance.now();
+  strike.edge = null; strike.path = null; strike.node = to; strike.s = 0; strike.commits++;
+  if (strike.commits === 1) {
+    strikes++;
+    if (warmT0 == null) warmT0 = performance.now(); else if (strikes > 1) warmLost += 1.5;
+  }
+  sfx.tick(); burst(P.np[to], 6);
+  readouts();
+  if (!P.open.some(Boolean)) { finishPlate(); return; }
+  if (!lost && strikes + needed(P.G, P.open, to) > P.par) markLost(from);
+}
+function markLost(v) {
+  lost = { node: v, at: performance.now() };
+  if (opts.warn === 'live') say('<b>Par is gone.</b> That stretch left more cracks than strikes. The ringed stud is where it slipped. <b>Reset plate</b> to try again, or finish it out.');
+}
+function endStrike(rollback) {
+  if (!strike) return;
+  if (rollback && strike.edge != null && strike.s > 0) { sfx.fizz(); burst(pointAt(strike.path, strike.s), 4, true); }
+  const at = strike.edge != null ? strike.from : strike.node;
+  strike = null; grace = null;
+  if (!doneAt && !lost && P.open.some(Boolean) && strikes + needed(P.G, P.open, null) > P.par) markLost(at);
+}
+
+/* ---------- plate end ---------- */
+function finishPlate() {
+  const now = performance.now(); doneAt = now; strike = null; grace = null;
+  sfx.clunk();
+  const w = warmth(now), over = strikes - P.par;
+  let mark, pts;
+  if (over <= 0) { mark = 'SOUND'; pts = Math.round(100 + 50 * w + (resets === 0 ? 25 : 0)); }
+  else if (over === 1) { mark = 'PATCHED'; pts = 60; }
+  else { mark = 'ROUGH'; pts = 30; }
+  const secs = (now - P.t0) / 1000;
+  const res = { mark, pts, strikes, par: P.par, secs, firstGo: resets === 0, plate: { spec: P.spec, seed: P.seed, mirror: P.mirror } };
+  if (mode === 'shift') { score += pts; results.push(res); }
+  say(mark === 'SOUND' ? `<b>Sound.</b> Closed in ${strikes}, the fewest it can be done in.` : `<b>${mark === 'PATCHED' ? 'Patched' : 'Rough'}.</b> ${strikes} strikes where ${P.par} would do. <b>Show par</b> plays the fewest-strike route.`);
+  readouts();
+  setTimeout(() => plateBanner(res), 900);
+}
+function plateBanner(r) {
+  const sub = r.mark === 'SOUND' ? `${r.strikes} ${r.strikes === 1 ? 'strike' : 'strikes'}, at par${r.firstGo ? ', first go' : ''}.` : `${r.strikes} strikes, par ${r.par}.${lost ? ' The ring shows where par slipped away.' : ''}`;
+  const btns = [];
+  if (r.mark !== 'SOUND') btns.push(['showpar', 'Show par']);
+  btns.push(['retry', 'Try again']);
+  btns.push(['next', mode === 'shift' ? (round >= ROUNDS ? 'End of shift' : 'Next plate') : 'Done', true]);
+  showBanner(`<h2 class="${r.mark === 'ROUGH' ? 'rough' : ''}">${r.mark}</h2><p>${sub}</p>${mode === 'shift' ? `<small>+${r.pts} · ${r.secs.toFixed(0)} s</small>` : ''}`, btns, r);
+}
+function showBanner(html, btns, r) {
+  banner = r || true;
+  $('bannerIn').innerHTML = html + '<div class="btns">' + btns.map(([a, t, go]) => `<button data-a="${a}" class="${go ? 'go' : ''}">${t}</button>`).join('') + '</div>';
+  $('banner').hidden = false;
+}
+function hideBanner() { banner = null; $('banner').hidden = true; }
+$('bannerIn').addEventListener('click', ev => {
+  const a = ev.target.closest('button')?.dataset.a; if (!a) return;
+  const r = banner;
+  if (a === 'next') { if (mode === 'shift') { if (round >= ROUNDS) endShift(); else nextPlate(); } else afterSix(); }
+  else if (a === 'retry') {
+    if (mode === 'shift' && r && r.pts != null) { score -= r.pts; results.pop(); }
+    resets++; const p = makePlate(P.spec, P.seed, P.mirror); const rs = resets; startPlate(p, true); resets = rs;
+  }
+  else if (a === 'showpar') { hideBanner(); playPar(() => plateBanner(r)); }
+  else if (a === 'fresh') { tally.fresh++; store.set('stitch.tally', tally); mode = 'fresh'; startPlate(makePlate(generate((Math.random() * 1e9) | 0, Math.max(4, grade)), 7, false)); }
+  else if (a === 'beat') {
+    tally.beat++; store.set('stitch.tally', tally); mode = 'beat';
+    let list = results.filter(x => x.mark !== 'SOUND');
+    if (!list.length) list = results.slice().sort((x, y) => y.secs - x.secs).slice(0, 1);
+    beatQueue = list.map(x => x.plate); nextBeat();
+  }
+  else if (a === 'leave') { tally.leave++; store.set('stitch.tally', tally); leavePost(); }
+  else if (a === 'newshift') newShift();
+});
+let beatQueue = [];
+function nextBeat() { const q = beatQueue.shift(); if (!q) { afterSix(); return; } startPlate(makePlate(q.spec, q.seed, q.mirror)); }
+function endShift() {
+  const atPar = results.filter(r => r.mark === 'SOUND').length, up = atPar >= 5 && grade < 5 ? 1 : 0;
+  const tiles = results.map(r => `<div class="tile ${r.mark.toLowerCase()}"><b>${r.strikes}/${r.par}</b>${r.mark}</div>`).join('');
+  const old = grade; grade += up; store.set('stitch.grade', grade);
+  shiftSummary = `<h2>Shift done</h2><p>${score.toLocaleString('en-US')} points · ${atPar} of 6 at par</p><div class="tiles">${tiles}</div>${up ? `<p>Up to grade ${grade}.</p>` : `<small>Five at par to go up from grade ${old}.</small>`}`;
+  afterSix();
+}
+let shiftSummary = '';
+function afterSix() {
+  mode = 'after'; P && (doneAt = doneAt || performance.now()); readouts();
+  showBanner(shiftSummary + '<small style="margin-top:8px">What next?</small>', [['fresh', 'Fresh plate'], ['beat', 'Beat par'], ['leave', 'Leave post', true]]);
+  say('A <b>fresh plate</b> is a new one, unscored. <b>Beat par</b> replays the plates you missed. Or <b>leave post</b>.');
+}
+function leavePost() {
+  showBanner(`<h2>Off shift</h2><p>The plate shop goes quiet. Shift logged.</p><small>Fresh ${tally.fresh} · Beat par ${tally.beat} · Leave ${tally.leave}</small>`, [['newshift', 'Start a new shift', true]]);
+}
+
+/* show par: animate each trail as a numbered dashed stroke */
+function playPar(done) {
+  const p = makePlate(P.spec, P.seed, P.mirror); P.open = p.open; P.welded = p.welded; strikes = 0; readouts();
+  doneAt = performance.now(); lost = null;
+  showPar = { t0: performance.now(), trails: P.sol.map(tr => { const ps = []; for (const st of tr) { const path = pathFrom(P, st.e, st.from); ps.push(path); } return ps; }), done };
+  say(`Par is <b>${P.par}</b>: watch each numbered stroke.`);
+}
+
+/* ---------- input ---------- */
+function evPt(ev) { const r = cv.getBoundingClientRect(); let x = ev.clientX - r.left, y = ev.clientY - r.top; if (opts.thumb === 'offset') y -= 64; return [x, y]; }
+let rawPt = null;
+cv.addEventListener('pointerdown', ev => {
+  if (banner || helpOpen || doneAt || showPar) return;
+  cv.setPointerCapture(ev.pointerId); audio();
+  const p = evPt(ev); down = true; aim = p; rawPt = [ev.clientX - cv.getBoundingClientRect().left, ev.clientY - cv.getBoundingClientRect().top];
+  if (grace && strike) {
+    const h = headPos();
+    if (Math.hypot(p[0] - h[0], p[1] - h[1]) < GRAB) { grace = null; return; }
+    endStrike(true);
+  }
+  if (!tryStart(p)) say('Start on a <b>brass stud</b> with open crack beside it.');
+});
+cv.addEventListener('pointermove', ev => {
+  if (!down) return;
+  const p = evPt(ev), r = cv.getBoundingClientRect(); rawPt = [ev.clientX - r.left, ev.clientY - r.top];
+  if (opts.speed === 'free' && aim) { // walk the swipe in small steps so fast strokes still follow the crack
+    const d = Math.hypot(p[0] - aim[0], p[1] - aim[1]), n = Math.ceil(d / 10);
+    for (let k = 1; k <= n; k++) advance([aim[0] + (p[0] - aim[0]) * k / n, aim[1] + (p[1] - aim[1]) * k / n], 1);
+  }
+  aim = p;
+});
+const up = () => { if (!down) return; down = false; rawPt = null; if (strike && !doneAt) grace = { t0: performance.now() }; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+/* ---------- drawing ---------- */
+function makeStars() {
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  starList = []; const R = rng(42);
+  for (let k = 0; k < 900; k++) starList.push({ x: R() * W, y: R() * H, z: .3 + R() * .7, tw: R() * 6 });
+}
+let starList = [];
+function drawStars(t) {
+  const g = sctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0B1430'); g.addColorStop(.55, '#050811'); g.addColorStop(1, '#1C0E2C');
+  sctx.fillStyle = g; sctx.fillRect(0, 0, W, H);
+  for (const s of starList) {
+    const x = ((s.x - t * 10 * s.z) % W + W) % W, y = ((s.y + t * 4 * s.z) % H + H) % H;
+    const a = .55 + .45 * Math.sin(t * 2.2 + s.tw);
+    sctx.fillStyle = `rgba(${s.z > .8 ? '255,236,190' : '205,225,255'},${a})`;
+    const r = s.z > .88 ? 2 : 1.3; sctx.fillRect(x, y, r, r);
+  }
+}
+function strokePath(c, path, s0, s1) {
+  c.beginPath(); const a = pointAt(path, s0); c.moveTo(a[0], a[1]);
+  const { pts, cum } = path; for (let k = 1; k < pts.length; k++) if (cum[k] > s0 && cum[k] < s1) c.lineTo(pts[k][0], pts[k][1]);
+  const b = pointAt(path, s1); c.lineTo(b[0], b[1]); c.stroke();
+}
+function mix(a, b, t) { return a.map((x, i) => Math.round(x + (b[i] - x) * t)); }
+function beadColor(age) { const t = Math.min(1, age / 1.2); return t < .5 ? mix([255, 214, 120], [255, 128, 32], t * 2) : mix([255, 128, 32], [196, 206, 218], (t - .5) * 2); }
+function plateBody(c) {
+  const ph = H - BAR - 10;
+  const g = c.createLinearGradient(0, 0, W, ph); g.addColorStop(0, '#4A5466'); g.addColorStop(1, '#2D3544');
+  c.fillStyle = g; c.beginPath(); c.roundRect(10, 10, W - 20, ph - 10, 10); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 1; k < 4; k++) c.fillRect(10, 10 + k * (ph - 10) / 4, W - 20, 1);
+  c.fillStyle = '#6B7486';
+  for (let x = 22; x < W - 14; x += 26) for (const y of [20, ph - 10]) { c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
+}
+function draw(now) {
+  const t = now / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#111723'; ctx.fillRect(0, 0, W, H);
+  if (!P) return;
+  ctx.save(); ctx.translate(0, drop);
+  plateBody(ctx);
+  const CW = Math.max(6, U * .1);
+  // cracks: dark lips, then starlight through them
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#161B24'; ctx.lineWidth = CW + 4;
+  P.geo.forEach((g, i) => { if (P.open[i]) strokePath(ctx, g.fw, 0, g.fw.L); });
+  drawStars(t);
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0); mctx.globalCompositeOperation = 'source-over'; mctx.clearRect(0, 0, W, H);
+  mctx.lineCap = mctx.lineJoin = 'round'; mctx.strokeStyle = '#fff'; mctx.lineWidth = CW;
+  P.geo.forEach((g, i) => { if (P.open[i]) strokePath(mctx, g.fw, 0, g.fw.L); });
+  mctx.globalCompositeOperation = 'source-in'; mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.drawImage(stars, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, Math.round(drop * dpr)); ctx.drawImage(mask, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, drop * dpr);
+  // welds
+  P.geo.forEach((g, i) => {
+    if (P.open[i]) return;
+    const age = (now - P.welded[i]) / 1000, c = beadColor(age);
+    ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = CW + 2; strokePath(ctx, g.fw, 0, g.fw.L);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; strokePath(ctx, g.fw, 0, g.fw.L);
+  });
+  if (strike && strike.edge != null && strike.s > 0) {
+    const fading = grace ? .5 + .5 * Math.sin(now / 50) : 1;
+    ctx.strokeStyle = `rgba(255,${grace ? 90 : 190},${grace ? 40 : 90},${fading})`; ctx.lineWidth = CW + 2; strokePath(ctx, strike.path, 0, strike.s);
+  }
+  // studs
+  P.np.forEach((q, v) => {
+    const live = nodeHasOpen(v);
+    ctx.fillStyle = live ? '#D7A444' : '#7D725C'; ctx.beginPath(); ctx.arc(q[0], q[1], 7.5, 0, 7); ctx.fill();
+    ctx.fillStyle = live ? '#FFE3A0' : '#9A8F78'; ctx.beginPath(); ctx.arc(q[0] - 2, q[1] - 2, 2.6, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(q[0], q[1], 7.5, 0, 7); ctx.stroke();
+  });
+  // lost-par ring
+  if (lost && (opts.warn === 'live' || doneAt) && !showPar) {
+    const q = P.np[lost.node], r = 15 + 3 * Math.sin(now / 160);
+    ctx.strokeStyle = '#FF6B5E'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 7); ctx.stroke();
+  }
+  // torch head
+  const h = headPos();
+  if (h && !doneAt) {
+    const gl = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], 22); gl.addColorStop(0, 'rgba(255,240,200,.95)'); gl.addColorStop(.3, 'rgba(255,150,40,.6)'); gl.addColorStop(1, 'rgba(255,120,20,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(h[0], h[1], 22, 0, 7); ctx.fill();
+    if (down && strike.edge != null && Math.random() < .7) burst(h, 1);
+  }
+  // sparks
+  sparks = sparks.filter(s => s.life > 0);
+  for (const s of sparks) { ctx.fillStyle = s.smoke ? `rgba(160,170,185,${s.life})` : `rgba(255,${150 + 100 * s.life | 0},60,${s.life})`; ctx.fillRect(s.x, s.y, 2, 2); }
+  // show-par strokes
+  if (showPar) drawPar(now);
+  ctx.restore();
+  // torch bar
+  const w = doneAt && warmT0 ? warmAtDone : warmth(now), by = H - BAR - 2;
+  ctx.fillStyle = '#1B2433'; ctx.beginPath(); ctx.roundRect(14, by, W - 28, 12, 6); ctx.fill();
+  const tg = ctx.createLinearGradient(14, 0, W - 14, 0); tg.addColorStop(0, '#7A3A12'); tg.addColorStop(1, '#FFB347');
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.roundRect(14, by, Math.max(0, (W - 28) * w), 12, 6); ctx.fill();
+  ctx.fillStyle = '#97A3B6'; ctx.font = '600 10px Hanken Grotesk, system-ui'; ctx.fillText(warmT0 == null ? 'TORCH · starts at your first strike' : 'TORCH', 16, by + 23);
+  // loupe
+  if (opts.thumb === 'loupe' && down && rawPt && aim) {
+    cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, copy.width, copy.height); cctx.drawImage(cv, 0, 0);
+    const R = 44, lx = Math.min(W - R - 6, Math.max(R + 6, rawPt[0])), ly = rawPt[1] - 92 < R + 6 ? rawPt[1] + 92 : rawPt[1] - 92;
+    ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, R, 0, 7); ctx.clip();
+    ctx.drawImage(copy, (aim[0] - R / 2) * dpr, (aim[1] - R / 2) * dpr, R * dpr, R * dpr, lx - R, ly - R, 2 * R, 2 * R);
+    ctx.restore();
+    ctx.strokeStyle = '#D7A444'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(lx, ly, R, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx - 5, ly); ctx.lineTo(lx + 5, ly); ctx.moveTo(lx, ly - 5); ctx.lineTo(lx, ly + 5); ctx.stroke();
+  }
+  if (opts.thumb === 'offset' && down && aim) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(aim[0], aim[1], 9, 0, 7); ctx.stroke(); }
+}
+let warmAtDone = 1;
+const COLORS = ['#5FD1FF', '#FFD84D', '#B98CFF', '#7CFFB2', '#FF8FC7'];
+function drawPar(now) {
+  const el = (now - showPar.t0) / 1000, per = 1.6;
+  showPar.trails.forEach((paths, k) => {
+    const L = paths.reduce((a, p) => a + p.L, 0), tt = Math.max(0, Math.min(1, (el - k * per) / (per * .85)));
+    if (tt <= 0) return;
+    let left = L * tt;
+    ctx.strokeStyle = COLORS[k % COLORS.length]; ctx.lineWidth = 4; ctx.setLineDash([7, 6]);
+    for (const p of paths) { if (left <= 0) break; strokePath(ctx, p, 0, Math.min(p.L, left)); left -= p.L; }
+    ctx.setLineDash([]);
+    const s = paths[0].pts[0]; ctx.fillStyle = COLORS[k % COLORS.length]; ctx.beginPath(); ctx.arc(s[0], s[1] - 18, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111723'; ctx.font = '900 14px Big Shoulders Display, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(k + 1, s[0], s[1] - 13); ctx.textAlign = 'left';
+  });
+  if (el > showPar.trails.length * per + 1.2) { const d = showPar.done; showPar = null; d && d(); }
+}
+function burst(p, n, smoke) { for (let k = 0; k < n; k++) sparks.push({ x: p[0], y: p[1], vx: (Math.random() - .5) * 140, vy: (Math.random() - .8) * 140, life: 1, smoke }); }
+
+/* ---------- loop ---------- */
+function frame(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  if (P && !doneAt) {
+    if (down && aim && strike && opts.speed === 'limited') advance(aim, dt);
+    if (grace && now - grace.t0 > 500) endStrike(true);
+    sfx.hiss(down && strike && strike.edge != null);
+  } else sfx.hiss(false);
+  if (P && doneAt && !showPar) { const e = (now - doneAt) / 1000; drop = e > .35 && e < .55 ? 2 : (e >= .55 ? 2 : 0); } else drop = 0;
+  if (P && !doneAt) warmAtDone = warmth(now);
+  for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 260 * dt; s.life -= dt * (s.smoke ? 1.2 : 2.2); }
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- sound ---------- */
+let AC = null, hissNode = null, hissGain = null;
+function audio() {
+  if (opts.sound !== 'on' || AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = buf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+    hissNode = AC.createBufferSource(); hissNode.buffer = buf; hissNode.loop = true;
+    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = .8;
+    hissGain = AC.createGain(); hissGain.gain.value = 0; hissNode.connect(f).connect(hissGain).connect(AC.destination); hissNode.start();
+  } catch (e) { AC = null; }
+}
+function tone(f, d, type, vol, f2) {
+  if (!AC || opts.sound !== 'on') return;
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+  o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol || .06, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const sfx = {
+  tick() { tone(1400, .04, 'square', .03); },
+  fizz() { tone(500, .25, 'sawtooth', .04, 90); },
+  clunk() { tone(140, .22, 'triangle', .2, 55); setTimeout(() => tone(90, .18, 'square', .06, 50), 60); },
+  hiss(on) { if (hissGain) hissGain.gain.setTargetAtTime(on && opts.sound === 'on' ? .05 : 0, AC.currentTime, .03); },
+};
+
+/* ---------- help + buttons ---------- */
+function syncOpts() {
+  document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(opts[b.dataset.t] === b.dataset.v)));
+  $('gradeN').textContent = pickG;
+  $('tally').textContent = `After six plates you've chosen: fresh plate ${tally.fresh}, beat par ${tally.beat}, leave post ${tally.leave}.`;
+}
+let pickG = grade;
+document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { opts[b.dataset.t] = b.dataset.v; store.set('stitch.opts', opts); if (b.dataset.t === 'sound' && b.dataset.v === 'on') audio(); syncOpts(); }));
+$('helpBtn').onclick = () => { pickG = grade; helpOpen = true; $('help').hidden = false; syncOpts(); };
+$('helpClose').onclick = () => { helpOpen = false; $('help').hidden = true; };
+$('gDown').onclick = () => { pickG = Math.max(1, pickG - 1); syncOpts(); };
+$('gUp').onclick = () => { pickG = Math.min(5, pickG + 1); syncOpts(); };
+$('gGo').onclick = () => { helpOpen = false; $('help').hidden = true; newShift(pickG); };
+$('newBtn').onclick = () => newShift();
+$('resetBtn').onclick = () => resetPlate();
+addEventListener('resize', layout);
+
+layout(); newShift(); requestAnimationFrame(frame);
+if (!store.get('stitch.seenHelp', false)) { store.set('stitch.seenHelp', true); $('helpBtn').click(); }
+
+// test hooks
+window.__stitch = { get P() { return P; }, AUTH, graphOf, parOf, parSolution, generate, needed, pathFrom, get results() { return results; }, get strikes() { return strikes; }, get strike() { return strike; }, get state() { return { down, grace, doneAt, banner, helpOpen, showPar, aim }; }, get mode() { return mode; }, newShift, nextPlate };
+}
+</script>
+</body></html>
