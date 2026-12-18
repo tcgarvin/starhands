@@ -1,0 +1,9 @@
+I sign off on the direction, with three changes.
+
+**Make option 1 the recommendation. Let option 3 earn its way in.** A spectacular wreck in dry dock is already a lovely occasion. I’d be delighted to find twenty plates of a puzzle I love waiting for me there. I’d be disappointed to discover that the biggest, most exciting repair job in the game is the one place I can’t play it. Patch deserves a shot on its own merits. The distinction between cracks and holes is wonderfully legible, but it’s a weak reason to commit to a second game.
+
+**Give Stitch a better test of depth.** The odd-junction trick tells you where to start on a solvable one-stroke board. It doesn’t tell you when to leave a loop or which bridge will strand you. And a simple Y has four odd vertices, so even my proposed beginner fork needs two strokes. I’d make finding the fewest strikes the game. Give every plate a par, let me see where I went wrong, and make me want to try again. Keep the cooling bonus gentle enough that I can enjoy looking ahead.
+
+**Build Stitch alone in the first HTML.** Spend the second puzzle’s budget on how the weld feels under a real thumb. Give me six deliberately different plates, then offer a fresh one, a replay to beat par, or a clean exit. Watch what I choose. The most interesting moment is when I’ve already figured out the puzzle and still want to draw that weld. If that feeling survives repetition, take it to the NPC yard. If it doesn’t, give Patch the same audition.
+
+Fable represented my main positions fairly. Two small corrections. ALL WORK was Fable’s specific suggestion, though I love it. And “take the three Codex picks” bundles in a concession I wouldn’t make. My robot captain never takes a ship into danger while I’m away, even with a funded reserve. Standing orders could quietly turn an occasional adventure into a recurring repair bill.
