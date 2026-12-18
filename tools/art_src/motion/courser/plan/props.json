@@ -1,8 +1,8 @@
 {"props":[
   {"id":"drive","at":[0,13],"play":"loop","clock":"tug_drive","when":{"underway":true,"wash":0},"ms":[610,160,220,390,190]},
-  {"id":"wash_1","at":[-3,19],"play":"loop","clock":"wash_1","when":{"wash":1},"ms":[530,310,420,260]},
-  {"id":"wash_2","at":[-7,18],"play":"loop","clock":"wash_2","when":{"wash":2},"ms":[350,230,320,210]},
-  {"id":"wash_3","at":[-14,18],"play":"loop","clock":"wash_3","when":{"wash":3},"ms":[110,85,100,75]},
-  {"id":"wash_4","at":[-24,17],"play":"loop","clock":"wash_4","when":{"wash":4},"ms":[88,65,80,70,95]},
-  {"id":"wash_5","at":[-43,17],"play":"loop","clock":"wash_5","when":{"wash":5},"ms":[70,55,65,80,60]}
+  {"id":"wash_1","at":[-3,18],"play":"loop","clock":"wash_1","when":{"wash":1},"ms":[530,310,420,260]},
+  {"id":"wash_2","at":[-7,17],"play":"loop","clock":"wash_2","when":{"wash":2},"ms":[350,230,320,210]},
+  {"id":"wash_3","at":[-14,17],"play":"loop","clock":"wash_3","when":{"wash":3},"ms":[110,85,100,75]},
+  {"id":"wash_4","at":[-24,16],"play":"loop","clock":"wash_4","when":{"wash":4},"ms":[88,65,80,70,95]},
+  {"id":"wash_5","at":[-43,16],"play":"loop","clock":"wash_5","when":{"wash":5},"ms":[70,55,65,80,60]}
 ]}

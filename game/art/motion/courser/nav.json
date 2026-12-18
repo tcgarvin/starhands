@@ -57,7 +57,7 @@
    "id": "wash_1",
    "at": [
     -2,
-    6
+    5
    ],
    "play": "loop",
    "clock": "wash_1",
@@ -84,7 +84,7 @@
    "id": "wash_2",
    "at": [
     -4,
-    6
+    5
    ],
    "play": "loop",
    "clock": "wash_2",
@@ -111,7 +111,7 @@
    "id": "wash_3",
    "at": [
     -8,
-    6
+    5
    ],
    "play": "loop",
    "clock": "wash_3",
@@ -138,7 +138,7 @@
    "id": "wash_4",
    "at": [
     -14,
-    5
+    4
    ],
    "play": "loop",
    "clock": "wash_4",
@@ -166,7 +166,7 @@
    "id": "wash_5",
    "at": [
     -27,
-    5
+    4
    ],
    "play": "loop",
    "clock": "wash_5",
