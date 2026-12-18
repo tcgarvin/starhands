@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Balance Lab</title>
+<meta name="claude:search" content="Balance Lab is a low-fidelity puzzle prototype with four flywheel balancing machines: Classic, Salvage (move or remove weights someone installed badly), Rings (inner sockets pull half as hard, five-blade fans with no opposite socket) and Twin-plane (two faces on one shaft, each weight nudges the other dot). Drag brass counterweights onto sockets until the hub dot lands in the green circle before the wheel shakes apart.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Hanken+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root {
+  --bg: #E7ECF2; --surface: #FFFFFF; --well: #D9E0E9; --ink: #131A25; --ink-2: #556176; --line: #C0CAD7;
+  --panel: #111723; --panel-edge: #111723; --lamp: #FFC53D; --accent: #8F5B00; --warn: #BF3329;
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #090D14; --surface: #141B27; --well: #1B2433; --ink: #E8EDF4; --ink-2: #97A3B6; --line: #283344;
+  --panel-edge: #2A3548; --accent: #FFC53D; --warn: #FF7B6E; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #090D14; --surface: #141B27; --well: #1B2433; --ink: #E8EDF4; --ink-2: #97A3B6; --line: #283344;
+  --panel-edge: #2A3548; --accent: #FFC53D; --warn: #FF7B6E; color-scheme: dark; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.4 var(--font-body); box-sizing: border-box;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.app { position: relative; height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+h1 { margin: 0; font: 900 30px/1 var(--font-display); letter-spacing: .09em; text-transform: uppercase; }
+h1 i { font-style: normal; color: var(--accent); }
+.actions { display: flex; gap: 6px; }
+button { font: 600 13px/1 var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; cursor: pointer; min-height: 36px; }
+button:hover { background: var(--well); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); padding: 13px 20px; font-size: 15px; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.stat { display: flex; flex-direction: column; gap: 3px; }
+.lbl { font: 600 11px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.stat output { font: 900 26px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.stage { flex: 1 1 auto; min-height: 300px; display: grid; place-items: center; }
+.panel { position: relative; }
+canvas { display: block; background: var(--panel); border-radius: 16px; box-shadow: 0 0 0 1px var(--panel-edge), 0 8px 24px rgb(0 0 0 / .18); touch-action: none; user-select: none; -webkit-user-select: none; }
+.coach { margin: 0; min-height: 2.9em; color: var(--ink-2); text-wrap: balance; }
+.coach b { color: var(--ink); }
+.banner { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; border-radius: 16px; background: rgb(11 15 23 / .92); cursor: pointer; }
+.banner div { text-align: center; color: #fff; padding: 0 22px; max-width: 360px; }
+.banner h2 { margin: 0 0 8px; font: 900 44px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: #FFC53D; }
+.banner p { margin: 4px 0; font: 600 16px/1.45 var(--font-body); }
+.banner small { display: block; margin-top: 14px; font-size: 13px; opacity: .7; }
+.sheet { position: absolute; inset: 0; z-index: 20; display: grid; place-items: start center; background: color-mix(in srgb, var(--bg) 86%, transparent); overflow-y: auto; }
+.card { width: min(100%, 460px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: 8px 0; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .22); }
+.card h2 { margin: 0; font: 900 28px/1.05 var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.card p, .card ul { margin: 0; color: var(--ink-2); }
+.card ul { padding-left: 18px; display: grid; gap: 5px; }
+.card b { color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row .lbl { width: 84px; }
+#gradeN { font: 900 26px/1 var(--font-display); min-width: 2ch; text-align: center; }
+.machines { display: flex; gap: 6px; flex-wrap: wrap; }
+.machines button { padding: 7px 11px; min-height: 32px; }
+.resid { position: absolute; left: 0; right: 0; pointer-events: none; }
+</style></head><body>
+<div class="app">
+  <div class="top">
+    <h1>Bal<i>a</i>nce Lab</h1>
+    <div class="actions"><button id="pauseBtn">Pause</button><button id="helpBtn">Help</button><button id="newBtn">Restart</button></div>
+  </div>
+  <div class="machines" id="machines" role="group" aria-label="Machine">
+    <button data-m="classic">Classic</button><button data-m="salvage">Salvage</button><button data-m="rings">Rings</button><button data-m="twin">Twin-plane</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="lbl">Grade</span><output id="grade">1</output></div>
+    <div class="stat"><span class="lbl">Wheel</span><output id="round">1/6</output></div>
+    <div class="stat"><span class="lbl">Score</span><output id="score">0</output></div>
+  </div>
+  <div class="stage" id="stage"><div class="panel" id="panel"><canvas id="cv"></canvas></div></div>
+  <p class="coach" id="coach"></p>
+
+  <div class="sheet" id="help" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="helpH">
+    <h2 id="helpH">Balance Lab</h2>
+    <ul>
+      <li>The <b>brass lumps</b> make the wheel heavy. The <b>dot at the hub</b> shows how far and which way it pulls. Drag <b>weights</b> (5, 10, 15 g) onto sockets until the dot sits in the <b>green circle</b>. Let go there and it's BALANCED.</li>
+      <li>The outer ring closes in as she spins up. Outside it, she shakes. Shake too much or run out of time: ROUGH (close) or THROWN.</li>
+      <li><b>Salvage:</b> somebody balanced this one badly. <b>Grey weights</b> are already fitted: drag one to another socket, or tap it to take it off (it goes to your tray).</li>
+      <li><b>Rings:</b> a weight on the <b>inner ring</b> pulls half as hard. <b>Fans</b> have five blades, so there's never a socket straight across: two weights either side pull between them.</li>
+      <li><b>Twin-plane:</b> two faces on one shaft. A weight on one face also nudges the <b>other</b> face's dot the opposite way. Bring both dots home.</li>
+      <li>The fourth wheel of every shift is a plain one. Marks (One Stroke, First Time, Dead True, Blind) are for bragging only.</li>
+    </ul>
+    <div class="row"><span class="lbl">Grade</span><button id="gDown" aria-label="Lower grade">−</button><span id="gradeN">1</span><button id="gUp" aria-label="Higher grade">+</button><button id="gGo">Start a shift here</button></div>
+    <div class="row"><span class="lbl">Preview</span><button data-t="preview" data-v="live">Live dot while dragging</button><button data-t="preview" data-v="drop">Off (Blind)</button></div>
+    <div class="row"><span class="lbl">Sound</span><button data-t="sound" data-v="on">On</button><button data-t="sound" data-v="off">Off</button></div>
+    <p style="font-size:13px">Prototype for playtesting. Each machine keeps its own grade. Puzzle design by Fable and Codex.</p>
+    <button class="primary" id="helpClose">Back to the wheel</button>
+  </div></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const opts = Object.assign({ preview: 'live', sound: 'on' }, store.get('lab.opts', {}));
+let machineSel = store.get('lab.machine', 'salvage');
+const gradeOf = m => store.get('lab.grade.' + m, 1);
+let grade = gradeOf(machineSel);
+const SIZES = [5, 10, 15], ROUNDS = 6;
+const lerp3 = (g, a, b, c) => g <= 10 ? a + (b - a) * (g - 1) / 9 : b + (c - b) * (Math.min(g, 30) - 10) / 20;
+const rand = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rand(a, b + 1));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ang = (i, n) => -Math.PI / 2 + i * 2 * Math.PI / n;
+const vec = (m, a) => [m * Math.cos(a), m * Math.sin(a)];
+const len = v => Math.hypot(v[0], v[1]);
+const angDist = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+const SEQ = {
+  classic: ['classic', 'classic', 'classic', 'classic', 'classic', 'classic'],
+  salvage: ['salvage', 'salvage', 'salvage', 'classic', 'salvage', 'salvage'],
+  rings: ['rings', 'rings', 'fan', 'classic', 'rings', 'fan'],
+  twin: ['twin', 'twin', 'twin', 'classic', 'twin', 'twin'],
+};
+
+/* ---------- the puzzle model ----------
+   A wheel has one or two faces and a list of sockets. Each socket: face f, angle a, radius r (drawing), pull k.
+   M(face) = heavy(face) + sum of k * weight vectors on that face. Twin: dot0 = M0 - c M1, dot1 = M1 - c M0. */
+function base(g) {
+  return { tol: lerp3(g, 3, 2.2, 1), time: lerp3(g, 20, 19, 16), blocked: Math.round(lerp3(g, 0, 1, 3)), lumps: g < 4 ? 1 : 2,
+    outer0: 25, gScale: 0.02, clip: 0.7, piece: 1, spare: lerp3(g, 6, 2, 0.5), k: Math.max(1, Math.round(lerp3(g, 1, 2.5, 4.5) + rand(-0.5, 0.5))) };
+}
+function ringSocks(n, f, r, k, off) { const out = []; for (let i = 0; i < n; i++) out.push({ f, a: ang(i + (off || 0), n), r, k, inner: k < 1 }); return out; }
+function sumFaces(W, sol) { const M = W.faces.map(() => [0, 0]); for (const w of sol) { const s = W.socks[w.s], v = vec(SIZES[w.z] * s.k, s.a); M[s.f][0] += v[0]; M[s.f][1] += v[1]; } return M; }
+function dotsFromM(W, M) {
+  if (W.faces.length === 1) return [M[0]];
+  const c = W.c; return [[M[0][0] - c * M[1][0], M[0][1] - c * M[1][1]], [M[1][0] - c * M[0][0], M[1][1] - c * M[0][1]]];
+}
+function faceM(W, extra, skip) {
+  const M = W.faces.map(f => f.heavy.slice());
+  const add = (s, z) => { const S = W.socks[s], v = vec(SIZES[z] * S.k, S.a); M[S.f][0] += v[0]; M[S.f][1] += v[1]; };
+  W.placed.forEach((z, s) => { if (z >= 0 && s !== skip) add(s, z); });
+  if (extra) add(extra.s, extra.z);
+  return M;
+}
+const dots = (W, extra, skip) => dotsFromM(W, faceM(W, extra, skip));
+const errOf = D => Math.max(...D.map(len));
+function err(W, extra) { return errOf(dots(W, extra, carry && carry.moved && carry.from != null ? carry.from : undefined)); }
+function lumpsFor(heavy, n) {
+  const hm = len(heavy), ha = Math.atan2(heavy[1], heavy[0]);
+  if (hm < 0.5) return [];
+  if (n === 1) return [{ m: hm, a: ha }];
+  const a1 = ha + rand(0.5, 1.2) * (Math.random() < 0.5 ? -1 : 1), m1 = hm * rand(0.5, 0.9);
+  const l1 = vec(m1, a1), l2 = [heavy[0] - l1[0], heavy[1] - l1[1]];
+  return [{ m: m1, a: a1 }, { m: len(l2), a: Math.atan2(l2[1], l2[0]) }];
+}
+// Can the wheel, as it stands, be brought inside tolerance by adding up to `depth` weights on these sockets?
+function canSolve(W, idxs, depth, stock) {
+  const M0 = faceM(W); const tol = W.p.tol, used = [0, 0, 0];
+  const rec = (start, left, M) => {
+    if (errOf(dotsFromM(W, M)) <= tol) return true;
+    if (left === 0) return false;
+    for (let i = start; i < idxs.length; i++) for (let z = 0; z < 3; z++) {
+      if (used[z] >= stock[z]) continue;
+      const S = W.socks[idxs[i]], v = vec(SIZES[z] * S.k, S.a), M2 = M.map(m => m.slice()); M2[S.f][0] += v[0]; M2[S.f][1] += v[1];
+      used[z]++; const ok = rec(i + 1, left - 1, M2); used[z]--; if (ok) return true;
+    }
+    return false;
+  };
+  return rec(0, depth, M0);
+}
+// Does any single action (place, move, remove) solve it?
+function oneActionSolves(W) {
+  const tol = W.p.tol, free = W.socks.map((_, s) => s).filter(s => !W.blocked.has(s) && W.placed[s] < 0);
+  for (const s of free) for (let z = 0; z < 3; z++) if (W.stock[z] > 0 && errOf(dots(W, { s, z })) <= tol) return true;
+  for (let s = 0; s < W.socks.length; s++) if (W.placed[s] >= 0) {
+    const z = W.placed[s];
+    if (errOf(dots(W, null, s)) <= tol) return true;
+    for (const t of free) { const M = faceM(W, { s: t, z }, s); if (errOf(dotsFromM(W, M)) <= tol) return true; }
+  }
+  return false;
+}
+function blank(kind, g, p, faces, socks) {
+  return { kind, g, p, faces: faces.map(h => ({ heavy: h.heavy || [0, 0], lumps: [], strobe: 0 })), socks, c: 0, stock: [0, 0, 0], blocked: new Set(),
+    placed: new Array(socks.length).fill(-1), grey: new Array(socks.length).fill(false), ids: new Array(socks.length).fill(0),
+    sol: [], hint: '', planActions: 1, t: 0, vib: 0, done: null, actions: 0, handled: {}, nextId: 1, intro: '' };
+}
+function finishGen(W, sol, spareN, g) {
+  const M = sumFaces(W, sol); W.faces.forEach((f, i) => { f.heavy = [-M[i][0], -M[i][1]]; });
+  for (const w of sol) W.stock[w.z]++;
+  let spare = Math.round(spareN + rand(-0.4, 0.4)); while (spare-- > 0) W.stock[ri(0, 2)]++;
+  if (g <= 3) for (let z = 0; z < 3; z++) W.stock[z] = Math.max(W.stock[z], 2);
+  W.sol = sol;
+}
+function pickBlocked(W, avoid, count) {
+  const cand = shuffle(W.socks.map((_, s) => s).filter(s => !avoid.has(s)));
+  for (const s of cand.slice(0, count)) W.blocked.add(s);
+}
+const sz = g => g <= 2 ? ri(1, 2) : ri(0, 2);
+
+function genClassic(g, fan, round) {
+  const p = base(g);
+  const n = fan ? (g < 15 ? 5 : 7) : (g < 12 ? 8 : 12);
+  const W = blank(fan ? 'fan' : 'classic', g, p, [{}], ringSocks(n, 0, 0.78, 1));
+  let k = Math.min(fan ? Math.max(2, p.k) : p.k, n - 1), sol;
+  if (fan && g <= 2) { const i = ri(0, n - 1); sol = [{ s: i, z: 1 }, { s: (i + 1) % n, z: 1 }]; k = 2; }
+  else sol = shuffle([...Array(n).keys()]).slice(0, k).map(s => ({ s, z: sz(g) }));
+  finishGen(W, sol, p.spare, g);
+  const hm = len(W.faces[0].heavy); if (hm < (fan && g <= 2 ? 6 : Math.max(6, 3 * p.tol)) || hm > 22) return null;
+  if (k > 1 && canSolve(W, W.socks.map((_, s) => s), k - 1, W.stock)) return null;
+  pickBlocked(W, new Set(sol.map(w => w.s)), Math.min(p.blocked, n - k - 2));
+  W.faces[0].lumps = lumpsFor(W.faces[0].heavy, p.lumps);
+  W.planActions = k;
+  W.hint = 'The answer was ' + sol.map(w => SIZES[w.z] + ' g').join(' + ') + '.';
+  W.intro = fan ? 'A <b>fan</b>: five blades, no socket straight across. <b>Two weights either side</b> pull between them.' : round === 1 && g <= 2 ? 'The <b>brass lump</b> pulls the dot off centre. <b>Drag a weight</b> onto the socket across from it.' : 'A plain wheel. Find the weights that pull the dot home.';
+  return W;
+}
+function genRings(g, strict) {
+  const p = base(g); p.gScale = 0.015; p.clip = 0.28;
+  const no = g < 12 ? 8 : 12, ni = no / 2;
+  const socks = ringSocks(no, 0, 0.86, 1).concat(ringSocks(ni, 0, 0.43, 0.5, 0.25));
+  // inner sockets sit half an outer step off: angle ang(2i+0.5, no) = ang(i+0.25, ni)
+  const W = blank('rings', g, p, [{}], socks);
+  const k = Math.max(1, Math.round(lerp3(g, 1, 3, 5))), kin = Math.min(k, Math.max(1, Math.round(lerp3(g, 1, 1.5, 2.5) + rand(-0.5, 0.5))));
+  const inner = shuffle([...Array(ni).keys()].map(i => no + i)).slice(0, kin), outer = shuffle([...Array(no).keys()]).slice(0, k - kin);
+  const sol = inner.concat(outer).map(s => ({ s, z: g <= 2 ? 2 : sz(g) }));
+  finishGen(W, sol, lerp3(g, 6, 2, 0.5), g);
+  const hm = len(W.faces[0].heavy); if (hm < Math.max(6, 2 * p.tol) || hm > 22) return null;
+  if (g > 2) {
+    const outerIdx = [...Array(no).keys()];
+    if (strict && canSolve(W, outerIdx, k, W.stock)) return null;                // the inner ring must matter (relaxed after 150 tries)
+    if (strict && k > 1 && canSolve(W, W.socks.map((_, s) => s), k - 1, W.stock)) return null;   // shortcuts allowed once strict gives up: beating par is fine
+  }
+  pickBlocked(W, new Set(sol.map(w => w.s)), Math.min(p.blocked, 3));
+  W.faces[0].lumps = lumpsFor(W.faces[0].heavy, p.lumps);
+  W.planActions = k;
+  W.hint = 'The answer was ' + sol.map(w => SIZES[w.z] + ' g' + (socks[w.s].inner ? ' inner' : '')).join(' + ') + '.';
+  W.intro = '<b>Nearer the hub, a weight pulls half as hard.</b> Use the inner ring for the small corrections.';
+  return W;
+}
+function genSalvage(g, round) {
+  const p = base(g);
+  const n = g < 12 ? 8 : 12;
+  const W = blank('salvage', g, p, [{}], ringSocks(n, 0, 0.78, 1));
+  const k = g <= 2 ? ri(1, 2) : Math.round(lerp3(g, 1.5, 3, 5));
+  const faults = Math.max(1, Math.round(lerp3(g, 1, 2, 3)));
+  let missing = Math.max(0, Math.min(k - 1, Math.round(lerp3(g, 0, 1, 1.5) + rand(-0.3, 0.3))));
+  const homes = shuffle([...Array(n).keys()]).slice(0, k);
+  const sol = homes.map(s => ({ s, z: g <= 2 ? 1 : sz(g) }));
+  // which faults
+  let mis = 0, sur = 0;
+  if (faults === 1) { if (g <= 3) (round % 2 === 1 ? mis++ : sur++); else Math.random() < 0.5 ? mis++ : sur++; }
+  else { mis = 1; sur = 1; for (let i = 2; i < faults; i++) Math.random() < 0.5 ? mis++ : sur++; }
+  mis = Math.min(mis, k - missing); if (mis === 0 && sur === 0) sur = 1;
+  if (g <= 2 && mis) sol.forEach(w => { w.z = 1; });                     // the opener: a 10 g on the opposite socket
+  const M = sumFaces(W, sol); W.faces[0].heavy = [-M[0][0], -M[0][1]];
+  const taken = new Set(homes), idx = shuffle(sol.map((_, i) => i));
+  const misW = idx.slice(0, mis), missW = idx.slice(mis, mis + missing);
+  const lines = [];
+  for (const i of idx) {
+    const w = sol[i];
+    if (missW.includes(i)) { W.stock[w.z]++; lines.push('add a ' + SIZES[w.z] + ' g'); continue; }
+    let s = w.s;
+    if (misW.includes(i)) {
+      const cand = [...Array(n).keys()].filter(t => !taken.has(t) && (g <= 3 ? true : Math.min(Math.abs(t - w.s), n - Math.abs(t - w.s)) >= 2));
+      if (!cand.length) return null;
+      const opp = (w.s + n / 2) % n;
+      s = g <= 2 && cand.includes(opp) ? opp : cand[ri(0, cand.length - 1)];
+      taken.add(s); lines.push('move the ' + SIZES[w.z] + ' g');
+    }
+    W.placed[s] = w.z; W.grey[s] = true; W.ids[s] = W.nextId++;
+  }
+  for (let i = 0; i < sur; i++) {
+    const cand = [...Array(n).keys()].filter(t => !taken.has(t)); if (!cand.length) return null;
+    const s = cand[ri(0, cand.length - 1)], z = g <= 2 ? ri(0, 1) : sz(g);
+    taken.add(s); W.placed[s] = z; W.grey[s] = true; W.ids[s] = W.nextId++; lines.push('remove the ' + SIZES[z] + ' g');
+  }
+  let spare = Math.round(lerp3(g, 0, 1, 0.5) + rand(-0.4, 0.4)); while (spare-- > 0) W.stock[ri(0, 2)]++;
+  pickBlocked(W, taken, Math.min(p.blocked, n - taken.size - 2));
+  W.faces[0].lumps = lumpsFor(W.faces[0].heavy, p.lumps);
+  const e0 = errOf(dots(W)); if (e0 < 8 || e0 > 22) return null;
+  W.planActions = mis + sur + missing;
+  if (W.planActions >= 2 && oneActionSolves(W)) return null;
+  W.sol = sol; W.hint = 'The fix: ' + lines.join(', ') + '.';
+  W.intro = g <= 3 ? (sur ? '<b>One weight too many.</b> Tap a grey weight to take it off.' : '<b>Someone balanced this badly.</b> Grey weights come off: drag one to a better socket.')
+    : '<b>Someone balanced this badly.</b> Grey weights can move or come off. Fewer moves is finer work.';
+  return W;
+}
+function genTwin(g) {
+  const p = base(g);
+  Object.assign(p, { tol: lerp3(g, 3.5, 2.7, 1.5), time: lerp3(g, 25, 24, 20), blocked: Math.round(lerp3(g, 0, 1, 2)), outer0: 20, gScale: 0.034, clip: 0.62, piece: 0.78 });
+  const socks = ringSocks(8, 0, 0.78, 1).concat(ringSocks(8, 1, 0.78, 1));
+  const W = blank('twin', g, p, [{}, {}], socks);
+  W.c = lerp3(g, 0.30, 0.35, 0.50);
+  let kf = Math.max(1, Math.round(lerp3(g, 1, 2, 3) + rand(-0.3, 0.3))), kb = Math.round(lerp3(g, 0, 1, 2) + rand(-0.3, 0.3));
+  if (Math.random() < 0.5 && kb > 0) [kf, kb] = [kb, kf];
+  const front = shuffle([...Array(8).keys()]).slice(0, kf), back = shuffle([...Array(8).keys()].map(i => i + 8)).slice(0, kb);
+  const sol = front.concat(back).map(s => ({ s, z: g <= 2 ? 2 : sz(g) }));
+  finishGen(W, sol, base(g).spare, g);
+  const D = dots(W); if (D.some(d => len(d) <= p.tol * 1.15 || len(d) > 18)) return null;
+  const k = sol.length;
+  if (k > 1 && canSolve(W, W.socks.map((_, s) => s), k - 1, W.stock)) return null;
+  pickBlocked(W, new Set(sol.map(w => w.s)), p.blocked);
+  W.faces.forEach(f => { f.lumps = lumpsFor(f.heavy, p.lumps); });
+  W.planActions = k;
+  W.hint = 'The answer was ' + sol.map(w => (w.s < 8 ? 'front ' : 'back ') + SIZES[w.z] + ' g').join(' + ') + '.';
+  W.intro = '<b>Two faces, one shaft.</b> A weight on one face nudges the other dot the opposite way. Bring both home.';
+  return W;
+}
+function makeWheel(kind, g, round) {
+  for (let gg = g; gg >= 1; gg--) for (let tries = 0; tries < 400; tries++) {
+    const W = kind === 'salvage' ? genSalvage(gg, round) : kind === 'rings' ? genRings(gg, tries < 150) : kind === 'twin' ? genTwin(gg) : genClassic(gg, kind === 'fan', round);
+    if (W) { W.shown = W.faces.map(() => [0, 0]); W.shownV = W.faces.map(() => [0, 0]); dots(W).forEach((d, i) => { W.shown[i] = d.slice(); }); return W; }
+  }
+  return makeWheel('classic', 1, round);
+}
+const outerR = W => W.p.outer0 - (W.p.outer0 - W.p.tol) * Math.min(1, W.t / W.p.time);
+
+/* ---------- state ---------- */
+let W = null, round = 0, score = 0, results = [], marksTally = {}, paused = false, sheetOpen = false, bannerOpen = false;
+let started = false, carry = null, ptr = null, flash = 0, sparks = [], stamp = null, hold = null, shaftFlash = 0, prevKind = null;
+function newShift(g) {
+  if (g) grade = g; store.set('lab.grade.' + machineSel, grade);
+  round = 0; score = 0; results = []; marksTally = {}; started = false; prevKind = null; nextWheel();
+}
+function nextWheel() {
+  round++; const kind = SEQ[machineSel][round - 1];
+  W = makeWheel(kind, grade, round); carry = null; stamp = null; sparks = []; hold = null; readouts();
+  say(W.intro + (round === 1 ? ' The wheel spins up when you first touch it.' : ''));
+  prevKind = W.kind;
+}
+function readouts() { $('grade').textContent = grade; $('round').textContent = Math.min(round, ROUNDS) + '/' + ROUNDS; $('score').textContent = score.toLocaleString('en-US'); for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', String(b.dataset.m === machineSel)); }
+function say(h) { $('coach').innerHTML = h; }
+
+function marksFor(res) {
+  const m = [];
+  if (W.actions === 1) m.push('One Stroke');
+  if (W.actions > 0 && Object.values(W.handled).every(c => c <= 1)) m.push('First Time');
+  if (res < 0.5) m.push('Dead True');
+  if (opts.preview === 'drop') m.push('Blind');
+  return m;
+}
+function finish(kind) {
+  if (W.done) return;
+  const res = errOf(dots(W)), p = W.p;
+  let pts = 0, label = kind, marks = [];
+  if (kind === 'BALANCED') {
+    pts = Math.round(100 + 60 * Math.max(0, 1 - W.t / p.time) + 40 * Math.max(0, 1 - res / p.tol));
+    if (res < 0.5) label = 'DEAD TRUE';
+    marks = marksFor(res); for (const k of marks) marksTally[k] = (marksTally[k] || 0) + 1;
+    sfx.balanced(W.faces.length); flash = 1;
+  } else if (kind === 'ROUGH') { pts = 40; sfx.rough(); }
+  else { sfx.thrown(); throwSparks(); }
+  W.done = { kind, label, pts, res, at: performance.now() };
+  score += pts; results.push(kind); readouts();
+  stamp = { text: label, sub: '+' + pts, marks: marks.filter(m => m !== 'Dead True').join(' · '), t0: performance.now(), good: kind === 'BALANCED' };
+  const twinOne = W.kind === 'twin' && W.actions === 1;
+  say(kind === 'BALANCED' ? `<b>${label}.</b> ${res.toFixed(1)} g off true in ${W.actions} move${W.actions === 1 ? '' : 's'}.${twinOne ? ' One weight, both dots.' : ''}${marks.length ? ' <b>' + marks.join(' · ') + '</b>' : ''}`
+    : kind === 'ROUGH' ? `<b>Rough.</b> ${res.toFixed(1)} g off: close, but she still hums. ${W.hint}` : `<b>Thrown.</b> ${res.toFixed(1)} g off true. ${W.hint}`);
+  setTimeout(() => { if (round >= ROUNDS) endShift(); else nextWheel(); }, kind === 'BALANCED' ? 1500 : 2600);
+}
+function endShift() {
+  const good = results.filter(r => r === 'BALANCED').length;
+  const up = good === 6 && score >= 900 ? 2 : good >= 5 ? 1 : 0;
+  const was = grade; grade = Math.min(30, grade + up); store.set('lab.grade.' + machineSel, grade);
+  sfx.shift();
+  const mk = Object.entries(marksTally).map(([k, v]) => `${k} ×${v}`).join(' · ');
+  banner(`<h2>Shift done</h2><p>${score.toLocaleString('en-US')} points</p><p>${results.map(r => r === 'BALANCED' ? '●' : r === 'ROUGH' ? '◐' : '○').join(' ')}</p><p>${good} of 6 balanced</p>${mk ? `<p>${mk}</p>` : ''}<p>${up ? `Grade ${was} → <b>${grade}</b>` : 'Balance 5 of 6 to go up a grade.'}</p><small>Tap for the next shift</small>`).then(() => newShift());
+}
+function banner(html) {
+  bannerOpen = true; machine(false);
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'banner'; el.innerHTML = '<div>' + html + '</div>';
+    $('panel').appendChild(el);
+    setTimeout(() => el.addEventListener('click', () => { el.remove(); bannerOpen = false; res(); }), 400);
+  });
+}
+
+/* ---------- sound ---------- */
+let ac = null, hums = [];
+function audio() { if (opts.sound !== 'on') return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } return ac; }
+function tone(f, dur, type, vol, when, slide) {
+  const c = audio(); if (!c) return;
+  const t = c.currentTime + (when || 0), o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  clack(z, inner) { const q = inner ? 0.75 : 1, v = inner ? 0.6 : 1; tone([900, 650, 480][z] * q, 0.07, 'square', 0.07 * v); tone([300, 220, 160][z] * q, 0.12, 'triangle', 0.1 * v); },
+  lift() { tone(500, 0.05, 'triangle', 0.05); },
+  unscrew() { tone(1400, 0.03, 'square', 0.04); tone(1300, 0.03, 'square', 0.04, 0.06); tone(700, 0.06, 'triangle', 0.08, 0.13, 1100); tone(2200, 0.12, 'sine', 0.05, 0.42); },
+  balanced(n) { const ch = n > 1 ? [0, 7, 12, 16, 19] : [0, 4, 7, 12]; ch.forEach((s, k) => tone(523 * Math.pow(2, s / 12), 0.55, 'sine', 0.08, k * 0.07)); },
+  rough() { tone(330, 0.25, 'triangle', 0.08); tone(311, 0.3, 'triangle', 0.06, 0.1); },
+  thrown() { tone(140, 0.5, 'sawtooth', 0.12, 0, 50); tone(1200, 0.2, 'square', 0.05, 0.02, 300); },
+  shift() { [0, 2, 4, 7, 9, 12].forEach((n, k) => tone(392 * Math.pow(2, n / 12), 0.3, 'triangle', 0.08, k * 0.06)); },
+};
+// The machine: one motor voice per face (the back face a fifth above), roughened by its own dot.
+function machine(on) {
+  const c = on ? audio() : ac; if (!c) return;
+  if (on) while (hums.length < 2) {
+    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), am = c.createGain();
+    o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 600; g.gain.value = 0; am.gain.value = 1; lfo.frequency.value = 14; lg.gain.value = 0;
+    lfo.connect(lg).connect(am.gain); o.connect(f).connect(am).connect(g).connect(c.destination); o.start(); lfo.start();
+    hums.push({ o, f, g, lfo, lg, mult: hums.length ? 1.5 : 1 });
+  }
+  if (!on) for (const h of hums) h.g.gain.setTargetAtTime(0, c.currentTime, 0.05);
+}
+function humUpdate(rev, roughs, live) {
+  if (!hums.length || !ac) return;
+  const t = ac.currentTime;
+  hums.forEach((h, i) => {
+    const on = live && i < roughs.length;
+    h.o.frequency.setTargetAtTime((55 + 170 * rev) * h.mult, t, 0.1);
+    h.lfo.frequency.setTargetAtTime(6 + 30 * rev, t, 0.1);
+    h.lg.gain.setTargetAtTime(Math.min(0.9, roughs[i] || 0), t, 0.08);
+    h.g.gain.setTargetAtTime(on ? (roughs.length > 1 ? 0.025 : 0.035) : 0, t, 0.08);
+  });
+}
+
+/* ---------- geometry and drawing ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let CW = 360, CH = 480, dpr = 1, U = 140, trayY = 420;
+function resize() {
+  const st = $('stage'), w = Math.min(st.clientWidth, 480), h = st.clientHeight;
+  CW = Math.floor(Math.min(w, h / 1.28)); CH = Math.floor(CW * 1.28);
+  dpr = Math.min(3, devicePixelRatio || 1);
+  cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.width = CW * dpr; cv.height = CH * dpr;
+  U = CW * 0.38; trayY = CH - CW * 0.15;
+}
+function geom(f) {
+  if (W && W.faces.length === 2) { const R = CW * 0.215; return { R, cx: CW * (f ? 0.75 : 0.25), cy: CW * 0.42 }; }
+  return { R: U, cx: CW / 2, cy: U + CW * 0.08 };
+}
+const sockXY = s => { const S = W.socks[s], g = geom(S.f); return [g.cx + g.R * S.r * Math.cos(S.a), g.cy + g.R * S.r * Math.sin(S.a)]; };
+const wRad = z => U * [0.075, 0.095, 0.115][z] * (W ? W.p.piece : 1);
+const binX = z => CW * (0.2 + 0.3 * z);
+const Gpx = f => geom(f).R * W.p.gScale;
+const dotXY = (f, v) => { const g = geom(f), G = Gpx(f), m = len(v) * G, lim = g.R * W.p.clip, k = m > lim ? lim / m : 1; return [g.cx + v[0] * G * k, g.cy + v[1] * G * k]; };
+const font = (w, px) => `${w} ${Math.max(11, Math.round(px))}px "Hanken Grotesk", system-ui, sans-serif`;
+function weightDisc(x, y, z, grey, alpha) {
+  const r = wRad(z); ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.fillStyle = grey ? '#7D8799' : '#E9CF8E'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = grey ? '#454E60' : '#9B7630'; ctx.lineWidth = 2; ctx.stroke();
+  if (grey) { // a slotted screw head and a chalk tick
+    ctx.strokeStyle = '#3A4252'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + r * 0.52, y - r * 0.52, r * 0.22, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + r * 0.38, y - r * 0.66); ctx.lineTo(x + r * 0.66, y - r * 0.38); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - r * 0.75, y + r * 0.35); ctx.lineTo(x - r * 0.6, y + r * 0.55); ctx.lineTo(x - r * 0.3, y + r * 0.2); ctx.stroke();
+  }
+  ctx.fillStyle = grey ? '#F1F4F8' : '#2A2010'; ctx.font = font(800, r * 0.9); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(SIZES[z], x, y + 1); ctx.globalAlpha = 1;
+}
+function draw(now) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, CW, CH);
+  if (!W) return;
+  const D = dots(W, null, carry && carry.moved && carry.from != null ? carry.from : undefined);
+  const rev = Math.min(1, W.t / W.p.time), done = W.done, balanced = done && done.kind === 'BALANCED', twin = W.faces.length === 2;
+  const outer = outerR(W);
+  // the shaft behind two faces
+  if (twin) {
+    const a = geom(0), b = geom(1), h = a.R * 0.16;
+    ctx.fillStyle = '#232D40'; ctx.fillRect(a.cx, a.cy - h / 2, b.cx - a.cx, h);
+    ctx.strokeStyle = '#34405A'; ctx.lineWidth = 1; ctx.strokeRect(a.cx, a.cy - h / 2, b.cx - a.cx, h);
+    if (shaftFlash > 0) { const u = 1 - shaftFlash, x = hold && hold.f === 0 ? b.cx - (b.cx - a.cx) * u : a.cx + (b.cx - a.cx) * u; ctx.fillStyle = `rgba(255,197,61,${shaftFlash})`; ctx.fillRect(x - 10, a.cy - h / 2, 20, h); }
+  }
+  W.faces.forEach((F, f) => {
+    const g = geom(f), R = g.R, m = len(D[f]);
+    const shake = balanced ? 0 : Math.min(5, m * 0.12 * (0.3 + rev) + W.vib * 0.03) * (reduced ? 0.3 : 1);
+    const jx = shake * Math.sin(now / 23 + f), jy = shake * Math.cos(now / 31 + f);
+    ctx.save(); ctx.translate(g.cx + jx, g.cy + jy);
+    ctx.strokeStyle = '#2A3548'; ctx.lineWidth = R * 0.07; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+    const home = m <= W.p.tol;
+    ctx.strokeStyle = balanced || (twin && home && started) ? '#FFC53D' : '#56637D'; ctx.lineWidth = R * 0.045; ctx.setLineDash([R * 0.05, R * 0.09]);
+    ctx.lineDashOffset = -F.strobe; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#1A2233'; ctx.beginPath(); ctx.arc(0, 0, R * 0.92, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#34405A'; ctx.lineWidth = 2; ctx.stroke();
+    const outerSocks = W.socks.filter(S => S.f === f && !S.inner);
+    for (const S of outerSocks) { ctx.strokeStyle = '#232D40'; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.moveTo(R * 0.12 * Math.cos(S.a), R * 0.12 * Math.sin(S.a)); ctx.lineTo(R * 0.7 * Math.cos(S.a), R * 0.7 * Math.sin(S.a)); ctx.stroke(); }
+    if (W.kind === 'rings') { ctx.strokeStyle = '#2C3850'; ctx.lineWidth = R * 0.11; ctx.beginPath(); ctx.arc(0, 0, R * 0.43, 0, 7); ctx.stroke(); }
+    if (W.kind === 'fan') for (const S of outerSocks) { ctx.fillStyle = '#212B3E'; ctx.beginPath(); ctx.ellipse(R * 0.45 * Math.cos(S.a), R * 0.45 * Math.sin(S.a), R * 0.3, R * 0.09, S.a, 0, 7); ctx.fill(); }
+    for (const l of F.lumps) {
+      const x = R * 0.9 * Math.cos(l.a), y = R * 0.9 * Math.sin(l.a), r = R * (0.06 + 0.004 * l.m);
+      ctx.fillStyle = '#B97F22'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.75, l.a + Math.PI / 2, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#FFD27A'; ctx.lineWidth = 2; ctx.stroke();
+      const lr = twin ? 0.6 : 1.18, lx = R * lr * Math.cos(l.a), ly = R * lr * Math.sin(l.a);
+      ctx.fillStyle = '#E8C374'; ctx.font = font(800, R * 0.085); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(Math.round(l.m) + ' g', lx, ly);
+    }
+    ctx.restore();
+    if (twin) { ctx.fillStyle = '#8D9AB1'; ctx.font = font(700, CW * 0.032); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(f ? 'BACK' : 'FRONT', g.cx, g.cy - R * 1.16); }
+  });
+  // sockets
+  const hover = carry && carry.over;
+  for (let s = 0; s < W.socks.length; s++) {
+    const [x, y] = sockXY(s), R = geom(W.socks[s].f).R;
+    if (W.blocked.has(s)) { const q = R * 0.055; ctx.strokeStyle = '#4A5468'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke(); continue; }
+    ctx.fillStyle = '#0A0E16'; ctx.beginPath(); ctx.arc(x, y, wRad(0) * 0.9, 0, 7); ctx.fill();
+    ctx.strokeStyle = hover === s ? '#FFC53D' : W.socks[s].inner ? '#4A5878' : '#3C4860'; ctx.lineWidth = hover === s ? 3 : 1.5; ctx.stroke();
+    if (W.placed[s] >= 0 && !(carry && carry.from === s && carry.moved)) weightDisc(x, y, W.placed[s], W.grey[s]);
+  }
+  // the lever line: hub to the hovered socket (rings)
+  if (W.kind === 'rings' && carry && carry.moved && carry.over != null) {
+    const g = geom(0), [x, y] = sockXY(carry.over); ctx.strokeStyle = 'rgba(232,195,116,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(g.cx, g.cy); ctx.lineTo(x, y); ctx.stroke();
+  }
+  // hubs: tolerance circles and dots
+  W.faces.forEach((F, f) => {
+    const g = geom(f), G = Gpx(f), m = len(D[f]);
+    ctx.fillStyle = 'rgba(53,194,117,.10)'; ctx.beginPath(); ctx.arc(g.cx, g.cy, Math.min(g.R * W.p.clip, outer * G), 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(53,194,117,.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(53,194,117,.35)'; ctx.beginPath(); ctx.arc(g.cx, g.cy, Math.max(4, W.p.tol * G), 0, 7); ctx.fill();
+    ctx.strokeStyle = '#35C275'; ctx.lineWidth = 2; ctx.stroke();
+    const [dx, dy] = dotXY(f, W.shown[f]), out = m > outer;
+    ctx.strokeStyle = out ? '#FF7B6E' : '#E8EDF4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.cx, g.cy); ctx.lineTo(dx, dy); ctx.stroke();
+    ctx.fillStyle = out ? '#FF7B6E' : '#FFFFFF'; ctx.beginPath(); ctx.arc(dx, dy, Math.max(4, U * 0.045 * (twin ? 0.8 : 1)), 0, 7); ctx.fill();
+    if (carry && carry.over != null && opts.preview === 'live') {
+      const pv = dots(W, { s: carry.over, z: carry.z }, carry.from != null ? carry.from : undefined), [px, py] = dotXY(f, pv[f]);
+      ctx.strokeStyle = '#FFC53D'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(px, py, Math.max(5, U * 0.05 * (twin ? 0.8 : 1)), 0, 7); ctx.stroke();
+    }
+    if (twin) { ctx.fillStyle = m <= W.p.tol ? '#35C275' : '#C3CCDA'; ctx.font = font(700, CW * 0.034); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(m.toFixed(1) + ' g', g.cx, g.cy + g.R * 1.2); }
+  });
+  // vibration and time
+  const barY = CH - CW * 0.30, bw = CW * 0.84, bx = (CW - bw) / 2;
+  ctx.fillStyle = '#1B2433'; ctx.fillRect(bx, barY, bw, 8); ctx.fillRect(bx, barY + 16, bw, 5);
+  ctx.fillStyle = W.vib > 66 ? '#FF7B6E' : '#FFC53D'; ctx.fillRect(bx, barY, bw * Math.min(1, W.vib / 100), 8);
+  ctx.fillStyle = '#56637D'; ctx.fillRect(bx, barY + 16, bw * (1 - rev), 5);
+  ctx.fillStyle = '#8D9AB1'; ctx.font = font(600, CW * 0.03); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText('SHAKE', bx, barY - 3); ctx.textAlign = 'right'; ctx.fillText(W.kind === 'fan' ? 'FAN' : W.kind === 'classic' && machineSel !== 'classic' ? 'PLAIN WHEEL' : 'REVS', bx + bw, barY - 3);
+  // the tray (always full-size pieces)
+  const piece = W.p.piece; W.p.piece = 1;
+  for (let z = 0; z < 3; z++) {
+    const x = binX(z), y = trayY, left = W.stock[z] - (carry && carry.fromTray && carry.z === z ? 1 : 0);
+    ctx.strokeStyle = '#34405A'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, U * 0.15, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    if (left > 0) weightDisc(x, y, z, false);
+    ctx.fillStyle = left > 0 ? '#E8EDF4' : '#56637D'; ctx.font = font(700, CW * 0.04); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('×' + left, x + U * 0.18, y);
+  }
+  W.p.piece = piece;
+  if (carry && carry.moved) weightDisc(carry.x, carry.y, carry.z, carry.grey, 0.95);
+  // sparks and falling weights
+  for (let k = sparks.length - 1; k >= 0; k--) {
+    const s = sparks[k], u = (now - s.t0) / (s.dur || 900); if (u >= 1) { sparks.splice(k, 1); continue; }
+    if (s.fall) { const e = u * u; weightDisc(s.x + (s.tx - s.x) * u, s.y + (s.ty - s.y) * e - Math.sin(u * Math.PI) * 30, s.z, true, 1 - u * 0.3); continue; }
+    ctx.globalAlpha = 1 - u; if (s.z != null) weightDisc(s.x + s.vx * u * 160, s.y + s.vy * u * 160 + 200 * u * u, s.z, s.grey, 1 - u); else { ctx.fillStyle = '#FFC53D'; ctx.fillRect(s.x + s.vx * u * 120, s.y + s.vy * u * 120, 3, 3); } ctx.globalAlpha = 1;
+  }
+  if (flash > 0) W.faces.forEach((F, f) => { const g = geom(f); ctx.strokeStyle = `rgba(255,197,61,${flash})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R * (1.15 - flash * 0.4), 0, 7); ctx.stroke(); });
+  if (stamp) {
+    const u = Math.min(1, (now - stamp.t0) / 180), sy = twin ? CW * 0.86 : geom(0).cy - U * 0.35;
+    ctx.save(); ctx.translate(CW / 2, sy); ctx.scale(1.6 - 0.6 * u, 1.6 - 0.6 * u); ctx.globalAlpha = u;
+    ctx.font = `900 ${Math.round(CW * 0.11)}px "Big Shoulders Display", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(8,11,17,.9)'; ctx.fillStyle = stamp.good ? '#FFC53D' : '#FF7B6E';
+    ctx.strokeText(stamp.text, 0, 0); ctx.fillText(stamp.text, 0, 0);
+    ctx.font = font(800, CW * 0.05); ctx.fillStyle = '#FFFFFF'; ctx.strokeText(stamp.sub, 0, CW * 0.08); ctx.fillText(stamp.sub, 0, CW * 0.08);
+    if (stamp.marks) { ctx.font = font(800, CW * 0.036); ctx.fillStyle = '#FFE3A0'; ctx.strokeText(stamp.marks, 0, CW * 0.14); ctx.fillText(stamp.marks, 0, CW * 0.14); }
+    ctx.restore();
+  }
+}
+function throwSparks() {
+  const now = performance.now();
+  W.placed.forEach((z, s) => { if (z < 0) return; const [x, y] = sockXY(s), a = W.socks[s].a; sparks.push({ x, y, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 0.6, z, grey: W.grey[s], t0: now }); });
+  W.faces.forEach((F, f) => { const g = geom(f); for (let k = 0; k < 18; k++) { const a = Math.random() * 7; sparks.push({ x: g.cx + g.R * Math.cos(a), y: g.cy + g.R * Math.sin(a), vx: Math.cos(a), vy: Math.sin(a), t0: now }); } });
+  W.placed.fill(-1);
+}
+
+/* ---------- the loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const live = W && started && !W.done && !paused && !sheetOpen && !bannerOpen;
+  if (live) {
+    W.t += dt;
+    const m = err(W), outer = outerR(W);
+    if (m > outer) W.vib += (8 + 2 * (m - outer)) * dt; else W.vib = Math.max(0, W.vib - 15 * dt);
+    if (W.vib >= 100) finish(m <= 2 * W.p.tol ? 'ROUGH' : 'THROWN');
+    else if (W.t >= W.p.time) finish(m <= W.p.tol ? 'BALANCED' : m <= 2 * W.p.tol ? 'ROUGH' : 'THROWN');
+  }
+  if (W) {
+    const D = dots(W, null, carry && carry.moved && carry.from != null ? carry.from : undefined);
+    if (hold && now > hold.until) hold = null;
+    const rev = Math.min(1, W.t / W.p.time), stopped = W.done && W.done.kind === 'BALANCED';
+    W.faces.forEach((F, f) => {
+      const target = hold && hold.f === f ? hold.v : D[f], k = 90, d = 11;
+      for (let i = 0; i < 2; i++) { const a = k * (target[i] - W.shown[f][i]) - d * W.shownV[f][i]; W.shownV[f][i] += a * dt; W.shown[f][i] += W.shownV[f][i] * dt; }
+      const frozen = stopped || (W.faces.length > 1 && started && len(D[f]) <= W.p.tol);
+      if (!frozen && !paused) F.strobe += dt * geom(f).R * (0.4 + 6 * rev) * (1 - Math.min(0.85, len(D[f]) / 40));
+    });
+    humUpdate(rev, D.map(v => len(v) / 18), live);
+  }
+  flash = Math.max(0, flash - dt * 1.4); shaftFlash = Math.max(0, shaftFlash - dt * 4);
+  draw(now); if (!frame.manual) requestAnimationFrame(frame);
+}
+function frame_(t) { frame.manual = true; frame(t); frame.manual = false; }
+
+/* ---------- input ---------- */
+function at(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function socketNear(x, y, free, from) {
+  const twin = W.faces.length === 2, base = W.kind === 'rings' ? 34 : twin ? 30 : 40;
+  let best = null, bd = base * Math.max(1, CW / 360);
+  for (let s = 0; s < W.socks.length; s++) { if (W.blocked.has(s)) continue; if (free && W.placed[s] >= 0 && s !== from) continue; const [sx, sy] = sockXY(s), d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+cv.addEventListener('pointerdown', e => {
+  if (!W || W.done || paused || sheetOpen || bannerOpen) return;
+  audio(); machine(true); started = true;
+  const [x, y] = at(e);
+  if (carry) return;
+  for (let z = 0; z < 3; z++) if (Math.hypot(x - binX(z), y - trayY) < Math.max(22, U * 0.2) && W.stock[z] > 0) {
+    carry = { z, fromTray: true, from: null, grey: false, id: 0, x, y, x0: x, y0: y, moved: true, over: null }; sfx.lift(); cv.setPointerCapture(e.pointerId); ptr = { id: e.pointerId }; return;
+  }
+  const s = socketNear(x, y, false);
+  if (s != null && W.placed[s] >= 0) { carry = { z: W.placed[s], fromTray: false, from: s, grey: W.grey[s], id: W.ids[s], x, y, x0: x, y0: y, moved: false, over: s }; cv.setPointerCapture(e.pointerId); ptr = { id: e.pointerId }; }
+});
+cv.addEventListener('pointermove', e => {
+  if (!carry || !ptr) return;
+  const [x, y] = at(e); carry.x = x; carry.y = y;
+  if (!carry.moved && Math.hypot(x - carry.x0, y - carry.y0) > 8) { carry.moved = true; sfx.lift(); }
+  if (carry.moved) carry.over = socketNear(x, y, true, carry.from);
+});
+function act(id) { W.actions++; if (id) W.handled[id] = (W.handled[id] || 0) + 1; }
+function removeTo(s, z, grey) {
+  W.stock[z]++;
+  if (grey) { const [x, y] = sockXY(s); sparks.push({ fall: true, x, y, tx: binX(z), ty: trayY, z, t0: performance.now(), dur: 550 }); sfx.unscrew(); } else sfx.lift();
+}
+function release(cancel) {
+  ptr = null; if (!carry) return;
+  const c = carry; carry = null;
+  const D0 = dots(W);
+  if (!c.fromTray && !c.moved) { W.placed[c.from] = -1; W.grey[c.from] = false; removeTo(c.from, c.z, c.grey); act(c.id); return after(D0, c.from); }   // tap: off to the tray
+  if (!c.fromTray && c.over === c.from) return after();                                   // put back where it was: not a move
+  if (!c.fromTray) { W.placed[c.from] = -1; W.grey[c.from] = false; }
+  if (!cancel && c.over != null) {
+    const id = c.fromTray ? W.nextId++ : c.id;
+    if (c.fromTray) W.stock[c.z]--;
+    W.placed[c.over] = c.z; W.grey[c.over] = c.grey; W.ids[c.over] = id; sfx.clack(c.z, W.socks[c.over].inner); act(id);
+    if (opts.preview === 'drop') W.shownV = W.shownV.map(() => [0, 0]);
+    return after(D0, c.over);
+  } else if (!c.fromTray) { removeTo(c.from, c.z, c.grey); act(c.id); return after(D0, c.from); }
+  after();
+}
+function after(D0, s) {
+  if (W.done) return;
+  if (D0 && s != null && W.faces.length === 2) { const far = 1 - W.socks[s].f; hold = { f: far, v: W.shown[far].slice(), until: performance.now() + 120 }; setTimeout(() => { shaftFlash = 1; }, 120); }
+  const m = err(W);
+  if (m <= W.p.tol) finish('BALANCED');
+  else if (W.faces.length === 2) { const D = dots(W); say(`Front <b>${len(D[0]).toFixed(1)} g</b>, back <b>${len(D[1]).toFixed(1)} g</b>. The green circles are ${W.p.tol.toFixed(1)} g.`); }
+  else say(`<b>${m.toFixed(1)} g</b> off true. The green circle is ${W.p.tol.toFixed(1)} g.`);
+}
+cv.addEventListener('pointerup', () => release(false));
+cv.addEventListener('pointercancel', () => release(true));
+
+/* ---------- chrome ---------- */
+function pause() { if (bannerOpen || !W || W.done || !started) return; paused = true; machine(false); banner('<h2>Paused</h2><p>The wheel is stopped.</p><small>Tap to go on</small>').then(() => { paused = false; }); }
+$('pauseBtn').onclick = pause;
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+let armed = 0;
+$('newBtn').onclick = () => { if (performance.now() < armed || (round === 1 && !results.length)) { armed = 0; $('newBtn').textContent = 'Restart'; newShift(); } else { armed = performance.now() + 2500; $('newBtn').textContent = 'Sure?'; setTimeout(() => { $('newBtn').textContent = 'Restart'; }, 2600); } };
+for (const b of document.querySelectorAll('[data-m]')) b.onclick = () => {
+  if (bannerOpen) return;
+  machineSel = b.dataset.m; store.set('lab.machine', machineSel); grade = gradeOf(machineSel); machine(false); newShift();
+};
+let pick = grade;
+function syncHelp() {
+  $('gradeN').textContent = pick;
+  for (const b of document.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', String(opts[b.dataset.t] === b.dataset.v));
+}
+$('helpBtn').onclick = () => { pick = grade; sheetOpen = true; machine(false); syncHelp(); $('help').hidden = false; };
+$('helpClose').onclick = () => { sheetOpen = false; $('help').hidden = true; };
+$('gDown').onclick = () => { pick = Math.max(1, pick - 1); syncHelp(); };
+$('gUp').onclick = () => { pick = Math.min(30, pick + 1); syncHelp(); };
+$('gGo').onclick = () => { sheetOpen = false; $('help').hidden = true; newShift(pick); };
+for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => { opts[b.dataset.t] = b.dataset.v; store.set('lab.opts', opts); syncHelp(); if (b.dataset.t === 'sound' && b.dataset.v === 'off') machine(false); };
+
+addEventListener('resize', resize);
+resize(); newShift();
+if (!store.get('lab.seen', false)) { store.set('lab.seen', true); $('helpBtn').onclick(); }
+requestAnimationFrame(frame);
+// test hooks: step the loop by hand (hidden tabs get no animation frames); build wheels for timing
+window.__proto = { state: () => W, step(n, ms) { let t = last; for (let i = 0; i < n; i++) { t += ms || 16; frame_(t); } },
+  gen(kind, g, r) { const t0 = performance.now(); const w = makeWheel(kind, g, r || 1); return { ms: performance.now() - t0, kind: w.kind, g: w.g, plan: w.planActions, err: errOf(dots(w)), hint: w.hint }; },
+  place(s, z) { W.stock[z]--; W.placed[s] = z; W.ids[s] = W.nextId++; act(W.ids[s]); after(); },
+  remove(s) { const z = W.placed[s]; W.placed[s] = -1; W.grey[s] = false; W.stock[z]++; act(1e6 + s); after(); },
+  move(s, t) { const z = W.placed[s], g = W.grey[s], id = W.ids[s]; W.placed[s] = -1; W.placed[t] = z; W.grey[t] = g; W.ids[t] = id; act(id); after(); },
+  select(m) { machineSel = m; grade = gradeOf(m); newShift(); } };
+}
+</script>
+</body></html>
