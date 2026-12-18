@@ -59,6 +59,8 @@ var to_port := ""
 ## Ports she passes on the way without docking (an express run, World "via").
 var via: Array = []
 var speed := 1.0
+## Dev: --speed=<x> flies her at that speed (engine wash, dust), whoever's aboard.
+var dev_speed := 0.0
 ## Which ship this is, for the other ships she passes (World.sightings_aboard).
 var ship_id := ""
 var _seen: Array = []
@@ -92,6 +94,8 @@ func _ready() -> void:
 			var f := a.trim_prefix("--sky-at=").split_floats(",")
 			dev_map = Vector2(f[0], f[1])
 			dev_heading = deg_to_rad(f[2]) if f.size() > 2 else 0.0
+		elif a.begins_with("--speed="):
+			dev_speed = float(a.trim_prefix("--speed="))
 
 func _space(n: String) -> Texture2D:
 	if not _tex.has(n):
@@ -133,7 +137,7 @@ func follow(id: String, v: int, crew_: Array) -> void:
 	from_port = vt.from
 	to_port = vt.to
 	via = vt.get("via", [])
-	speed = 1.0 if docked else float(w.speed)
+	speed = 1.0 if docked else (dev_speed if dev_speed > 0.0 else float(w.speed))
 	crew = crew_
 
 static func _station_room(st: String) -> String:
@@ -596,8 +600,26 @@ func _motion(key: String) -> Motion:
 	var m: Motion = _motions[key]
 	if m:
 		m.state["underway"] = not docked and _way() > 0.0
+		m.state["wash"] = wash_level()
 		m.tick()
 	return m
+
+## Her engine wash, 0 to 5 (Tim, 18 Dec): nothing moored or before she
+## makes way, a glow at low multiples of robot speed, a full rocket plume
+## flat out. Hull art declares a prop per level with when {"wash": n}. It
+## follows the speed she has actually gathered (her speed eased by _way()),
+## so leaving or arriving it climbs and falls through the levels.
+const WASH_AT := [2.0, 5.0, 15.0, 40.0]   # x speed where levels 2..5 begin
+func wash_level() -> int:
+	var way := _way()
+	if way <= 0.0:
+		return 0
+	var s := 1.0 + (maxf(1.0, speed) - 1.0) * way
+	var n := 1
+	for a in WASH_AT:
+		if s >= a:
+			n += 1
+	return n
 
 ## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
 ## tools/art_src/space/port_<id>.txt): where her nose centreline enters,

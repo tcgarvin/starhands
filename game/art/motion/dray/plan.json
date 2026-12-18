@@ -10,7 +10,8 @@
    "play": "loop",
    "clock": "tug_drive",
    "when": {
-    "underway": true
+    "underway": true,
+    "wash": 0
    },
    "ms": [
     610,
@@ -27,6 +28,143 @@
    "src": [
     0,
     0
+   ]
+  },
+  {
+   "id": "wash_1",
+   "at": [
+    -3,
+    24
+   ],
+   "play": "loop",
+   "clock": "wash_1",
+   "when": {
+    "wash": 1
+   },
+   "ms": [
+    530,
+    310,
+    420,
+    260
+   ],
+   "size": [
+    4,
+    5
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    9
+   ]
+  },
+  {
+   "id": "wash_2",
+   "at": [
+    -7,
+    23
+   ],
+   "play": "loop",
+   "clock": "wash_2",
+   "when": {
+    "wash": 2
+   },
+   "ms": [
+    350,
+    230,
+    320,
+    210
+   ],
+   "size": [
+    8,
+    7
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    14
+   ]
+  },
+  {
+   "id": "wash_3",
+   "at": [
+    -14,
+    23
+   ],
+   "play": "loop",
+   "clock": "wash_3",
+   "when": {
+    "wash": 3
+   },
+   "ms": [
+    110,
+    85,
+    100,
+    75
+   ],
+   "size": [
+    15,
+    7
+   ],
+   "frames": 4,
+   "src": [
+    0,
+    21
+   ]
+  },
+  {
+   "id": "wash_4",
+   "at": [
+    -24,
+    22
+   ],
+   "play": "loop",
+   "clock": "wash_4",
+   "when": {
+    "wash": 4
+   },
+   "ms": [
+    88,
+    65,
+    80,
+    70,
+    95
+   ],
+   "size": [
+    25,
+    9
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    28
+   ]
+  },
+  {
+   "id": "wash_5",
+   "at": [
+    -43,
+    22
+   ],
+   "play": "loop",
+   "clock": "wash_5",
+   "when": {
+    "wash": 5
+   },
+   "ms": [
+    70,
+    55,
+    65,
+    80,
+    60
+   ],
+   "size": [
+    44,
+    9
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    37
    ]
   }
  ]

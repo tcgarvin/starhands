@@ -1,0 +1,16 @@
+9 3 4
+......bGG
+..bbGGCCC
+......bGG
+
+.....bbGG
+.bbbGGCCC
+......bGG
+
+......bGG
+bbgGGGCCC
+.....bbGG
+
+......bGG
+.bbGGGCCC
+.....bGGG

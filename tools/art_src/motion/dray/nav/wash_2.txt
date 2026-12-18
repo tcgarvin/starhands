@@ -1,0 +1,16 @@
+5 3 4
+...rb
+..bgG
+...rb
+
+...bb
+.rbgG
+...rb
+
+...rb
+rbgGG
+..rbb
+
+...rb
+.rbgG
+..rbb

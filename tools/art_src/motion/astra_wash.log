@@ -1,0 +1,2139 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: /Users/timg/code/spacehands
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a287f2-e954-7e71-9ac4-1382ce967bd6
+--------
+user
+# Brief for Astra: engine wash, five levels
+
+You are the pixel artist. You already drew the three Foundry hulls (Dray, Courser, Cob) and their
+running lights and engine glints (tools/art_src/motion/<hull>/{nav,top,plan}/: read props.json,
+drive.txt and astra_out.md first). Read docs/animation.md (data format), docs/art-direction-v3.md,
+docs/art/v4-quality-bar.md and tools/art_src/motion/common_brief.md.
+
+## What Tim asked (18 Dec 2026)
+
+"Can we add engine wash to the ship animations? Probably just a glow at low multiples of speed, but a
+cool rocket exhaust at higher rates. Probably.. 5 levels in the animation?"
+
+Her speed is a multiple of robot speed: x1 with only robots aboard, about x5 after one hand's shift,
+up to x80 with a full crew flat out. Code now sets a state key `wash` on every hull painting:
+
+| wash | speed | what Tim wants to see |
+|---|---|---|
+| 0 | moored, backing out, coming about | nothing (no wash prop) |
+| 1 | x1 to x2 (robots) | a dim glow at the nozzle, barely past the hull |
+| 2 | x2 to x5 | a brighter glow, a short soft bloom behind the nozzle |
+| 3 | x5 to x15 | a short flame: hot core, a tongue that flickers |
+| 4 | x15 to x40 | a proper exhaust plume, longer, a clear hot core |
+| 5 | x40 and up | the cool one: a long hard rocket plume, bright core, shock diamonds |
+
+She climbs through the levels as she gathers way leaving port, and falls back down as she slows to
+dock, so the five should read as one family growing: same colours, same nozzle, longer and hotter.
+
+## What to draw
+
+For each hull (dray, courser, cob) and each view (nav, top, plan): five props `wash_1` .. `wash_5`,
+each with `"when": {"wash": 1}` (etc.) in that painting's props.json, `play: loop`, on a shared
+clock per level (`wash_1` .. `wash_5`) so NAV, top and plan flicker in step. Keep the existing
+`lamp` and `drive` props; you decide whether `drive` still earns its place under the wash (if it
+fights it, give drive `"when": {"wash": 0}`, or remove it, and say so).
+
+- The wash sits behind the stern, so its `at` x is negative (code draws props anywhere; the build
+  tool accepts it). Line it up on each engine's nozzle as drawn. The Cob has two pods, so two
+  plumes (one prop wide enough for both, or two props per level: your call).
+- `plan` is the roof-off interior of the same hull; its stern outline matches `top`, so the same
+  frames at the same spot will usually do (copy the .txt files).
+- Sizes to aim for (lengths behind the nozzle, your judgment wins):
+  NAV (sprites 38-48 px long): L1 1-2, L2 3-4, L3 6-9, L4 12-16, L5 20-30 px.
+  SHIP top/plan (112-144 px long, 3x NAV): L1 2-3, L2 5-7, L3 10-16, L4 18-26, L5 30-44 px.
+  In SHIP the hull is centred in a 180 px wide picture, so only 18 px (Dray) to 34 px (Courser) shows
+  behind her: long plumes run off the left edge, which is fine and reads as power.
+- NAV shows dust streaks flying past (1 px tall, SLATE/STEEL/HAZE, up to 8 px long at speed), and
+  the sky behind is VOID or a dim solid tint. The plume should read clearly against both.
+
+## Art rules (hard)
+
+- Every pixel hand-placed, palette letters only (key.txt per painting; add letters from the
+  Spacehands 96 as needed, e.g. CREAM, BONE, GOLD, BRASS, PEACH, SIENNA, FROST, GLASS).
+- No steady dither, no checkerboard, no noise. Solid colour clusters with clean edges; banding from
+  core to fringe in 2-4 solid steps. A dither is never a steady texture (Tim, 17 Dec).
+- Avoid the usual pixel-art pitfalls: no orphan single pixels flickering at random, no pillow
+  shading, no jaggy one-pixel stair noise on the plume edge, no blurry anti-aliasing smear.
+- Motion: the core holds steady; the tongue and fringe do the flickering (length and edge change,
+  not the whole shape). Low levels breathe slowly (long holds, 3-4 frames, 200-600 ms). High levels
+  flicker fast (4-6 frames, 50-110 ms) but never strobe: no frame where the plume vanishes, and
+  neighbouring frames differ by a few pixels. L5's shock diamonds may pulse or crawl back slowly.
+- Choose one exhaust colour story for the Foundry family and keep it across all three hulls and
+  all five levels (the existing drive glints are cool HAZE/MIST/STEEL; a warm drive is fine if it
+  reads better, say why). Brighter than the hull is allowed here: it's a rocket.
+- Facing: fore is right, so the plume trails left.
+
+## Tools and checks
+
+- `python3 tools/art_src/motion/motion.py build <hull>/<view>` for all nine paintings: fix every
+  problem it prints. It writes game/art/motion/<hull>/<view>.{png,json}.
+- To look at your work, composite onto the hull (game/art/ships/<hull>/<view>.png) over VOID with a
+  small python script using tools/art_src/v3/pix.py (in /tmp or the scratch folder, not the repo) and
+  view it zoomed. Make one contact sheet: rows = hulls x views, columns = levels 1-5 (frame 0), and
+  save it as docs/art/motion/wash_sheet.png.
+- Don't edit any .gd file.
+
+When done, write astra_out.md in each painting's folder (append a "Wash" section) and a short
+overall summary in your final message: colour story, what each level does, anything Tim should
+look at.
+
+codex
+I’ll read the existing motion notes and art rules, then check the nozzle positions before drawing the five levels.
+exec
+/bin/zsh -lc 'cd tools/art_src/motion; for d in {dray,courser,cob}/{nav,top,plan}; do echo $d; cat $d/{props.json,drive.txt,astra_out.md}; done' in /Users/timg/code/spacehands
+ exited 1 in 0ms:
+dray/nav
+{"props":[
+  {"id":"lamp","at":[19,5],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,7],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+3 5 5
+...
+...
+h..
+i..
+...
+...
+m..
+h..
+hi.
+.i.
+...
+...
+m..
+h..
+.s.
+...
+...
+h..
+i..
+.s.
+...
+...
+h..
+hi.
+.i.
+# Foundry tug in NAV
+
+The three red pixels dip once per 4.2 s on tug_running, even at dock. Underway only, five uneven holds carry a cool glint down the engine lip over 1.57 s on tug_drive. The silhouette stays fixed over the starfield.
+
+For the docks I drew far.txt at 20 × 8, facing right. The stepped nose, two projecting housings and dark vent carry the shape. One BRASS pixel marks the engine. The grid passed and its 1× output is far.png.
+
+Tim, check whether the little ship stays readable as it slips behind the crane. The review GIF in docs/art/motion/space.gif composites the atlases with sample window timings and a staged crossing.
+dray/top
+{"props":[
+  {"id":"lamp","at":[57,16],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,21],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+5 9 5
+.....
+.....
+.....
+.....
+.h...
+hi...
+is...
+.s...
+.....
+.....
+.....
+.m...
+.mh..
+mh...
+hh...
+hi...
+is...
+.s...
+.....
+.....
+.....
+.h...
+mh...
+mh...
+hi...
+i....
+.....
+.....
+.....
+.....
+.....
+.h...
+hi...
+i....
+.s...
+.....
+.....
+.....
+.....
+.h...
+.h...
+hh...
+hi...
+is...
+.s...
+# Foundry tug roof
+
+The red tip dips every 4.2 s on tug_running, in step with NAV. I left the bright mounting pin and bow windows steady. Five frames of cool light roll across the engine rim every 1.57 s on tug_drive only while underway.
+
+Tim, watch the stern while switching to the plan. The glint should hold its place and phase.
+dray/plan
+{"props":[
+  {"id":"drive","at":[0,21],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+5 9 5
+.....
+.....
+.....
+.....
+.h...
+hi...
+is...
+.s...
+.....
+.....
+.....
+.m...
+.mh..
+mh...
+hh...
+hi...
+is...
+.s...
+.....
+.....
+.....
+.h...
+mh...
+mh...
+hi...
+i....
+.....
+.....
+.....
+.....
+.....
+.h...
+hi...
+i....
+.s...
+.....
+.....
+.....
+.....
+.h...
+.h...
+hh...
+hi...
+is...
+.s...
+# Foundry tug plan
+
+Only the engine rim moves, sharing the roof’s five frames and 1.57 s tug_drive cycle while underway. The red tip belongs to the lifted roof. All interior pixels stay still for crew dots.
+
+Tim, check the stern beside a moving engineer at phone scale. The review composite leaves the crew out.
+courser/nav
+{"props":[
+  {"id":"lamp","at":[36,5],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,4],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+2 6 5
+..
+..
+h.
+..
+i.
+..
+
+.m
+Qh
+h.
+..
+i.
+..
+
+..
+mh
+Qi
+..
+is
+..
+
+..
+..
+hi
+..
+Qh
+i.
+
+..
+..
+..
+..
+mh
+hi
+cat: courser/nav/astra_out.md: No such file or directory
+courser/top
+{"props":[
+  {"id":"lamp","at":[106,16],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,13],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+3 14 5
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+m..
+mh.
+Qh.
+mi.
+h..
+hi.
+i..
+...
+...
+i..
+s..
+...
+...
+...
+
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+h..
+hi.
+mh.
+mi.
+...
+Qh.
+hi.
+is.
+s..
+...
+
+...
+...
+h..
+...
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+cat: courser/top/astra_out.md: No such file or directory
+courser/plan
+{"props":[
+  {"id":"drive","at":[0,13],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+cat: courser/plan/astra_out.md: No such file or directory
+3 14 5
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+m..
+mh.
+Qh.
+mi.
+h..
+hi.
+i..
+...
+...
+i..
+s..
+...
+...
+...
+
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+h..
+hi.
+mh.
+mi.
+...
+Qh.
+hi.
+is.
+s..
+...
+
+...
+...
+h..
+...
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+cob/nav
+{"props":[
+  {"id":"lamp","at":[35,8],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,2],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+2 15 5
+..
+..
+h.
+i.
+..
+
+..
+..
+..
+..
+..
+
+..
+..
+h.
+i.
+..
+
+.m
+Qh
+hi
+..
+..
+
+..
+..
+..
+..
+..
+
+.m
+mh
+hi
+..
+..
+
+..
+mh
+Qi
+is
+..
+
+..
+..
+..
+..
+..
+
+..
+h.
+Qh
+hi
+..
+
+..
+..
+hi
+Qh
+i.
+
+..
+..
+..
+..
+..
+
+..
+..
+h.
+Qh
+hi
+
+..
+..
+..
+hi
+is
+
+..
+..
+..
+..
+..
+
+..
+..
+..
+mh
+hi
+cat: cob/nav/astra_out.md: No such file or directory
+cob/top
+{"props":[
+  {"id":"lamp","at":[102,23],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
+  {"id":"drive","at":[0,7],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+3 42 5
+# Low burn
+...
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+
+# Catch on the port edges
+...
+mh.
+Qh.
+mi.
+h..
+hi.
+...
+i..
+...
+...
+i..
+s..
+...
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+m..
+mh.
+Qh.
+mi.
+hi.
+h..
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+# Across the lips
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+
+# Into shadow
+...
+...
+...
+...
+h..
+hi.
+mi.
+Qh.
+mh.
+hi.
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+h..
+hi.
+mi.
+Qh.
+mh.
+hi.
+i..
+is.
+s..
+...
+
+# Fade at the starboard edges
+...
+...
+...
+h..
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+cat: cob/top/astra_out.md: No such file or directory
+cob/plan
+{"props":[
+  {"id":"drive","at":[0,7],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+]}
+3 42 5
+# Low burn
+...
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+hi.
+h..
+...
+i..
+...
+...
+i..
+is.
+s..
+...
+
+# Catch on the port edges
+...
+mh.
+Qh.
+mi.
+h..
+hi.
+...
+i..
+...
+...
+i..
+s..
+...
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+m..
+mh.
+Qh.
+mi.
+hi.
+h..
+i..
+...
+...
+i..
+is.
+s..
+...
+...
+
+# Across the lips
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+h..
+mh.
+Qh.
+mi.
+hi.
+h..
+...
+i..
+is.
+s..
+...
+...
+
+# Into shadow
+...
+...
+...
+...
+h..
+hi.
+mi.
+Qh.
+mh.
+hi.
+i..
+is.
+s..
+...
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+h..
+hi.
+mi.
+Qh.
+mh.
+hi.
+i..
+is.
+s..
+...
+
+# Fade at the starboard edges
+...
+...
+...
+h..
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+...
+
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+
+...
+...
+...
+...
+h..
+...
+...
+i..
+i..
+...
+hi.
+mh.
+Qh.
+hi.
+i..
+cat: cob/plan/astra_out.md: No such file or directory
+
+exec
+/bin/zsh -lc "cat docs/{animation,art-direction-v3,art/v4-quality-bar}.md tools/art_src/motion/common_brief.md; cat tools/art_src/motion/dray/nav/key.txt; grep '"'^def '"' tools/art_src/v3/pix.py; git status --short" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+# Animation: the motion layer
+
+Agreed with Tim, 14 Dec 2026 (strategy doc: https://claude.ai/artifact/Up6mvLgrsLPDM6qTsKFDAG).
+
+## Rules
+
+- Substantially all art gets gentle motion: DECK rooms, port venues, the SHIP plan, NAV, port exteriors.
+- Subtle by default. The workshop fan and the background walkers are the bar. No hard budget and no
+  reduce-motion switch: if a scene gets too busy, we change it together.
+- Declarative first. A painting's moving parts are data in a sidecar, reacting to state through simple
+  rules. Custom code only where it can't be helped (walkers, which real ships pass a window, live screens
+  like the helm monitor).
+- Every moving pixel is hand-drawn by Astra; code only times, places and chooses.
+- No character equipment animation for now.
+
+## How it works
+
+`game/ui/motion.gd`. A painting's sidecar is `game/art/motion/<painting>.json` (+ its `.png` strip
+atlas), where `<painting>` is the path under `art/rooms` or `art/ships` without the extension
+(`brassmoor_noodles`, `dray/deck_helm`). RoomView loads it for any painting, named or by texture.
+
+Each prop: `id`, `at` (painting pixels), `size`, `frames`, `src` (atlas offset), and behaviour:
+
+| key | meaning |
+|---|---|
+| `play` | `loop`, `pingpong`, or `now_and_then` (one pass somewhere in each `every` slot, else `rest`) |
+| `ms` | frame time, or a list per frame (holds) |
+| `every` | `[min, max]` seconds between passes for `now_and_then` |
+| `when` | `{key: value}` the state must match, e.g. `{"powered": true}`, `{"alert": true}`, `{"mining": true}` |
+| `clock` | a shared clock name: props on it keep in step (alert lamps pulse together, across rooms) |
+| `layer` | `back` (behind people, default) or `front` (over them) |
+| `rest` | frame between passes; `-1` shows nothing |
+
+Variants (a screen off / idle / active) are props at the same spot with different `when`.
+
+State is a plain dictionary: the scene's own facts over the shared `Motion.world`. RoomView sets
+`powered` from its power; screens call `room.set_state(key, value)`. Red alert is just
+`Motion.world.alert = true`: art that has an alarm lamp declares a prop with `when: {alert: true}`; art
+without one ignores it. The clock runs on frame time, so `tools/snapshot.sh` captures real motion.
+
+## Making art for it
+
+`tools/art_src/motion/motion.py`:
+
+1. `crop <painting> <prop> x y w h` writes `<prop>.base.txt`, the painting's pixels as letters (key.txt).
+2. Astra draws `<prop>.txt` (`w h frames`, then the frames; `.` = painting shows through; baked-in
+   motion such as still steam must be painted back to background in every frame) and `props.json`.
+3. `build <painting>` checks and packs into `game/art/motion/`.
+4. Review: `tools/snapshot.sh ... ` then `python3 tools/art_src/motion/gif.py <frames> <out.gif>`; Tim
+   sees a GIF before it ships.
+
+## The custom parts (kept few)
+
+- **Walkers** (`game/ui/specks.gd`): people strolling a painting's lanes, from `World.crowd`.
+- **Passing ships** (`World.sightings_aboard`, `World.sightings_port`): one service, a pure function of
+  galaxy time. Aboard, real crossings with other ships on her lane (overtaking, overtaken, oncoming),
+  sampled per 2-minute window with a draw that's the same for both ships of a pair, so both decks see
+  each other at the same moment (about 3 to 4 an hour). At a port, its real departures and arrivals,
+  sampled. NAV draws them in `ship_view.gd`; a painting's windows (notes `"windows": [{"rect", "sky"}]`,
+  e.g. the Brassmoor docks arch) draw them in `game/ui/traffic.gd`, behind every non-sky pixel. A
+  hull's `far.png` is its distant look in windows (falls back to `nav.png`).
+- **Live screens** such as the helm scope (`bridge_fx.gd`).
+
+Dev: `--next-sighting` skips to just before the next ship passes; `--alert`; `--room=<id>` aboard.
+# Spacehands art direction v3: depth
+
+13 Dec 2026. Claude and Codex, from Tim's feedback that the game looked "very, very flat": too right-angled, too boxy, characters too small, scenes too short. v3 keeps v2's "inhabited machine" (docs/art-direction-v2.md) and every pixel rule from v1 (one grid, integer scaling, Spacehands 40 only, no alpha, no mixels). It changes how space, light and people are drawn.
+
+**Sentence:** look through the open side of a working ship, and you should be able to imagine stepping onto the deck, walking behind someone, and leaning on the machinery.
+
+Spend the new pixels on **volume, overlap, atmosphere and people**, in that order.
+
+Generators: `tools/art_src/v3/` (`canvas.py` primitives, `rooms.py` paintings, `chars.py` crew). Runtime: `game/ui/crew.gd`, `sprite_view.gd`, `room_view.gd`. Comparison images: `docs/art/v3/`.
+
+## 1. Numbers
+
+| Thing | v2 | v3 |
+|---|---|---|
+| Default scene height (`RoomView.SCENE_H`) | 128 | **176** |
+| Brassmoor painting | 216×128 | **216×192** (port screen owns its height: 160 on 180×320, 192 on tall phones; keep the concourse and people in the lower 150) |
+| Aboard stack | hull 16 + deck 48 + workshop 64 | **hull 16 + upper deck 56 + workshop 104 = 176** |
+| Painting width | 216 (180 design + 18 bleed each side) | same |
+| Crew cell | 9×12 microsprite | **32×40, anchor (16, 39)**, soles on row 38 |
+| Standing body | 12 px | **30 px** crown to sole (hair and hats up to 34) |
+| Workshop floor | flat strip | walking surface y 80–94, feet **y 91** |
+| Upper deck floor | | y 38–47, feet **y 46** (−10 in workshop coordinates) |
+| Brassmoor floor | | y 112–127, feet 118–124 |
+
+Why 176 and not 192 for the default: on an iPhone 14 (195×422 logical) 176 leaves 246 px for the port and aboard controls; 192 squeezes the berths board to three rows. Electrical keeps its 256 px machine, so its room is whatever is left (166 on iPhone 14, 64 on a 320-tall phone): the workshop keeps all its action in local y 40–103 so the shortest crop still shows the player at the cabinet.
+
+Why Starbound size: Tim asked for it and it survived the test. A 30 px figure in a 104 px workshop takes 29% of the room height, about what Starbound's 3.5–4 tile people take of a room. Faces (sclera + pupil), hands and garments read at 1×. Four figures fit in the workshop without merging. We did not need to shrink.
+
+## 2. Space: one-point perspective inside a cutaway
+
+- Shallow one-point perspective. Verticals stay vertical, deck edges horizontal. Vanishing point at the room's horizontal centre, about 60 px above the floor (workshop VP (108, 30)).
+- **Walking surfaces are 14–16 px deep** (10 on minor decks), lightening in bands toward the viewer, with plate seams converging on the VP and cross seams spreading apart toward the front.
+- Every deck ends in a **front lip**: 1 px lit edge (HAZE), 1 px STEEL, 2 px SLATE face, then a dark services band (VOID, a conduit) — the cut through the ship.
+- Ceilings show 5–9 px of underside with converging seams and a lit fascia.
+- Objects below eye level show their **top plane** (3–5 px, one step lighter, lit edge) and, where the VP allows, a **side return** 2–3 px (left of the VP you see right sides; right of it, left sides).
+- Side walls appear only as a few px at the extreme edges (bleed).
+
+## 3. Shape: one curve, one diagonal, one overlap per room
+
+Chamfering everything just makes another kind of box. Instead, every room gets:
+
+- **one dominant curve**: a big porthole, a vaulted roof, structural ribs whose tops sweep into the ceiling with a radius-9–20 knee, a sweeping pipe elbow;
+- **one diagonal**: a cable across the floor, a hanging chain, the perspective of the floor itself;
+- **one meaningful overlap**: a pipe behind the fan housing, a coat hung on a rib, a ladder running through the deck.
+
+| Feature | Construction |
+|---|---|
+| Small corners (< 8 px objects) | square, or 1 px cut |
+| Cabinets, crates, doorways | 2–5 px chamfer or radius 2–3 |
+| Pressure doors, capsule bunks | radius 5–9 |
+| Structural ribs | 8 px banded column, knee radius 9–20 |
+| Pipes | 5–7 px diameter, bands across the diameter, elbows radius 6–12 drawn as continuous bends |
+| Windows | round or round-headed, radius 8–16 |
+
+Square welded construction stays elsewhere: it's still a machine.
+
+## 4. Light
+
+- **Key from the upper left** (about 10 o'clock) for rooms. Lit edges top and left, shadow planes bottom and right, cast shadows down-right.
+- **Characters carry their own light**: key from the side they face. They are simply mirrored when they turn (as Starbound does); no per-facing shading. The room's light still wins: in an unlit room every material on a person drops one ramp step, `Pal.darker` (eyes keep their whites) until the power comes back (`SpriteView.dim`).
+- **Cylinders** get asymmetric bands, never concentric pillow highlights: an elbow reads `RUST COPPER GOLD BRASS RUST`; a rib `HAZE STEEL STEEL SLATE SLATE DUSK NIGHT VOID`.
+- **Ambient occlusion**: one darker step (the `DOWN` ramp in `canvas.py`) in every inside corner (ceiling/wall, wall/floor), 1 px under fittings, 2–3 px under furniture. Reserve VOID for genuinely deep gaps.
+- **People get contact shadows**: RoomView darkens the floor one step in a flattened 10–14×3 patch under each pair of boots, read from the painting so it stays on palette.
+- **Lamps**: 2–4 px CREAM/BONE core under a banded shade; the wall it strikes is relit in **two solid bands** (outer: the `WARM` table, e.g. DUSK→MAUVE, SLATE→MAUVE, STEEL→SIENNA; inner: one step brighter); an **elliptical floor pool** about 48×12 outer, 28×7 inner. No triangular beams, no checkerboard dither.
+- Glows (beacons, guide lights) are a core pixel plus 1–2 solid palette rings.
+
+### Lit vs needs-work: the shared material treatment
+
+Tim's rule for the Shunt grid (and for anything that can be "working" or "needs work"): only two states.
+
+| State | Treatment | Example ramp |
+|---|---|---|
+| **Lit / healthy** | sits in a warm light pool: the surface around it relit with the `WARM` table, full material ramp on the object, one lit highlight pixel on its upper-left, a CREAM/GOLD contact under it | well SOOT→`UMBER`/`ESPRESSO`, part at its own ramp, highlight CREAM or its lightest step |
+| **Unlit / needs work** | shifted **down 1–2 ramp steps toward cool** (`Pal.darker`, then `Pal.cooler`; see §12), **no highlight**, no warm contact; silhouette and identity colour kept so it still reads | well NIGHT/VOID, part `Pal.step(n, -2)`: each component stays inside its own ramp (ORANGE→EMBER, CYAN→TEAL, GREEN→PINE, RED→WINE, YELLOW→MUSTARD, BLUE→ABYSS, VIOLET→GRAPE) |
+
+The difference must read in greyscale at 1×. The workshop uses the same pair: `workshop_lit` vs `workshop_dark` (everything one `DOWN` step, lamp off, fault lamps red), revealed in 8 px bands as the shift restores power.
+
+## 5. Atmosphere and layers
+
+| Plane | Values | Notes |
+|---|---|---|
+| Distant (ring, other ships, space) | STEEL, HAZE, occasional MIST on VOID | no black contours, low contrast |
+| Behind glass | SLATE–HAZE | |
+| Interior shell | NIGHT–STEEL (PLUM–MAUVE for living quarters) | |
+| People and working props | full ramps | the most contrast and colour in the scene |
+| Foreground | VOID, SOOT, NIGHT, a DUSK rim | ≤ 10% of the picture, enters 8–14 px from an edge, never over faces or working hands |
+
+Foregrounds are separate `<room>_fg.png` layers that RoomView draws **over** the people.
+
+## 6. Crew (game/ui/crew.gd, tools/art_src/v3/chars.py)
+
+- 3/4 view facing right, mirrored to face left. 32×40 cell, anchor (16, 39) = the row under the soles.
+- Head 12×11 (big, Starbound-ish), neck 2, torso 9 rows with belt, legs 6, boots 3 (5 long, toe forward).
+- Near eye 2×2 (BONE sclera + VOID pupil), far eye 1×2; brows in the hair colour; 2 px mouth; nose a single light pixel on the profile.
+- Hands 3×3 with a darker cuff row; the resting hand overlaps the trousers.
+- Selective 1 px outline: every empty pixel touching the figure takes the **darkest step of the material it touches** (skin outline CHESTNUT/ESPRESSO, hair outline its own dark, and so on), never flat black.
+- Materials are slots with 4-step ramps `[outline, shadow, base, light]` from Spacehands 40: 5 skins, 8 hair colours, 8 cloth colours, 4 trouser colours, fixed boots/belt/metal/lens/trim.
+- Layers, back to front: back hair → far arm → legs and boots → torso → garment overlay → neck/head/face → beard → front hair → hat → near arm (apron over it).
+- Options: hair `crop swept long tail bun bald curls`; outfit `jacket overalls coat vest apron jumpsuit`; beard `none stubble moustache beard`; hat `none cap goggles beanie hardhat headset`.
+- Frames: idle, breathe (shoulders and chest 1 px; the head stays), walk ×4 (110 ms; passing frames lift the trailing boot 2 px), reach, press; blink is an overlay (about every 2–5 s, 120 ms). SpriteView actions: `idle`, `walk`, `work`.
+- Old v2 looks (`{skin, hair, style, outfit}` numbers) map onto v3 in `Crew.normalize`.
+- Always 1×. The sign-on figure stands at 1× on a small deck plate rather than being blown up 3–4×: one pixel grid.
+
+## 7. UI frames
+
+Modest. `PixelPanel` gets 2 px clipped corners, a lit top edge and a 1 px VOID underside. `PixelButton` gets a 2 px underside that collapses to 1 px while held. Cards, rows, labels and separators stay flat: printed on their parent surface. One hero machine per screen still gets the heavy frame.
+
+## 8. Acceptance tests
+
+1. **Greyscale at 1×**: distant view, room, crew and foreground separate; you can say where each person stands.
+2. **The crew don't overwhelm the ship**: four aboard figures fit without merging silhouettes or hiding the fan, cabinet and window; the same worker is recognisable on every screen.
+3. **Cropping**: 180×320, 195×422 and 216 wide, dark and lit; faces, hands and boot contact intact; palette lint passes.
+4. Cover the caption: Brassmoor is still Brassmoor (ring, noodle counter, clock, freight, the tug in its berth).
+
+## 9. Where Codex and Claude differed
+
+- **Mirroring**: Codex first wanted shade slots corrected after mirroring; Claude argued for self-lit figures that simply mirror. Codex agreed.
+- **Eyes**: Codex proposed a 3×2 near eye; the 2×2 draft read better and Codex agreed.
+- **Room depth**: Claude proposed chamfering corners everywhere; Codex argued that just makes another kind of box and proposed the curve/diagonal/overlap rule and deeper (14–16 px) floors. Adopted.
+- **Sign-on portrait**: Claude kept a 3× portrait at first; Codex held to one pixel grid. Adopted: 1× on a deck plate.
+- **Title key art**: both agreed to leave the ship painting for a later pass.
+- **Priorities**: Codex would give people equal billing with volume, and warns the curve/diagonal/overlap rule is a diagnostic, not a stopping point: a room can pass it and still feel shallow.
+
+## 10. Next pass (Codex's final review)
+
+v3 "mostly solves" flat and right-angled and solves character size and scene height; lock the crew scale, grid, scene heights and palette. Next, in order:
+
+1. **Light on people**: done for dark/lit; next, warm the crown, shoulder and sleeve of anyone standing in a lamp pool.
+2. **The workshop is still a display wall**: give the bench real projected depth, bring a stool or cart forward, let something hide the foot of a rib, so you could walk around something.
+3. **Brassmoor's scale**: bring back a faint, enormous curved silhouette of the station, distant lights and a passing vessel through the tall windows, kept subordinate to the crowd.
+4. The upper deck is still fairly orthogonal.
+
+## 11. Brassmoor's venues (home view)
+
+Each location shows three venues, each its own painting: Social = **Noodle Bar** (`brassmoor_noodles`), Ships = **Docks** (`brassmoor_docks`), Trade = **Freight Exchange** (`brassmoor_freight`), generated by `tools/art_src/v3/venues.py`. Paintings are never tappable.
+
+- **216×264, bottom-anchored.** The bottom 160 px must compose on its own (180×320 phones show only that), so each venue's identity sits below y 104: the noodle counter, cook and low lamps; the tug in its berth with a nearer lit arc of the station; the price board. Taller phones add the ceiling, the round window, the great ring and gantry arch, the hall's windows.
+- **y 240–263 is a calm backing band** (wood counter front, or a dark deck edge) under the three code-drawn nav buttons. Nothing important there.
+- **Two human scales, kept apart by a rail.** The Noodle Bar is intimate: 32×40 crew on the floor (feet y 213–220), the cook baked in behind the counter. Docks and Freight are architectural: code-drawn crowd specks (about 3×6) walk lanes behind a rail; a few 32×40 people stand on a near observation deck (y 211–239) in front of it, so the size difference reads as distance.
+- JSON beside each painting: `feet` [[x, y]] (x in the 180 design frame, y in the painting), `crowd` [[facing, action]] one per foot with the player first, `lanes` [[x0, x1, y]] speck walk lines (x in the 216 frame, y = the speck's feet).
+- Sheet: `docs/art/v3/venues.png` (full painting, the 195×192 iPhone 14 scene, the 180×160 small-phone scene).
+
+## 12. Palette: Spacehands 96
+
+13 Dec 2026. The 40 colours ran out of steps: teal, green and purple had no middles, there was no neutral grey, lamp light looked the same on every material, and crew clothes reused wall colours. Spacehands 96 is **24 material ramps of 4** `[outline, shadow, base, light]`, the Starbound model. The 40 old colours keep their exact values (and their order in `Pal.ALL`), so no existing art changed; 56 colours are new. Swatches, step tables and a 40-vs-96 demo: `docs/art/v3/palette96.png` (drawn by `tools/art_src/v3/palette96.py`).
+
+| Group | Ramps |
+|---|---|
+| Structure | NAVY (VOID–SLATE), STEEL (STEEL–PALE), IRON (SOOT, GUNMETAL, IRON, PEWTER), ASH (true neutral grey) |
+| Warm materials | SAND (canvas, paper → BONE), BRASS (RUST–GOLD), FLAME (heat, lamp bands → CREAM), COCOA (leather, wood) |
+| Skin | SHELL (fair), PEACH (warm), COCOA (brown), DEEP (deep; also dark wood and hair) |
+| Cool and colour | PLUM, VIOLET, NEBULA (space haze, holograms), BLUE, ICE (windows, frost, screen glow), CYAN (teal paint, coolant), ENAMEL, GREEN, MOSS (olive drab), LIME (acid, alien growth), RED, NEON (magenta signage) |
+| Shunt components | each identity colour now sits in a full ramp: VIOLET, BLUE, RED, GREEN, ORANGE (in FLAME), CYAN, YELLOW |
+
+**One source.** `game/core/palette.gd` holds the colours and `RAMPS` (per ramp: its four colours, the colour one step past each end, and a warm and a cool partner ramp). `tools/art_src/v3/ramps.py` reads that same table; the Godot and Python step tables agree on all 96 colours × 4 steps (checked by diffing both), `test_kit.gd` checks the ramps, and art_lint checks against all 96.
+
+**Step tables, generated, never hand-written:**
+- `Pal.darker(n)` / `Pal.lighter(n)` / `Pal.step(n, k)`: along the ramp, then into the ramp's below/above colour (VOID is the floor). AO, contact shadows, dim people, unlit Shunt parts.
+- `Pal.warmer(n)` / `Pal.cooler(n)`: across to the partner ramp at matching lightness, order kept (outline stays outline). Lamp pools and wall washes (`lighter` then `warmer`), window spill and night (`cooler`).
+- `Pal.table(kind)` gives a whole `Color → Color` table for recolouring images; Python has `DARKER`, `LIGHTER`, `WARMER`, `COOLER` in `canvas.py`.
+- RoomView contact shadows and crew dimming now use `Pal.darker`. The v3 paintings keep the frozen hand tables in `canvas.py` (`UP`, `DOWN`, `WARM`) so re-running them gives identical pictures.
+
+**Still strict.** No transparency or blending in art: light, shadow, glow and fades in art are ramp steps. The only exception is a screen-wide fade (scene transitions), done in code over finished frames.
+
+**Budgets stay small.** A palette of 96 is a vocabulary, not a licence: a crew member uses about 20 colours, a room about 25–35, an icon 3–6.
+
+**Codex's review (applied):** warm partners for STEEL and PEACH moved to SAND (ASH flattened chrome, BRASS made skin metallic); INDIGO, GRAPE, MOCHA and ASH re-picked for contrast; ramp mapping keeps order so warmed ENAMEL keeps its outline and BRASS warms to ORANGE; demo redrawn from real material ramps instead of nearest-colour quantising, with a two-band wall wash, shown at 1× too. **Not applied:** swapping LIME for a "patina" teal ramp, because it would sit on top of ENAMEL and CYAN.
+
+**Next:** give the crew generator new skin, hair and cloth options from these ramps (added at the end of each list so saved looks don't change), and use SAND/ASH/ICE when rooms are next repainted.
+# Spacehands v4: the quality bar
+
+13 Dec 2026. Tim: our art is still rudimentary next to Starbound. Starbound is the bar for **level of detail, character and care**, not a style to copy. This pass covers backgrounds (ship interiors, stations, the Brassmoor venues) and characters; puzzles come after. Codex (gpt-6.3-astra) wrote the analysis below from reference screenshots; Claude added the measurements and reviews against this checklist.
+
+References were studied, not copied, and are **not in the repo** (copyright). They live on Tim's Mac in `~/code/spacehands-refs/starbound/` with `sources.txt`: the Steam store screenshots (app 211820), and starbounder.org images of the player ships, the Outpost, the Ark and a station corridor.
+
+## 0. Measured gap (tools/art_src/v4/metrics.py)
+
+`edge%` is the share of pixels that differ from their right or lower neighbour (detail density); `flat` is the largest single-colour region; `flat>64` counts single-colour regions bigger than an 8×8 tile. Starbound crops are 1× Outpost interiors; their colour counts are inflated by its smooth lighting, which we do not copy.
+
+| Picture | size | edge% | largest flat | flat>64 |
+|---|---|---|---|---|
+| Starbound Outpost office | 216×216 | 56 | 2584 px (5.5%) | 31 |
+| Starbound Outpost bay | 216×216 | 59 | 968 px (2.1%) | 42 |
+| Starbound Outpost corridor | 216×104 | 65 | 148 px (0.7%) | 8 |
+| v3 workshop | 216×104 | 49 | 1765 px (7.9%) | 75 |
+| v3 Noodle Bar | 216×264 | 29 | 4254 px (7.5%) | 143 |
+| v3 Docks | 216×264 | 27 | 7999 px (14.0%) | 103 |
+| v3 Freight Exchange | 216×264 | 34 | 4095 px (7.2%) | 123 |
+
+**Numeric targets for v4 paintings** (excluding sky/space and glass): edge% **≥ 45** for interiors, largest flat region **≤ 3%** of the picture, flat>64 **≤ 50** per 216×264 painting. These catch "big flat areas", not care itself; the checklist below is the real test.
+
+## 1. What makes Starbound read as high-care
+
+**Characters.** The five party characters are approximately 12–15 × 30–33 native pixels, accounting for both screenshot scaling and crop enlargement. Heads occupy roughly a third of their height. A single dark eye pixel suffices because the fringe, ear, jaw, neck and expression carry the face. The blue jacket has three blues, separate lapels, a white undershirt, shaded cuffs and a waistband. Even the two-row sneakers distinguish upper, toe and sole.
+
+**Prop construction.** The Outpost tech console is approximately 37×47 px including its beacon. It contains a recessed sign, two displays, switches, a sloping keyboard, side casing and plinth. Its casing has roughly four main values before lighting. The 7×4 px beacon alone uses four colours. Detail survives down to individual components.
+
+**Edges and depth.** Character contours follow local material colours and sometimes disappear into lit edges. Machines use dark 1 px recesses paired with bright bevels. Architecture uses thicker, nested borders at structural joints. Background panels have much quieter seams. In the tech crop, a sampled bare wall spans roughly 24–36 on a 0–255 greyscale, while the console spans 9–230. Saturated cyan and red belong to functioning equipment.
+
+**Lighting.** Ceiling fixtures illuminate the surfaces beneath them. The hologram casts blue across its bay, the terminal warms its surroundings, and the cavity beneath both nearly disappears. Several independent light sources coexist without flattening the room.
+
+**Density and material.** A roughly 180 px-wide Outpost office contains about ten recognisable furnishings and fixtures, including paired workstations, seating, plant, drawers and lamps. The ship cutaway adds personal belongings, greenery and mismatched furniture. Doors have tracks, seals, recessed plates and hazard markings. Pipes have collars. Grime accumulates at joints. The hidden bedroom tells a complete story with very few objects.
+
+**Implied life.** Fan blades, illuminated indicators, steam, sleeping marks and a technician holding a tablet suggest movement and ongoing work even in stills.
+
+## 2. Where v3 falls short
+
+| Area | Spacehands v3 |
+|---|---|
+| Crew | Scale is already right. The ten sample figures measure 32–37 px including outlines and headwear. Their shared straight-legged stance, cylindrical sleeves and nearly identical boots make them feel assembled from the same mannequin. |
+| Construction | The 26×46 breaker cabinet approaches the reference's complexity. The 12×8 toolbox, 11×7 vice and 5×7 noodle jars remain diagrammatic. The vice lacks a readable jaw or screw. |
+| Edges | Crew receive an almost continuous generated outline. Props often switch directly from a bright face to the wall. The cabinet, bench and floor occupy insufficiently distinct depths. |
+| Lighting | The workshop lamp produces a convincing pool, but the crew receive little local colour. The noodle bar's broad mauve patches stop abruptly behind its furnishings. |
+| Density | Sixteen evenly spaced jars express less individuality than three different containers beside a stained recipe card. Freight stacks and dock supports repeat similarly. |
+| Texture | The noodle bar contains a 25×25 uninterrupted mauve patch. Counter panels, tug plating and dock walls lack evidence of fastening, repairs or handling. |
+| Life | Walking, blinking, reaching and the fan are good foundations. Most possessions and machinery reveal little about their owners or current activity. |
+
+## 3. Spacehands v4 acceptance checklist
+
+Review at native 1× and nearest-neighbour 4×. Count within the visible 180 px width, excluding UI.
+
+### Rooms and stations
+
+- [ ] **10–16 distinct props** per full workshop, 14–22 per venue. Count identical repeated sets once. Include 2–3 major fixtures (24–56 px), 4–7 medium objects (10–23 px) and 4–8 small belongings (4–9 px), measured along their longest dimension.
+- [ ] Every major machine has ≥5 readable components, a mounting method, a control and a visible connection to the ship.
+- [ ] Four shades per principal material, three on medium props, two on tiny details. Give metal a narrow glint, cloth a broad fold and enamel a chipped edge.
+- [ ] No uninterrupted 16×16 solid patch on working surfaces or machinery. Allow 24×24 on quiet walls. Exempt space, glass and deliberate negative space. Place wear at handles, feet, seams and leaks.
+- [ ] At least three meaningful overlaps, including one furnishing projecting onto the walking plane. Retain 14–16 px deck depth, converging seams and contact shadows.
+- [ ] Keep distant structures within two adjacent value steps, shell predominantly NIGHT–SLATE, raised structure STEEL–HAZE, working props full ramps. Foreground predominantly VOID–DUSK, ≤10% coverage. Check separation in greyscale.
+- [ ] **2–4 emissive groups** per occupied room. One dominant light affects wall, floor, equipment and any nearby crew. Use two solid spill bands and a 1–4 px hot core.
+- [ ] Three signs of recent use and two plausible motion cues per room. A half-open lunch tin, borrowed spanner and patched hose beat another decorative vent.
+
+### Crew
+
+- [ ] Keep **32×40 cells**, anchor (16,39), soles on row 38. Preserve the 30 px body and 12×11 head.
+- [ ] Near eye 2×2, far eye 1×2, 2 px mouth, distinct ear and jaw shadow. Hair has 3–5 directional clusters and ≥3 shades where visible.
+- [ ] Hands occupy 3×3 to 4×4 px with thumb, cuff and shadow. Boots have a separate 1 px sole, projecting toe and heel break.
+- [ ] Each outfit has two fold clusters, a fastening and a distinctive hem or collar. Break or lighten 1 px material outlines at lit edges.
+- [ ] Ship ≥10 outfit cuts, 12 hairstyles, 8 skin ramps and 4 distinct body silhouettes. A five-person lineup remains distinguishable as solid silhouettes.
+- [ ] Inspect idle, breathe, four walk poses, reach, press and blink on the PNG sheet. Verify hand contact and planted soles.
+
+**Hard constraints.** Spacehands 96 only, 24 four-step ramps, no alpha blending, no mixels, integer scaling. Aim for 25–35 colours per room and roughly 20 per person. Verify both phone extremes, including the 64 px workshop crop.
+
+## 4. What NOT to take from Starbound
+
+Leave behind its near-black industrial dominance, pervasive hazard striping, cold fluorescent atmosphere, specific machinery designs and flat side-on floors. Preserve Spacehands' brass fittings, deep navy hulls, enamel cabinets, curved station architecture and warm pools of light.
+
+Keep the Puzzle Pirates sociability. A player should recognise their shipmate across the room, see what they were fixing, and suspect who left the noodles on the bench.
+
+## 5. v4 pass: results (13 Dec 2026)
+
+Codex (gpt-6.3-astra) drew everything below; Claude reviewed it against this checklist, and Codex revised it twice (crew: cloth noise and mouths; Docks and Freight: the lattice texture flattened the value hierarchy and lost the sense of scale).
+
+- **Crew v4** (`tools/art_src/v4/chars.py` → `game/art/chars/crew.json`): new faces, hair clusters, hands with thumbs, soled boots, folds, fastenings and collars. Options are appended so saved looks keep their meaning: 8 skin ramps, 14 hair colours, 12 hairstyles, 10 outfit cuts, 16 cloth colours, and 4 body shapes (a new `body` key; the default is the old build). Sheets: `docs/art/v4/crew_sheet.png`, `docs/art/v4/crew_before_after.png`.
+- **Robots** (code name `robot`, `tools/art_src/v4/robot.py`): a Crew look `{"kind": "robot", "variant": n}` with 8 variants in 4 silhouettes and every crew frame. `Crew.robot_look(seat)` is deterministic; `Crew.random_robot(rng)`; works with `RoomView.add_figure`. Preview: `docs/art/v4/robot_workshop.png`.
+- **Backgrounds** (`tools/art_src/v4/rooms.py`, `tools/art_src/v4/venues.py`): workshop (lit, dark, fg and fan), upper deck, hull top and the three Brassmoor venues. Same files, sizes, feet, lanes and contracts. Sheets: `docs/art/v4/rooms_before_after.png`, and in game at 195×422: `docs/art/v4/ingame.png`.
+
+| Painting | edge% | largest flat | flat>64 |
+|---|---|---|---|
+| Workshop | 79 | 1.7% | 48 |
+| Upper deck | 79 | 1.5% | 22 |
+| Noodle Bar | 73 (79 above the band) | band only | 51 |
+| Docks | 50 (55 above the band) | band only | 104 |
+| Freight Exchange | 55 (60 above the band) | band only | 116 |
+
+The venues' largest flat region is the calm button band (y 240–263), which is meant to be flat. The Docks and Freight Exchange deliberately sit near Starbound's 55–65% edge density, with quiet far structure, rather than the first pass's 73–81%. **Lesson:** the metrics are a floor, not a goal. Above about 70%, a big hall turns to noise; value hierarchy and one focal point per scene matter more.
+
+**Not done yet:** lamp spill onto live crew in rooms (needs RoomView code), and robots on the aboard screen (to be wired after the robot-crews change lands).
+# Brief for Astra: the motion layer, sweep of the art
+
+You are the pixel artist. You already brought the Brassmoor noodle bar to life
+(tools/art_src/motion/brassmoor_noodles/: read its brief.md, props.json and astra_out.md first).
+Tim watched it and said "That is awesome. Please continue." Now we do the rest of the art the same
+way. Read docs/animation.md (the agreed rules and data format), docs/art-direction-v3.md and
+docs/art/v4-quality-bar.md.
+
+## Tim's rules (14 Dec 2026)
+
+- Subtle, like the noodle bar, the workshop fan and the background walkers. No hard budget: give each
+  painting what it naturally wants, but never overwhelming. Long holds, small travel, nothing brighter
+  than what's painted.
+- Declarative: everything you do is frames plus props.json data. Nothing needs new code.
+- State: props can react to state with "when". Red alert is not special, just a state; each painting
+  decides whether it has anything that reacts (a storage closet with no alarm lamp ignores it).
+  Props that should pulse together across rooms share a "clock" name (use "alert" for alert lamps).
+  Reflected red light only if it's cheap (a few pixels), not whole-room tints.
+- Every moving pixel is hand-placed by you.
+
+## State keys available
+
+| key | where | meaning |
+|---|---|---|
+| powered | every painting | true unless the room is dark (only the workshop goes dark: it lights as the Electrical puzzle restores power) |
+| underway | ship deck rooms | true while the ship is flying, false at the dock |
+| alert | ship deck rooms (shared) | red alert |
+
+A prop without "when" always plays. A prop with {"alert": true} only shows in red alert. To make a
+variant (e.g. a console's calm readout vs. its alert readout), use two props at the same spot with
+opposite "when" ({"alert": false} / {"alert": true}). "rest": -1 hides a now_and_then prop between passes.
+
+## Tools
+
+- `python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h` writes
+  `<painting>/<prop>.base.txt` (the painting's pixels as letters) and grows that painting's key.txt.
+- Draw `<painting>/<prop>.txt` ("w h frames", then frames; '.' = painting shows through; where
+  something moving is baked into the painting, paint it back to background in every frame).
+- `<painting>/props.json` as in the noodle bar.
+- `python3 tools/art_src/motion/motion.py build <painting>`: fix every problem it prints.
+- Painting keys: rooms under game/art/rooms (brassmoor_docks, workshop -> workshop_lit.png) and ship
+  rooms as foundry_tug/deck_<room> (game/art/ships/foundry_tug/deck_<room>.png, 216x104; the
+  folder is tools/art_src/motion/foundry_tug/deck_<room>/).
+- To look at a painting, render a zoomed copy (e.g. a small python script using
+  tools/art_src/v3/pix.py read/scale/write into /tmp) and view it.
+
+When done, write astra_out.md in each painting's folder (what moves, timing, states used, what you'd
+like Tim to look at), and keep a short overall summary in your final message.
+# letter  Spacehands colour
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+def read(path):
+def write(path, img):
+def blank(w, h, c=(0, 0, 0, 0)):
+def scale(img, k):
+def paste(dst, src, x, y):
+def crop(img, x, y, w, h):
+def hstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+def vstack(imgs, gap=8, bg=(24, 24, 32, 255)):
+ M game/ui/ship_view.gd
+?? tools/art_src/motion/astra_wash.log
+?? tools/art_src/motion/astra_wash_out.md
+?? tools/art_src/motion/brief_wash.md
+?? tools/art_src/space/astra_sunstead_last.md
+?? tools/art_src/v4/astra_sunstead_last.md
+?? tools/art_src/v4/bramblewick/astra_final.md
+?? tools/art_src/v4/bramblewick/astra_final_r2.md
+?? tools/art_src/v4/bramblewick/big.png
+?? tools/art_src/v4/bramblewick/check.py
+?? tools/art_src/v4/bramblewick/crops.png
+?? tools/art_src/v4/bramblewick/navs.png
+?? tools/art_src/v4/bramblewick/refs.png
+?? tools/art_src/v4/bramblewick/test.png
+?? tools/art_src/v4/stitch/astra_final.md
+?? tools/art_src/v4/stitch/astra_final_r2.md
+?? tools/art_src/v4/stitch/drawers.png
+?? tools/art_src/v4/stitch/existing.png
+?? tools/art_src/v4/stitch/loom.png
+?? tools/art_src/v4/stitch/quilt.png
+?? tools/art_src/v4/stitch/ref.png
+?? tools/art_src/v4/stitch/test.png
+
+exec
+/bin/zsh -lc 'head -45 tools/art_src/motion/motion.py; cat game/art/motion/cob/nav.json; cd tools/art_src/motion; for d in {dray,courser,cob}/{nav,top}; do echo $d; ls $d; cat $d/drive.base.txt; done; sort -u {dray,courser,cob}/{nav,top,plan}/key.txt' in /Users/timg/code/spacehands
+ succeeded in 0ms:
+"""The motion layer's art: hand-drawn frames for a painting's moving parts.
+
+Writes no pixels of its own. Astra draws the frames; this crops, checks and packs.
+
+  python3 tools/art_src/motion/motion.py crop <painting> <prop> x y w h
+      Writes <painting>/<prop>.base.txt: the painting's pixels there as letters,
+      a starting point to draw frames over, and adds any new colours to key.txt.
+  python3 tools/art_src/motion/motion.py build <painting>
+      Checks every <prop>.txt named in props.json and packs them into
+      game/art/motion/<painting>.png with the sidecar <painting>.json.
+
+<painting> is the painting's key: brassmoor_noodles (art/rooms) or
+dray/deck_helm (art/ships). Its source folder is tools/art_src/motion/<painting>/.
+
+A frame file starts with "w h frames", then the frames one after another,
+h rows each. '.' is transparent (the painting shows through), spaces are
+ignored, '#' starts a comment line. key.txt maps letters to Spacehands colour names.
+
+props.json lists the props in order, each with its file's id and the
+behaviour (game/ui/motion.gd): at, ms, play, every, when, clock, layer, rest.
+Size and frame count come from the frame file.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(HERE, '..', 'mock_ship_views'))
+sys.path.insert(0, os.path.join(HERE, '..', 'v4'))
+from kit import RGB  # noqa: E402
+import pix  # noqa: E402
+
+LETTERS = 'vndsihmupecatrbgGCBoEfFwWRPqQ' + 'jklxyzADHIJKLMNOSTUVXYZ0123456789@$%&*+=?!<>~^'
+NAME_OF = {v[:3]: k for k, v in RGB.items()}
+
+
+def painting_png(key):
+    for d in ('rooms', 'ships', 'space'):
+        for name in (key, key + '_lit'):   # named rooms: workshop -> workshop_lit
+            p = os.path.join(ROOT, 'game/art', d, name + '.png')
+            if os.path.exists(p):
+                return p
+    sys.exit('no painting %s under game/art/rooms or game/art/ships' % key)
+
+{
+ "texture": "cob/nav.png",
+ "props": [
+  {
+   "id": "lamp",
+   "at": [
+    35,
+    8
+   ],
+   "play": "loop",
+   "clock": "tug_running",
+   "ms": [
+    3620,
+    140,
+    440
+   ],
+   "size": [
+    2,
+    3
+   ],
+   "frames": 3,
+   "src": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "drive",
+   "at": [
+    0,
+    2
+   ],
+   "play": "loop",
+   "clock": "tug_drive",
+   "when": {
+    "underway": true
+   },
+   "ms": [
+    610,
+    160,
+    220,
+    390,
+    190
+   ],
+   "size": [
+    2,
+    15
+   ],
+   "frames": 5,
+   "src": [
+    0,
+    3
+   ]
+  }
+ ]
+}
+dray/nav
+astra_out.md
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+3 5 1
+# drive at 0,7 in foundry_tug/nav
+.hi
+his
+iGG
+sdn
+.nd
+dray/top
+astra_out.md
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+5 9 1
+# drive at 0,21 in foundry_tug/top
+..hhi
+.hisd
+.hisd
+mhisd
+hjisn
+ijkdn
+ijkdn
+jjkdn
+.jkdn
+courser/nav
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+2 6 1
+# drive at 0,4 in courser/nav
+mh
+hj
+ij
+RW
+jk
+ll
+courser/top
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+3 14 1
+# drive at 0,13 in courser/top
+hjk
+hjl
+ijl
+ijl
+ijl
+ijl
+jll
+jlP
+RWW
+jll
+jll
+llx
+xlx
+jll
+cob/nav
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+2 15 1
+# drive at 0,2 in cob/nav
+mh
+hj
+ij
+jk
+ll
+..
+..
+..
+.R
+..
+mh
+hj
+ij
+jk
+ll
+cob/top
+drive.base.txt
+drive.txt
+key.txt
+lamp.base.txt
+lamp.txt
+props.json
+3 42 1
+# drive at 0,7 in cob/top
+mhh
+hjk
+hkl
+ikl
+ikl
+ikl
+ikl
+kkl
+kkl
+kll
+kll
+kll
+llx
+xld
+xx.
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+...
+mhh
+hjk
+hkk
+hkk
+ikl
+ikl
+ikl
+ikl
+kkl
+kkl
+kll
+kll
+llx
+xld
+xx.
+# letter  Spacehands colour
+B BONE
+C CREAM
+E ENAMEL
+F CELADON
+G GOLD
+P ROSE
+Q FROST
+R RED
+W CRIMSON
+a SIENNA
+b COPPER
+c CHESTNUT
+d DUSK
+e ESPRESSO
+f SEAFOAM
+g BRASS
+h HAZE
+i STEEL
+j IRON
+j PEWTER
+k GUNMETAL
+k IRON
+k PEWTER
+l GUNMETAL
+l SOOT
+m MIST
+n NIGHT
+o OXIDE
+p PLUM
+q GLASS
+r RUST
+s SLATE
+t PEACH
+u UMBER
+v VOID
+w WINE
+x SOOT
+
+exec
+/bin/zsh -lc "grep -E 'EMBER|ORANGE|CREAM|GOLD' game/core/palette.gd | head; grep -A9 'def paste' tools/art_src/v3/pix.py; grep -n 'wash\\|underway' game/ui/ship_view.gd; grep -n 'when' game/ui/motion.gd; cat tools/art_src/motion/cob/top/key.txt" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+const GOLD := Color("f5bd4d")  # lit brass edges, active controls
+const EMBER := Color("6e2214")  # new
+const ORANGE := Color("ffa336")  # resistor, heat
+const CREAM := Color("ffe39a")  # glints, hot pipe cores
+	BONE, UMBER, RUST, COPPER, BRASS, GOLD, CREAM, ESPRESSO,
+	WINE, VIOLET, BLUE, RED, GREEN, ORANGE, CYAN, YELLOW,
+	PARCHMENT, EMBER, FLARE, OCHRE, MUSTARD, LEMON, CLAY, BLUSH,
+	"BONE", "UMBER", "RUST", "COPPER", "BRASS", "GOLD", "CREAM", "ESPRESSO",
+	"WINE", "VIOLET", "BLUE", "RED", "GREEN", "ORANGE", "CYAN", "YELLOW",
+	"PARCHMENT", "EMBER", "FLARE", "OCHRE", "MUSTARD", "LEMON", "CLAY", "BLUSH",
+def paste(dst, src, x, y):
+    for j, row in enumerate(src):
+        if 0 <= y + j < len(dst):
+            d = dst[y + j]
+            for i, px in enumerate(row):
+                if 0 <= x + i < len(d) and px[3] > 0:
+                    d[x + i] = px
+
+
+def crop(img, x, y, w, h):
+62:## Dev: --speed=<x> flies her at that speed (engine wash, dust), whoever's aboard.
+602:		m.state["underway"] = not docked and _way() > 0.0
+603:		m.state["wash"] = wash_level()
+607:## Her engine wash, 0 to 5 (Tim, 18 Dec): nothing moored or before she
+609:## flat out. Hull art declares a prop per level with when {"wash": n}. It
+613:func wash_level() -> int:
+16:##   when   {key: value, ...} state it needs; all must match (no key: always)
+29:## Variants are just props at the same spot with different `when`.
+47:## null when it has none.
+93:## its step when you change screens). Runs on frame time, not the wall
+109:	var w: Dictionary = p.get("when", {})
+178:## Advance to time t; true when anything on screen changed.
+# letter  Spacehands colour
+v VOID
+n NIGHT
+d DUSK
+s SLATE
+i STEEL
+h HAZE
+m MIST
+u UMBER
+p PLUM
+e ESPRESSO
+c CHESTNUT
+a SIENNA
+t PEACH
+r RUST
+b COPPER
+g BRASS
+G GOLD
+C CREAM
+B BONE
+o OXIDE
+E ENAMEL
+f SEAFOAM
+F CELADON
+w WINE
+W CRIMSON
+R RED
+P ROSE
+q GLASS
+Q FROST
+j PEWTER
+k IRON
+l GUNMETAL
+x SOOT
+
+exec
+/bin/zsh -lc "grep -E '"'^const (FLARE|BONE|COPPER|RUST|BRASS)'"' game/core/palette.gd; sed -n '610,630p' game/ui/ship_view.gd; grep -n 'at\\|bounds' tools/art_src/motion/motion.py | tail -15" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+const BONE := Color("fff3d6")  # primary text, brightest reflections
+const RUST := Color("773329")  # brass underside, worn fittings
+const COPPER := Color("b85627")  # bevel shadows, heated pipe edges
+const BRASS := Color("dc842d")  # main gold frame surface, credits
+const FLARE := Color("d4481a")  # new
+## follows the speed she has actually gathered (her speed eased by _way()),
+## so leaving or arriving it climbs and falls through the levels.
+const WASH_AT := [2.0, 5.0, 15.0, 40.0]   # x speed where levels 2..5 begin
+func wash_level() -> int:
+	var way := _way()
+	if way <= 0.0:
+		return 0
+	var s := 1.0 + (maxf(1.0, speed) - 1.0) * way
+	var n := 1
+	for a in WASH_AT:
+		if s >= a:
+			n += 1
+	return n
+
+## Each port's bay (from the "# bay x y" and "# inside x" notes in its art,
+## tools/art_src/space/port_<id>.txt): where her nose centreline enters,
+## and the x past which her tail is out of sight.
+const BAYS := {"brassmoor": {"x": 13, "y": 112, "inside": 36},
+	"kettle": {"x": 27, "y": 112, "inside": 36},
+	"sunstead": {"x": 9, "y": 112, "inside": 40},
+	"cinder": {"x": 33, "y": 112, "inside": 37},
+106:def read_frames(path, key):
+107:    lines = [l.rstrip('\n') for l in open(path)]
+113:        print('%s: %d rows, expected %d (%d frames of %d)' % (os.path.basename(path), len(rows), h * n, n, h))
+115:    for j, r in enumerate(rows):
+117:            print('%s: frame %d row %d is %d wide, header says %d' % (os.path.basename(path), j // h, j % h + 1, len(r), w))
+120:            print('%s: frame %d row %d uses %r, not in key.txt' % (os.path.basename(path), j // h, j % h + 1, ch))
+138:    spec = json.load(open(os.path.join(d, 'props.json')))
+142:        w, h, frames, b = read_frames(os.path.join(d, p['id'] + '.txt'), k)
+149:    atlas = pix.blank(W, H)
+153:        for i, fr in enumerate(frames):
+154:            pix.paste(atlas, fr, i * w, y)
+156:        q.update(size=[w, h], frames=len(frames), src=[0, y])
+159:    out = os.path.join(ROOT, 'game/art/motion', key)
+160:    os.makedirs(os.path.dirname(out), exist_ok=True)
+161:    pix.write(out + '.png', atlas)
+
+codex
+I’ll use copper and gold around a cream-to-bone core so the exhaust stands out against NAV’s cool dust streaks. I’ll keep the cool drive glint for underway moments at wash 0, so it won’t flash through the flame. The Courser and Cob folders are missing their notes, so I’ll create those alongside the Dray updates.
+exec
+/bin/zsh -lc "cat >/tmp/washart.py <<'PY'
+from pathlib import Path
+import json
+# Rows end at x=0. Changes replace indicated rows of the held drawing.
+nav=[
+('b rg r',{0:'rb',1:'bg'},{1:'rbg',2:'rb'},{2:'rb'}),
+('rb bgG rb',{0:'bb',1:'rbgG'},{1:'rbgGG',2:'rbb'},{1:'rbgG',2:'rbb'}),
+('bGG bbGGCCC bGG',{0:'bbGG',1:'bbbGGCCC'},{1:'bbgGGGCCC',2:'bbGG'},{1:'bbGGGCCC',2:'bGGG'}),
+('bb. bggGGG bbggGGCCCCBBB bggGGG bb.',{1:'bbggGGG',2:'bbggGGGCCCCBBB'},{2:'bbbggGGGCCCCBBB',3:'bbggGGG'},{2:'bbggGGCCCCBBB',3:'bggGGGG',4:'bbb.'},{1:'bggGGGG',2:'bbggGCCCCBBB'}),
+('bbb....bbbb. bbggGGggggGCCGggGCCCCGG bbgggGGCCCGGGCCBBBCGGCBBBB bbggGGggggGCCGggGCCCCGG bbb....bbbb.',
+{1:'bbbggGGggggGCCGggGCCCCGG',2:'bbggggGGCCCGGGCCBBBCGGCBBBB'},
+{0:'bbbb....bbbb.',2:'bbbggggGGCCCGGGCCBBBCGGCBBBB',3:'bbbggGGggggGCCGggGCCCCGG'},
+{2:'bbbgggGGCCCGGGCCBBBCGGCBBBB',3:'bbggGGGggggGCCGggGCCCCGG',4:'bbbb....bbbb.'},
+{1:'bbggGGGggggGCCGggGCCCCGG',2:'bbggGGCCCGGGCCBBBCGGCBBBB'})]
+ship=[
+('r rb rbg rb r',{1:'bb',2:'bbg'},{2:'rbbg',3:'bb'},{2:'rbg',3:'rbb'}),
+('r rb bbgG rbbgGG bbgG rb r',{1:'rrb',2:'rbbgG',3:'rbbgGGG'},{3:'rrbbgGGG',4:'rbbgG',5:'rrb'},{3:'rbbgGGG',4:'bbbgG'}),
+('bb. bbbgg bbggGGCCG bbbggGGGCCCCB bggGGCCG bbgg bb.',
+{1:'bbbbgg',2:'bbbggGGCCG',3:'bbbgggGGGCCCCB'},
+{2:'bbggGGGCCG',3:'bbbbgggGGGCCCCB',4:'bbggGGCCG'},
+{3:'bbgggGGGCCCCB',4:'bbbggGGCCG',5:'bbbgg'}),
+('bbb.. bbbbgggg bbbgggGGGGGGG bbbgggGGGCCCCCCCBBC bbbgggGGGGCCCCCCBBBBBBB bbgggGGGCCCCCCCBBC bbbgggGGGGGGG bbbbgggg bbb..',
+{2:'bbbbgggGGGGGGG',3:'bbbbgggGGGCCCCCCCBBC',4:'bbbggggGGGGCCCCCCBBBBBBB'},
+{3:'bbbggggGGGCCCCCCCBBC',4:'bbbbggggGGGGCCCCCCBBBBBBB',5:'bbbgggGGGCCCCCCCBBC'},
+{4:'bbbgggGGGGCCCCCCBBBBBBB',5:'bbbbgggGGGCCCCCCCBBC',6:'bbbbgggGGGGGGG'},
+{4:'bbgggGGGGCCCCCCBBBBBBB',5:'bbbgggGGGCCCCCCCBBC',7:'bbbbbgggg'}),
+('bbbb.......bbbbb.. bbbbgggggbbbbbgggggggg bbbgggggggggggGGGGGGggggggGGGCCCGGG bbbggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG bbbgggGGGCCBBBCCGGGCCBBBBBBCCGGCCBBBBBBBBB bbbggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG bbbgggggggggggGGGGGGggggggGGGCCCGGG bbbbgggggbbbbbgggggggg bbbb.......bbbbb..',
+{2:'bbbbgggggggggggGGGGGGggggggGGGCCCGGG',3:'bbbbggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG',4:'bbbggggGGGCCBBBCCGGGCCBBBBBBCCGGCCBBBBBBBBB'},
+{1:'bbbbbgggggbbbbbgggggggg',3:'bbbgggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG',4:'bbbbggggGGGCCBBBCCGGGCCBBBBBBCCGGCCBBBBBBBBB',5:'bbbbggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG'},
+{4:'bbbbgggGGGCCBBBCCGGGCCBBBBBBCCGGCCBBBBBBBBB',5:'bbbgggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG',6:'bbbbgggggggggggGGGGGGggggggGGGCCCGGG'},
+{4:'bbgggGGGCCBBBCCGGGCCBBBBBBCCGGCCBBBBBBBBB',5:'bbggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG',7:'bbbbbgggggbbbbbgggggggg'})]
+times=[[530,310,420,260],[350,230,320,210],[110,85,100,75],[88,65,80,70,95],[70,55,65,80,60]]
+for hull,ys in [('dray',(9,26)),('courser',(7,21)),('cob',(4,14))]:
+ for view in ['nav','top','plan']:
+  small=view=='nav'
+  d=Path('tools/art_src/motion')/hull/view
+  p=d/'props.json'
+  props=[a for a in json.loads(p.read_text())['props'] if not a['id'].startswith('wash_')]
+  props[-1]['when']={'underway':True,'wash':0}
+  for n,(base,*changes) in enumerate(nav if small else ship,1):
+   rows=base.split()
+   frames=[rows]+[[change.get(i,r) for i,r in enumerate(rows)] for change in changes]
+   w=max(len(r) for f in frames for r in f)
+   h=len(rows)
+   name=f'wash_{n}'
+   props.append(dict(id=name,at=[1-w,ys[not small]-h//2],play='loop',clock=name,when={'wash':n},ms=times[n-1]))
+   if hull=='cob':
+    gap=['.']*((10 if small else 27)-h)
+    frames=[f+gap+g for f,g in zip(frames,frames[2:]+frames[:2])]
+   (d/(name+'.txt')).write_text(f'{w} {len(frames[0])} {len(frames)}\\n'+'\\n\\n'.join('\\n'.join(r.rjust(w,'.') for r in f) for f in frames)+'\\n')
+  p.write_text('{\"props\":[\\n  '+',\\n  '.join(json.dumps(a,separators=(',',':')) for a in props)+'\\n]}\\n')
+PY
+cat >/tmp/washbuild.sh <<'SH'
+set -e
+python3 /tmp/washart.py
+for hull in dray courser cob; do for view in nav top plan; do python3 tools/art_src/motion/motion.py build \""'$hull/$view"; done; done
+SH
+bash /tmp/washbuild.sh' in /Users/timg/code/spacehands
+ succeeded in 439ms:
+/Users/timg/code/spacehands/game/art/motion/dray/nav.png  140x25, 7 props
+/Users/timg/code/spacehands/game/art/motion/dray/top.png  220x47, 7 props
+/Users/timg/code/spacehands/game/art/motion/dray/plan.png  220x46, 6 props
+/Users/timg/code/spacehands/game/art/motion/courser/nav.png  140x29, 7 props
+/Users/timg/code/spacehands/game/art/motion/courser/top.png  220x59, 7 props
+/Users/timg/code/spacehands/game/art/motion/courser/plan.png  220x51, 6 props
+/Users/timg/code/spacehands/game/art/motion/cob/nav.png  140x87, 7 props
+/Users/timg/code/spacehands/game/art/motion/cob/top.png  220x224, 7 props
+/Users/timg/code/spacehands/game/art/motion/cob/plan.png  220x214, 6 props
+
+codex
+All nine paintings built cleanly. I’ll inspect the packed frames over the hulls now, especially the shock diamonds within Dray’s 18 visible pixels and the spacing between Cob’s twin plumes.
+exec
+/bin/zsh -lc "cat >/tmp/washsheet.py <<'PY'
+import sys,json
+sys.path[:0]=['tools/art_src/v3','tools/art_src/motion']
+import pix,motion
+bg=motion.RGB['VOID']
+lines=[]
+for hull in ['dray','courser','cob']:
+ for view in ['nav','top','plan']:
+  k=hull+'/'+view
+  base=pix.read('game/art/ships/'+k+'.png')
+  atlas=pix.read('game/art/motion/'+k+'.png')
+  props=json.load(open('game/art/motion/'+k+'.json'))['props']
+  cells=[]
+  for n in range(1,6):
+   a=pix.blank(196,len(base)+8,bg)
+   x=46 if view"'!='"'nav' else 87
+   pix.paste(a,base,x,4)
+   for p in props:
+    if p['id'] in ('lamp','wash_'+str(n)):
+     u,v=p['at']
+     pix.paste(a,pix.crop(atlas,*p['src'],*p['size']),x+u,4+v)
+   cells.append(a)
+  lines.append(pix.hstack(cells,1,motion.RGB['DUSK']))
+a=pix.vstack(lines,1,motion.RGB['DUSK'])
+pix.write('docs/art/motion/wash_sheet.png',a)
+pix.write('/tmp/zoomwash.png',pix.scale(pix.crop(a,784,0,108,len(a)),4))
+PY
+python3 /tmp/washsheet.py" in /Users/timg/code/spacehands
+ succeeded in 304ms:
+exec
+/bin/zsh -lc "cat tools/art_src/motion/dray/top/wash_5.txt | head -11; cat tools/art_src/motion/dray/nav/wash_5.txt | head -7; git status --short | grep -vE 'wash_[1-5]|sunstead|stitch|bramblewick'" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+44 9 5
+..........................bbbb.......bbbbb..
+......................bbbbgggggbbbbbgggggggg
+.........bbbgggggggggggGGGGGGggggggGGGCCCGGG
+....bbbggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG
+..bbbgggGGGCCBBBCCGGGCCBBBBBBCCGGCCBBBBBBBBB
+....bbbggggGGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG
+.........bbbgggggggggggGGGGGGggggggGGGCCCGGG
+......................bbbbgggggbbbbbgggggggg
+..........................bbbb.......bbbbb..
+
+28 5 5
+................bbb....bbbb.
+.....bbggGGggggGCCGggGCCCCGG
+..bbgggGGCCCGGGCCBBBCGGCBBBB
+.....bbggGGggggGCCGggGCCCCGG
+................bbb....bbbb.
+
+ M game/art/motion/cob/nav.json
+ M game/art/motion/cob/nav.png
+ M game/art/motion/cob/plan.json
+ M game/art/motion/cob/plan.png
+ M game/art/motion/cob/top.json
+ M game/art/motion/cob/top.png
+ M game/art/motion/courser/nav.json
+ M game/art/motion/courser/nav.png
+ M game/art/motion/courser/plan.json
+ M game/art/motion/courser/plan.png
+ M game/art/motion/courser/top.json
+ M game/art/motion/courser/top.png
+ M game/art/motion/dray/nav.json
+ M game/art/motion/dray/nav.png
+ M game/art/motion/dray/plan.json
+ M game/art/motion/dray/plan.png
+ M game/art/motion/dray/top.json
+ M game/art/motion/dray/top.png
+ M game/ui/ship_view.gd
+ M tools/art_src/motion/cob/nav/props.json
+ M tools/art_src/motion/cob/plan/props.json
+ M tools/art_src/motion/cob/top/props.json
+ M tools/art_src/motion/courser/nav/props.json
+ M tools/art_src/motion/courser/plan/props.json
+ M tools/art_src/motion/courser/top/props.json
+ M tools/art_src/motion/dray/nav/props.json
+ M tools/art_src/motion/dray/plan/props.json
+ M tools/art_src/motion/dray/top/props.json
+?? docs/art/motion/wash_sheet.png
+?? tools/art_src/motion/astra_wash.log
+?? tools/art_src/motion/astra_wash_out.md
+?? tools/art_src/motion/brief_wash.md
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/tmp/washart.py'
+s=open(p).read().replace('gggggggggggGGGGGGggggggGGGCCCGGG','gggGGGggbbggGCCGgggbbggGGCCCCCGG').replace('GGCCCGGGggGGCCCCCCGGggGCCBBBBBCCG','GGCCCGGgbbgGCCBBCCGgbbgGCBBBBBBCG').replace('CCBBBCCGGGCCBBBBBBCCGGCCBBBBBBBBB','CCBBBCCGggCCBBBBBBCCggCCBBBBBBBBB').replace('GGggggGCCGggGCCCCGG','GGgbbgGCCGbgGCCCCGG')
+open(p,'w').write(s)
+PY
+bash /tmp/washbuild.sh && python3 /tmp/washsheet.py
+python3 - <<'PY'
+import sys
+sys.path.insert(0,'tools/art_src/v3')
+import pix
+pix.write('/tmp/checkwash.png',pix.crop(pix.read('/tmp/zoomwash.png'),0,0,340,310))
+PY" in /Users/timg/code/spacehands
+ succeeded in 1402ms:
+/Users/timg/code/spacehands/game/art/motion/dray/nav.png  140x25, 7 props
+/Users/timg/code/spacehands/game/art/motion/dray/top.png  220x47, 7 props
+/Users/timg/code/spacehands/game/art/motion/dray/plan.png  220x46, 6 props
+/Users/timg/code/spacehands/game/art/motion/courser/nav.png  140x29, 7 props
+/Users/timg/code/spacehands/game/art/motion/courser/top.png  220x59, 7 props
+/Users/timg/code/spacehands/game/art/motion/courser/plan.png  220x51, 6 props
+/Users/timg/code/spacehands/game/art/motion/cob/nav.png  140x87, 7 props
+/Users/timg/code/spacehands/game/art/motion/cob/top.png  220x224, 7 props
+/Users/timg/code/spacehands/game/art/motion/cob/plan.png  220x214, 6 props
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import json
+from pathlib import Path
+for hull,check in [('dray','Check the first shock diamond at the 180 px SHIP crop, where only 18 px of exhaust fit.'),('courser','Check the transition from the red stripe at the nozzle to the short gold flame at ×5.'),('cob','The lower pod runs two drawings ahead on the same clock. Check that the two tips stay distinct at ×40.')]:
+ for view in ['nav','top','plan']:
+  d=Path('tools/art_src/motion')/hull/view
+  note=d/'astra_out.md'
+  title=note.read_text().rstrip() if note.exists() else '# '+hull.title()+' '+view.upper()
+  data=json.load(open(f'game/art/motion/{hull}/{view}.json'))['props']
+  for n,p in enumerate(data[-5:],1):
+   assert p['when']=={'wash':n} and p['clock']==p['id']==f'wash_{n}' and p['frames']==len(p['ms'])
+   f=d/(p['id']+'.txt')
+   if view=='plan':assert f.read_bytes()==(d.parent/'top'/f.name).read_bytes()
+   if hull=='dray' and view"'!='"'plan':
+    frames=f.read_text().strip().split('\\n',1)[1].split('\\n\\n')
+    print(view,n,[sum(x"'!=y for x,y in zip(a,b)) for a,b in zip(frames,frames[1:]+frames[:1])])
+  note.write_text(title+'"'''
+
+## Wash
+
+Copper and brass separate the burn from cool NAV dust. The nozzle breathes at wash 1 and blooms gold at 2. At 3 a cream tongue flickers. At 4 a bone core holds steady inside the longer flame. At 5 copper pinches separate the shock diamonds.
+
+The five shared wash clocks loop in 1520, 1110, 370, 398 and 330 ms. Wash 0 has no plume. The cool rim glint now requires both underway and wash 0, so it stays dark at dock and under power.
+
+Tim, '''+check[0].lower()+check[1:]+'\\n')
+PY
+git diff --check -- game/art/motion tools/art_src/motion" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+nav 1 [2, 4, 2, 2]
+nav 2 [2, 7, 4, 3]
+nav 3 [2, 5, 3, 4]
+nav 4 [4, 3, 7, 10, 6]
+nav 5 [3, 4, 6, 10, 5]
+top 1 [2, 3, 3, 2]
+top 2 [6, 5, 3, 5]
+top 3 [4, 5, 7, 4]
+top 4 [4, 4, 7, 4, 3]
+top 5 [4, 5, 7, 7, 3]
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+for p in Path('tools/art_src/motion/cob').glob('*/astra_out.md'):
+ s=p.read_text()
+ if 'Tim, the lower pod' in s:p.write_text(s.replace('Tim, the lower pod','The lower pod').replace('clock. Check that the two tips','clock. Tim, check that the two tips'))
+PY" in /Users/timg/code/spacehands
+ succeeded in 0ms:
+codex
+Completed all 45 wash props across the nine hull paintings. All nine builds passed.
+
+[View the contact sheet](docs/art/motion/wash_sheet.png)
+
+I chose warm copper, brass, gold, cream and bone to stand out against NAV’s cool dust streaks.
+
+| Level | Effect |
+|---|---|
+| 1 | Dim, slowly breathing nozzle glow |
+| 2 | Short golden bloom |
+| 3 | Flickering flame with a hot core |
+| 4 | Longer exhaust with a steady white-hot centre |
+| 5 | Hard rocket plume with three shock diamonds |
+
+Cob’s twin exhausts flicker slightly out of phase. The existing drive glint is restricted to underway at wash 0, keeping it clear of the flames.
+
+**Tim, check Dray’s level 5 at phone width**, where the plume runs off-screen, and Cob’s twin exhausts at full speed. I reviewed the composites at native size and zoomed in, but haven’t tested live gameplay.
+
+All nine `astra_out.md` notes are updated. No `.gd` files touched.
+tokens used
+30,991
+Completed all 45 wash props across the nine hull paintings. All nine builds passed.
+
+[View the contact sheet](docs/art/motion/wash_sheet.png)
+
+I chose warm copper, brass, gold, cream and bone to stand out against NAV’s cool dust streaks.
+
+| Level | Effect |
+|---|---|
+| 1 | Dim, slowly breathing nozzle glow |
+| 2 | Short golden bloom |
+| 3 | Flickering flame with a hot core |
+| 4 | Longer exhaust with a steady white-hot centre |
+| 5 | Hard rocket plume with three shock diamonds |
+
+Cob’s twin exhausts flicker slightly out of phase. The existing drive glint is restricted to underway at wash 0, keeping it clear of the flames.
+
+**Tim, check Dray’s level 5 at phone width**, where the plume runs off-screen, and Cob’s twin exhausts at full speed. I reviewed the composites at native size and zoomed in, but haven’t tested live gameplay.
+
+All nine `astra_out.md` notes are updated. No `.gd` files touched.

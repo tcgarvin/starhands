@@ -34,7 +34,11 @@ Each prop: `id`, `at` (painting pixels), `size`, `frames`, `src` (atlas offset),
 Variants (a screen off / idle / active) are props at the same spot with different `when`.
 
 State is a plain dictionary: the scene's own facts over the shared `Motion.world`. RoomView sets
-`powered` from its power; screens call `room.set_state(key, value)`. Red alert is just
+`powered` from its power; screens call `room.set_state(key, value)`. Hull art (NAV `nav`, SHIP
+`top`/`plan`) gets `underway` and `wash`, her engine wash level 0-5 (ShipView.wash_level: 0 moored or
+not yet making way, then x1-2, x2-5, x5-15, x15-40, x40+ of robot speed, eased by the way she has
+gathered, so she climbs through them casting off). Each hull draws `wash_1`..`wash_5` behind her
+nozzles (negative `at`), a glow at 1 growing to a rocket plume with shock diamonds at 5 (Tim, 18 Dec). Red alert is just
 `Motion.world.alert = true`: art that has an alarm lamp declares a prop with `when: {alert: true}`; art
 without one ignores it. The clock runs on frame time, so `tools/snapshot.sh` captures real motion.
 

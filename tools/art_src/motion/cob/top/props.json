@@ -1,4 +1,9 @@
 {"props":[
   {"id":"lamp","at":[102,23],"play":"loop","clock":"tug_running","ms":[3620,140,440]},
-  {"id":"drive","at":[0,7],"play":"loop","clock":"tug_drive","when":{"underway":true},"ms":[610,160,220,390,190]}
+  {"id":"drive","at":[0,7],"play":"loop","clock":"tug_drive","when":{"underway":true,"wash":0},"ms":[610,160,220,390,190]},
+  {"id":"wash_1","at":[-3,12],"play":"loop","clock":"wash_1","when":{"wash":1},"ms":[530,310,420,260]},
+  {"id":"wash_2","at":[-7,11],"play":"loop","clock":"wash_2","when":{"wash":2},"ms":[350,230,320,210]},
+  {"id":"wash_3","at":[-14,11],"play":"loop","clock":"wash_3","when":{"wash":3},"ms":[110,85,100,75]},
+  {"id":"wash_4","at":[-24,10],"play":"loop","clock":"wash_4","when":{"wash":4},"ms":[88,65,80,70,95]},
+  {"id":"wash_5","at":[-43,10],"play":"loop","clock":"wash_5","when":{"wash":5},"ms":[70,55,65,80,60]}
 ]}

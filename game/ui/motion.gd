@@ -111,7 +111,12 @@ func active(p: Dictionary) -> bool:
 		var v = state.get(k, world.get(k, null))
 		if v == null:
 			v = false
-		if str(v) != str(w[k]):
+		var want = w[k]
+		# JSON numbers come in as floats, the state may hold an int (wash: 3)
+		if (v is int or v is float) and (want is int or want is float):
+			if not is_equal_approx(float(v), float(want)):
+				return false
+		elif str(v) != str(want):
 			return false
 	return true
 
