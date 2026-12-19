@@ -2,225 +2,202 @@
 
 Tim, 19 Dec 2026: a second ship, to run mining expeditions; "let's make sure
 we think through the UX". Claude and Codex answered docs/fleet/brief.md
-independently (claude-take.md, codex-take.md) and agreed on most of it.
-This is the merged proposal; Codex reviewed it and its five fixes are in
-(codex-review.md). Nothing is built yet.
+independently (claude-take.md, codex-take.md); this merges them. Revised
+the same day after Tim's review (his decisions are in project memory,
+`fleet.md`). Nothing is built yet.
 
 ## The idea
 
-**You captain one ship at a time; the rest are on orders.** The ship
-you're aboard is the one you play. Every other ship is working an order
-you gave her (a course, an expedition) or her robot captain's idle run,
-and she only asks for you when she's stuck. The fleet is a list you glance
-at, not a screen you live in.
+**Every ship is either captained by you or on standing orders.** The ship
+you're aboard is the one you play. Every other ship runs on standing orders
+(her robot captain trading or mining for you) and only raises her hand
+when she's stuck. The fleet is a list you glance at, not a screen you live
+in.
 
 Three things stay separate: **where your hand is** (a port, aboard a
-ship), **which ship you're looking at**, and **who's captaining her**.
-Looking at a ship never moves you, never takes her from her robot, and
-never changes what any other ship is doing.
+ship), **which ship you're looking at**, and **who's running her** (you,
+or her robot on standing orders). Looking at a ship never moves you and
+never takes her from her robot.
 
-## 1. Where the fleet lives
+## Standing orders (the new name for idle mode)
 
-- **Docks**: MY SHIP becomes `FLEET · 2 · 1 needs you ›` once you own two.
-  With one ship it stays as today.
-- **Aboard any ship** (yours or someone else's): her name in the status
-  strip gets a `▾` and the attention lamp; tap it for the fleet. NAV ·
-  SHIP · DECK stay as they are, no fourth tab.
-- **Elsewhere ashore**: FLEET in the gear menu.
-- **In a puzzle**: no interruptions. The end-of-shift chit adds one line,
-  `MAGPIE is full at The Scree ›`, when a ship needs you. *(Codex also
-  wanted a lamp in the shift header opening a read-only fleet; Claude
-  thinks the chit is enough. Small call for Tim.)*
+"Idle" reads as a ship doing nothing, which is what a *waiting* ship is.
+What her robot captain does for you while you're away needs its own word.
+Proposal: **standing orders**. Alternatives for Tim: *robot captain*,
+*charter*, *on watch*.
 
-The FLEET sheet (one sheet, rows you tap):
+Standing orders stay one system, and simpler than today's idle sheet:
 
 ```
 ┌──────────────────────────┐
-│ YOUR FLEET     1 waiting │
+│ MAGPIE · STANDING ORDERS │
+├──────────────────────────┤
+│ ● MINE   go mine, sell   │
+│          the ore         │
+│ ○ TRADE  run cargo       │
+│          between ports   │
+├──────────────────────────┤
+│ Now: cutting at The      │
+│ Shingle, will sell at    │
+│ Stitch                 › │
+├──────────────────────────┤
+│ Takes over when you've   │
+│ been away   OFF 1H 4H 1D │
+│     START NOW            │
+└──────────────────────────┘
+```
+
+- **MINE** (Cobs): "you're a miner, go mine". Her robot picks the field and
+  the market and keeps at it. **TRADE**: he picks lanes, as today.
+- The `Now:` line says what he's decided; tapping it shows his reasoning
+  (the routes he sees, why he waits), which Tim asked for on 16 Dec.
+- They run until you take command. No one-off jobs, no "stop after N
+  trips" for now.
+- They take over as today: set any time, in force once you've been away
+  the time you chose, or at once with START NOW.
+
+## Captaining a Cob
+
+No special mining orders. You set her destination; it happens to be a
+field. She cuts ore while she lies there (faster with hands at Mining and
+the Helm). When you're ready, set a destination port, sail, and sell the
+ore at her dock like any cargo. All of that is built (17 Dec). If you
+leave her, her standing orders pick her up as usual and finish the job.
+
+## 1. Where the fleet lives
+
+- **Docks**: MY SHIP becomes `FLEET · 2 ›` once you own two, with
+  `1 stuck` added when one is. With one ship it stays as today.
+- **Aboard any ship** (yours or someone else's): her name in the status
+  strip gets a `▾`; tap it for the fleet. NAV · SHIP · DECK stay as they
+  are, no fourth tab.
+- **Elsewhere ashore**: FLEET in the gear menu.
+- **Notifications**: none for now. No lamp in puzzles, nothing on the
+  end-of-shift chit. A single fleet icon is the most this will ever get,
+  and only if it's missed.
+
+The FLEET sheet:
+
+```
+┌──────────────────────────┐
+│ YOUR FLEET               │
 │ You aboard KESTREL       │
 ├──────────────────────────┤
-│ ! MAGPIE            COB  │
-│   Full at The Scree 10/10│
-│   Choose a market      › │
-│   purse 920              │
+│ KESTREL       DRAY  HERE │
+│ Captained · bound        │
+│ Brassmoor 38m            │
+│ purse 1,840 · 8/10 frt   │
 ├──────────────────────────┤
-│ ▰ KESTREL   DRAY  ABOARD │
-│   Bound Brassmoor    38m │
-│   Your orders · 8/10 frt │
-│   purse 1,840            │
+│ ! MAGPIE             COB │
+│ Too little to sail       │
+│ Waiting at Stitch     ›  │
 ├──────────────────────────┤
-│ Ship purses     2,760 CR │
+│ ROSIE                COB │
+│ Standing orders · Mining │
+├──────────────────────────┤
 │   CHART          DONE    │
 └──────────────────────────┘
 ```
 
-Each row answers: which ship (hull icon, name), where and when, what she's
-doing and what next, her purse. Ships that need you sit on top. Four rows
-fit before scrolling.
+- **Order**: ships here with you first (the one you're aboard, then those
+  at your port), then stuck ships, then the rest.
+- **Captained ships** show the detail you need to captain her: where and
+  when, what she's doing, purse and hold.
+- **Ships on standing orders** show the bare minimum: name, hull, what
+  kind of orders. No purse. They never ask for attention unless they're
+  stuck.
 
 ## 2. Looking, commanding, boarding
 
-**Tapping a ship opens her, it doesn't move you.** Her NAV · SHIP · DECK
-open "afar", with every owner control live. Boarding is its own button.
+**Tapping a ship in the fleet opens her, it doesn't move you.** Her NAV ·
+SHIP · DECK open "afar", with every owner control live. Boarding is its
+own button.
 
 | From afar | |
 |---|---|
 | Look at NAV, SHIP, DECK, her log | free |
-| Course, hold, take command, idle mode | free |
+| Course, hold, take command, standing orders | free |
 | Trade and supplies at her dock | free |
-| Add or take purse money | free |
+| Add or take purse money | free for now (Tim has later friction in mind, e.g. for taking money out) |
 | Work a station | board her |
-| GO ABOARD | free at her dock, else the 5 CR teleport (as today), fare shown on the button; warns before you give up a paid berth elsewhere |
+| GO ABOARD | free at her dock, else the 5 CR teleport, fare on the button; warns before you give up a paid berth elsewhere |
 
 The afar screen says where you really are (`You aboard KESTREL`) and has
 `BACK TO KESTREL`. Every sheet names its ship in the title (`MAGPIE ·
 PURSE`, `MAGPIE · SET COURSE`), so there's never a hidden "current ship".
+With one ship, the Docks strip keeps boarding her at once.
 
-This reverses today's rule that tapping your ship boards her at once (Tim,
-17 Dec). With one ship, the Docks strip can keep boarding at once.
+## 3. When a ship is stuck
 
-## 3. When a ship needs you
-
-A ship needs you only when she's stopped and won't move without you. The
-badge counts ships, not events.
+A ship raises her hand only when she's stopped and can't go on without
+you. The count is of ships, not events.
 
 | She is | Row says | Tap opens |
 |---|---|---|
-| Full at a field, no onward order | Full at The Scree · Choose a market | set course, with ore estimates |
-| Too little in her purse to sail | Too little to sail · Add funds | her purse |
-| Expedition done | Sold at Stitch +382 · New orders | NAV with the result |
-| Arrived, holding for you | Waiting at Kettle | NAV |
+| Too little in her purse to sail (captained or on standing orders) | Too little to sail | her purse |
+| Captained, lying full at a field | Full at The Scree | set course |
 
-Looking at a ship clears an arrival or a finished expedition; a real
-problem (full, broke) stays lit until it's fixed, and choosing HOLD
-deliberately counts as an answer. Not "needs you": sailing, mining, loading, on an idle run, a robot waiting
-because no lane pays. Phone notifications, later, use the same list. A
-one-line note shows in ordinary play when one happens (`Magpie full at The
-Scree.`); coming back after a weekend, the dispatch does it instead.
+Everything else is plain status, never a hand: sailing, mining, loading,
+waiting in port for you, a robot waiting because no lane pays. Later, a
+purse ceiling may also halt a ship (Tim's idea, not now).
 
-## 4. The mining expedition
-
-**An expedition is one complete job: mine this field, sell at that port,
-then wait for me.** It's captaining, so it lives in SET COURSE: when a Cob
-picks a field, a WHEN FULL choice appears.
-
-```
-┌──────────────────────────┐
-│ MAGPIE · SET COURSE      │
-│ THE SHINGLE              │
-│ Out 48m · mining 12h     │
-│ Room for 10 crates       │
-├──────────────────────────┤
-│ WHEN FULL                │
-│ ○ Wait for my orders     │
-│ ● Sell at                │
-│   ✓ Stitch      +382 CR  │
-│     Undertow    +316 CR  │
-│     Cinder Cut  +208 CR  │
-├──────────────────────────┤
-│ Then hold at Stitch      │
-│ Done in about 13h 25m    │
-│     SEND MAGPIE          │
-└──────────────────────────┘
-```
-
-The best market for this one trip is preselected (net after cutter wear
-and the trip, today's prices, only ports she can afford to reach). She sails, mines, sails to Stitch, sells and waits. On NAV:
-`SAME TRIP AGAIN` (two taps). No standing loop: repeating forever is what
-the robot captain is for.
-
-**Expeditions beat the idle timer.** Today the robot takes over after an
-hour away, and a Cob takes 12 hours to fill, so the robot would hijack every
-expedition. Under an expedition the away clock starts when she's sold (or
-full, for "wait for my orders"). So you send her before bed, she does
-exactly that, and her robot only picks her up if you don't come back within
-an hour of it finishing (or whatever delay you've set for her, NEVER
-included). START IDLE NOW asks before it cancels an expedition.
-
-Helping her: board, work Mining (Hew) or Helm, and she finishes sooner; the
-rest of the trip moves up with the real cut. Change of heart: CHANGE ORDERS
-on NAV switches the market, or leaves now with the crates cut so far. If
-Stitch won't take it all she sells what it takes and keeps the rest. A
-ship at a field can always sail home (fields never strand her, as today);
-if her purse can't pay the next crossing after selling, she holds and asks
-for funds.
-
-The whole loop with a Dray and a Cob:
-
-1. Aboard KESTREL, tap her name ▾ → MAGPIE → NAV → SET COURSE → The Shingle
-   → SEND MAGPIE (Stitch preselected). You never left Kestrel.
-2. Trade and work Kestrel as usual.
-3. Next morning: dispatch says `MAGPIE +382 · 10 ore sold at Stitch ·
-   waiting`. Tap → SAME TRIP AGAIN → SEND.
-
-## 5. Money
+## 4. Money
 
 One purse per ship, as now; your pocket is the owner's money between them.
-A shared purse would make it impossible to see whether each ship earns her
-keep, and would break later when a friend captains one. Moving money is
-TAKE from one, ADD to the other; a direct MOVE TO ▸ ship comes later if
-that gets tiresome. TAKE ALL warns if it leaves a working ship unable to
-sail. P/L stays per ship; a fleet P/L waits until there's a common period
-to report on.
+A shared purse would hide whether each ship earns her keep, and would break
+when other players look after your ships. Moving money is TAKE from one,
+ADD to the other. P/L stays per ship.
 
-## 6. Buying the second ship
+## 5. Buying the second ship
 
 - The Exchange keeps a permanent `SHIPYARD · 1 of 2 · Dray or Cob 7,500 CR`
   strip at Brassmoor (today it turns into your ship's purse after you buy).
 - Same price for the second ship. The sheet says `She starts with an empty
   purse.` After signing: OPEN MAGPIE, GO ABOARD.
-- **Cap: two ships a hand for now**, any mix. A hard, honest limit while we
-  learn what many owners with two Cobs do to The Shingle and Stitch (sim
-  before raising it). No rising price: it delays the rich without bounding
-  them.
-- Each ship gets a paint stripe in a distinct colour at purchase, shown on
-  her row, her chart marker and her name plate, plus her hull silhouette.
+- **Cap: two ships you buy, for now**, any mix, while we learn what many
+  owners with two Cobs do to the fields (sim before raising it).
+- No paint stripes or identifying marks yet; name and hull silhouette tell
+  them apart.
 
-## 7. Dispatch and chart
+## 6. Dispatch, chart, missions
 
-- **Dispatch**: one block per ship that did something, ships needing you
-  first: `MAGPIE +382 · 10 ore sold at Stitch · Waiting for orders`. It
-  counts mining (filling, selling, handing to the robot), not only
-  crossings, since a Cob can work 12 hours without one. VIEW FLEET opens
-  the list.
-- **Chart**: all your ships drawn with their stripe; the ship the chart is
-  about in gold with her route, the others without. Tapping a port offers
-  `SEND MAGPIE HERE`, naming the ship; from the Docks chart, pick the ship
-  first.
-- **Missions**: with two ships at the dock, `CARRY ON · KESTREL ▾` above
-  TAKE IT.
+- **Dispatch**: one line per ship that did something, stuck ships first:
+  `MAGPIE +382 · ore sold at Stitch`. It counts mining (filling, selling),
+  not only crossings, since a Cob can work 12 hours without one. VIEW
+  FLEET opens the list.
+- **Chart**: all your ships drawn; the ship the chart is about in gold
+  with her route, the others plain. Tapping a port offers `SEND MAGPIE
+  HERE`, naming the ship; from the Docks chart, pick the ship first.
+- **Missions**: with two of your ships at the dock, `CARRY ON · KESTREL ▾`
+  above TAKE IT.
 
-## 8. Not now
+## 7. Later: fleets of a hundred
 
-Fleet HQ, a separate expedition screen, fleet treasury, route editor, bulk
-orders, shared cargo, purse balancing, fleet P/L, upgrades, push
-notifications, friends' permissions, hired captains. At five ships the
-same list scrolls with needs-you on top; at twenty, deciding when each ship
-leaves becomes clerical, and that's when hired captains become the game.
+Tim expects players to run fleets of 100, mostly not ships they bought:
+in multiplayer you'll hand your ship to someone else to look after while
+you're away. You still own her; they become her **proprietor**, with the
+leading interest in running her (not necessarily her captain). So a
+per-person cap on ships *bought* can coexist with managing many.
 
-Multiplayer is not blocked: ownership (whose asset), authority (who may
-order her) and presence (who's aboard to work) are kept apart from the start.
+What this design already does for that: the fleet list is built for
+glancing (standing-order ships are one short row; stuck ones rise); each
+ship keeps her own purse; and ownership (whose asset), proprietorship
+(who runs her), authority (who may order her) and presence (who's aboard
+to work) are kept apart in the data from the start. Not now: proprietors,
+search and filters, bulk orders, fleet P/L, push notifications.
 
 ## Build order
 
-1. **Two ships, today's features**: every order names its ship, save
-   migration, the yard stays open, FLEET sheet, afar as the normal way in,
-   per-ship dispatch.
-2. **The Cob made legible**: NAV and rows show mining/full/loading
-   properly, attention lamps.
-3. **Expeditions**: WHEN FULL, precedence over idle, runs with the game
-   closed, the result, SAME TRIP AGAIN.
+1. **Two ships**: every order names its ship, unique ship ids and save
+   migration, the yard stays open, cap of two.
+2. **FLEET**: the sheet, afar as the way in, `▾` aboard, the Docks strip.
+3. **Standing orders**: the rename, MINE / TRADE, rows that show them,
+   stuck states.
+4. **Per-ship dispatch, chart and missions.**
 
 Then test with the tools and the economy sim, and install on the iPhone.
 
-## Decisions for Tim
+## Open for Tim
 
-| | Proposal |
-|---|---|
-| Tapping a ship opens her without moving you; boarding is a button | yes (both) |
-| Orders from afar are free, including trading at her dock | yes (both) |
-| Expedition = one trip (mine, sell at a market you pick, wait), set in SET COURSE | yes (Codex's; Claude had put it in IDLE MODE) |
-| Idle waits until the expedition is done | yes (Codex caught this) |
-| Ship cap | 2 (Codex 2, Claude 3) |
-| Paint stripe per ship | yes (Codex; Claude would have waited) |
-| A fleet lamp inside puzzles | no, chit only (Claude; Codex wanted a read-only lamp) |
+- The name: **standing orders** (recommended), robot captain, charter, or
+  on watch.
