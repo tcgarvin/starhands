@@ -118,14 +118,7 @@ func _update() -> void:
 		if _why != "" and _note != null:
 			_note.text = _why
 		return
-	var loc := Game.location()
-	var why := ""
-	if loc.kind != "port":
-		why = "Teleport from a port's dock."
-	elif loc.port == port:
-		why = "You're here."
-	elif Game.credits() < Game.TELEPORT_FARE:
-		why = "You have %s." % Fmt.cr(Game.credits())
+	var why := Game.teleport_why(port)
 	_go.disabled = why != ""
 	_note.text = why if why != "" else "Lands you at its Docks."
 	if _why != "":

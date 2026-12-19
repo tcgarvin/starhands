@@ -503,23 +503,37 @@ func leave_to() -> String:
 ## Teleport ashore from this port to another (Tim, 15 Dec: from the chart,
 ## TELEPORT_FARE credits, not much but enough for a moment's thought). You
 ## land at the other port's Docks. Arriving this way doesn't count as having
-## sailed there (the Kettle Reach goal wants a berth).
+## sailed there (the Kettle Reach goal wants a berth). Aboard a ship works
+## too (Tim, 19 Dec: teleport to most places from most places): you give up
+## the berth as leave_ship does, paid for the distance ridden.
 func teleport_to(port: String) -> Dictionary:
 	var loc := location()
-	if loc.kind != "port":
-		return {"ok": false, "why": "Teleport from a port's dock."}
-	if not World.PORTS.has(port):
-		return {"ok": false, "why": "No such port."}
-	if port == loc.port:
-		return {"ok": false, "why": "You're already here."}
-	if credits() < TELEPORT_FARE:
-		return {"ok": false, "why": "You need %d CR to teleport." % TELEPORT_FARE}
+	var why := teleport_why(port)
+	if why != "":
+		return {"ok": false, "why": why}
+	var from: String = World.port_name(loc.port) if loc.kind == "port" else "the %s" % World.SHIPS[loc.ship].name
+	_leave_current(now())
 	_add_ledger("Teleport to %s" % World.port_name(port), -TELEPORT_FARE)
 	_state.location = {"kind": "port", "port": port}
 	_state["venue"] = "ships"
-	_log_player("Teleported from %s to %s for %d CR." % [World.port_name(loc.port), World.port_name(port), TELEPORT_FARE])
+	_log_player("Teleported from %s to %s for %d CR." % [from, World.port_name(port), TELEPORT_FARE])
 	_commit()
 	return {"ok": true, "port": port}
+
+## Why teleport_to(port) would be refused right now ("" if it wouldn't).
+func teleport_why(port: String) -> String:
+	var loc := location()
+	if not World.PORTS.has(port) or World.is_field(port):
+		return "No such port."
+	if loc.kind == "port" and port == loc.port:
+		return "You're here."
+	if loc.kind == "ship":
+		var w := World.ship_at(loc.ship, now())
+		if w.state == "docked" and int(w.voyage) == int(loc.voyage) and w.at == port:
+			return "She's docked here. Go ashore."
+	if credits() < TELEPORT_FARE:
+		return "You have %s." % Fmt.cr(credits())
+	return ""
 
 ## Who pays a hand's teleport aboard a ship to work her: her owner, like a
 ## call collect (Tim, 15 Dec), out of the ship's purse.

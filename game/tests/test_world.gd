@@ -182,6 +182,29 @@ func test_leave_ship_underway_teleports_to_the_nearer_port() -> void:
 		g.advance_time(60)
 	fail("never boarded")
 
+func test_teleport_from_aboard_a_ship_underway() -> void:
+	var g: GameService = load("res://autoload/game_service.gd").new()
+	g.persist = false
+	g.reset()
+	g.sign_on("TESTER", Crew.default_look())
+	for i in 300:
+		for p in g.postings(g.location().port):
+			if p.kind == "berth" and g.sign_berth(p.ship, int(p.voyage)).ok:
+				var vt := World.voyage_times(p.ship, int(p.voyage))
+				g.advance_time(int(vt.depart) + (int(vt.arrive) - int(vt.depart)) / 2 - g.now())
+				var dest := "brassmoor" if vt.to != "brassmoor" and vt.from != "brassmoor" else "kettle"
+				assert_eq(g.teleport_why(dest), "", "teleport offered from aboard")
+				var before := g.credits()
+				var r := g.teleport_to(dest)
+				assert_true(r.ok, "teleported off the ship")
+				assert_eq(g.location().kind, "port")
+				assert_eq(g.location().port, dest)
+				assert_eq(g.berth_station(), "", "berth given up")
+				assert_true(g.credits() > before - GameService.TELEPORT_FARE, "paid for the distance ridden")
+				return
+		g.advance_time(60)
+	fail("never boarded")
+
 func test_teleport_between_ports_costs_five_credits() -> void:
 	var g: GameService = load("res://autoload/game_service.gd").new()
 	g.persist = false
