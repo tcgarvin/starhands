@@ -200,7 +200,7 @@ func _social_counter() -> void:
 func _trade_counter() -> void:
 	tug = TugGoal.new()
 	tug.tapped.connect(func():
-		if Game.can_buy().ok:
+		if Game.can_buy().ok or (not Game.my_ships().is_empty() and Game.my_ships().size() < Game.FLEET_CAP and _port == Game.SHIPYARD):
 			open_sheet("buy")
 		elif not Game.my_ships().is_empty():
 			_my_ship())
@@ -281,7 +281,16 @@ func _tug_strip(c: int) -> void:
 	tug.sub = "You have %s. %s to go." % [Fmt.cr(c).trim_suffix(" CR"), Fmt.cr(maxi(0, World.TUG_PRICE - c)).trim_suffix(" CR")]
 	tug.lit = false
 	var mine := Game.my_ships()
-	if not mine.is_empty() and not Game.can_buy().ok:
+	if not mine.is_empty() and mine.size() < Game.FLEET_CAP and _port == Game.SHIPYARD:
+		# the yard stays open at the Exchange until you have your fleet
+		# (docs/fleet), saving up for the next one as for the first
+		var price := World.TUG_PRICE
+		tug.text = "Shipyard: Dray or Cob, %s" % Fmt.cr(price)
+		tug.fraction = minf(1.0, float(c) / price)
+		tug.lit = c >= price
+		tug.sub = "Ship %d of %d. You can afford her." % [mine.size() + 1, Game.FLEET_CAP] if c >= price \
+			else "Ship %d of %d. You have %s, %s to go." % [mine.size() + 1, Game.FLEET_CAP, Fmt.cr(c).trim_suffix(" CR"), Fmt.cr(price - c).trim_suffix(" CR")]
+	elif not mine.is_empty() and not Game.can_buy().ok:
 		var s: Dictionary = Game.owned_ships()[0]
 		tug.fraction = 1.0
 		tug.lit = true

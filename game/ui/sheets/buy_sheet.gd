@@ -104,6 +104,9 @@ func _update() -> void:
 	_sign.disabled = name_edit.text.strip_edges() == "" or not Game.can_buy(hull).ok
 	_note.text = "You'll have %s left. %s" % [Fmt.cr(maxi(0, Game.credits() - price)),
 		"Keep about 2,000 in her purse to trade." if hull == "dray" else "Her ore costs nothing but time: keep enough for fuel and parts."]
+	if Game.credits() < price:
+		var short := Fmt.cr(price - Game.credits())
+		_note.text = "%s to go. Her purse is yours to take from: her REGISTER, on SHIP." % short if not Game.my_ships().is_empty() else "%s to go." % short
 
 func _buy() -> void:
 	var r := Game.buy_ship(name_edit.text, hull)
