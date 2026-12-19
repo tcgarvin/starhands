@@ -24,10 +24,11 @@ var _when: Label
 var _go: PixelButton
 var _add: PixelButton
 var _btn: Array[PixelButton] = []
+var _work: Array[PixelButton] = []   # MINE, TRADE (a ship that can mine)
 var _seen := 0
 
 func _init() -> void:
-	title = "IDLE MODE"
+	title = "STANDING ORDERS"
 	close_text = "BACK"
 
 static func span(secs: int) -> String:
@@ -41,12 +42,28 @@ func build_body(a: Rect2) -> void:
 		return
 	var y := a.position.y
 	var x := a.position.x
+	if p.get("miner", false):
+		# what he's to do (Tim, 19 Dec: "you're a miner, go mine")
+		var ww := floorf((a.size.x - 2) / 2.0)
+		for i in 2:
+			var kind: String = ["mine", "trade"][i]
+			var b := PixelButton.new(["MINE", "TRADE"][i], "plain")
+			b.position = Vector2(x + i * (ww + 2), y)
+			b.size = Vector2(ww, 15)
+			b.pressed.connect(func():
+				Game.set_work(kind, ship)
+				to = ""
+				_show())
+			add_child(b)
+			_work.append(b)
+		y += 18
 	_say = text("", Vector2(x + 2, y), a.size.x - 4, Pal.CREAM)
 	y += 45
 	board = RowsBoard.new("LANES FROM %s" % World.port_name(p.at).to_upper())
 	board.position = Vector2(x, y)
-	board.size = Vector2(a.size.x, 19 + mini(p.lanes.size(), 5) * 20)
-	board.scrolls = p.lanes.size() > 5
+	var most := 4 if p.get("miner", false) else 5
+	board.size = Vector2(a.size.x, 19 + most * 20)
+	board.scrolls = true
 	board.clip_contents = true
 	board.row_tapped.connect(func(id):
 		to = "" if to == id else id
@@ -125,6 +142,8 @@ func _verdict(p: Dictionary) -> String:
 					plan += ", so on to %s, where one clears %s" % [World.port_name(p.move.at), _signed(p.move.net)]
 				plan += "."
 	var why := "Her purse can't cover the fuel and parts for any lane." if p.broke else "No lane pays its fuel and parts today."
+	if String(p.get("work", "")) == "mine":
+		why = "Her purse can't cover a mining run." if p.broke else "No mining run pays today."
 	if not p.more.is_empty():
 		why = "No lane pays on what's in her purse. With %s there, %s would clear %s." % [Fmt.cr(p.more.purse), World.port_name(p.more.to), _signed(p.more.net)]
 	var moving := plan.begins_with("No run")
@@ -179,6 +198,8 @@ func _show() -> void:
 			Fmt.cr(roundi(pick.sale)), Fmt.cr(roundi(pick.goods)), Fmt.cr(roundi(pick.cost))]
 	for i in _btn.size():
 		_btn[i].variant = "primary" if AFTER[i] == int(p.after) else "plain"
+	for i in _work.size():
+		_work[i].variant = "primary" if ["mine", "trade"][i] == String(p.get("work", "")) else "plain"
 	var sells := " He sells what's in her hold first." if p.cargo and not p.on else ""
 	if p.on:
 		_when.text = "He has her until you take command."
@@ -187,5 +208,5 @@ func _show() -> void:
 	else:
 		_when.text = "He takes her %s after you leave.%s" % [span(p.after), sells]
 	_add.disabled = Game.credits() <= 0
-	_go.text = "TAKE COMMAND" if p.on else "START IDLE NOW"
+	_go.text = "TAKE COMMAND" if p.on else "START NOW"
 	_go.variant = "plain" if p.on else "primary"

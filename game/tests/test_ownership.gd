@@ -786,3 +786,36 @@ func test_from_one_of_your_ships_to_another_at_the_same_dock() -> void:
 	assert_true(g.fleet()[1].here, "and the other's here too")
 	g.free()
 	_done()
+
+func _fields_visited(g: GameService, id: String) -> int:
+	var n := 0
+	for v in World.voyage_at(id, g.now()) + 1:
+		if World.is_field(World.voyage_times(id, v).to):
+			n += 1
+	return n
+
+func test_standing_orders_mine_or_trade() -> void:
+	var g := _svc()
+	g.dev_own("ROSIE", "", 0.0, FLOAT, "cob")
+	assert_eq(World.work("own1"), "mine", "a Cob mines unless told otherwise")
+	assert_true(not g.set_work("mine", "nope").ok)
+	assert_true(g.start_route("", "own1").ok)
+	g.advance_time(4 * 86400)
+	assert_true(_fields_visited(g, "own1") >= 2, "told to mine, she mines")
+	assert_true(int(g.books("own1").trips) > 0)
+	g.free()
+	var h := _svc()
+	h.dev_own("ROSIE", "", 0.0, FLOAT, "cob")
+	assert_true(h.set_work("trade", "own1").ok)
+	assert_eq(h.idle_plan("own1").work, "trade")
+	assert_true(h.start_route("", "own1").ok)
+	h.advance_time(4 * 86400)
+	assert_eq(_fields_visited(h, "own1"), 0, "told to trade, she never goes mining")
+	assert_true(not h.idle_plan("own1").lanes.any(func(l): return l.get("dig", false)), "nor weighs mining runs")
+	var d := _svc()
+	d.dev_own("TESS", "", 0.0, FLOAT)
+	assert_true(not d.set_work("mine", "own1").ok, "a Dray can't be told to mine")
+	assert_eq(World.work("own1"), "trade")
+	h.free()
+	d.free()
+	_done()

@@ -1552,6 +1552,21 @@ func start_route(to := "", ship := "") -> Dictionary:
 	_ordered(c.id)
 	return {"ok": true}
 
+## What her standing orders have her robot captain do: "mine" or "trade"
+## (World.work). Only a ship that can mine can be told to mine.
+func set_work(kind: String, ship := "") -> Dictionary:
+	var c := command(ship)
+	if c.is_empty():
+		return {"ok": false, "why": "You haven't a ship."}
+	if kind == "mine" and not c.miner:
+		return {"ok": false, "why": "She can't mine. A Cob can."}
+	World.SHIPS[c.id].work = "mine" if kind == "mine" else "trade"
+	if c.route and c.state == "port":
+		Economy.start_route(_state.economy, c.id, c.voyage, c.to, now())    # he looks again, with his new orders
+		_timetable_moved()
+	_ordered(c.id)
+	return {"ok": true}
+
 ## How long you may be away before her robot captain takes over (0: never).
 func set_idle_after(secs: int, ship := "") -> void:
 	var c := command(ship)
@@ -1602,7 +1617,8 @@ func idle_plan(ship := "") -> Dictionary:
 	# a ship that can mine: her mining runs first, one a field (on a field,
 	# one a market for her ore), and he goes mining while one pays
 	var runs := []
-	if c.miner:
+	var mine := World.work(c.id) == "mine"
+	if mine or World.is_field(c.at):
 		var keys := {}
 		var on_field := World.is_field(c.at)
 		for d in Economy.digs(st, c.id, c.at, int(c.voyage) + (1 if c.state == "sea" else 0)):
@@ -1622,9 +1638,12 @@ func idle_plan(ship := "") -> Dictionary:
 				pick = runs[0].to
 				move = {}
 				more = {}
-	seen = runs + seen
+			elif mine:
+				pick = ""    # a miner who won't trade waits for a run that pays
+				move = {}
+	seen = runs if mine else runs + seen
 	var vt := World.voyage_times(c.id, c.voyage)
-	return {"on": c.route, "after": int(sh.get("idle_after", 0)), "takes_at": World.idle_at(c.id), "state": c.state, "at": c.at,
+	return {"on": c.route, "work": World.work(c.id), "miner": c.miner, "after": int(sh.get("idle_after", 0)), "takes_at": World.idle_at(c.id), "state": c.state, "at": c.at,
 		"lanes": seen, "pick": pick, "move": move, "more": more, "purse": roundi(purse), "cargo": not c.cargo.is_empty(),
 		"broke": not seen.is_empty() and seen.all(func(l): return not l.can), "field": World.is_field(c.at),
 		"looks": int(vt.dwell_start) + World.waited(c.id, c.voyage) - t if c.route and c.state == "port" else -1}
@@ -1771,7 +1790,7 @@ func fleet() -> Array:
 		var mining: bool = c.miner and (c.field or World.is_field(c.to))
 		out.append({"id": id, "name": World.SHIPS[id].name, "hull": World.SHIPS[id].hull, "aboard": aboard,
 			"here": aboard or at_her_dock(id), "captained": not c.route,
-			"orders": "mining" if mining else "trading",
+			"orders": ("mining" if World.work(id) == "mine" else "trading") if c.route else ("mining" if mining else "trading"),
 			"status": _ship_line(id).status, "purse": int(c.purse), "crates": int(c.hold) - int(c.room), "hold": int(c.hold), "stuck": stuck})
 	var rank := func(f: Dictionary) -> int:
 		return 0 if f.aboard else 1 if f.here else 2 if f.stuck != "" else 3

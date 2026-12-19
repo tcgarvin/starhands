@@ -728,6 +728,14 @@ const SCOOPS_PER_CRATE := 50
 static func is_miner(id: String) -> bool:
 	return SHIPS.has(id) and SHIPS[id].has("mine")
 
+## What her standing orders have her robot captain do (docs/fleet, Tim 19
+## Dec 2026): "mine" (a ship that can mine: fields and ore, nothing else) or
+## "trade" (cargo between ports). A Cob mines unless told to trade.
+static func work(id: String) -> String:
+	if not is_miner(id):
+		return "trade"
+	return "trade" if String(SHIPS[id].get("work", "mine")) == "trade" else "mine"
+
 ## Scoops to fill her hold (0 for ships that don't mine). On a field voyage
 ## of a ship her owner captains, the room her hold had when she set out
 ## (fleet "dig": she may carry other cargo too); else her whole hold.

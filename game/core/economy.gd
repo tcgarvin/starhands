@@ -877,14 +877,17 @@ static func _sails(st: Dictionary, id: String, v: int, at: int) -> bool:
 	_clear_hold(st, id, vt.from, at)
 	if rt.get("aboard", {}).has(str(v)):
 		return true
-	if World.is_miner(id):
-		# a ship that can mine goes mining while a run there pays (Tim, 17
-		# Dec 2026: mining in idle play too), else she trades like any other
+	if World.work(id) == "mine":
+		# standing orders to mine (Tim, 19 Dec 2026: "you're a miner, go
+		# mine"): she goes mining while a run pays, and otherwise waits and
+		# looks again; she doesn't trade
 		var d := digs(st, id, vt.from)
 		if not d.is_empty() and float(d[0].rate) > 0.0 and float(books(st, id).purse) >= float(d[0].keep):
 			if String(d[0].field) != vt.to:
 				World.reroute(id, v, String(d[0].field))
 			return true
+		rt.get_or_add("wait", {})[str(v)] = World.waited(id, v) + CHECK
+		return false
 	var to := pick_lane(lanes(st, id, vt.from), vt.to)
 	if to == "" and not broke(st, id, vt.from):
 		to = move_on(st, id, vt.from).get("to", "")

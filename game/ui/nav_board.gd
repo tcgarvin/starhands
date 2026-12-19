@@ -70,7 +70,7 @@ func _label() -> void:
 		return
 	var c := Game.command(ship)
 	var a := ["SET COURSE", "course", "primary"]
-	var b := ["IDLE MODE", "idle"]
+	var b := ["STANDING ORDERS", "idle"]
 	if c.route:
 		a = ["TAKE COMMAND", "take", "primary"]
 	elif c.state == "loading":
@@ -110,7 +110,7 @@ func _draw() -> void:
 		elif c.state == "port":
 			order = "Stay in port"
 			run = "Trade on SHIP, then set a course."
-			foot = "Idle starts %s after you leave." % IdleSheet.span(int(sh.idle_after)) if int(sh.idle_after) > 0 else ""
+			foot = "Her robot takes over %s after you leave." % IdleSheet.span(int(sh.idle_after)) if int(sh.idle_after) > 0 else ""
 		elif c.state == "loading":
 			order = "Make for %s" % World.port_name(c.to)
 			run = "%d crates to move first" % int(c.crates) if int(c.crates) > 0 else "Casting off"

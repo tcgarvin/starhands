@@ -123,6 +123,9 @@ func _ready() -> void:
 			if a.begins_with("--ship="):
 				which = a.trim_prefix("--ship=")    # dev: which of your ships (own2)
 		Router.go("aboard", {"afar": which})
+		if open_sheet != "":
+			await get_tree().process_frame
+			Router.current.open_sheet(open_sheet)
 		return
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()

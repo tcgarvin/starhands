@@ -217,7 +217,8 @@ func _sheet(s: Sheet) -> void:
 	if "ship" in s and Game.is_mine(_ship):
 		s.ship = _ship    # docs/fleet: a sheet names its ship
 		if Game.my_ships().size() > 1 and s.title != "":
-			s.title = "%s · %s" % [String(World.SHIPS[_ship].name).to_upper(), s.title]
+			var short := {"TRADE AND SUPPLIES": "TRADE", "HER PURSE": "PURSE", "STANDING ORDERS": "ORDERS"}
+			s.title = "%s: %s" % [String(World.SHIPS[_ship].name).to_upper(), short.get(s.title, s.title)]
 	s.closed.connect(func():
 		_refresh()
 		nav.refresh()
