@@ -711,3 +711,63 @@ func test_stops_on_a_course() -> void:
 	_adds_up(g)
 	g.free()
 	_done()
+
+# --- a second ship (docs/fleet) ---
+
+func test_a_second_ship_is_her_own_business() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0, FLOAT)
+	g.dev_own("ROSIE", "", 0.0, 3000, "cob")
+	assert_eq(g.my_ships(), ["own1", "own2"], "two ships, in the order bought")
+	assert_eq(g.owned_ships().map(func(s): return s.name), ["TESS", "ROSIE"])
+	assert_eq(World.SHIPS.own2.hull, "cob")
+	assert_eq([int(g.books("own1").purse), int(g.books("own2").purse)], [FLOAT, 3000], "a purse each")
+	g.dev_credits(World.TUG_PRICE)
+	assert_true(not g.can_buy("dray").ok, "two is the most for now")
+	# orders name their ship, and touch no other
+	for i in 4:
+		g.buy_supplies("parts", "own2")
+		g.buy_supplies("fuel", "own2")
+	var sail := g.cast_off("shingle", [], "own2")
+	assert_true(sail.ok, "the Cob sails for a field: %s" % sail.get("why", ""))
+	assert_eq(g.command("own1").state, "port", "the Dray stays put")
+	assert_true(g.command("own2").state in ["loading", "sea"], "and she's off")
+	var cob := int(g.books("own2").purse)
+	var m := g.market("own1").filter(func(x): return int(x.buy) > 0)
+	var r := {}
+	for x in m:
+		r = g.buy_cargo(x.good, 3, "own1")
+		if r.ok:
+			break
+	assert_true(r.ok, "the Dray buys cargo: %s" % r.get("why", ""))
+	assert_eq(int(g.books("own1").purse), FLOAT - int(r.total), "paid from the Dray's purse")
+	assert_eq(int(g.books("own2").purse), cob, "not the Cob's")
+	assert_true(g.command("own2").cargo.is_empty(), "nor into her hold")
+	assert_true(g.command("nope").is_empty(), "an order for no ship of yours goes nowhere")
+	assert_true(not g.fund_purse(10, "magpie").ok, "or for a ship that isn't yours")
+	# aboard one, the other is still yours to order
+	assert_true(g.board_mine("own1").ok)
+	assert_eq(g.my_ship(), "own1", "aboard her, she's the one an order without a name means")
+	assert_true(g.take_purse(500, "own2").ok, "from aboard the Dray, money out of the Cob")
+	assert_eq(int(g.books("own2").purse), cob - 500)
+	# the one you're aboard stays yours; the one you left goes to her robot
+	g.set_idle_after(3600, "own2")
+	for i in 6:
+		g.advance_time(1800)    # aboard with the game open
+	assert_true(not g.command("own1").route, "you're aboard the Dray")
+	assert_true(g.command("own2").route, "the Cob's robot captain has her")
+	_adds_up(g)
+	g.free()
+	_done()
+
+func test_seen_books_from_one_ship_days() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "cinder", 0.0, FLOAT)
+	g.mark_seen()
+	var was: Dictionary = g._state.seen_books.own1.duplicate()
+	g._state.seen_books = was    # as a save from before fleets kept it
+	g.advance_time(5 * 86400)
+	var d := g.dispatch()
+	assert_eq(int(d.ship.trips), int(g.books("own1").trips) - int(was.trips), "counted from what you'd seen")
+	g.free()
+	_done()
