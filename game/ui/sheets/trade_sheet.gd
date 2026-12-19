@@ -5,6 +5,9 @@ extends Sheet
 ## for her own lockers are below. At sea it shows the port she's bound for,
 ## to plan by; with a robot captain, the prices only.
 
+## The ship this sheet is about (docs/fleet: every order names its ship);
+## "" for the one you're aboard, else your first.
+var ship := ""
 var pick := ""
 var market: RowsBoard
 var stores: RowsBoard
@@ -18,7 +21,7 @@ func _init() -> void:
 	close_text = "BACK"
 
 func build_body(a: Rect2) -> void:
-	if Game.my_ship() == "":
+	if Game.command(ship).is_empty():
 		return
 	var y := a.position.y
 	market = RowsBoard.new("MARKET")
@@ -60,7 +63,7 @@ func build_body(a: Rect2) -> void:
 	_add.position = Vector2(a.position.x, y)
 	_add.size = Vector2(a.size.x, 17)
 	_add.pressed.connect(func():
-		Sheet.open_on(self, PurseSheet.new(true, true)).closed.connect(func():
+		Sheet.open_on(self, PurseSheet.new(true, true, ship)).closed.connect(func():
 			_note.text = ""
 			tick()))
 	add_child(_add)
@@ -69,7 +72,7 @@ func build_body(a: Rect2) -> void:
 func tick() -> void:
 	if market == null:
 		return
-	var c := Game.command()
+	var c := Game.command(ship)
 	var field := World.is_field(c.at)
 	var open: bool = c.state == "port" and not c.route and not (field and c.state != "sea")
 	market.title = ("%s MARKET" if c.state != "sea" else "AHEAD: %s") % World.port_name(c.at).to_upper()
@@ -77,7 +80,7 @@ func tick() -> void:
 		market.title = "%s PRICES" % World.port_name(World.field_port(c.at)).to_upper()
 	var rows := [{"text": "Hold %d/%d · buy/sell" % [int(c.hold) - int(c.room), int(c.hold)], "colour": Pal.HAZE}]
 	var price := {}
-	for m in Game.market():
+	for m in Game.market(ship):
 		price[m.good] = m
 		# one row a good: what's aboard in the middle; tap it for what each port pays
 		var mid := ""
@@ -113,7 +116,7 @@ func tick() -> void:
 			_note.text = ""
 
 func _deal(i: int) -> void:
-	var r := Game.buy_cargo(pick, 1 if i == 0 else 999) if i < 2 else Game.sell_cargo(pick, 1 if i == 2 else 999)
+	var r := Game.buy_cargo(pick, 1 if i == 0 else 999, ship) if i < 2 else Game.sell_cargo(pick, 1 if i == 2 else 999, ship)
 	if not r.ok:
 		_note.text = r.why
 	elif i < 2:
@@ -123,6 +126,6 @@ func _deal(i: int) -> void:
 	tick()
 
 func _supply(g: String) -> void:
-	var r := Game.buy_supplies(g)
+	var r := Game.buy_supplies(g, ship)
 	_note.text = "One %s stowed, %s." % [g.trim_suffix("s"), Fmt.cr(int(r.total))] if r.ok else String(r.why)
 	tick()

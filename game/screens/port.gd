@@ -178,7 +178,7 @@ func _ships_counter() -> void:
 	lever = WorkLever.new()
 	lever.pressed.connect(_work)
 	counter.add_child(lever)
-	if Game.my_ship() != "":
+	if not Game.my_ships().is_empty():
 		ship_btn = PixelButton.new("MY SHIP", "ghost")
 		ship_btn.custom_minimum_size = Vector2(0, 13)
 		ship_btn.pressed.connect(_my_ship)
@@ -199,10 +199,10 @@ func _social_counter() -> void:
 func _trade_counter() -> void:
 	tug = TugGoal.new()
 	tug.tapped.connect(func():
-		if Game.my_ship() != "":
-			_my_ship()
-		elif Game.can_buy().ok:
-			open_sheet("buy"))
+		if Game.can_buy().ok:
+			open_sheet("buy")
+		elif not Game.my_ships().is_empty():
+			_my_ship())
 	counter.add_child(tug)
 	board = RowsBoard.new("EXCHANGE")
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -253,8 +253,7 @@ func _refresh() -> void:
 			lever.rested = Game.rested()
 			lever.queue_redraw()
 			if ship_btn:
-				var s: Dictionary = Game.owned_ships()[0]
-				ship_btn.text = "%s · %s" % [s.name, s.status]
+				ship_btn.text = _fleet_words()
 			board.set_rows(CounterRows.berths_and_arrivals(_port, t))
 		"social":
 			var rows := [{"head": "PEOPLE HERE"}]
@@ -280,15 +279,21 @@ func _tug_strip(c: int) -> void:
 	tug.text = "Dray for sale: %s" % Fmt.cr(World.TUG_PRICE)
 	tug.sub = "You have %s. %s to go." % [Fmt.cr(c).trim_suffix(" CR"), Fmt.cr(maxi(0, World.TUG_PRICE - c)).trim_suffix(" CR")]
 	tug.lit = false
-	if Game.my_ship() != "":
+	var mine := Game.my_ships()
+	if not mine.is_empty() and not Game.can_buy().ok:
 		var s: Dictionary = Game.owned_ships()[0]
 		tug.fraction = 1.0
 		tug.lit = true
-		tug.text = "%s. Purse %s" % [s.name, Fmt.cr(int(Game.books(s.id).purse))]
-		tug.sub = s.status
+		if mine.size() == 1:
+			tug.text = "%s. Purse %s" % [s.name, Fmt.cr(int(Game.books(s.id).purse))]
+			tug.sub = s.status
+		else:
+			tug.text = "Your fleet: %d ships" % mine.size()
+			tug.sub = _fleet_words()
 	elif Game.can_buy().ok:
 		tug.lit = true
-		tug.sub = "You can afford her. See her."
+		tug.text = "Shipyard: Dray or Cob, %s" % Fmt.cr(World.TUG_PRICE) if not mine.is_empty() else tug.text
+		tug.sub = "Ship %d of %d. You can afford her." % [mine.size() + 1, Game.FLEET_CAP] if not mine.is_empty() else "You can afford her. See her."
 	elif c >= World.TUG_PRICE:
 		tug.sub = "She's at %s." % World.port_name(Game.SHIPYARD)
 
@@ -298,10 +303,23 @@ func _tug_strip(c: int) -> void:
 func _work() -> void:
 	open_sheet("allwork")
 
+## The MY SHIP strip's words: your ship and how she is, or with a fleet
+## (docs/fleet) how many and how many are stuck.
+func _fleet_words() -> String:
+	var mine := Game.my_ships()
+	if mine.size() == 1:
+		var s: Dictionary = Game.owned_ships()[0]
+		return "%s · %s" % [s.name, s.status]
+	var stuck := Game.fleet().filter(func(f): return f.stuck != "").size()
+	return "FLEET · %d ships%s" % [mine.size(), " · %d stuck" % stuck if stuck > 0 else ""]
+
 ## Your ship, from here: straight aboard her, on SHIP (Tim, 17 Dec). Only
 ## if you can't board her (no fare for the teleport) does she open from afar,
-## with why.
+## with why. With a fleet (docs/fleet), the FLEET sheet instead.
 func _my_ship() -> void:
+	if Game.my_ships().size() > 1:
+		open_sheet("ships")
+		return
 	if Game.board_mine().ok:
 		Aboard.view = "ship"
 		Router.go("aboard")
@@ -343,6 +361,8 @@ func open_sheet(n: String) -> Sheet:
 			s.closed.connect(func(): Router.go("port", {"venue": venue}))
 		"fleet":
 			s = BoughtSheet.new()
+		"ships":
+			s = FleetSheet.new()
 		"missions":
 			s = MissionsSheet.new()
 		"buy":

@@ -68,7 +68,7 @@ func refresh() -> void:
 func _label() -> void:
 	if ship == "" or not Game.is_mine(ship):
 		return
-	var c := Game.command()
+	var c := Game.command(ship)
 	var a := ["SET COURSE", "course", "primary"]
 	var b := ["IDLE MODE", "idle"]
 	if c.route:
@@ -100,7 +100,7 @@ func _draw() -> void:
 	if sh.has("via"):
 		run = "Express: no stops between"
 	if mine:
-		var c := Game.command()
+		var c := Game.command(ship)
 		if c.route:
 			order = "Trade where it pays"
 			if c.state == "port":

@@ -45,8 +45,8 @@ func refresh() -> void:
 ## the last voyage brought in.
 func _freight() -> Array:
 	if Game.is_mine(ship) and World.held(ship):
-		var c: Dictionary = Game.command().cargo
-		if not c.is_empty() or Game.command().state == "port":    # else what a robot captain last loaded
+		var c: Dictionary = Game.command(ship).cargo
+		if not c.is_empty() or Game.command(ship).state == "port":    # else what a robot captain last loaded
 			return c.keys().map(func(g): return {"good": g, "qty": int(c[g].qty)})
 	var v := voyage
 	if String(World.turnaround(ship, voyage, Game.now()).phase) == "unload":
@@ -138,7 +138,7 @@ func _purse(top: float) -> void:
 	var y := _well(top, _purse_h(), "PURSE")
 	_text(Fmt.cr(int(b.purse)), 5, y, Pal.GOLD if int(b.purse) > 0 else Pal.RED)
 	y += LINE
-	if Game.command().broke:
+	if Game.command(ship).broke:
 		_text("Too little to sail on", 5, y, Pal.RED, w - 86)
 	elif int(b.trips) == 0:
 		_text("No runs yet", 5, y, Pal.HAZE, w - 86)
@@ -194,7 +194,7 @@ func _hold(top: float) -> float:
 	else:
 		y = _freight_rows(y, fr, used, cap)
 		if mine:
-			var c := Game.command()
+			var c := Game.command(ship)
 			for g in ["fuel", "parts"]:
 				_text("%s locker" % Economy.good_name(g), 5, y, Pal.MIST)
 				_bar(66, y + 2, 9, float(c[g]) / float(c.locker), Pal.STEEL)

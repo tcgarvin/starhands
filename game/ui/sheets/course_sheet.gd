@@ -14,12 +14,15 @@ extends Sheet
 ##
 ## Stops (a plan, or route): on a course past the next port, a chip for each
 ## port she'd pass. Lit, she docks there so you can trade, and her plan
-## (Game.plan()) waits: open SET COURSE again there and it's picked for you.
+## (Game.plan(ship)) waits: open SET COURSE again there and it's picked for you.
 ##
 ## A ship that can mine sees the mining fields too (Tim, 17 Dec 2026): how
 ## many crates of ore she'd fill there and how long her robots take. On a
 ## field, every port prices the ore she's cut so far.
 
+## The ship this sheet is about (docs/fleet: every order names its ship);
+## "" for the one you're aboard, else your first.
+var ship := ""
 var to := ""
 var board: RowsBoard
 var _go: PixelButton
@@ -36,14 +39,14 @@ func _init(pick := "") -> void:
 	title = "SET COURSE"
 	close_text = "BACK"
 	to = pick
-	var plan := Game.plan()
-	var c := Game.command()
+	var plan := Game.plan(ship)
+	var c := Game.command(ship)
 	if to == "" and not plan.is_empty() and not c.is_empty() and c.state == "port" and not c.route:
 		to = plan[-1]    # carry on with her plan
 		stops = plan.slice(0, -1)
 
 func build_body(a: Rect2) -> void:
-	var c := Game.command()
+	var c := Game.command(ship)
 	if c.is_empty():
 		return
 	var n: int = _courses().size()
@@ -124,11 +127,11 @@ func _pick() -> Dictionary:
 			return k
 	return {}
 
-## Game.courses(), worked out afresh every few seconds (it prices every port).
+## Game.courses(ship), worked out afresh every few seconds (it prices every port).
 func _courses() -> Array:
 	var t := Time.get_ticks_msec()
 	if t - _ks_at > 4000:
-		_ks = Game.courses()
+		_ks = Game.courses(ship)
 		_ks_at = t
 	return _ks
 
@@ -139,16 +142,16 @@ func _short(c: Dictionary, k: Dictionary) -> String:
 	return ""
 
 func tick() -> void:
-	var c := Game.command()
+	var c := Game.command(ship)
 	if c.is_empty() or board == null:
 		return
 	var rows := []
 	var pick := {}
 	rows.append({"text": "Aboard: %.1f fuel, %.1f parts" % [c.fuel, c.parts], "colour": Pal.HAZE})
-	var pk := Game.packet()
+	var pk := Game.packet(ship)
 	if not pk.is_empty():
 		rows.append({"text": "Her packet: for %s, due in %s" % [World.port_name(pk.to), Fmt.dur(maxi(0, int(pk.left)))], "colour": Pal.GOLD})
-	var plan := Game.plan()
+	var plan := Game.plan(ship)
 	if not plan.is_empty():
 		rows.append({"text": "Her plan: on to " + ", ".join(plan.map(func(p): return World.port_name(p))), "colour": Pal.GOLD})
 	for k in _courses():
@@ -221,14 +224,14 @@ func _leg(_c: Dictionary, p: String) -> Dictionary:
 func _show_chart() -> void:
 	if to == "":
 		return
-	var c := Game.command()
+	var c := Game.command(ship)
 	var s := ChartSheet.new(c.id)
 	s.plan = World.shortest_path(c.at, to)
 	s.stops = stops.duplicate()
 	Sheet.open_on(self, s)
 
 func _order() -> void:
-	var r := Game.cast_off(to, stops)
+	var r := Game.cast_off(to, stops, ship)
 	if r.ok:
 		close_sheet()
 	else:

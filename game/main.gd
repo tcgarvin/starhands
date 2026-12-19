@@ -90,7 +90,10 @@ func _ready() -> void:
 		if not Game.has_profile():
 			Game.sign_on("Tester", Crew.default_look())
 		var v := Game.venue()
-		Game.dev_own(own, lane, away, purse, hull)
+		var names := own.split(",")
+		var hulls := hull.split(",")
+		for i in names.size():    # --own=TESS,ROSIE --hull=dray,cob: a fleet
+			Game.dev_own(names[i], lane if i == 0 else "", away if i == names.size() - 1 else 0.0, purse, hulls[mini(i, hulls.size() - 1)])
 		Game.set_venue(v)
 	if "--mine" in args:
 		Game.board_mine()
@@ -115,7 +118,11 @@ func _ready() -> void:
 		if loc.kind == "ship":
 			Game.advance_time(World.voyage_times(loc.ship, int(loc.voyage)).arrive - Game.now() + 30)
 	if start == "afar":
-		Router.go("aboard", {"afar": Game.my_ship()})
+		var which := Game.my_ship()
+		for a in args:
+			if a.begins_with("--ship="):
+				which = a.trim_prefix("--ship=")    # dev: which of your ships (own2)
+		Router.go("aboard", {"afar": which})
 		return
 	if start == "aboard" and Game.location().kind != "ship":
 		_board_any_ship()

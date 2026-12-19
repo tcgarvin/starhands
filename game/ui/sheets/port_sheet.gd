@@ -13,6 +13,9 @@ extends Sheet
 ## where its ore sells, and SET HER COURSE HERE if your ship can mine. No
 ## teleport: nobody lives on a field.
 
+## The ship this sheet is about (docs/fleet: every order names its ship);
+## "" for the one you're aboard, else your first.
+var ship := ""
 var port := ""
 var sailed := false      # her course was set from here
 var _go: PixelButton
@@ -32,14 +35,14 @@ func _init(p := "") -> void:
 	if World.is_field(port):
 		panel_h -= 20 if _k.is_empty() else 37
 
-## Her course here, if you could set it now: Game.courses()'s entry, or {}.
+## Her course here, if you could set it now: Game.courses(ship)'s entry, or {}.
 func course() -> Dictionary:
 	if not _k.is_empty():
 		return _k
-	var c := Game.command()
+	var c := Game.command(ship)
 	if c.is_empty() or c.state != "port" or c.route or c.at == port:
 		return {}
-	for k in Game.courses():
+	for k in Game.courses(ship):
 		if k.to == port:
 			return k
 	return {}
@@ -93,7 +96,7 @@ func build_body(a: Rect2) -> void:
 		add_child(_set)
 		y += 40
 	if field:
-		var c := Game.command()
+		var c := Game.command(ship)
 		var why := ""
 		if not c.is_empty() and not c.miner:
 			why = "A Cob can mine here. The %s can't." % World.SHIPS[c.id].name
@@ -135,7 +138,7 @@ func _teleport() -> void:
 		_update()
 
 func _course() -> void:
-	var r := Game.cast_off(port)
+	var r := Game.cast_off(port, [], ship)
 	if r.ok:
 		sailed = true
 		close_sheet()

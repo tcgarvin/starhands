@@ -1714,13 +1714,30 @@ func board_mine(ship := "") -> Dictionary:
 	var w := World.ship_at(id, t)
 	if w.state == "transit":
 		return join_underway(id, int(w.voyage))
-	if loc.kind != "port" or loc.port != w.at:
+	if at_her_dock(id):
+		if loc.kind == "ship":    # across the dock from another ship there: a walk, not a teleport
+			_leave_current(t)
+			_state.location = {"kind": "port", "port": w.at}
+	else:
 		if not _can_collect(id):
 			return {"ok": false, "why": "You need %d CR to teleport." % TELEPORT_FARE}
 		_leave_current(t)
 		_collect(id)
 		_state.location = {"kind": "port", "port": w.at}
 	return sign_berth(id, int(w.voyage))
+
+## Are you at the dock where she lies: ashore in that port, or aboard another
+## ship docked there? Then boarding her is a walk, free (docs/fleet).
+func at_her_dock(id: String) -> bool:
+	var t := now()
+	var w := World.ship_at(id, t)
+	if w.state != "docked" or World.is_field(w.at):
+		return false
+	var loc := location()
+	if loc.kind == "port":
+		return loc.port == w.at
+	var v := World.ship_at(loc.ship, t)
+	return v.state == "docked" and int(v.voyage) == int(loc.voyage) and v.at == w.at
 
 ## Your ships as the Docks shows them: [{id, name, hull, status, docked, at}],
 ## in the order you bought them.
@@ -1729,6 +1746,38 @@ func owned_ships() -> Array:
 	for id in my_ships():
 		out.append(_ship_line(id))
 	return out
+
+## Your fleet as the FLEET sheet shows it (docs/fleet): [{id, name, hull,
+## aboard (you're on her), here (aboard, or at the port you're at), captained
+## (she's yours to run, no robot), orders ("mining" | "trading", what her
+## robot captain does), status, purse, crates, hold, stuck ("broke": too
+## little to sail; "full": captained and lying full at a field; "")}],
+## ships here first, then stuck ones, then the rest, each in buying order.
+func fleet() -> Array:
+	settle()
+	var loc := location()
+	var t := now()
+	var out := []
+	for id in my_ships():
+		var c := command(id)
+		var w := World.ship_at(id, t)
+		var docked: bool = w.state == "docked"
+		var aboard: bool = loc.kind == "ship" and loc.ship == id
+		var stuck := ""
+		if docked and not c.field and c.state == "port" and Economy.broke(_state.economy, id, c.at):
+			stuck = "broke"
+		elif not c.route and c.field and String(c.mining.get("phase", "")) == "full":
+			stuck = "full"
+		var mining: bool = c.miner and (c.field or World.is_field(c.to))
+		out.append({"id": id, "name": World.SHIPS[id].name, "hull": World.SHIPS[id].hull, "aboard": aboard,
+			"here": aboard or at_her_dock(id), "captained": not c.route,
+			"orders": "mining" if mining else "trading",
+			"status": _ship_line(id).status, "purse": int(c.purse), "crates": int(c.hold) - int(c.room), "hold": int(c.hold), "stuck": stuck})
+	var rank := func(f: Dictionary) -> int:
+		return 0 if f.aboard else 1 if f.here else 2 if f.stuck != "" else 3
+	var order := range(out.size())
+	order.sort_custom(func(a, b): return rank.call(out[a]) < rank.call(out[b]) or (rank.call(out[a]) == rank.call(out[b]) and a < b))
+	return order.map(func(i): return out[i])
 
 func _ship_line(id: String) -> Dictionary:
 	var t := now()

@@ -11,6 +11,9 @@ extends Sheet
 
 const STEPS := [10, 100, 1000]
 
+## The ship this sheet is about (docs/fleet: every order names its ship);
+## "" for the one you're aboard, else your first.
+var ship := ""
 var adding := true
 var quick := false
 var pl := false            # showing the P/L, not the register
@@ -21,7 +24,8 @@ var _tabs: Array[PixelButton] = []
 var _reset: PixelButton
 var _arm := 0.0            # seconds left to tap RESET again
 
-func _init(add := true, quick_ := false) -> void:
+func _init(add := true, quick_ := false, ship_ := "") -> void:
+	ship = ship_
 	adding = add
 	quick = quick_
 	panel = quick
@@ -49,9 +53,9 @@ func build_body(a: Rect2) -> void:
 			b.set_meta("n", n if i < 3 else 1)
 			b.pressed.connect(func():
 				if add:
-					Game.fund_purse(n)
+					Game.fund_purse(n, ship)
 				else:
-					Game.take_purse(n)
+					Game.take_purse(n, ship)
 				tick())
 			add_child(b)
 			_btn.append(b)
@@ -82,7 +86,7 @@ func build_body(a: Rect2) -> void:
 	_reset.size = Vector2(a.size.x, 17)
 	_reset.pressed.connect(func():
 		if _arm > 0.0:
-			Game.reset_register()
+			Game.reset_register(ship)
 			_arm = 0.0
 			list.scroll_to(0.0)
 		else:
@@ -99,7 +103,7 @@ func _process(d: float) -> void:
 			tick()
 
 func tick() -> void:
-	var id := Game.my_ship()
+	var id := String(Game.command(ship).get("id", ""))
 	if id == "" or board == null:
 		return
 	var purse := int(Game.books(id).purse)

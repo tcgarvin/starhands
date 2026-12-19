@@ -75,6 +75,7 @@ func build_body(a: Rect2) -> void:
 ## The options for one port, over the chart.
 func open_port(port: String) -> Sheet:
 	var ps := PortSheet.new(port)
+	ps.ship = focus if Game.is_mine(focus) else ""
 	var was := view.plan
 	var k := ps.course()
 	var zoom := []
@@ -262,7 +263,7 @@ class ChartView extends Control:
 	## What PRICES steps through: your hold (when there's cargo aboard your
 	## ship), then each good, then off.
 	func _modes() -> Array:
-		return (["hold"] if not Game.hold_prices().is_empty() else []) + Economy.goods()
+		return (["hold"] if not Game.hold_prices(focus if Game.is_mine(focus) else "").is_empty() else []) + Economy.goods()
 
 	func _next_prices() -> void:
 		var m := _modes()
@@ -279,7 +280,7 @@ class ChartView extends Control:
 		_pr_at = Time.get_ticks_msec()
 		_pr = {}
 		if prices == "hold":
-			var hp := Game.hold_prices()
+			var hp := Game.hold_prices(focus if Game.is_mine(focus) else "")
 			if hp.is_empty():
 				prices = ""
 				return _pr

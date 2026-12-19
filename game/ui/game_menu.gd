@@ -6,7 +6,7 @@ extends Modal
 ## the game saves as it goes and nothing is lost. Tap outside to close.
 
 const W := 136
-const H := 136
+const H := 154
 const BH := 15     # button height
 const GAP := 3
 
@@ -36,6 +36,10 @@ func show_page(p: String) -> void:
 func _main() -> void:
 	_line(_where(), 3, Pal.HAZE)
 	var y := 15
+	if Game.my_ships().size() > 1:
+		# your fleet, from anywhere (docs/fleet)
+		_button("FLEET", y).pressed.connect(_open_fleet)
+		y += BH + GAP
 	for b in [["HELP BOOK", "help"], ["SETTINGS", "settings"], ["CREDITS", "credits"]]:
 		var pg: String = b[1]
 		_button(b[0], y).pressed.connect(func(): show_page(pg))
@@ -52,6 +56,11 @@ func _help() -> void:
 		_button(StationHelp.NAMES.get(s, s.to_upper()), y).pressed.connect(func(): _open_book(s))
 		y += BH + GAP
 	_button("BACK", y).pressed.connect(func(): show_page("main"))
+
+func _open_fleet() -> void:
+	var screen := get_parent()
+	close()
+	Sheet.open_on(screen, FleetSheet.new())
 
 func _open_book(station: String) -> void:
 	var screen := get_parent()

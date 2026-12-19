@@ -7,6 +7,9 @@ extends Sheet
 ## her fuel and parts there and a fee, which is all she makes on it: well
 ## under what trading clears, on purpose.
 
+## The ship this sheet is about (docs/fleet: every order names its ship);
+## "" for the one you're aboard, else your first.
+var ship := ""
 var board: RowsBoard
 var _take: PixelButton
 var _note: Label
@@ -48,7 +51,7 @@ func tick() -> void:
 		return
 	_ms = Game.missions_here()
 	var rows := []
-	var held := Game.packet()
+	var held := Game.packet(ship)
 	if not held.is_empty():
 		rows.append({"head": "HER PACKET"})
 		rows.append({"title": "Courier to %s" % World.port_name(held.to), "right": "+%s" % Fmt.cr(int(held.fee)),
@@ -64,7 +67,7 @@ func tick() -> void:
 				_hours(int(m.expires) - Game.now())]})
 	if _ms.is_empty():
 		rows.append({"text": "Nothing posted just now.", "colour": Pal.HAZE})
-	for d in Game.missions_done().slice(0, 3):
+	for d in Game.missions_done(ship).slice(0, 3):
 		if rows.filter(func(r): return r.get("head", "") == "LATELY").is_empty():
 			rows.append({"head": "LATELY"})
 		rows.append({"title": ("Late: %s" if d.late else "Delivered to %s") % World.port_name(d.to),
@@ -82,7 +85,7 @@ func tick() -> void:
 			"" if str(sel.why) == "" else str(sel.why) + " ", World.port_name(sel.to), _hours(int(sel.allow)), Fmt.cr(int(sel.fee)), Fmt.cr(int(est.costs))]
 
 func _do_take() -> void:
-	var r := Game.take_mission(pick)
+	var r := Game.take_mission(pick, ship)
 	if r.ok:
 		_why = "Taken. Set her course for %s on SHIP." % World.port_name(r.mission.to)
 		pick = ""

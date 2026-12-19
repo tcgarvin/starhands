@@ -13,6 +13,9 @@ extends Sheet
 const AFTER := [0, 3600, 4 * 3600, 12 * 3600, 86400]
 const WORDS := ["OFF", "1 H", "4 H", "12 H", "1 DAY"]
 
+## The ship this sheet is about (docs/fleet: every order names its ship);
+## "" for the one you're aboard, else your first.
+var ship := ""
 var to := ""
 var board: RowsBoard
 var _say: Label
@@ -33,7 +36,7 @@ static func span(secs: int) -> String:
 	return "an hour" if secs == 3600 else "%d hours" % (secs / 3600)
 
 func build_body(a: Rect2) -> void:
-	var p := Game.idle_plan()
+	var p := Game.idle_plan(ship)
 	if p.is_empty():
 		return
 	var y := a.position.y
@@ -60,7 +63,7 @@ func build_body(a: Rect2) -> void:
 		b.position = Vector2(x + i * (w + 2), y)
 		b.size = Vector2(w, 17)
 		b.pressed.connect(func():
-			Game.set_idle_after(AFTER[i])
+			Game.set_idle_after(AFTER[i], ship)
 			_show())
 		add_child(b)
 		_btn.append(b)
@@ -71,17 +74,17 @@ func build_body(a: Rect2) -> void:
 	_go.position = Vector2(x, y)
 	_go.size = Vector2(a.size.x, 17)
 	_go.pressed.connect(func():
-		if Game.command().route:
-			Game.take_command()
+		if Game.command(ship).route:
+			Game.take_command(ship)
 		else:
-			Game.start_route()
+			Game.start_route("", ship)
 		_show())
 	add_child(_go)
 	y += 20
 	_add = PixelButton.new("ADD FUNDS TO HER PURSE", "plain")
 	_add.position = Vector2(x, y)
 	_add.size = Vector2(a.size.x, 17)
-	_add.pressed.connect(func(): Sheet.open_on(self, PurseSheet.new(true, true)).closed.connect(_show))
+	_add.pressed.connect(func(): Sheet.open_on(self, PurseSheet.new(true, true, ship)).closed.connect(_show))
 	add_child(_add)
 	_show()
 
@@ -140,7 +143,7 @@ func _verdict(p: Dictionary) -> String:
 
 func _show() -> void:
 	_seen = Time.get_ticks_msec()
-	var p := Game.idle_plan()
+	var p := Game.idle_plan(ship)
 	if p.is_empty() or board == null:
 		return
 	var digs: bool = p.lanes.any(func(l): return l.get("dig", false))

@@ -173,9 +173,15 @@ func build() -> void:
 		_aboard_btn.custom_minimum_size = Vector2(0, 17)
 		_aboard_btn.pressed.connect(_go_aboard)
 		v.add_child(_aboard_btn)
-		var back := PixelButton.new("BACK TO PORT", "plain")
+		# where you really are (docs/fleet: looking never moves you)
+		var here := Game.location()
+		var back := PixelButton.new("BACK TO %s" % ("THE " + String(World.SHIPS[here.ship].name).to_upper() if here.kind == "ship" else "PORT"), "plain")
 		back.custom_minimum_size = Vector2(0, 15)
-		back.pressed.connect(func(): Router.go_home())
+		back.pressed.connect(func():
+			if Game.location().kind == "ship":
+				Router.go("aboard")
+			else:
+				Router.go_home())
 		v.add_child(back)
 		_note = label("", Pal.HAZE)
 		_note.visible = false
@@ -191,7 +197,7 @@ func build() -> void:
 		_sheet.call_deferred(ChartSheet.new(_ship))
 
 func _go_aboard() -> void:
-	var r := Game.board_mine()
+	var r := Game.board_mine(_ship)
 	if r.ok:
 		view = "ship"
 		Router.go("aboard")
@@ -202,12 +208,16 @@ func _go_aboard() -> void:
 ## An order from NAV: pick where on a sheet, or done here and now.
 func _order(what: String) -> void:
 	if what == "take":
-		Game.take_command()
+		Game.take_command(_ship)
 		nav.refresh()
 		return
 	_sheet(IdleSheet.new() if what == "idle" else CourseSheet.new())
 
 func _sheet(s: Sheet) -> void:
+	if "ship" in s and Game.is_mine(_ship):
+		s.ship = _ship    # docs/fleet: a sheet names its ship
+		if Game.my_ships().size() > 1 and s.title != "":
+			s.title = "%s · %s" % [String(World.SHIPS[_ship].name).to_upper(), s.title]
 	s.closed.connect(func():
 		_refresh()
 		nav.refresh()
@@ -460,7 +470,7 @@ func _refresh() -> void:
 	elif t < vt.depart:
 		route.status = "Docked. Casts off in %s." % Fmt.dur(vt.depart - t)
 		if World.waiting(_ship, _voyage, t):
-			route.status = "Waiting: her purse is light." if route.mine and Game.command().broke else "Waiting: no lane pays."
+			route.status = "Waiting: her purse is light." if route.mine and Game.command(_ship).broke else "Waiting: no lane pays."
 		route.progress = 0.0
 	else:
 		route.status = "Underway, %s. ~%s to go." % [Fmt.speed(float(w.speed)), Fmt.dur(vt.arrive - t)]
@@ -470,8 +480,7 @@ func _refresh() -> void:
 		ashore.text = "LEAVE SHIP, TO %s" % off if _underway() else "GO ASHORE · %s" % off
 		ashore.visible = view == "deck" or not _underway()
 	if _afar:
-		var loc := Game.location()
-		var here: bool = loc.kind == "port" and w.state == "docked" and w.at == loc.port
+		var here := Game.at_her_dock(_ship)
 		_aboard_btn.text = "GO ABOARD" if here else "GO ABOARD · %d CR%s" % [Game.TELEPORT_FARE, " FROM HER PURSE" if int(Game.books(_ship).purse) >= Game.TELEPORT_FARE else ""]
 	route.queue_redraw()
 	var crew := Game.crew_for(_ship, _voyage)

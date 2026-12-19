@@ -771,3 +771,18 @@ func test_seen_books_from_one_ship_days() -> void:
 	assert_eq(int(d.ship.trips), int(g.books("own1").trips) - int(was.trips), "counted from what you'd seen")
 	g.free()
 	_done()
+
+func test_from_one_of_your_ships_to_another_at_the_same_dock() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0, FLOAT)
+	g.dev_own("ROSIE", "", 0.0, 3000, "cob")
+	assert_true(g.board_mine("own1").ok)
+	var cr := g.credits()
+	assert_true(g.at_her_dock("own2"), "she's across the dock")
+	assert_true(g.board_mine("own2").ok)
+	assert_eq([g.location().kind, g.location().ship], ["ship", "own2"])
+	assert_eq([g.credits(), int(g.books("own2").purse)], [cr, 3000], "a walk, no teleport")
+	assert_eq(g.fleet()[0].id, "own2", "the one you're aboard comes first")
+	assert_true(g.fleet()[1].here, "and the other's here too")
+	g.free()
+	_done()
