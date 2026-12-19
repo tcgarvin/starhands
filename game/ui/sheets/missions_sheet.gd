@@ -12,6 +12,9 @@ extends Sheet
 var ship := ""
 var board: RowsBoard
 var _take: PixelButton
+## Which of your ships carries it, when two lie here (docs/fleet).
+var _carrier: PixelButton
+var _here := []
 var _note: Label
 var pick := ""
 var _ms: Array = []
@@ -22,11 +25,14 @@ func _init(p := "") -> void:
 	pick = p
 
 func build_body(a: Rect2) -> void:
+	var port := String(Game.location().get("port", ""))
 	if ship == "":
-		ship = Game.ship_in_port(String(Game.location().get("port", "")))
-	board = RowsBoard.new(World.port_name(Game.location().get("port", "")).to_upper())
+		ship = Game.ship_in_port(port)
+	_here = Game.ships_in_port(port)
+	var two := _here.size() > 1
+	board = RowsBoard.new(World.port_name(port).to_upper())
 	board.position = a.position
-	board.size = Vector2(a.size.x, a.size.y - 17 - 4 - 40)
+	board.size = Vector2(a.size.x, a.size.y - 17 - 4 - 40 - (19 if two else 0))
 	board.scrolls = true
 	board.row_tapped.connect(func(id):
 		pick = id
@@ -34,6 +40,16 @@ func build_body(a: Rect2) -> void:
 		tick())
 	add_child(board)
 	var y := a.position.y + board.size.y + 4
+	if two:
+		_carrier = PixelButton.new("", "ghost")
+		_carrier.position = Vector2(a.position.x, y)
+		_carrier.size = Vector2(a.size.x, 15)
+		_carrier.pressed.connect(func():
+			ship = _here[(_here.find(ship) + 1) % _here.size()]
+			_why = ""
+			tick())
+		add_child(_carrier)
+		y += 19
 	_take = PixelButton.new("TAKE IT", "primary")
 	_take.position = Vector2(a.position.x, y)
 	_take.size = Vector2(a.size.x, 17)
@@ -51,7 +67,9 @@ func build_body(a: Rect2) -> void:
 func tick() -> void:
 	if board == null:
 		return
-	_ms = Game.missions_here()
+	_ms = Game.missions_here("", ship)
+	if _carrier:
+		_carrier.text = "CARRY ON THE %s · SWAP" % String(World.SHIPS[ship].name).to_upper()
 	var rows := []
 	var held := Game.packet(ship)
 	if not held.is_empty():

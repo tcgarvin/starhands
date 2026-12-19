@@ -119,6 +119,8 @@ func build() -> void:
 			ShipView.layer = int(a.trim_prefix("--layer="))   # dev: SHIP deck
 		if a == "--ship-chart":
 			_open_chart = true    # dev: open her chart, as a tap on the route plate
+	if String(params.get("open", "")) != "":
+		view = "ship" if params.open == "purse" else "nav"    # where that order lives
 	band.current = view
 	band.pick(view)
 	top += ViewBand.H + 1
@@ -143,6 +145,7 @@ func build() -> void:
 	# NAV: where she's bound and her orders
 	route = RoutePlate.new()
 	route.tapped.connect(func(): _sheet(ChartSheet.new(_ship)))
+	route.fleet_tapped.connect(func(): _sheet(FleetSheet.new()))
 	v.add_child(route)
 	nav = NavBoard.new()
 	nav.ship = _ship
@@ -195,6 +198,8 @@ func build() -> void:
 	_counters()
 	if _open_chart:
 		_sheet.call_deferred(ChartSheet.new(_ship))
+	if String(params.get("open", "")) != "":
+		open_sheet.call_deferred(String(params.open))    # the fleet opens a stuck ship on her fix
 
 func _go_aboard() -> void:
 	var r := Game.board_mine(_ship)
@@ -205,7 +210,7 @@ func _go_aboard() -> void:
 		_note.text = r.why
 		_note.visible = true
 
-## An order from NAV: pick where on a sheet, or done here and now.
+## An order from the conn: pick where on a sheet, or done here and now.
 func _order(what: String) -> void:
 	if what == "take":
 		Game.take_command(_ship)
@@ -453,6 +458,7 @@ func _refresh() -> void:
 		func(m): return [World.port_name(m[0]), m[1]])
 	route.wage = Game.fare_due(_ship, _voyage)
 	route.mine = Game.is_mine(_ship)
+	route.fleet = Game.my_ships().size() > 1
 	var w := World.ship_at(_ship, t)
 	route.idle = route.mine and World.held(_ship) and World.waiting(_ship, _voyage, t)
 	var mn := World.mining(_ship, _voyage, t) if t < vt.depart and World.is_field(vt.from) else {}

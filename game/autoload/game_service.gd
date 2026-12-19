@@ -1761,6 +1761,13 @@ func at_her_dock(id: String) -> bool:
 ## Which of your ships a port's offers are for (docs/fleet): the one you're
 ## aboard if she lies there, else one docked there under your orders, else
 ## any docked there, else my_ship().
+## Your ships lying at port's dock, in buying order.
+func ships_in_port(port: String) -> Array:
+	var t := now()
+	return my_ships().filter(func(id):
+		var w := World.ship_at(id, t)
+		return w.state == "docked" and w.at == port)
+
 func ship_in_port(port: String) -> String:
 	var t := now()
 	var here := my_ships().filter(func(id):
@@ -1830,14 +1837,14 @@ func _ship_line(id: String) -> Dictionary:
 ## entries, each with what it should pay her today if she sails straight
 ## there with robots alone (est: {fee, costs, total}) and `why` you can't
 ## take it ("" if you can).
-func missions_here(port := "") -> Array:
+func missions_here(port := "", ship := "") -> Array:
 	settle()
 	if port == "":
 		port = location().get("port", "")
 	var st: Dictionary = _state.economy
 	var t := now()
 	Missions.tidy(st, t)
-	var why := _why_no_mission(port)
+	var why := _why_no_mission(port, ship)
 	var out := []
 	for m in Missions.board(st, port, t):
 		var e: Dictionary = m.duplicate(true)
@@ -1944,17 +1951,28 @@ func _worth(ship: String, impact: Dictionary) -> int:
 func _ship_news() -> Array:
 	var out := []
 	var seen := _seen_books()
+	var stuck := {}
+	for f in fleet():
+		if not f.here:
+			stuck[f.id] = f.stuck    # one lying here with you, you can see
 	for id in my_ships():
 		var b := books(id)
 		var s: Dictionary = seen.get(id, {})
 		var n := int(b.trips) - int(s.get("trips", 0))
-		if n <= 0:
-			continue
 		var sold := int(b.sold) - int(s.get("sold", 0))
 		var spent := int(b.spent) - int(s.get("spent", 0))
-		out.append({"id": id, "name": World.SHIPS[id].name, "trips": n, "sold": sold, "spent": spent, "net": sold - spent,
-			"held": World.held(id), "status": _ship_line(id).status})
-	return out
+		# news is a crossing, money moving (a Cob can mine and sell for half a
+		# day without one), or getting stuck since you last looked (docs/fleet)
+		var st: String = stuck.get(id, "")
+		var newly_stuck := st != "" and st != String(s.get("stuck", ""))
+		if n <= 0 and sold == 0 and spent == 0 and not newly_stuck:
+			continue
+		out.append({"id": id, "name": World.SHIPS[id].name, "trips": maxi(0, n), "sold": sold, "spent": spent, "net": sold - spent,
+			"held": World.held(id), "status": _ship_line(id).status, "stuck": st, "miner": World.is_miner(id)})
+	# stuck ships first
+	var order := range(out.size())
+	order.sort_custom(func(a, c): return (out[a].stuck != "" and out[c].stuck == "") or ((out[a].stuck != "") == (out[c].stuck != "") and a < c))
+	return order.map(func(i): return out[i])
 
 ## The books as you last saw them, per ship ({ship: {trips, sold, spent}}).
 ## Saves from one-ship days kept one ship's, which was own1's.
@@ -1964,9 +1982,13 @@ func _seen_books() -> Dictionary:
 
 func _see_books() -> void:
 	var seen := {}
+	var stuck := {}
+	for f in fleet():
+		if not f.here:
+			stuck[f.id] = f.stuck
 	for id in my_ships():
 		var b := books(id)
-		seen[id] = {"trips": b.trips, "sold": b.sold, "spent": b.spent}
+		seen[id] = {"trips": b.trips, "sold": b.sold, "spent": b.spent, "stuck": stuck.get(id, "")}
 	_state["seen_books"] = seen
 
 ## Dev (--own=NAME --lane=kettle --away=DAYS): own a Dray, on an idle route if

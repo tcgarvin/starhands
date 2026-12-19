@@ -819,3 +819,33 @@ func test_standing_orders_mine_or_trade() -> void:
 	h.free()
 	d.free()
 	_done()
+
+## docs/fleet: a ship of yours that gets stuck where you can't see her is
+## news, once, and comes first; one lying beside you isn't.
+func test_a_stuck_ship_is_news_once() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0, FLOAT)
+	g.dev_own("ROSIE", "", 0.0, 0, "cob")
+	g.mark_seen()
+	assert_true(g.fleet().any(func(f): return f.id == "own2" and f.stuck == "broke"), "an empty purse can't sail")
+	assert_true(g.dispatch().get("ships", []).is_empty(), "but she's beside you: no news")
+	g.dev_place("kettle")
+	var d := g.dispatch()
+	assert_true(not d.is_empty(), "away from her, it's news")
+	assert_eq(String(d.ships[0].id), "own2", "the stuck ship first")
+	assert_eq(String(d.ships[0].stuck), "broke")
+	assert_eq(DispatchSlip.ship_words(d.ships[0]), "ROSIE: too little to sail")
+	g.mark_seen()
+	assert_true(g.dispatch().get("ships", []).all(func(r): return r.id != "own2"), "once")
+	g.free()
+	_done()
+
+## docs/fleet: missions and the chart can ask which of yours lie at a dock.
+func test_ships_in_port() -> void:
+	var g := _svc()
+	g.dev_own("TESS", "", 0.0, FLOAT)
+	g.dev_own("ROSIE", "", 0.0, FLOAT, "cob")
+	assert_eq(g.ships_in_port("brassmoor"), ["own1", "own2"])
+	assert_eq(g.ships_in_port("kettle"), [])
+	g.free()
+	_done()

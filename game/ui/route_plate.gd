@@ -6,6 +6,8 @@ extends Control
 ## with her as its focus, her run lit, or where she lies.
 
 signal tapped
+## A tap on her name, when it carries the fleet's ▾ (docs/fleet: you own two).
+signal fleet_tapped
 
 var ship := ""
 var from := ""
@@ -19,6 +21,9 @@ var progress := 0.0
 var passes: Array = []
 ## In port with no course set: no line to anywhere.
 var idle := false
+## You own more than one ship: her name gets a ▾ and opens your fleet.
+var fleet := false
+var _name_w := 0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 50)
@@ -26,7 +31,10 @@ func _init() -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
-		tapped.emit()
+		if fleet and e.position.y < 18 and e.position.x < _name_w + 16:
+			fleet_tapped.emit()
+		else:
+			tapped.emit()
 		accept_event()
 
 ## The CHART tag, bottom right inside the brass, and how wide it is.
@@ -60,7 +68,15 @@ func _draw() -> void:
 		draw_rect(Rect2(p + Vector2(1, 1), Vector2(1, 1)), Pal.COPPER)
 	var f := PixelFont.get_font()
 	var tag := _tag(f, w, h)
-	draw_string(HeadingFont.get_font(), Vector2(9, 6 + HeadingFont.ASCENT), ship.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.GOLD)
+	var hf := HeadingFont.get_font()
+	draw_string(hf, Vector2(9, 6 + HeadingFont.ASCENT), ship.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE, Pal.GOLD)
+	_name_w = int(hf.get_string_size(ship.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, HeadingFont.SIZE).x)
+	if fleet:
+		# the ▾: a little gold wedge after her name (the font has none)
+		var ax := 9 + _name_w + 4
+		var ay := 6 + HeadingFont.ASCENT - 5
+		for k in 4:
+			draw_rect(Rect2(ax + k, ay + k, 7 - 2 * k, 1), Pal.GOLD)
 	var wt := "YOURS" if mine else "%d CR" % wage
 	var ww := f.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 	draw_string(f, Vector2(w - 9 - ww, 7 + PixelFont.ASCENT), wt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.CREAM)

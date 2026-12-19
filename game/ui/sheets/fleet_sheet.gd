@@ -18,9 +18,15 @@ func build_body(a: Rect2) -> void:
 	board = RowsBoard.new()
 	board.scrolls = true
 	board.position = a.position
-	board.size = a.size
+	board.size = a.size - Vector2(0, 19)
 	board.row_tapped.connect(_open)
 	add_child(board)
+	# every ship of yours on the one chart, none of them singled out
+	var chart := PixelButton.new("CHART", "ghost")
+	chart.position = Vector2(a.position.x, a.end.y - 16)
+	chart.size = Vector2(a.size.x, 15)
+	chart.pressed.connect(func(): Sheet.open_on(get_parent(), ChartSheet.new()))
+	add_child(chart)
 	tick()
 
 func tick() -> void:
@@ -52,9 +58,14 @@ static func rows(ships: Array, loc: Dictionary) -> Array:
 		out.append(row)
 	return out
 
+## Opens her; a stuck ship opens on what unsticks her (docs/fleet: her
+## purse when she's too poor to sail, her course when she lies full).
 func _open(id: String) -> void:
+	var p := {}
+	for f in Game.fleet():
+		if f.id == id and f.stuck != "":
+			p.open = "purse" if f.stuck == "broke" else "course"
 	var loc := Game.location()
-	if loc.kind == "ship" and loc.ship == id:
-		Router.go("aboard")
-	else:
-		Router.go("aboard", {"afar": id})
+	if not (loc.kind == "ship" and loc.ship == id):
+		p.afar = id
+	Router.go("aboard", p)

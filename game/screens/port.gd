@@ -154,6 +154,7 @@ func _build_counter(vp: Vector2, scene_h: int) -> void:
 		slip.dismissed.connect(func():
 			slip.queue_free()
 			slip = null)
+		slip.fleet_tapped.connect(func(): open_sheet("ships"))
 		counter.add_child(slip)
 	match venue:
 		"ships":

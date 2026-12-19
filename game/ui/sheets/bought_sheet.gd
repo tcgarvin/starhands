@@ -28,6 +28,17 @@ func build_body(a: Rect2) -> void:
 	var go := PixelButton.new("GO ABOARD", "primary")
 	go.position = Vector2(a.position.x, a.position.y + 43)
 	go.size = Vector2(a.size.x, 17)
+	if mine.size() > 1:
+		# a second ship: look her over (and fill her purse) without leaving
+		# the dock, or board her (docs/fleet: OPEN <her>, GO ABOARD)
+		var half := floorf((a.size.x - 3) / 2)
+		var look := PixelButton.new("OPEN %s" % title, "ghost")
+		look.position = go.position
+		look.size = Vector2(half, 17)
+		look.pressed.connect(func(): Router.go("aboard", {"afar": id, "open": "purse"}))
+		add_child(look)
+		go.position.x += half + 3
+		go.size.x = a.size.x - half - 3
 	go.pressed.connect(func():
 		if Game.board_mine(id).ok:
 			Aboard.view = "ship"

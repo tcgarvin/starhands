@@ -74,8 +74,7 @@ func build_body(a: Rect2) -> void:
 
 ## The options for one port, over the chart.
 func open_port(port: String) -> Sheet:
-	var ps := PortSheet.new(port)
-	ps.ship = focus if Game.is_mine(focus) else ""
+	var ps := PortSheet.new(port, focus if Game.is_mine(focus) else "")
 	var was := view.plan
 	var k := ps.course()
 	var zoom := []

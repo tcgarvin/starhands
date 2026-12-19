@@ -197,6 +197,23 @@ search and filters, bulk orders, fleet P/L, push notifications.
 
 Then test with the tools and the economy sim, and install on the iPhone.
 
+## Built (19 Dec)
+
+Steps 1-4, then the rest of this design after Tim's go-ahead: the `▾` on
+her name on the CONN's route plate opens FLEET (from any ship, once you own
+two); stuck rows open on the fix (her purse, or her course); CHART on the
+fleet sheet; after buying a second ship, OPEN <her> (her purse, afar) or GO
+ABOARD; the dispatch counts money moving and getting stuck as news, stuck
+ships first, with a FLEET corner; the chart's port sheet says SEND <her>
+HERE, and from the Docks chart offers SEND TESS / SEND ROSIE when both
+could go; the mission board picks its carrier (CARRY ON THE TESS · SWAP)
+when two of yours are at the dock. Tim named the conn: NAV is CONN on
+screen, tabs DECK · SHIP · CONN.
+
+Sim note (economy_sim, 30 days): 10 Cobs on standing orders earn about
+217 CR a day each; 20 of them glut Stitch's ore and lose about 137 a day
+each. The same before standing orders, so not new, but it bounds the cap.
+
 ## Open for Tim
 
 - The name: **standing orders** (recommended), robot captain, charter, or
