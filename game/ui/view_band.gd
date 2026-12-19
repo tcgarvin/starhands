@@ -1,12 +1,14 @@
 class_name ViewBand
 extends HBoxContainer
-## NAV · SHIP · DECK: the one-line band under the picture aboard
+## DECK · SHIP · CONN (Tim, 19 Dec: nav renamed conn, deck first): the one-line band under the picture aboard
 ## (docs: ship views). No pinch to zoom; this is the only way between views.
 
 signal picked(view: String)
 
 const H := 14
-const VIEWS := ["nav", "ship", "deck"]
+const VIEWS := ["deck", "ship", "nav"]
+## What each view is called on screen: "nav" is the conn (Tim, 19 Dec).
+const LABELS := {"deck": "DECK", "ship": "SHIP", "nav": "CONN"}
 
 var current := "deck"
 var _buttons := {}
@@ -15,7 +17,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0, H)
 	add_theme_constant_override("separation", 2)
 	for v in VIEWS:
-		var b := PixelButton.new(v.to_upper(), "ghost")
+		var b := PixelButton.new(LABELS[v], "ghost")
 		b.custom_minimum_size = Vector2(0, H)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func(): pick(v))

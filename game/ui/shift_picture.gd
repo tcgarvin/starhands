@@ -9,7 +9,7 @@ extends Control
 ## corner says which view it is. Dockside there's none of this: attach
 ## returns null and the screen's room is all there is.
 
-const VIEWS := ["nav", "ship", "deck"]
+const VIEWS := ViewBand.VIEWS
 
 ## The screen's own room: the station's, with the work going on in it.
 var room: RoomView
@@ -131,13 +131,13 @@ func _show() -> void:
 		outside.mode = view
 	_chip.queue_redraw()
 
-## NAV SHIP DECK in the bottom right corner, the one showing lit.
+## DECK SHIP CONN in the bottom right corner, the one showing lit.
 func _draw_chip() -> void:
 	var f := PixelFont.get_font()
 	var words := []
 	var w := 3
 	for v in VIEWS:
-		var s: String = v.to_upper()
+		var s: String = ViewBand.LABELS[v]
 		var sw := int(f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x)
 		words.append([s, sw, v == view])
 		w += sw + 4

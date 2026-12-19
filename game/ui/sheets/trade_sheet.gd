@@ -107,9 +107,9 @@ func tick() -> void:
 		elif c.state == "sea":
 			_note.text = "You can trade when she docks."
 		elif c.route:
-			_note.text = "Her robot captain's trading. Take command on NAV first."
+			_note.text = "Her robot captain's trading. Take command on the CONN first."
 		elif c.state == "loading":
-			_note.text = "She's casting off. Stay in port on NAV to trade."
+			_note.text = "She's casting off. Stay in port on the CONN to trade."
 		elif pick != "":
 			_note.text = "Her purse can't buy a crate of that. Add funds below." if open and int(price[pick].buy) > int(c.purse) and has == 0 else "Pays today: " + ", ".join(price[pick].ports.map(func(p): return "%s %d" % [World.port_name(p[0]), int(p[1])]))
 		else:
