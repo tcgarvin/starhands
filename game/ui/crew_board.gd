@@ -2,9 +2,9 @@ class_name CrewBoard
 extends CounterBoard
 ## DECK's counter: the nitty-gritty (Tim, 14 Dec: "where we see the systems
 ## and their statuses and who's manning what"). Her speed
-## and its trend, then one row per seat (a barge has two cargo
-## seats, a liner two electrical): the system's icon and name, who holds the
-## seat (you, a hand by name, or a robot by its tag; everyone, for Cargo), its output as a bar,
+## and its trend, then one row per system (two engine seats share one
+## output, so they share a row): the system's icon and name, who holds its
+## seats (you, a hand by name, or a robot by its tag; everyone, for Cargo), its output as a bar,
 ## the speed that output adds and the room it's worked from. A row IS the
 ## duty seat: tap it to open that station. Systems this hull isn't fitted
 ## with are left out (Tim, 16 Dec: save room).
@@ -30,8 +30,11 @@ func refresh() -> void:
 	custom_minimum_size = Vector2(0, HEAD + _seats.size() * ROW + 12)
 	queue_redraw()
 
-## One entry per seat in the status strip's system order:
-## {station, seat, who: "you"|"hand"|"robot", name, level, adds, counts}.
+## One entry per station in the status strip's system order:
+## {station, seats, who: "you"|"hand"|"robot", name, level, adds, counts}.
+## A station with two seats (two engines, two helms) is one shared output,
+## capped together (ShipStats.seats_at), so it's one row that names everyone
+## on it, not a second row that never fills (Tim, 19 Dec).
 ## Cargo has no seat (who "all"): in port everyone aboard can work it.
 static func seats(id: String, voy: int) -> Array:
 	var sh: Dictionary = World.SHIPS[id]
@@ -46,19 +49,35 @@ static func seats(id: String, voy: int) -> Array:
 	var out := []
 	for st in StatusStrip.ORDER:
 		if World.STATIONS[st].get("everyone", false) and World.has_work(id, st):
-			out.append({"station": st, "seat": -1, "who": "all", "name": "Everyone", "level": 0.0, "adds": 0.0, "counts": false})
+			out.append({"station": st, "seats": 0, "who": "all", "name": "Everyone", "level": 0.0, "adds": 0.0, "counts": false})
 			continue
 		if not st in sh.slots:
 			continue   # a system this hull isn't fitted with
+		var l := 0.0
+		var people := []
+		var robots := []
+		var you := false
 		for c in crew:
 			if c.station != st:
 				continue
-			var l := float(lv.get("%s:%d" % [st, int(c.seat)], 0.0))
-			var who := "you" if c.you else ("robot" if c.robot else "hand")
-			var name: String = "You" if c.you else (ShipInfo.robot_tag(id, int(c.seat)) if c.robot else String(c.who))
-			out.append({"station": st, "seat": int(c.seat), "who": who, "name": name, "level": l,
-				"adds": ShipStats.CFG.range * float(w.get(st, 0.0)) / maxf(0.001, wsum) * l,
-				"counts": w.has(st)})
+			l += float(lv.get("%s:%d" % [st, int(c.seat)], 0.0))
+			if c.you:
+				you = true
+				people.push_front("You")
+			elif c.robot:
+				robots.append(ShipInfo.robot_tag(id, int(c.seat)))
+			else:
+				people.append(String(c.who))
+		l = minf(ShipStats.CFG.cap, l)
+		var who := "you" if you else ("hand" if not people.is_empty() else "robot")
+		var name := " & ".join(people)
+		if people.is_empty():
+			name = robots[0] if robots.size() == 1 else "%d robots" % robots.size()
+		elif not robots.is_empty():
+			name += " + robot" if robots.size() == 1 else " + %d robots" % robots.size()
+		out.append({"station": st, "seats": people.size() + robots.size(), "who": who, "name": name, "level": l,
+			"adds": ShipStats.CFG.range * float(w.get(st, 0.0)) / maxf(0.001, wsum) * l,
+			"counts": w.has(st)})
 	return out
 
 func _gui_input(e: InputEvent) -> void:
@@ -92,9 +111,11 @@ func _draw() -> void:
 		var on := Pal.GOLD if who != "robot" else Pal.TEAL
 		# line one: the system, and who's on it
 		_stamp(StatusStrip.ICONS[s.station], 3, int(y) + 2, ic)
-		_text(World.STATIONS[s.station].name, 12, y + 1, Pal.HAZE)
+		var nx := _text(World.STATIONS[s.station].name, 12, y + 1, Pal.HAZE)
+		if int(s.seats) > 1:
+			_text("%d seats" % int(s.seats), nx + 4, y + 1, Pal.SLATE)
 		var wc: Color = {"you": Pal.GOLD, "hand": Pal.CREAM, "robot": Pal.MIST, "all": Pal.MIST}[who]
-		var label: String = s.name if who != "robot" else "Robot " + s.name
+		var label: String = s.name if who != "robot" or int(s.seats) > 1 else "Robot " + s.name
 		var lx := w - 4 - _text_w(label)
 		_stamp(StatusStrip.MARK["robot" if who == "robot" else "hand"], int(lx) - 5, int(y) + 2, wc)
 		_text(label, lx, y + 1, wc)
