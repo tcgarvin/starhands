@@ -1758,6 +1758,22 @@ func at_her_dock(id: String) -> bool:
 	var v := World.ship_at(loc.ship, t)
 	return v.state == "docked" and int(v.voyage) == int(loc.voyage) and v.at == w.at
 
+## Which of your ships a port's offers are for (docs/fleet): the one you're
+## aboard if she lies there, else one docked there under your orders, else
+## any docked there, else my_ship().
+func ship_in_port(port: String) -> String:
+	var t := now()
+	var here := my_ships().filter(func(id):
+		var w := World.ship_at(id, t)
+		return w.state == "docked" and w.at == port)
+	var you := my_ship()
+	if you in here:
+		return you
+	for id in here:
+		if World.held(id):
+			return id
+	return here[0] if not here.is_empty() else you
+
 ## Your ships as the Docks shows them: [{id, name, hull, status, docked, at}],
 ## in the order you bought them.
 func owned_ships() -> Array:
@@ -1832,6 +1848,8 @@ func missions_here(port := "") -> Array:
 
 ## Why you can't take a mission at this port now ("" if you can).
 func _why_no_mission(port: String, ship := "") -> String:
+	if ship == "":
+		ship = ship_in_port(port)
 	var c := command(ship)
 	if c.is_empty():
 		return "A packet goes in your own ship. You haven't one yet."
@@ -1846,6 +1864,8 @@ func _why_no_mission(port: String, ship := "") -> String:
 ## Take a mission for your ship, lying here under your orders.
 func take_mission(id: String, ship := "") -> Dictionary:
 	settle()
+	if ship == "":
+		ship = ship_in_port(String(location().get("port", "")))
 	var c := command(ship)
 	var port: String = location().get("port", "")
 	var why := _why_no_mission(port, ship)

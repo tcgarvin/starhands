@@ -22,6 +22,8 @@ func _init(p := "") -> void:
 	pick = p
 
 func build_body(a: Rect2) -> void:
+	if ship == "":
+		ship = Game.ship_in_port(String(Game.location().get("port", "")))
 	board = RowsBoard.new(World.port_name(Game.location().get("port", "")).to_upper())
 	board.position = a.position
 	board.size = Vector2(a.size.x, a.size.y - 17 - 4 - 40)

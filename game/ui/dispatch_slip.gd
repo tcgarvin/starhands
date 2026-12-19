@@ -14,7 +14,11 @@ var h := H
 
 func _init(d := {}) -> void:
 	info = d
-	if not d.get("ship", {}).is_empty():
+	var n: int = mini(3, d.get("ships", []).size())
+	if n > 1:
+		# a fleet (docs/fleet): one line a ship that crossed
+		h = H + 10 * (n - 1) + (0 if d.get("items", []).is_empty() else 10)
+	elif not d.get("ship", {}).is_empty():
 		h = H + (10 if d.get("items", []).is_empty() else 20)
 	custom_minimum_size = Vector2(0, h)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -42,7 +46,14 @@ func _draw() -> void:
 		parts.append("%s %s" % [it[0], ("+%d CR" % it[1]) if it[1] > 0 else ("%d CR" % it[1] if it[1] < 0 else "")])
 	var line := "  ".join(parts).strip_edges()
 	var run: Dictionary = info.get("ship", {})
-	if not run.is_empty():
+	var runs: Array = info.get("ships", [])
+	if runs.size() > 1:
+		var y := 14 if line == "" else 24
+		for r in runs.slice(0, 3):
+			draw_string(f, Vector2(4, y + PixelFont.ASCENT), "%s: %d crossing%s, %s%s" % [r.name, int(r.trips), "" if int(r.trips) == 1 else "s",
+				"+" if int(r.net) >= 0 else "", Fmt.cr(int(r.net))], HORIZONTAL_ALIGNMENT_LEFT, w - 24, PixelFont.SIZE, Pal.SOOT)
+			y += 10
+	elif not run.is_empty():
 		# your ship while you were away (docs/ownership, "the dispatch")
 		var y := 14 if line == "" else 24
 		draw_string(f, Vector2(4, y + PixelFont.ASCENT), "%s: %d crossing%s, %s%s" % [run.name, int(run.trips), "" if int(run.trips) == 1 else "s",

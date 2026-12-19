@@ -395,12 +395,15 @@ class ChartView extends Control:
 		# ships in flight, along their paths; expresses are chevrons, yours gold
 		for id in World.SHIPS:
 			var s := World.ship_at(id, t)
+			var owned: bool = Game.is_mine(id) and id != focus    # your other ships (docs/fleet), plain
 			if s.state != "transit":
 				if id == focus:
 					_docked_mark(f, page(World.port_at(s.at)), loc.kind == "ship" and loc.ship == id)
+				elif owned:
+					_docked_mark(f, page(World.port_at(s.at)), false, id, Pal.CREAM)
 				continue
 			var mine: bool = loc.kind == "ship" and loc.ship == id
-			var col := Pal.GOLD if mine or id == focus else (Pal.BONE if id == picked else Pal.CYAN)
+			var col := Pal.GOLD if mine or id == focus else (Pal.CREAM if owned else Pal.BONE if id == picked else Pal.CYAN)
 			var pt := World.path_point(World.voyage_path(id, int(s.voyage)), float(s.progress))
 			var p := page(pt.at)
 			if World.SHIPS[id].has("via"):
@@ -408,8 +411,8 @@ class ChartView extends Control:
 			else:
 				draw_rect(Rect2(p - Vector2(1, 1), Vector2(4, 4)), Pal.VOID)
 				draw_rect(Rect2(p, Vector2(2, 2)), col)
-			if mine or id == focus:
-				draw_string(f, p + Vector2(5, -2 + PixelFont.ASCENT - 4), "YOU" if mine else String(World.SHIPS[id].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+			if mine or id == focus or owned:
+				draw_string(f, p + Vector2(5, -2 + PixelFont.ASCENT - 4), "YOU" if mine else String(World.SHIPS[id].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, col)
 		_edges()
 		# the same compass as NAV's, fixed: chart-up is up (Tim, 16 Dec)
 		ShipView.compass(self, Vector2i(9, 9), Vector2(0, -1))
@@ -460,17 +463,19 @@ class ChartView extends Control:
 
 	## The chart's ship lying at a dock: gold corner brackets round the port,
 	## and her name over it (YOU if you're aboard).
-	func _docked_mark(f: Font, c: Vector2, you: bool) -> void:
-		var r := 13 if not overview else 8
+	func _docked_mark(f: Font, c: Vector2, you: bool, id := "", col := Pal.GOLD) -> void:
+		if id == "":
+			id = focus
+		var r := (13 if not overview else 8) + (3 if col != Pal.GOLD else 0)
 		for sx in [-1, 1]:
 			for sy in [-1, 1]:
 				var corner := c + Vector2(sx * r, sy * r)
-				draw_rect(Rect2(corner.x - (3 if sx > 0 else 0), corner.y, 4, 1), Pal.GOLD)
-				draw_rect(Rect2(corner.x, corner.y - (3 if sy > 0 else 0), 1, 4), Pal.GOLD)
-		var txt := "YOU" if you else String(World.SHIPS[focus].name).to_upper()
+				draw_rect(Rect2(corner.x - (3 if sx > 0 else 0), corner.y, 4, 1), col)
+				draw_rect(Rect2(corner.x, corner.y - (3 if sy > 0 else 0), 1, 4), col)
+		var txt := "YOU" if you else String(World.SHIPS[id].name).to_upper()
 		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE).x
 		var x := clampf(c.x - tw / 2.0, 2.0, size.x - tw - 2.0)
-		draw_string(f, Vector2(roundf(x), c.y - r - 9 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, Pal.GOLD)
+		draw_string(f, Vector2(roundf(x), c.y - r - 9 + PixelFont.ASCENT), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SIZE, col)
 
 	## Region names, faint, in the space between the ports.
 	func _regions() -> void:
